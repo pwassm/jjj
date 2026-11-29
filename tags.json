@@ -9054,5 +9054,15 @@
     "rank": "species",
     "NameSay": "kən-ˈtest ˈwi-nər\nkuhn-TEST WIH-ner",
     "common": ""
+  },
+  {
+    "id": "cyproideidae-sp",
+    "label": "Cyproideidae sp",
+    "kind": "taxon",
+    "parents": [],
+    "aliases": [],
+    "rank": "species",
+    "authority": "J.L. Barnard, 1974",
+    "common": ""
   }
 ]
