@@ -1,7 +1,7 @@
 [
   {
     "_salMeta": true,
-    "_salPushTime": 1795910771965,
+    "_salPushTime": 1795911223411,
     "_salColWidths": {
       "VidRange": 123,
       "linkpage": 62,
@@ -618,7 +618,7 @@
       }
     },
     "_salActiveView": "lastmodtop2",
-    "_salSavedAt": 1795910771965
+    "_salSavedAt": 1795911223411
   },
   {
     "UID": "1",
@@ -62881,12 +62881,12 @@
     "link": "https://cdn.oceanographicmagazine.com/wp-content/uploads/2026/08/10204134/Yuta-Shigeno-1-1920x1280.jpg",
     "show": "1",
     "DateAdded": "2026-11-29 00:04:22",
-    "DateModified": "2026-11-29 00:05:34",
+    "DateModified": "2026-11-29 00:08:48",
     "tags": [
       "contest-winner"
     ],
     "VidRange": "i",
-    "ftextSize": "1929",
+    "ftextSize": "1903",
     "FtextJunk": "0",
     "DictSize": "0",
     "MPix": "2.5",
@@ -62904,6 +62904,21 @@
     ],
     "VidRange": "i",
     "ftextSize": "1289",
+    "FtextJunk": "0",
+    "DictSize": "0",
+    "MPix": "2.5",
+    "Mode": "L",
+    "ftext": ""
+  },
+  {
+    "UID": "2973",
+    "link": "https://cdn.oceanographicmagazine.com/wp-content/uploads/2026/08/10163014/Matty-Smith-1920x1280.jpg",
+    "show": "1",
+    "DateAdded": "2026-11-29 00:13:31",
+    "DateModified": "2026-11-29 00:13:43",
+    "tags": [],
+    "VidRange": "i",
+    "ftextSize": "1878",
     "FtextJunk": "0",
     "DictSize": "0",
     "MPix": "2.5",
