@@ -561,6 +561,10 @@ window.HOTKEYS = [
     impl: 'core.js document paste listener (dev1243)',
     desc: 'On a highlighted (single-clicked) ftext cell: paste the clipboard straight into that row’s ftext — no double-click, no editor opens. Copied web text keeps its paragraphs and links (cleaned the same way as a paste inside Xe); plain text becomes one paragraph per line. An empty ftext is filled; a filled one gets the paste added at the end, so nothing already there is lost. A cell open for typing keeps its normal paste.' },
 
+  { label: 'Alt+-', group: 'Xe editor', scope: 'Xe', dev: true,
+    impl: 'xe2.js _onKeydown (dev1244)',
+    desc: 'Insert the ══ divider line at the cursor, same as the toolbar button. For image rows: subject line first, then the divider, then the other facts. Xs shows each side of a divider as its own page.' },
+
   { label: 'Shift+F', group: 'Table (window-capture)', scope: 'T', dev: true,
     impl: 'core.js window-capture',
     desc: 'Clear all filters instantly' },

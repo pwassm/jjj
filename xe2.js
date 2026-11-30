@@ -2862,7 +2862,7 @@
       ['&#9660;&#9660;&#8202;+', 'Insert an EXPAND-ALL icon at the cursor — on the finished slide, a reader taps it to open every collapsible on that slide', function (e) { insertXAll(e, 'open'); }],
       ['&#9654;&#9654;&#8202;+', 'Insert a COLLAPSE-ALL icon at the cursor — on the finished slide, a reader taps it to shut every collapsible on that slide', function (e) { insertXAll(e, 'close'); }],
       ['|'],
-      ['&#9552;&#9552;', 'Divider line — separates sections/slides; inside a colored section it splits the section so both halves keep the color', function (e) { insertSectionBreak(e); }],
+      ['&#9552;&#9552;', 'Divider line (Alt+-) — separates sections/slides; inside a colored section it splits the section so both halves keep the color', function (e) { insertSectionBreak(e); }],
       ['&#128444;', 'Insert image OR direct video file — a .mp4/.webm URL (e.g. your Cloudflare one) is detected automatically and plays inline. Or EDIT the selected image/video (click/double-click it first to change size, alignment or caption).', function (e) { insertImage(e); }],
       ['&#128444;&#215;3', 'Row of up to 3 images side by side (3 = left / center / right) — click into a cell to add text under an image', function (e) { insertImageRow(e); }],
       // (dev1044)
@@ -3043,6 +3043,14 @@
     if (e.altKey && !e.ctrlKey && !e.metaKey && e.code === 'KeyC') {
       e.preventDefault(); e.stopPropagation();
       if (_api && _api.editor) insertCite(_api.editor);
+      return;
+    }
+    // (dev1244) Alt+- = the ══ divider line, same as the toolbar button. Image
+    // ftext is moving to "subject line, divider, then the other facts", so the
+    // divider goes in on most image rows. Main-row and keypad minus both work.
+    if (e.altKey && !e.ctrlKey && !e.metaKey && (e.code === 'Minus' || e.code === 'NumpadSubtract')) {
+      e.preventDefault(); e.stopPropagation();
+      if (_api && _api.editor) insertSectionBreak(_api.editor);
       return;
     }
     if ((e.ctrlKey || e.metaKey) && (e.key === 's' || e.key === 'S')) {

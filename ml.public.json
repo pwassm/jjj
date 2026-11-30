@@ -1,7 +1,7 @@
 [
   {
     "_salMeta": true,
-    "_salPushTime": 1796010550136,
+    "_salPushTime": 1796017008931,
     "_salColWidths": {
       "VidRange": 123,
       "linkpage": 62,
@@ -95,7 +95,7 @@
     ],
     "_salHidden": [],
     "_salSort": {
-      "col": "DateAdded",
+      "col": "UID",
       "dir": "desc"
     },
     "_salGsize": 2,
@@ -618,7 +618,7 @@
       }
     },
     "_salActiveView": "lastmodtop2",
-    "_salSavedAt": 1796010550136
+    "_salSavedAt": 1796017008931
   },
   {
     "UID": "1",
@@ -62218,7 +62218,7 @@
     "DateModified": "2026-11-28 00:54:59",
     "tags": [
       "hippocampus",
-      "contest-winner"
+      "contest-winner-op2026"
     ],
     "VidRange": "i",
     "ftextSize": "439",
@@ -62237,7 +62237,7 @@
     "DateModified": "2026-11-28 00:55:00",
     "tags": [
       "balaenoptera-brydei",
-      "contest-winner"
+      "contest-winner-op2024"
     ],
     "VidRange": "i",
     "ftextSize": "1509",
@@ -62551,7 +62551,7 @@
     "tags": [
       "lady-bug-amphipod",
       "cyproideidae",
-      "contest-winner"
+      "contest-winner-op2025"
     ],
     "VidRange": "i",
     "ftextSize": "681",
@@ -62636,7 +62636,7 @@
     "DateAdded": "2026-11-28 03:00:00",
     "DateModified": "2026-11-28 03:00:49",
     "tags": [
-      "contest-winner"
+      "contest-winner-op2023"
     ],
     "VidRange": "i",
     "ftextSize": "877",
@@ -62654,7 +62654,7 @@
     "DateAdded": "2026-11-28 03:01:30",
     "DateModified": "2026-11-28 03:01:46",
     "tags": [
-      "contest-winner"
+      "contest-winner-op2023"
     ],
     "VidRange": "i",
     "ftextSize": "641",
@@ -62795,7 +62795,7 @@
     "DateAdded": "2026-11-28 23:20:18",
     "DateModified": "2026-11-28 23:20:45",
     "tags": [
-      "contest-winner"
+      "contest-winner-op2026"
     ],
     "VidRange": "i",
     "ftextSize": "511",
@@ -62813,7 +62813,7 @@
     "DateAdded": "2026-11-28 23:21:26",
     "DateModified": "2026-11-28 23:22:13",
     "tags": [
-      "contest-winner"
+      "contest-winner-op2026"
     ],
     "VidRange": "i",
     "ftextSize": "1445",
@@ -62850,7 +62850,7 @@
     "DateAdded": "2026-11-28 23:47:18",
     "DateModified": "2026-11-28 23:47:30",
     "tags": [
-      "contest-winner"
+      "contest-winner-op2026"
     ],
     "VidRange": "i",
     "ftextSize": "0",
@@ -62866,7 +62866,7 @@
     "DateAdded": "2026-11-29 00:03:00",
     "DateModified": "2026-11-29 00:03:48",
     "tags": [
-      "contest-winner"
+      "contest-winner-op2026"
     ],
     "VidRange": "i",
     "ftextSize": "1469",
@@ -62883,7 +62883,7 @@
     "DateAdded": "2026-11-29 00:04:22",
     "DateModified": "2026-11-29 00:08:48",
     "tags": [
-      "contest-winner"
+      "contest-winner-op2026"
     ],
     "VidRange": "i",
     "ftextSize": "1903",
@@ -62900,7 +62900,7 @@
     "DateAdded": "2026-11-29 00:05:29",
     "DateModified": "2026-11-29 00:06:11",
     "tags": [
-      "contest-winner"
+      "contest-winner-op2026"
     ],
     "VidRange": "i",
     "ftextSize": "1289",
@@ -62917,7 +62917,7 @@
     "DateAdded": "2026-11-29 00:13:31",
     "DateModified": "2026-11-29 00:58:28",
     "tags": [
-      "contest-winner"
+      "contest-winner-op2026"
     ],
     "VidRange": "i",
     "ftextSize": "1878",
@@ -62934,7 +62934,7 @@
     "DateAdded": "2026-11-29 00:55:26",
     "DateModified": "2026-11-29 00:58:30",
     "tags": [
-      "contest-winner"
+      "contest-winner-op2026"
     ],
     "VidRange": "i",
     "ftextSize": "1678",
@@ -62951,7 +62951,7 @@
     "DateAdded": "2026-11-29 00:58:23",
     "DateModified": "2026-11-29 01:01:21",
     "tags": [
-      "contest-winner",
+      "contest-winner-op2026",
       "cyproideidae",
       "lady-bug-amphipod"
     ],
@@ -62970,7 +62970,7 @@
     "DateAdded": "2026-11-29 03:34:11",
     "DateModified": "2026-11-29 03:34:59",
     "tags": [
-      "contest-winner"
+      "contest-winner-op2025"
     ],
     "VidRange": "i",
     "ftextSize": "1400",
@@ -62987,7 +62987,7 @@
     "DateAdded": "2026-11-29 03:44:50",
     "DateModified": "2026-11-29 03:45:15",
     "tags": [
-      "contest-winner"
+      "contest-winner-op2025"
     ],
     "VidRange": "i",
     "ftextSize": "1917",
@@ -63004,7 +63004,7 @@
     "DateAdded": "2026-11-29 03:46:31",
     "DateModified": "2026-11-29 03:47:00",
     "tags": [
-      "contest-winner"
+      "contest-winner-op2025"
     ],
     "VidRange": "i",
     "ftextSize": "922",
@@ -63021,7 +63021,7 @@
     "DateAdded": "2026-11-29 03:47:35",
     "DateModified": "2026-11-29 03:47:52",
     "tags": [
-      "contest-winner"
+      "contest-winner-op2025"
     ],
     "VidRange": "i",
     "ftextSize": "1754",
@@ -63038,7 +63038,7 @@
     "DateAdded": "2026-11-29 03:48:14",
     "DateModified": "2026-11-29 03:48:29",
     "tags": [
-      "contest-winner"
+      "contest-winner-op2025"
     ],
     "VidRange": "i",
     "ftextSize": "1637",
@@ -63055,7 +63055,7 @@
     "DateAdded": "2026-11-29 03:49:43",
     "DateModified": "2026-11-29 03:50:39",
     "tags": [
-      "contest-winner"
+      "contest-winner-op2025"
     ],
     "VidRange": "i",
     "ftextSize": "1593",
@@ -63072,7 +63072,7 @@
     "DateAdded": "2026-11-29 03:51:34",
     "DateModified": "2026-11-29 05:06:38",
     "tags": [
-      "contest-winner"
+      "contest-winner-op2025"
     ],
     "VidRange": "i",
     "ftextSize": "2175",
@@ -63089,7 +63089,7 @@
     "DateAdded": "2026-11-29 03:52:18",
     "DateModified": "2026-11-29 05:06:39",
     "tags": [
-      "contest-winner"
+      "contest-winner-op2025"
     ],
     "VidRange": "i",
     "ftextSize": "2117",
@@ -63106,7 +63106,7 @@
     "DateAdded": "2026-11-29 05:07:15",
     "DateModified": "2026-11-29 05:51:57",
     "tags": [
-      "contest-winner"
+      "contest-winner-op2025"
     ],
     "VidRange": "i",
     "ftextSize": "1493",
@@ -63123,7 +63123,7 @@
     "DateAdded": "2026-11-29 05:17:40",
     "DateModified": "2026-11-29 05:51:58",
     "tags": [
-      "contest-winner"
+      "contest-winner-op2025"
     ],
     "VidRange": "i",
     "ftextSize": "1863",
@@ -63140,7 +63140,7 @@
     "DateAdded": "2026-11-29 05:22:33",
     "DateModified": "2026-11-29 05:51:59",
     "tags": [
-      "contest-winner"
+      "contest-winner-op2025"
     ],
     "VidRange": "i",
     "ftextSize": "1910",
@@ -63157,7 +63157,7 @@
     "DateAdded": "2026-11-29 05:34:11",
     "DateModified": "2026-11-29 05:52:00",
     "tags": [
-      "contest-winner"
+      "contest-winner-op2025"
     ],
     "VidRange": "i",
     "ftextSize": "1759",
@@ -63174,7 +63174,7 @@
     "DateAdded": "2026-11-29 05:52:36",
     "DateModified": "2026-11-29 06:30:51",
     "tags": [
-      "contest-winner"
+      "contest-winner-op2025"
     ],
     "VidRange": "i",
     "ftextSize": "1574",
@@ -63191,7 +63191,7 @@
     "DateAdded": "2026-11-29 06:05:14",
     "DateModified": "2026-11-29 06:30:52",
     "tags": [
-      "contest-winner"
+      "contest-winner-op2025"
     ],
     "VidRange": "i",
     "ftextSize": "1749",
@@ -63208,7 +63208,7 @@
     "DateAdded": "2026-11-29 06:09:17",
     "DateModified": "2026-11-29 06:30:53",
     "tags": [
-      "contest-winner"
+      "contest-winner-op2025"
     ],
     "VidRange": "i",
     "ftextSize": "1566",
@@ -63225,7 +63225,7 @@
     "DateAdded": "2026-11-29 06:29:18",
     "DateModified": "2026-11-29 06:30:54",
     "tags": [
-      "contest-winner"
+      "contest-winner-op2025"
     ],
     "VidRange": "i",
     "ftextSize": "1708",
@@ -63242,7 +63242,7 @@
     "DateAdded": "2026-11-29 15:47:56",
     "DateModified": "2026-11-29 15:48:13",
     "tags": [
-      "contest-winner"
+      "contest-winner-op2025"
     ],
     "VidRange": "i",
     "ftextSize": "1769",
@@ -63259,7 +63259,7 @@
     "DateAdded": "2026-11-29 16:50:58",
     "DateModified": "2026-11-29 22:14:08",
     "tags": [
-      "contest-winner"
+      "contest-winner-op2025"
     ],
     "VidRange": "i",
     "ftextSize": "1745",
@@ -63276,7 +63276,7 @@
     "DateAdded": "2026-11-29 16:52:49",
     "DateModified": "2026-11-29 22:14:09",
     "tags": [
-      "contest-winner"
+      "contest-winner-op2025"
     ],
     "VidRange": "i",
     "ftextSize": "2152",
@@ -63293,7 +63293,7 @@
     "DateAdded": "2026-11-29 17:18:48",
     "DateModified": "2026-11-29 22:14:10",
     "tags": [
-      "contest-winner"
+      "contest-winner-op2025"
     ],
     "VidRange": "i",
     "ftextSize": "1759",
@@ -63310,7 +63310,7 @@
     "DateAdded": "2026-11-29 17:22:12",
     "DateModified": "2026-11-29 22:14:11",
     "tags": [
-      "contest-winner"
+      "contest-winner-op2025"
     ],
     "VidRange": "i",
     "ftextSize": "1759",
@@ -63327,7 +63327,7 @@
     "DateAdded": "2026-11-29 17:23:54",
     "DateModified": "2026-11-29 22:14:11",
     "tags": [
-      "contest-winner"
+      "contest-winner-op2025"
     ],
     "VidRange": "i",
     "ftextSize": "1996",
@@ -63344,7 +63344,7 @@
     "DateAdded": "2026-11-29 17:37:33",
     "DateModified": "2026-11-29 22:14:12",
     "tags": [
-      "contest-winner"
+      "contest-winner-op2025"
     ],
     "VidRange": "i",
     "ftextSize": "1646",
@@ -63361,7 +63361,7 @@
     "DateAdded": "2026-11-29 17:38:46",
     "DateModified": "2026-11-29 22:14:13",
     "tags": [
-      "contest-winner"
+      "contest-winner-op2025"
     ],
     "VidRange": "i",
     "ftextSize": "1558",
@@ -63378,7 +63378,7 @@
     "DateAdded": "2026-11-29 22:14:52",
     "DateModified": "2026-11-29 22:17:43",
     "tags": [
-      "contest-winner"
+      "contest-winner-op2025"
     ],
     "VidRange": "i",
     "ftextSize": "1661",
@@ -63395,7 +63395,7 @@
     "DateAdded": "2026-11-29 22:16:08",
     "DateModified": "2026-11-29 22:17:43",
     "tags": [
-      "contest-winner"
+      "contest-winner-op2025"
     ],
     "VidRange": "i",
     "ftextSize": "1871",
@@ -63412,7 +63412,7 @@
     "DateAdded": "2026-11-29 22:17:36",
     "DateModified": "2026-11-29 22:18:08",
     "tags": [
-      "contest-winner"
+      "contest-winner-op2025"
     ],
     "VidRange": "i",
     "ftextSize": "1677",
@@ -63431,7 +63431,7 @@
     "DateModified": "2026-11-30 03:31:10",
     "tags": [
       "matthew-sullivan",
-      "contest-winner"
+      "contest-winner-op2025"
     ],
     "VidRange": "i",
     "ftextSize": "350",
@@ -63449,7 +63449,7 @@
     "DateModified": "2026-11-30 03:32:19",
     "tags": [
       "matthew-sullivan",
-      "contest-winner"
+      "contest-winner-op2025"
     ],
     "VidRange": "i",
     "ftextSize": "273",
@@ -63467,7 +63467,7 @@
     "DateModified": "2026-11-30 03:32:58",
     "tags": [
       "matthew-sullivan",
-      "contest-winner"
+      "contest-winner-op2025"
     ],
     "VidRange": "i",
     "ftextSize": "265",
@@ -63485,7 +63485,7 @@
     "DateModified": "2026-11-30 03:33:18",
     "tags": [
       "matthew-sullivan",
-      "contest-winner"
+      "contest-winner-op2025"
     ],
     "VidRange": "i",
     "ftextSize": "241",
@@ -63503,7 +63503,7 @@
     "DateModified": "2026-11-30 03:33:37",
     "tags": [
       "matthew-sullivan",
-      "contest-winner"
+      "contest-winner-op2025"
     ],
     "VidRange": "i",
     "ftextSize": "230",
@@ -63521,7 +63521,7 @@
     "DateModified": "2026-11-30 03:33:55",
     "tags": [
       "matthew-sullivan",
-      "contest-winner"
+      "contest-winner-op2025"
     ],
     "VidRange": "i",
     "ftextSize": "240",
@@ -63539,7 +63539,7 @@
     "DateModified": "2026-11-30 03:34:09",
     "tags": [
       "matthew-sullivan",
-      "contest-winner"
+      "contest-winner-op2025"
     ],
     "VidRange": "i",
     "ftextSize": "201",
@@ -63557,7 +63557,7 @@
     "DateModified": "2026-11-30 03:34:26",
     "tags": [
       "matthew-sullivan",
-      "contest-winner"
+      "contest-winner-op2025"
     ],
     "VidRange": "i",
     "ftextSize": "244",
@@ -63575,7 +63575,7 @@
     "DateModified": "2026-11-30 03:34:42",
     "tags": [
       "matthew-sullivan",
-      "contest-winner"
+      "contest-winner-op2025"
     ],
     "VidRange": "i",
     "ftextSize": "258",
@@ -63593,7 +63593,7 @@
     "DateModified": "2026-11-30 03:34:55",
     "tags": [
       "matthew-sullivan",
-      "contest-winner"
+      "contest-winner-op2025"
     ],
     "VidRange": "i",
     "ftextSize": "175",
@@ -63611,7 +63611,7 @@
     "DateModified": "2026-11-30 03:30:52",
     "tags": [
       "giancarlo-mazarese",
-      "contest-winner"
+      "contest-winner-op2025"
     ],
     "VidRange": "i",
     "ftextSize": "350",
@@ -63629,7 +63629,7 @@
     "DateModified": "2026-11-30 03:30:31",
     "tags": [
       "giancarlo-mazarese",
-      "contest-winner"
+      "contest-winner-op2025"
     ],
     "VidRange": "i",
     "ftextSize": "386",
@@ -63647,7 +63647,7 @@
     "DateModified": "2026-11-30 03:35:33",
     "tags": [
       "giancarlo-mazarese",
-      "contest-winner"
+      "contest-winner-op2025"
     ],
     "VidRange": "i",
     "ftextSize": "302",
@@ -63665,7 +63665,7 @@
     "DateModified": "2026-11-30 03:36:01",
     "tags": [
       "giancarlo-mazarese",
-      "contest-winner"
+      "contest-winner-op2025"
     ],
     "VidRange": "i",
     "ftextSize": "318",
@@ -63683,7 +63683,7 @@
     "DateModified": "2026-11-30 03:36:15",
     "tags": [
       "giancarlo-mazarese",
-      "contest-winner"
+      "contest-winner-op2025"
     ],
     "VidRange": "i",
     "ftextSize": "252",
@@ -63701,7 +63701,7 @@
     "DateModified": "2026-11-30 03:36:33",
     "tags": [
       "giancarlo-mazarese",
-      "contest-winner"
+      "contest-winner-op2025"
     ],
     "VidRange": "i",
     "ftextSize": "261",
@@ -63719,7 +63719,7 @@
     "DateModified": "2026-11-30 03:36:55",
     "tags": [
       "giancarlo-mazarese",
-      "contest-winner"
+      "contest-winner-op2025"
     ],
     "VidRange": "i",
     "ftextSize": "284",
@@ -63737,7 +63737,7 @@
     "DateModified": "2026-11-30 03:37:18",
     "tags": [
       "giancarlo-mazarese",
-      "contest-winner"
+      "contest-winner-op2025"
     ],
     "VidRange": "i",
     "ftextSize": "280",
@@ -63755,7 +63755,7 @@
     "DateModified": "2026-11-30 03:37:34",
     "tags": [
       "giancarlo-mazarese",
-      "contest-winner"
+      "contest-winner-op2025"
     ],
     "VidRange": "i",
     "ftextSize": "245",
@@ -63773,7 +63773,7 @@
     "DateModified": "2026-11-30 03:38:47",
     "tags": [
       "giancarlo-mazarese",
-      "contest-winner"
+      "contest-winner-op2025"
     ],
     "VidRange": "i",
     "ftextSize": "338",
@@ -63791,7 +63791,7 @@
     "DateModified": "2026-11-30 03:39:55",
     "tags": [
       "brooke-pyke",
-      "contest-winner"
+      "contest-winner-op2025"
     ],
     "VidRange": "i",
     "ftextSize": "323",
@@ -63809,7 +63809,7 @@
     "DateModified": "2026-11-30 03:44:35",
     "tags": [
       "brooke-pyke",
-      "contest-winner"
+      "contest-winner-op2025"
     ],
     "VidRange": "i",
     "ftextSize": "215",
@@ -63827,7 +63827,7 @@
     "DateModified": "2026-11-30 03:44:35",
     "tags": [
       "brooke-pyke",
-      "contest-winner"
+      "contest-winner-op2025"
     ],
     "VidRange": "i",
     "ftextSize": "242",
@@ -63845,7 +63845,7 @@
     "DateModified": "2026-11-30 03:44:36",
     "tags": [
       "brooke-pyke",
-      "contest-winner"
+      "contest-winner-op2025"
     ],
     "VidRange": "i",
     "ftextSize": "251",
@@ -63863,7 +63863,7 @@
     "DateModified": "2026-11-30 03:44:36",
     "tags": [
       "brooke-pyke",
-      "contest-winner"
+      "contest-winner-op2025"
     ],
     "VidRange": "i",
     "ftextSize": "209",
@@ -63881,7 +63881,7 @@
     "DateModified": "2026-11-30 03:44:37",
     "tags": [
       "brooke-pyke",
-      "contest-winner"
+      "contest-winner-op2025"
     ],
     "VidRange": "i",
     "ftextSize": "227",
@@ -63899,7 +63899,7 @@
     "DateModified": "2026-11-30 03:44:38",
     "tags": [
       "brooke-pyke",
-      "contest-winner"
+      "contest-winner-op2025"
     ],
     "VidRange": "i",
     "ftextSize": "231",
@@ -63917,7 +63917,7 @@
     "DateModified": "2026-11-30 03:44:39",
     "tags": [
       "brooke-pyke",
-      "contest-winner"
+      "contest-winner-op2025"
     ],
     "VidRange": "i",
     "ftextSize": "231",
@@ -63935,7 +63935,7 @@
     "DateModified": "2026-11-30 03:44:40",
     "tags": [
       "brooke-pyke",
-      "contest-winner"
+      "contest-winner-op2025"
     ],
     "VidRange": "i",
     "ftextSize": "240",
@@ -63953,7 +63953,7 @@
     "DateModified": "2026-11-30 03:44:42",
     "tags": [
       "brooke-pyke",
-      "contest-winner"
+      "contest-winner-op2025"
     ],
     "VidRange": "i",
     "ftextSize": "216",
@@ -63971,7 +63971,7 @@
     "DateModified": "2026-11-30 03:48:06",
     "tags": [
       "jialing-cai",
-      "contest-winner"
+      "contest-winner-op2025"
     ],
     "VidRange": "i",
     "ftextSize": "336",
@@ -63989,7 +63989,7 @@
     "DateModified": "2026-11-30 03:48:30",
     "tags": [
       "jialing-cai",
-      "contest-winner"
+      "contest-winner-op2025"
     ],
     "VidRange": "i",
     "ftextSize": "239",
@@ -64007,7 +64007,7 @@
     "DateModified": "2026-11-30 03:48:56",
     "tags": [
       "jialing-cai",
-      "contest-winner"
+      "contest-winner-op2025"
     ],
     "VidRange": "i",
     "ftextSize": "438",
@@ -64025,7 +64025,7 @@
     "DateModified": "2026-11-30 03:49:10",
     "tags": [
       "jialing-cai",
-      "contest-winner"
+      "contest-winner-op2025"
     ],
     "VidRange": "i",
     "ftextSize": "162",
@@ -64040,101 +64040,1418 @@
     "link": "https://cdn.oceanographicmagazine.com/wp-content/uploads/2025/09/11170622/10_TailStrike_2019Dec-scaled.jpg",
     "show": "1",
     "DateAdded": "2026-11-30 03:46:41",
-    "DateModified": "2026-11-30 03:48:09",
+    "DateModified": "2026-11-30 03:54:44",
     "tags": [
       "jialing-cai",
-      "contest-winner"
+      "contest-winner-op2025"
     ],
     "VidRange": "i",
-    "ftextSize": "0",
+    "ftextSize": "311",
     "FtextJunk": "0",
     "DictSize": "0",
     "MPix": "4.4",
-    "Mode": "L"
+    "Mode": "L",
+    "ftext": ""
   },
   {
     "UID": "3041",
     "link": "https://cdn.oceanographicmagazine.com/wp-content/uploads/2025/09/11170617/9_SailingOnALeaf_2025Jun-scaled.jpg",
     "show": "1",
     "DateAdded": "2026-11-30 03:46:48",
-    "DateModified": "2026-11-30 03:48:10",
+    "DateModified": "2026-11-30 03:54:57",
     "tags": [
       "jialing-cai",
-      "contest-winner"
+      "contest-winner-op2025"
     ],
     "VidRange": "i",
-    "ftextSize": "0",
+    "ftextSize": "139",
     "FtextJunk": "0",
     "DictSize": "0",
     "MPix": "4.7",
-    "Mode": "L"
+    "Mode": "L",
+    "ftext": ""
   },
   {
     "UID": "3042",
     "link": "https://cdn.oceanographicmagazine.com/wp-content/uploads/2025/09/11170600/6_HidingUnderCandyWrap_2025Jun-scaled.jpg",
     "show": "1",
     "DateAdded": "2026-11-30 03:46:55",
-    "DateModified": "2026-11-30 03:48:11",
+    "DateModified": "2026-11-30 03:55:11",
     "tags": [
       "jialing-cai",
-      "contest-winner"
+      "contest-winner-op2025"
     ],
     "VidRange": "i",
-    "ftextSize": "0",
+    "ftextSize": "264",
     "FtextJunk": "0",
     "DictSize": "0",
     "MPix": "4.2",
-    "Mode": "L"
+    "Mode": "L",
+    "ftext": ""
   },
   {
     "UID": "3043",
     "link": "https://cdn.oceanographicmagazine.com/wp-content/uploads/2025/09/11170611/8_Pray_2023Mar-scaled.jpg",
     "show": "1",
     "DateAdded": "2026-11-30 03:47:02",
-    "DateModified": "2026-11-30 03:48:11",
+    "DateModified": "2026-11-30 03:55:24",
     "tags": [
       "jialing-cai",
-      "contest-winner"
+      "contest-winner-op2025"
     ],
     "VidRange": "i",
-    "ftextSize": "0",
+    "ftextSize": "278",
     "FtextJunk": "0",
     "DictSize": "0",
     "MPix": "4.7",
-    "Mode": "P"
+    "Mode": "P",
+    "ftext": ""
   },
   {
     "UID": "3044",
     "link": "https://cdn.oceanographicmagazine.com/wp-content/uploads/2025/09/11170606/7_ImmortalJellyfish_2019Oct-scaled.jpg",
     "show": "1",
     "DateAdded": "2026-11-30 03:47:38",
-    "DateModified": "2026-11-30 03:48:12",
+    "DateModified": "2026-11-30 03:55:37",
     "tags": [
       "jialing-cai",
-      "contest-winner"
+      "contest-winner-op2025"
     ],
     "VidRange": "i",
-    "ftextSize": "0",
+    "ftextSize": "162",
     "FtextJunk": "0",
     "DictSize": "0",
     "MPix": "4.4",
-    "Mode": "L"
+    "Mode": "L",
+    "ftext": ""
   },
   {
     "UID": "3045",
     "link": "https://cdn.oceanographicmagazine.com/wp-content/uploads/2025/09/11170529/3_TombShelter_2020Jan-scaled.jpg",
     "show": "1",
     "DateAdded": "2026-11-30 03:47:47",
-    "DateModified": "2026-11-30 03:48:14",
+    "DateModified": "2026-11-30 03:55:57",
     "tags": [
       "jialing-cai",
-      "contest-winner"
+      "contest-winner-op2025"
     ],
     "VidRange": "i",
-    "ftextSize": "0",
+    "ftextSize": "241",
     "FtextJunk": "0",
     "DictSize": "0",
     "MPix": "4.7",
-    "Mode": "P"
+    "Mode": "P",
+    "ftext": ""
+  },
+  {
+    "UID": "3046",
+    "link": "https://cdn.oceanographicmagazine.com/wp-content/uploads/2022/04/07101329/1.-WINNER-Aimee_Jan_c.jpg",
+    "linkpage": "https://oceanographicmagazine.com/opa-winner/2021-ocean-photographer-of-the-year-aimee-jan/",
+    "show": "1",
+    "DateAdded": "2026-11-30 04:29:19",
+    "DateModified": "2026-11-30 04:29:19",
+    "tags": [
+      "contest-winner-op2021",
+      "aimee-jan"
+    ],
+    "VidRange": "i",
+    "ftextSize": "172",
+    "FtextJunk": "0",
+    "DictSize": "0",
+    "MPix": "2.2",
+    "Mode": "L",
+    "ftext": ""
+  },
+  {
+    "UID": "3047",
+    "link": "https://cdn.oceanographicmagazine.com/wp-content/uploads/2022/04/07101329/2.-SECOND-Henley_Spiers_c.jpg",
+    "linkpage": "https://oceanographicmagazine.com/opa-winner/2021-opoy-runner-up-henley-spiers/",
+    "show": "1",
+    "DateAdded": "2026-11-30 04:29:20",
+    "DateModified": "2026-11-30 04:29:20",
+    "tags": [
+      "contest-winner-op2021",
+      "henley-spiers"
+    ],
+    "VidRange": "i",
+    "ftextSize": "179",
+    "FtextJunk": "0",
+    "DictSize": "0",
+    "MPix": "2.1",
+    "Mode": "L",
+    "ftext": ""
+  },
+  {
+    "UID": "3048",
+    "link": "https://cdn.oceanographicmagazine.com/wp-content/uploads/2022/04/07101329/3.-THIRD-Matty_Smith_c.jpg",
+    "linkpage": "https://oceanographicmagazine.com/opa-winner/2021-opoy-third-place-matty-smith/",
+    "show": "1",
+    "DateAdded": "2026-11-30 04:29:21",
+    "DateModified": "2026-11-30 04:29:21",
+    "tags": [
+      "contest-winner-op2021",
+      "matty-smith"
+    ],
+    "VidRange": "i",
+    "ftextSize": "186",
+    "FtextJunk": "0",
+    "DictSize": "0",
+    "MPix": "2.1",
+    "Mode": "L",
+    "ftext": ""
+  },
+  {
+    "UID": "3049",
+    "link": "https://cdn.oceanographicmagazine.com/wp-content/uploads/2022/04/07101328/1.-WINNER-Ben_Thouard_A_c.jpg",
+    "linkpage": "https://oceanographicmagazine.com/opa-winner/2021-adventure-photographer-of-the-year-ben-thouard/",
+    "show": "1",
+    "DateAdded": "2026-11-30 04:29:22",
+    "DateModified": "2026-11-30 04:29:22",
+    "tags": [
+      "contest-winner-op2021",
+      "ben-thouard"
+    ],
+    "VidRange": "i",
+    "ftextSize": "166",
+    "FtextJunk": "0",
+    "DictSize": "0",
+    "MPix": "2.1",
+    "Mode": "L",
+    "ftext": ""
+  },
+  {
+    "UID": "3050",
+    "link": "https://cdn.oceanographicmagazine.com/wp-content/uploads/2022/04/07101328/2.-SECOND-Ben_Thouard_B_c.jpg",
+    "linkpage": "https://oceanographicmagazine.com/opa-winner/2021-apoy-runner-up-ben-thouard/",
+    "show": "1",
+    "DateAdded": "2026-11-30 04:29:23",
+    "DateModified": "2026-11-30 04:29:23",
+    "tags": [
+      "contest-winner-op2021",
+      "ben-thouard"
+    ],
+    "VidRange": "i",
+    "ftextSize": "148",
+    "FtextJunk": "0",
+    "DictSize": "0",
+    "MPix": "2.1",
+    "Mode": "L",
+    "ftext": ""
+  },
+  {
+    "UID": "3051",
+    "link": "https://cdn.oceanographicmagazine.com/wp-content/uploads/2022/04/07101328/3.-THIRD-Sebastien_Pontoizeau_c.jpg",
+    "linkpage": "https://oceanographicmagazine.com/opa-winner/2021-apoy-third-place-sebastien-pontoizeau/",
+    "show": "1",
+    "DateAdded": "2026-11-30 04:29:24",
+    "DateModified": "2026-11-30 04:29:24",
+    "tags": [
+      "contest-winner-op2021",
+      "sebastien-pontoizeau"
+    ],
+    "VidRange": "i",
+    "ftextSize": "169",
+    "FtextJunk": "0",
+    "DictSize": "0",
+    "MPix": "2.1",
+    "Mode": "L",
+    "ftext": ""
+  },
+  {
+    "UID": "3052",
+    "link": "https://cdn.oceanographicmagazine.com/wp-content/uploads/2022/04/07101324/Martin_Broen_A_c.jpg",
+    "linkpage": "https://oceanographicmagazine.com/opa-winner/2021-apoy-finalist-martin-broen/",
+    "show": "1",
+    "DateAdded": "2026-11-30 04:29:25",
+    "DateModified": "2026-11-30 04:29:25",
+    "tags": [
+      "contest-winner-op2021",
+      "martin-broen"
+    ],
+    "VidRange": "i",
+    "ftextSize": "134",
+    "FtextJunk": "0",
+    "DictSize": "0",
+    "MPix": "2.6",
+    "Mode": "P",
+    "ftext": ""
+  },
+  {
+    "UID": "3053",
+    "link": "https://cdn.oceanographicmagazine.com/wp-content/uploads/2022/04/07101323/Tanya_Houppermans_c.jpg",
+    "linkpage": "https://oceanographicmagazine.com/opa-winner/2021-apoy-finalist-tanya-houppermans/",
+    "show": "1",
+    "DateAdded": "2026-11-30 04:29:26",
+    "DateModified": "2026-11-30 04:29:26",
+    "tags": [
+      "contest-winner-op2021",
+      "tanya-houppermans"
+    ],
+    "VidRange": "i",
+    "ftextSize": "173",
+    "FtextJunk": "0",
+    "DictSize": "0",
+    "MPix": "2.1",
+    "Mode": "L",
+    "ftext": ""
+  },
+  {
+    "UID": "3054",
+    "link": "https://cdn.oceanographicmagazine.com/wp-content/uploads/2022/04/07101325/Jake_Wilton_c.jpg",
+    "linkpage": "https://oceanographicmagazine.com/opa-winner/2021-apoy-finalist-jake-wilton/",
+    "show": "1",
+    "DateAdded": "2026-11-30 04:29:27",
+    "DateModified": "2026-11-30 04:29:27",
+    "tags": [
+      "contest-winner-op2021",
+      "jake-wilton"
+    ],
+    "VidRange": "i",
+    "ftextSize": "153",
+    "FtextJunk": "0",
+    "DictSize": "0",
+    "MPix": "2.1",
+    "Mode": "L",
+    "ftext": ""
+  },
+  {
+    "UID": "3055",
+    "link": "https://cdn.oceanographicmagazine.com/wp-content/uploads/2022/04/07101326/Daisuke_Kurashima_c.jpg",
+    "linkpage": "https://oceanographicmagazine.com/opa-winner/2021-apoy-finalist-daisuke-kurashima/",
+    "show": "1",
+    "DateAdded": "2026-11-30 04:29:28",
+    "DateModified": "2026-11-30 04:29:28",
+    "tags": [
+      "contest-winner-op2021",
+      "daisuke-kurashima"
+    ],
+    "VidRange": "i",
+    "ftextSize": "160",
+    "FtextJunk": "0",
+    "DictSize": "0",
+    "MPix": "2.1",
+    "Mode": "L",
+    "ftext": ""
+  },
+  {
+    "UID": "3056",
+    "link": "https://cdn.oceanographicmagazine.com/wp-content/uploads/2022/04/07101325/Grant_Thomas_c.jpg",
+    "linkpage": "https://oceanographicmagazine.com/opa-winner/2021-apoy-finalist-grant-thomas/",
+    "show": "1",
+    "DateAdded": "2026-11-30 04:29:29",
+    "DateModified": "2026-11-30 04:29:29",
+    "tags": [
+      "contest-winner-op2021",
+      "grant-thomas"
+    ],
+    "VidRange": "i",
+    "ftextSize": "161",
+    "FtextJunk": "0",
+    "DictSize": "0",
+    "MPix": "2.1",
+    "Mode": "L",
+    "ftext": ""
+  },
+  {
+    "UID": "3057",
+    "link": "https://cdn.oceanographicmagazine.com/wp-content/uploads/2022/04/07101324/James_Ferrera_c.jpg",
+    "linkpage": "https://oceanographicmagazine.com/opa-winner/2021-apoy-finalist-james-ferrara/",
+    "show": "1",
+    "DateAdded": "2026-11-30 04:29:30",
+    "DateModified": "2026-11-30 04:29:30",
+    "tags": [
+      "contest-winner-op2021",
+      "james-ferrara"
+    ],
+    "VidRange": "i",
+    "ftextSize": "155",
+    "FtextJunk": "0",
+    "DictSize": "0",
+    "MPix": "2.1",
+    "Mode": "L",
+    "ftext": ""
+  },
+  {
+    "UID": "3058",
+    "link": "https://cdn.oceanographicmagazine.com/wp-content/uploads/2022/04/07101324/Scott_Portelli_c1.jpg",
+    "linkpage": "https://oceanographicmagazine.com/opa-winner/2021-apoy-finalist-scott-portelli/",
+    "show": "1",
+    "DateAdded": "2026-11-30 04:29:31",
+    "DateModified": "2026-11-30 04:29:31",
+    "tags": [
+      "contest-winner-op2021",
+      "scott-portelli"
+    ],
+    "VidRange": "i",
+    "ftextSize": "149",
+    "FtextJunk": "0",
+    "DictSize": "0",
+    "MPix": "2.1",
+    "Mode": "L",
+    "ftext": ""
+  },
+  {
+    "UID": "3059",
+    "link": "https://cdn.oceanographicmagazine.com/wp-content/uploads/2022/04/07101324/Rodrigo_Thome_c.jpg",
+    "linkpage": "https://oceanographicmagazine.com/opa-winner/2021-apoy-finalist-rodrigo-thome/",
+    "show": "1",
+    "DateAdded": "2026-11-30 04:29:32",
+    "DateModified": "2026-11-30 04:29:32",
+    "tags": [
+      "contest-winner-op2021",
+      "rodrigo-thome"
+    ],
+    "VidRange": "i",
+    "ftextSize": "132",
+    "FtextJunk": "0",
+    "DictSize": "0",
+    "MPix": "2.1",
+    "Mode": "L",
+    "ftext": ""
+  },
+  {
+    "UID": "3060",
+    "link": "https://cdn.oceanographicmagazine.com/wp-content/uploads/2022/04/07101323/Steve_Woods_c1.jpg",
+    "linkpage": "https://oceanographicmagazine.com/opa-winner/2021-apoy-finalist-steve-woods/",
+    "show": "1",
+    "DateAdded": "2026-11-30 04:29:33",
+    "DateModified": "2026-11-30 04:29:33",
+    "tags": [
+      "contest-winner-op2021",
+      "steve-woods"
+    ],
+    "VidRange": "i",
+    "ftextSize": "163",
+    "FtextJunk": "0",
+    "DictSize": "0",
+    "MPix": "2.1",
+    "Mode": "L",
+    "ftext": ""
+  },
+  {
+    "UID": "3061",
+    "link": "https://cdn.oceanographicmagazine.com/wp-content/uploads/2022/04/07101325/Gergo_Rugli_c.jpg",
+    "linkpage": "https://oceanographicmagazine.com/opa-winner/2021-apoy-finalist-gergo-rugli/",
+    "show": "1",
+    "DateAdded": "2026-11-30 04:29:34",
+    "DateModified": "2026-11-30 04:29:34",
+    "tags": [
+      "contest-winner-op2021",
+      "gergo-rugli"
+    ],
+    "VidRange": "i",
+    "ftextSize": "167",
+    "FtextJunk": "0",
+    "DictSize": "0",
+    "MPix": "2.1",
+    "Mode": "L",
+    "ftext": ""
+  },
+  {
+    "UID": "3062",
+    "link": "https://cdn.oceanographicmagazine.com/wp-content/uploads/2022/04/07101348/1.-WINNER-Martin_Broen_A_c.jpg",
+    "linkpage": "https://oceanographicmagazine.com/opa-winner/2021-exploration-photographer-of-the-year-martin-broen/",
+    "show": "1",
+    "DateAdded": "2026-11-30 04:29:35",
+    "DateModified": "2026-11-30 04:29:35",
+    "tags": [
+      "contest-winner-op2021",
+      "martin-broen"
+    ],
+    "VidRange": "i",
+    "ftextSize": "162",
+    "FtextJunk": "0",
+    "DictSize": "0",
+    "MPix": "2.1",
+    "Mode": "L",
+    "ftext": ""
+  },
+  {
+    "UID": "3063",
+    "link": "https://cdn.oceanographicmagazine.com/wp-content/uploads/2022/04/07101347/2.-SECOND-Steve_Kovacs_c.jpg",
+    "linkpage": "https://oceanographicmagazine.com/opa-winner/2021-epoy-runner-up-steve-kovacs/",
+    "show": "1",
+    "DateAdded": "2026-11-30 04:29:36",
+    "DateModified": "2026-11-30 04:29:36",
+    "tags": [
+      "contest-winner-op2021",
+      "steve-kovacs"
+    ],
+    "VidRange": "i",
+    "ftextSize": "185",
+    "FtextJunk": "0",
+    "DictSize": "0",
+    "MPix": "2.2",
+    "Mode": "L",
+    "ftext": ""
+  },
+  {
+    "UID": "3064",
+    "link": "https://cdn.oceanographicmagazine.com/wp-content/uploads/2022/04/07101347/3.-THIRD-Matty_Smith_A_c.jpg",
+    "linkpage": "https://oceanographicmagazine.com/opa-winner/2021-epoy-third-place-matty-smith/",
+    "show": "1",
+    "DateAdded": "2026-11-30 04:29:37",
+    "DateModified": "2026-11-30 04:29:37",
+    "tags": [
+      "contest-winner-op2021",
+      "matty-smith"
+    ],
+    "VidRange": "i",
+    "ftextSize": "145",
+    "FtextJunk": "0",
+    "DictSize": "0",
+    "MPix": "2.1",
+    "Mode": "L",
+    "ftext": ""
+  },
+  {
+    "UID": "3065",
+    "link": "https://cdn.oceanographicmagazine.com/wp-content/uploads/2022/03/07101406/6-Fabrice-Guerin-scaled-1.jpg",
+    "linkpage": "https://oceanographicmagazine.com/opa-winner/2021-epoy-finalist-fabrice-guerin/",
+    "show": "1",
+    "DateAdded": "2026-11-30 04:29:38",
+    "DateModified": "2026-11-30 04:29:38",
+    "tags": [
+      "contest-winner-op2021",
+      "fabrice-guerin"
+    ],
+    "VidRange": "i",
+    "ftextSize": "156",
+    "FtextJunk": "0",
+    "DictSize": "0",
+    "MPix": "4.4",
+    "Mode": "P",
+    "ftext": ""
+  },
+  {
+    "UID": "3066",
+    "link": "https://cdn.oceanographicmagazine.com/wp-content/uploads/2022/03/07101407/4-Tobias-Friedrich.jpg",
+    "linkpage": "https://oceanographicmagazine.com/opa-winner/2021-epoy-finalist-tobias-friedrich/",
+    "show": "1",
+    "DateAdded": "2026-11-30 04:29:39",
+    "DateModified": "2026-11-30 04:29:39",
+    "tags": [
+      "contest-winner-op2021",
+      "tobias-friedrich"
+    ],
+    "VidRange": "i",
+    "ftextSize": "140",
+    "FtextJunk": "0",
+    "DictSize": "0",
+    "MPix": "2.8",
+    "Mode": "P",
+    "ftext": ""
+  },
+  {
+    "UID": "3067",
+    "link": "https://cdn.oceanographicmagazine.com/wp-content/uploads/2022/03/07101404/10-Matt-Bagley-scaled-1-1920x1280.jpg",
+    "linkpage": "https://oceanographicmagazine.com/opa-winner/2021-epoy-finalist-matt-bagley/",
+    "show": "1",
+    "DateAdded": "2026-11-30 04:29:40",
+    "DateModified": "2026-11-30 04:29:40",
+    "tags": [
+      "contest-winner-op2021",
+      "matt-bagley"
+    ],
+    "VidRange": "i",
+    "ftextSize": "161",
+    "FtextJunk": "0",
+    "DictSize": "0",
+    "MPix": "2.5",
+    "Mode": "L",
+    "ftext": ""
+  },
+  {
+    "UID": "3068",
+    "link": "https://cdn.oceanographicmagazine.com/wp-content/uploads/2022/03/07101405/8-Scott-Portelli-A-scaled-1-1920x1280.jpg",
+    "linkpage": "https://oceanographicmagazine.com/opa-winner/2021-epoy-finalist-scott-portelli-2/",
+    "show": "1",
+    "DateAdded": "2026-11-30 04:29:41",
+    "DateModified": "2026-11-30 04:29:41",
+    "tags": [
+      "contest-winner-op2021",
+      "scott-portelli"
+    ],
+    "VidRange": "i",
+    "ftextSize": "160",
+    "FtextJunk": "0",
+    "DictSize": "0",
+    "MPix": "2.5",
+    "Mode": "L",
+    "ftext": ""
+  },
+  {
+    "UID": "3069",
+    "link": "https://cdn.oceanographicmagazine.com/wp-content/uploads/2022/03/07101406/7-Alex-Kydd-scaled-1-1920x1280.jpg",
+    "linkpage": "https://oceanographicmagazine.com/opa-winner/2021-epoy-finalist-alex-kydd/",
+    "show": "1",
+    "DateAdded": "2026-11-30 04:29:42",
+    "DateModified": "2026-11-30 04:29:42",
+    "tags": [
+      "contest-winner-op2021",
+      "alex-kydd"
+    ],
+    "VidRange": "i",
+    "ftextSize": "153",
+    "FtextJunk": "0",
+    "DictSize": "0",
+    "MPix": "2.5",
+    "Mode": "L",
+    "ftext": ""
+  },
+  {
+    "UID": "3070",
+    "link": "https://cdn.oceanographicmagazine.com/wp-content/uploads/2022/03/07101402/12-Scott-Portelli-B-scaled-1-1920x1280.jpg",
+    "linkpage": "https://oceanographicmagazine.com/opa-winner/2021-epoy-finalist-scott-portelli/",
+    "show": "1",
+    "DateAdded": "2026-11-30 04:29:43",
+    "DateModified": "2026-11-30 04:29:43",
+    "tags": [
+      "contest-winner-op2021",
+      "scott-portelli"
+    ],
+    "VidRange": "i",
+    "ftextSize": "144",
+    "FtextJunk": "0",
+    "DictSize": "0",
+    "MPix": "2.5",
+    "Mode": "L",
+    "ftext": ""
+  },
+  {
+    "UID": "3071",
+    "link": "https://cdn.oceanographicmagazine.com/wp-content/uploads/2022/03/07101401/13-Matty-Smith-B-scaled-1-1920x1280.jpg",
+    "linkpage": "https://oceanographicmagazine.com/opa-winner/2021-epoy-finalist-matty-smith/",
+    "show": "1",
+    "DateAdded": "2026-11-30 04:29:44",
+    "DateModified": "2026-11-30 04:29:44",
+    "tags": [
+      "contest-winner-op2021",
+      "matty-smith"
+    ],
+    "VidRange": "i",
+    "ftextSize": "159",
+    "FtextJunk": "0",
+    "DictSize": "0",
+    "MPix": "2.5",
+    "Mode": "L",
+    "ftext": ""
+  },
+  {
+    "UID": "3072",
+    "link": "https://cdn.oceanographicmagazine.com/wp-content/uploads/2022/04/07101345/Nadia_Aly_c.jpg",
+    "linkpage": "https://oceanographicmagazine.com/opa-winner/2021-epoy-finalist-nadia-aly/",
+    "show": "1",
+    "DateAdded": "2026-11-30 04:29:45",
+    "DateModified": "2026-11-30 04:29:45",
+    "tags": [
+      "contest-winner-op2021",
+      "nadia-aly"
+    ],
+    "VidRange": "i",
+    "ftextSize": "131",
+    "FtextJunk": "0",
+    "DictSize": "0",
+    "MPix": "2.1",
+    "Mode": "L",
+    "ftext": ""
+  },
+  {
+    "UID": "3073",
+    "link": "https://cdn.oceanographicmagazine.com/wp-content/uploads/2022/04/07101344/Steve_Woods_c.jpg",
+    "linkpage": "https://oceanographicmagazine.com/opa-winner/2021-epoy-finalist-steve-woods/",
+    "show": "1",
+    "DateAdded": "2026-11-30 04:29:46",
+    "DateModified": "2026-11-30 04:29:46",
+    "tags": [
+      "contest-winner-op2021",
+      "steve-woods"
+    ],
+    "VidRange": "i",
+    "ftextSize": "153",
+    "FtextJunk": "0",
+    "DictSize": "0",
+    "MPix": "2.1",
+    "Mode": "L",
+    "ftext": ""
+  },
+  {
+    "UID": "3074",
+    "link": "https://cdn.oceanographicmagazine.com/wp-content/uploads/2022/04/07101346/Martin_Broen_B_c.jpg",
+    "linkpage": "https://oceanographicmagazine.com/opa-winner/2021-epoy-finalist-martin-broen/",
+    "show": "1",
+    "DateAdded": "2026-11-30 04:29:47",
+    "DateModified": "2026-11-30 04:29:47",
+    "tags": [
+      "contest-winner-op2021",
+      "martin-broen"
+    ],
+    "VidRange": "i",
+    "ftextSize": "148",
+    "FtextJunk": "0",
+    "DictSize": "0",
+    "MPix": "2.0",
+    "Mode": "L",
+    "ftext": ""
+  },
+  {
+    "UID": "3075",
+    "link": "https://cdn.oceanographicmagazine.com/wp-content/uploads/2022/03/07101408/2-Galice-Hoarau-scaled-1-1920x1280.jpg",
+    "linkpage": "https://oceanographicmagazine.com/opa-winner/2021-cpoy-runner-up-galice-hoarau/",
+    "show": "1",
+    "DateAdded": "2026-11-30 04:29:48",
+    "DateModified": "2026-11-30 04:29:48",
+    "tags": [
+      "contest-winner-op2021",
+      "galice-hoarau"
+    ],
+    "VidRange": "i",
+    "ftextSize": "152",
+    "FtextJunk": "0",
+    "DictSize": "0",
+    "MPix": "2.5",
+    "Mode": "L",
+    "ftext": ""
+  },
+  {
+    "UID": "3076",
+    "link": "https://cdn.oceanographicmagazine.com/wp-content/uploads/2022/03/07101407/4-Steven-Kovacs-scaled-1.jpg",
+    "linkpage": "https://oceanographicmagazine.com/opa-winner/2021-cpoy-third-place-steve-kovacs/",
+    "show": "1",
+    "DateAdded": "2026-11-30 04:29:49",
+    "DateModified": "2026-11-30 04:29:49",
+    "tags": [
+      "contest-winner-op2021",
+      "steve-kovacs"
+    ],
+    "VidRange": "i",
+    "ftextSize": "180",
+    "FtextJunk": "0",
+    "DictSize": "0",
+    "MPix": "4.7",
+    "Mode": "P",
+    "ftext": ""
+  },
+  {
+    "UID": "3077",
+    "link": "https://cdn.oceanographicmagazine.com/wp-content/uploads/2022/03/07101409/3-Nicholas-Samaras-scaled-1.jpg",
+    "linkpage": "https://oceanographicmagazine.com/opa-winner/2021-cpoy-finalist-nicholas-samaras/",
+    "show": "1",
+    "DateAdded": "2026-11-30 04:29:50",
+    "DateModified": "2026-11-30 04:29:50",
+    "tags": [
+      "contest-winner-op2021",
+      "nicholas-samaras"
+    ],
+    "VidRange": "i",
+    "ftextSize": "150",
+    "FtextJunk": "0",
+    "DictSize": "0",
+    "MPix": "4.4",
+    "Mode": "P",
+    "ftext": ""
+  },
+  {
+    "UID": "3078",
+    "link": "https://cdn.oceanographicmagazine.com/wp-content/uploads/2022/03/07101403/11-Kimball-Chen-scaled-1-1920x1280.jpg",
+    "linkpage": "https://oceanographicmagazine.com/opa-winner/2021-cpoy-finalist-kimball-chen/",
+    "show": "1",
+    "DateAdded": "2026-11-30 04:29:51",
+    "DateModified": "2026-11-30 04:29:51",
+    "tags": [
+      "contest-winner-op2021",
+      "kimball-chen"
+    ],
+    "VidRange": "i",
+    "ftextSize": "150",
+    "FtextJunk": "0",
+    "DictSize": "0",
+    "MPix": "2.5",
+    "Mode": "L",
+    "ftext": ""
+  },
+  {
+    "UID": "3079",
+    "link": "https://cdn.oceanographicmagazine.com/wp-content/uploads/2022/03/07101401/13-Henley-Spiers-scaled-1-1920x1280.jpg",
+    "linkpage": "https://oceanographicmagazine.com/opa-winner/2021-cpoy-finalist-henley-spiers-2/",
+    "show": "1",
+    "DateAdded": "2026-11-30 04:29:52",
+    "DateModified": "2026-11-30 04:29:52",
+    "tags": [
+      "contest-winner-op2021",
+      "henley-spiers"
+    ],
+    "VidRange": "i",
+    "ftextSize": "182",
+    "FtextJunk": "0",
+    "DictSize": "0",
+    "MPix": "2.5",
+    "Mode": "L",
+    "ftext": ""
+  },
+  {
+    "UID": "3080",
+    "link": "https://cdn.oceanographicmagazine.com/wp-content/uploads/2022/03/07101402/12-Jason-Gulley-scaled-1-1920x1277.jpg",
+    "linkpage": "https://oceanographicmagazine.com/opa-winner/2021-cpoy-finalist-jason-gulley/",
+    "show": "1",
+    "DateAdded": "2026-11-30 04:29:53",
+    "DateModified": "2026-11-30 04:29:53",
+    "tags": [
+      "contest-winner-op2021",
+      "jason-gulley"
+    ],
+    "VidRange": "i",
+    "ftextSize": "175",
+    "FtextJunk": "0",
+    "DictSize": "0",
+    "MPix": "2.5",
+    "Mode": "L",
+    "ftext": ""
+  },
+  {
+    "UID": "3081",
+    "link": "https://cdn.oceanographicmagazine.com/wp-content/uploads/2022/03/07101405/8-Rodrigo-Thome-scaled-1-1920x1280.jpg",
+    "linkpage": "https://oceanographicmagazine.com/opa-winner/2021-cpoy-finalist-rodrigo-thome/",
+    "show": "1",
+    "DateAdded": "2026-11-30 04:29:54",
+    "DateModified": "2026-11-30 04:29:54",
+    "tags": [
+      "contest-winner-op2021",
+      "rodrigo-thome"
+    ],
+    "VidRange": "i",
+    "ftextSize": "154",
+    "FtextJunk": "0",
+    "DictSize": "0",
+    "MPix": "2.5",
+    "Mode": "L",
+    "ftext": ""
+  },
+  {
+    "UID": "3082",
+    "link": "https://cdn.oceanographicmagazine.com/wp-content/uploads/2022/03/07101405/7-Galice-Hoarau-scaled-1-1920x1280.jpg",
+    "linkpage": "https://oceanographicmagazine.com/opa-winner/2021-cpoy-finalist-galice-hoarau/",
+    "show": "1",
+    "DateAdded": "2026-11-30 04:29:55",
+    "DateModified": "2026-11-30 04:29:55",
+    "tags": [
+      "contest-winner-op2021",
+      "galice-hoarau"
+    ],
+    "VidRange": "i",
+    "ftextSize": "185",
+    "FtextJunk": "0",
+    "DictSize": "0",
+    "MPix": "2.5",
+    "Mode": "L",
+    "ftext": ""
+  },
+  {
+    "UID": "3083",
+    "link": "https://cdn.oceanographicmagazine.com/wp-content/uploads/2022/03/07101404/9-Henley-Spiers-scaled-1-1920x1280.jpg",
+    "linkpage": "https://oceanographicmagazine.com/opa-winner/2021-cpoy-finalist-henley-spiers/",
+    "show": "1",
+    "DateAdded": "2026-11-30 04:29:56",
+    "DateModified": "2026-11-30 04:29:56",
+    "tags": [
+      "contest-winner-op2021",
+      "henley-spiers"
+    ],
+    "VidRange": "i",
+    "ftextSize": "184",
+    "FtextJunk": "0",
+    "DictSize": "0",
+    "MPix": "2.5",
+    "Mode": "L",
+    "ftext": ""
+  },
+  {
+    "UID": "3084",
+    "link": "https://cdn.oceanographicmagazine.com/wp-content/uploads/2022/03/07101406/6-Stefan-Christmann.jpg",
+    "linkpage": "https://oceanographicmagazine.com/opa-winner/2021-cpoy-finalist-stefan-christmann/",
+    "show": "1",
+    "DateAdded": "2026-11-30 04:29:57",
+    "DateModified": "2026-11-30 04:29:57",
+    "tags": [
+      "contest-winner-op2021",
+      "stefan-christmann"
+    ],
+    "VidRange": "i",
+    "ftextSize": "180",
+    "FtextJunk": "0",
+    "DictSize": "0",
+    "MPix": "2.5",
+    "Mode": "L",
+    "ftext": ""
+  },
+  {
+    "UID": "3085",
+    "link": "https://cdn.oceanographicmagazine.com/wp-content/uploads/2022/03/07101403/10-Thien-Nguyen-scaled-1-1920x1279.jpg",
+    "linkpage": "https://oceanographicmagazine.com/opa-winner/2021-cpoy-finalist-thien-nguyen/",
+    "show": "1",
+    "DateAdded": "2026-11-30 04:29:58",
+    "DateModified": "2026-11-30 04:29:58",
+    "tags": [
+      "contest-winner-op2021",
+      "thien-nguyen"
+    ],
+    "VidRange": "i",
+    "ftextSize": "151",
+    "FtextJunk": "0",
+    "DictSize": "0",
+    "MPix": "2.5",
+    "Mode": "L",
+    "ftext": ""
+  },
+  {
+    "UID": "3086",
+    "link": "https://cdn.oceanographicmagazine.com/wp-content/uploads/2022/03/07101408/1-Steven-Kovacs-scaled-1-1920x1272.jpg",
+    "linkpage": "https://oceanographicmagazine.com/opa-winner/2021-cpoy-finalist-steve-kovacs/",
+    "show": "1",
+    "DateAdded": "2026-11-30 04:29:59",
+    "DateModified": "2026-11-30 04:29:59",
+    "tags": [
+      "contest-winner-op2021",
+      "steve-kovacs"
+    ],
+    "VidRange": "i",
+    "ftextSize": "168",
+    "FtextJunk": "0",
+    "DictSize": "0",
+    "MPix": "2.4",
+    "Mode": "L",
+    "ftext": ""
+  },
+  {
+    "UID": "3087",
+    "link": "https://cdn.oceanographicmagazine.com/wp-content/uploads/2022/03/07101412/HANLEL2-scaled-1-1920x1280.jpg",
+    "linkpage": "https://oceanographicmagazine.com/opa-winner/2021-young-ocean-photographer-of-the-year-hannah-le-leu/",
+    "show": "1",
+    "DateAdded": "2026-11-30 04:30:00",
+    "DateModified": "2026-11-30 04:30:00",
+    "tags": [
+      "contest-winner-op2021",
+      "hannah-le-leu"
+    ],
+    "VidRange": "i",
+    "ftextSize": "175",
+    "FtextJunk": "0",
+    "DictSize": "0",
+    "MPix": "2.5",
+    "Mode": "L",
+    "ftext": ""
+  },
+  {
+    "UID": "3088",
+    "link": "https://cdn.oceanographicmagazine.com/wp-content/uploads/2022/03/07101413/JACMCK2-scaled-1-1920x1280.jpg",
+    "linkpage": "https://oceanographicmagazine.com/opa-winner/2021-ypoy-runner-up-jack-mckee/",
+    "show": "1",
+    "DateAdded": "2026-11-30 04:30:01",
+    "DateModified": "2026-11-30 04:30:01",
+    "tags": [
+      "contest-winner-op2021",
+      "jack-mckee"
+    ],
+    "VidRange": "i",
+    "ftextSize": "143",
+    "FtextJunk": "0",
+    "DictSize": "0",
+    "MPix": "2.5",
+    "Mode": "L",
+    "ftext": ""
+  },
+  {
+    "UID": "3089",
+    "link": "https://cdn.oceanographicmagazine.com/wp-content/uploads/2022/03/07101414/Mikayla_Jones_c.jpg",
+    "linkpage": "https://oceanographicmagazine.com/opa-winner/2021-ypoy-third-place-mikayla-jones/",
+    "show": "1",
+    "DateAdded": "2026-11-30 04:30:02",
+    "DateModified": "2026-11-30 04:30:02",
+    "tags": [
+      "contest-winner-op2021",
+      "mikayla-jones"
+    ],
+    "VidRange": "i",
+    "ftextSize": "127",
+    "FtextJunk": "0",
+    "DictSize": "0",
+    "MPix": "3.5",
+    "Mode": "P",
+    "ftext": ""
+  },
+  {
+    "UID": "3090",
+    "link": "https://cdn.oceanographicmagazine.com/wp-content/uploads/2022/03/07101409/Phil-de-Glanville-scaled-1-1920x1365.jpg",
+    "linkpage": "https://oceanographicmagazine.com/opa-winner/2021-community-choice-award-winner-phil-de-glanville/",
+    "show": "1",
+    "DateAdded": "2026-11-30 04:30:03",
+    "DateModified": "2026-11-30 04:30:03",
+    "tags": [
+      "contest-winner-op2021",
+      "phil-de-glanville"
+    ],
+    "VidRange": "i",
+    "ftextSize": "159",
+    "FtextJunk": "0",
+    "DictSize": "0",
+    "MPix": "2.6",
+    "Mode": "L",
+    "ftext": ""
+  },
+  {
+    "UID": "3091",
+    "link": "https://cdn.oceanographicmagazine.com/wp-content/uploads/2022/03/07101410/Fabrice-Guerin.jpg",
+    "linkpage": "https://oceanographicmagazine.com/opa-winner/2021-community-choice-award-fabrice-guerin/",
+    "show": "1",
+    "DateAdded": "2026-11-30 04:30:04",
+    "DateModified": "2026-11-30 04:30:04",
+    "tags": [
+      "contest-winner-op2021",
+      "fabrice-guerin"
+    ],
+    "VidRange": "i",
+    "ftextSize": "139",
+    "FtextJunk": "0",
+    "DictSize": "0",
+    "MPix": "2.1",
+    "Mode": "L",
+    "ftext": ""
+  },
+  {
+    "UID": "3092",
+    "link": "https://cdn.oceanographicmagazine.com/wp-content/uploads/2022/03/07101410/Michael_Haluwana_c.jpg",
+    "linkpage": "https://oceanographicmagazine.com/opa-winner/2021-community-choice-award-michael-haluwana/",
+    "show": "1",
+    "DateAdded": "2026-11-30 04:30:05",
+    "DateModified": "2026-11-30 04:30:05",
+    "tags": [
+      "contest-winner-op2021",
+      "michael-haluwana"
+    ],
+    "VidRange": "i",
+    "ftextSize": "137",
+    "FtextJunk": "0",
+    "DictSize": "0",
+    "MPix": "2.0",
+    "Mode": "L",
+    "ftext": ""
+  },
+  {
+    "UID": "3093",
+    "link": "https://cdn.oceanographicmagazine.com/wp-content/uploads/2022/03/07101411/Ben-Thouard.jpg",
+    "linkpage": "https://oceanographicmagazine.com/opa-winner/2021-community-choice-award-ben-thouard/",
+    "show": "1",
+    "DateAdded": "2026-11-30 04:30:06",
+    "DateModified": "2026-11-30 04:30:06",
+    "tags": [
+      "contest-winner-op2021",
+      "ben-thouard"
+    ],
+    "VidRange": "i",
+    "ftextSize": "152",
+    "FtextJunk": "0",
+    "DictSize": "0",
+    "MPix": "2.1",
+    "Mode": "L",
+    "ftext": ""
+  },
+  {
+    "UID": "3094",
+    "link": "https://cdn.oceanographicmagazine.com/wp-content/uploads/2022/03/07101412/Maxwell_Hohn_c.jpg",
+    "linkpage": "https://oceanographicmagazine.com/opa-winner/2021-community-choice-award-maxwel-hohn/",
+    "show": "1",
+    "DateAdded": "2026-11-30 04:30:07",
+    "DateModified": "2026-11-30 04:30:07",
+    "tags": [
+      "contest-winner-op2021",
+      "maxwel-hohn"
+    ],
+    "VidRange": "i",
+    "ftextSize": "145",
+    "FtextJunk": "0",
+    "DictSize": "0",
+    "MPix": "2.4",
+    "Mode": "L",
+    "ftext": ""
+  },
+  {
+    "UID": "3095",
+    "link": "https://cdn.oceanographicmagazine.com/wp-content/uploads/2022/04/07101418/05_8100806.jpg",
+    "linkpage": "https://oceanographicmagazine.com/opa-winner/ocean-portfolio-award-winner-2021-stefan-christmann/",
+    "show": "1",
+    "DateAdded": "2026-11-30 04:30:08",
+    "DateModified": "2026-11-30 04:30:08",
+    "tags": [
+      "contest-winner-op2021",
+      "stefan-christmann"
+    ],
+    "VidRange": "i",
+    "ftextSize": "155",
+    "FtextJunk": "0",
+    "DictSize": "0",
+    "MPix": "2.5",
+    "Mode": "L",
+    "ftext": ""
+  },
+  {
+    "UID": "3096",
+    "link": "https://cdn.oceanographicmagazine.com/wp-content/uploads/2022/04/07101420/01_5000274.jpg",
+    "linkpage": "https://oceanographicmagazine.com/opa-winner/ocean-portfolio-award-winner-2021-stefan-christmann/",
+    "show": "1",
+    "DateAdded": "2026-11-30 04:30:09",
+    "DateModified": "2026-11-30 04:30:09",
+    "tags": [
+      "contest-winner-op2021",
+      "stefan-christmann"
+    ],
+    "VidRange": "i",
+    "ftextSize": "160",
+    "FtextJunk": "0",
+    "DictSize": "0",
+    "MPix": "2.5",
+    "Mode": "L",
+    "ftext": ""
+  },
+  {
+    "UID": "3097",
+    "link": "https://cdn.oceanographicmagazine.com/wp-content/uploads/2022/04/07101419/02_81015111.jpg",
+    "linkpage": "https://oceanographicmagazine.com/opa-winner/ocean-portfolio-award-winner-2021-stefan-christmann/",
+    "show": "1",
+    "DateAdded": "2026-11-30 04:30:10",
+    "DateModified": "2026-11-30 04:30:10",
+    "tags": [
+      "contest-winner-op2021",
+      "stefan-christmann"
+    ],
+    "VidRange": "i",
+    "ftextSize": "125",
+    "FtextJunk": "0",
+    "DictSize": "0",
+    "MPix": "2.5",
+    "Mode": "L",
+    "ftext": ""
+  },
+  {
+    "UID": "3098",
+    "link": "https://cdn.oceanographicmagazine.com/wp-content/uploads/2022/04/07101419/03_5003823.jpg",
+    "linkpage": "https://oceanographicmagazine.com/opa-winner/ocean-portfolio-award-winner-2021-stefan-christmann/",
+    "show": "1",
+    "DateAdded": "2026-11-30 04:30:11",
+    "DateModified": "2026-11-30 04:30:11",
+    "tags": [
+      "contest-winner-op2021",
+      "stefan-christmann"
+    ],
+    "VidRange": "i",
+    "ftextSize": "152",
+    "FtextJunk": "0",
+    "DictSize": "0",
+    "MPix": "2.5",
+    "Mode": "L",
+    "ftext": ""
+  },
+  {
+    "UID": "3099",
+    "link": "https://cdn.oceanographicmagazine.com/wp-content/uploads/2022/04/07101419/04_8100766.jpg",
+    "linkpage": "https://oceanographicmagazine.com/opa-winner/ocean-portfolio-award-winner-2021-stefan-christmann/",
+    "show": "1",
+    "DateAdded": "2026-11-30 04:30:12",
+    "DateModified": "2026-11-30 04:30:12",
+    "tags": [
+      "contest-winner-op2021",
+      "stefan-christmann"
+    ],
+    "VidRange": "i",
+    "ftextSize": "148",
+    "FtextJunk": "0",
+    "DictSize": "0",
+    "MPix": "2.5",
+    "Mode": "L",
+    "ftext": ""
+  },
+  {
+    "UID": "3100",
+    "link": "https://cdn.oceanographicmagazine.com/wp-content/uploads/2022/04/07101416/06_8100518.jpg",
+    "linkpage": "https://oceanographicmagazine.com/opa-winner/ocean-portfolio-award-winner-2021-stefan-christmann/",
+    "show": "1",
+    "DateAdded": "2026-11-30 04:30:13",
+    "DateModified": "2026-11-30 04:30:13",
+    "tags": [
+      "contest-winner-op2021",
+      "stefan-christmann"
+    ],
+    "VidRange": "i",
+    "ftextSize": "151",
+    "FtextJunk": "0",
+    "DictSize": "0",
+    "MPix": "2.5",
+    "Mode": "L",
+    "ftext": ""
+  },
+  {
+    "UID": "3101",
+    "link": "https://cdn.oceanographicmagazine.com/wp-content/uploads/2022/04/07101416/07_8101964.jpg",
+    "linkpage": "https://oceanographicmagazine.com/opa-winner/ocean-portfolio-award-winner-2021-stefan-christmann/",
+    "show": "1",
+    "DateAdded": "2026-11-30 04:30:14",
+    "DateModified": "2026-11-30 04:30:14",
+    "tags": [
+      "contest-winner-op2021",
+      "stefan-christmann"
+    ],
+    "VidRange": "i",
+    "ftextSize": "156",
+    "FtextJunk": "0",
+    "DictSize": "0",
+    "MPix": "2.5",
+    "Mode": "L",
+    "ftext": ""
+  },
+  {
+    "UID": "3102",
+    "link": "https://cdn.oceanographicmagazine.com/wp-content/uploads/2022/04/07101415/08_8105542.jpg",
+    "linkpage": "https://oceanographicmagazine.com/opa-winner/ocean-portfolio-award-winner-2021-stefan-christmann/",
+    "show": "1",
+    "DateAdded": "2026-11-30 04:30:15",
+    "DateModified": "2026-11-30 04:30:15",
+    "tags": [
+      "contest-winner-op2021",
+      "stefan-christmann"
+    ],
+    "VidRange": "i",
+    "ftextSize": "154",
+    "FtextJunk": "0",
+    "DictSize": "0",
+    "MPix": "2.5",
+    "Mode": "P",
+    "ftext": ""
+  },
+  {
+    "UID": "3103",
+    "link": "https://cdn.oceanographicmagazine.com/wp-content/uploads/2022/04/07101415/09_SC94420.jpg",
+    "linkpage": "https://oceanographicmagazine.com/opa-winner/ocean-portfolio-award-winner-2021-stefan-christmann/",
+    "show": "1",
+    "DateAdded": "2026-11-30 04:30:16",
+    "DateModified": "2026-11-30 04:30:16",
+    "tags": [
+      "contest-winner-op2021",
+      "stefan-christmann"
+    ],
+    "VidRange": "i",
+    "ftextSize": "164",
+    "FtextJunk": "0",
+    "DictSize": "0",
+    "MPix": "2.5",
+    "Mode": "L",
+    "ftext": ""
+  },
+  {
+    "UID": "3104",
+    "link": "https://cdn.oceanographicmagazine.com/wp-content/uploads/2022/04/07101414/10_5002384.jpg",
+    "linkpage": "https://oceanographicmagazine.com/opa-winner/ocean-portfolio-award-winner-2021-stefan-christmann/",
+    "show": "1",
+    "DateAdded": "2026-11-30 04:30:17",
+    "DateModified": "2026-11-30 04:30:17",
+    "tags": [
+      "contest-winner-op2021",
+      "stefan-christmann"
+    ],
+    "VidRange": "i",
+    "ftextSize": "164",
+    "FtextJunk": "0",
+    "DictSize": "0",
+    "MPix": "2.5",
+    "Mode": "L",
+    "ftext": ""
+  },
+  {
+    "UID": "3105",
+    "link": "https://cdn.oceanographicmagazine.com/wp-content/uploads/2022/04/07101421/OPY_femalefiftyfathoms-1-scaled-2-1920x1536.jpg",
+    "linkpage": "https://oceanographicmagazine.com/opa-winner/female-fifty-fathoms-award-2021-renee-capozzola/",
+    "show": "1",
+    "DateAdded": "2026-11-30 04:30:18",
+    "DateModified": "2026-11-30 04:30:18",
+    "tags": [
+      "contest-winner-op2021",
+      "renee-capozzola"
+    ],
+    "VidRange": "i",
+    "ftextSize": "151",
+    "FtextJunk": "0",
+    "DictSize": "0",
+    "MPix": "2.9",
+    "Mode": "L",
+    "ftext": ""
+  },
+  {
+    "UID": "3106",
+    "link": "https://cdn.oceanographicmagazine.com/wp-content/uploads/2022/04/07101424/1-scaled-1.jpg",
+    "linkpage": "https://oceanographicmagazine.com/opa-winner/female-fifty-fathoms-award-2021-renee-capozzola/",
+    "show": "1",
+    "DateAdded": "2026-11-30 04:30:19",
+    "DateModified": "2026-11-30 04:30:19",
+    "tags": [
+      "contest-winner-op2021",
+      "renee-capozzola"
+    ],
+    "VidRange": "i",
+    "ftextSize": "138",
+    "FtextJunk": "0",
+    "DictSize": "0",
+    "MPix": "4.7",
+    "Mode": "L",
+    "ftext": ""
+  },
+  {
+    "UID": "3107",
+    "link": "https://cdn.oceanographicmagazine.com/wp-content/uploads/2022/04/07101423/4-scaled-1.jpg",
+    "linkpage": "https://oceanographicmagazine.com/opa-winner/female-fifty-fathoms-award-2021-renee-capozzola/",
+    "show": "1",
+    "DateAdded": "2026-11-30 04:30:20",
+    "DateModified": "2026-11-30 04:30:20",
+    "tags": [
+      "contest-winner-op2021",
+      "renee-capozzola"
+    ],
+    "VidRange": "i",
+    "ftextSize": "163",
+    "FtextJunk": "0",
+    "DictSize": "0",
+    "MPix": "4.4",
+    "Mode": "L",
+    "ftext": ""
+  },
+  {
+    "UID": "3108",
+    "link": "https://cdn.oceanographicmagazine.com/wp-content/uploads/2022/04/07101423/5-scaled-1.jpg",
+    "linkpage": "https://oceanographicmagazine.com/opa-winner/female-fifty-fathoms-award-2021-renee-capozzola/",
+    "show": "1",
+    "DateAdded": "2026-11-30 04:30:21",
+    "DateModified": "2026-11-30 04:30:21",
+    "tags": [
+      "contest-winner-op2021",
+      "renee-capozzola"
+    ],
+    "VidRange": "i",
+    "ftextSize": "141",
+    "FtextJunk": "0",
+    "DictSize": "0",
+    "MPix": "4.4",
+    "Mode": "L",
+    "ftext": ""
+  },
+  {
+    "UID": "3109",
+    "link": "https://cdn.oceanographicmagazine.com/wp-content/uploads/2022/04/07101422/6-scaled-1.jpg",
+    "linkpage": "https://oceanographicmagazine.com/opa-winner/female-fifty-fathoms-award-2021-renee-capozzola/",
+    "show": "1",
+    "DateAdded": "2026-11-30 04:30:22",
+    "DateModified": "2026-11-30 04:30:22",
+    "tags": [
+      "contest-winner-op2021",
+      "renee-capozzola"
+    ],
+    "VidRange": "i",
+    "ftextSize": "161",
+    "FtextJunk": "0",
+    "DictSize": "0",
+    "MPix": "4.4",
+    "Mode": "L",
+    "ftext": ""
+  },
+  {
+    "UID": "3110",
+    "link": "https://cdn.oceanographicmagazine.com/wp-content/uploads/2022/04/07101422/8-scaled-1.jpg",
+    "linkpage": "https://oceanographicmagazine.com/opa-winner/female-fifty-fathoms-award-2021-renee-capozzola/",
+    "show": "1",
+    "DateAdded": "2026-11-30 04:30:23",
+    "DateModified": "2026-11-30 04:30:23",
+    "tags": [
+      "contest-winner-op2021",
+      "renee-capozzola"
+    ],
+    "VidRange": "i",
+    "ftextSize": "161",
+    "FtextJunk": "0",
+    "DictSize": "0",
+    "MPix": "4.4",
+    "Mode": "L",
+    "ftext": ""
+  },
+  {
+    "UID": "3111",
+    "link": "https://cdn.oceanographicmagazine.com/wp-content/uploads/2022/04/07101421/9-scaled-1.jpg",
+    "linkpage": "https://oceanographicmagazine.com/opa-winner/female-fifty-fathoms-award-2021-renee-capozzola/",
+    "show": "1",
+    "DateAdded": "2026-11-30 04:30:24",
+    "DateModified": "2026-11-30 04:30:24",
+    "tags": [
+      "contest-winner-op2021",
+      "renee-capozzola"
+    ],
+    "VidRange": "i",
+    "ftextSize": "159",
+    "FtextJunk": "0",
+    "DictSize": "0",
+    "MPix": "4.7",
+    "Mode": "L",
+    "ftext": ""
+  },
+  {
+    "UID": "3112",
+    "link": "https://cdn.oceanographicmagazine.com/wp-content/uploads/2022/04/07101421/10-scaled-1.jpg",
+    "linkpage": "https://oceanographicmagazine.com/opa-winner/female-fifty-fathoms-award-2021-renee-capozzola/",
+    "show": "1",
+    "DateAdded": "2026-11-30 04:30:25",
+    "DateModified": "2026-11-30 04:30:25",
+    "tags": [
+      "contest-winner-op2021",
+      "renee-capozzola"
+    ],
+    "VidRange": "i",
+    "ftextSize": "146",
+    "FtextJunk": "0",
+    "DictSize": "0",
+    "MPix": "4.1",
+    "Mode": "L",
+    "ftext": ""
+  },
+  {
+    "UID": "3113",
+    "link": "https://cdn.oceanographicmagazine.com/wp-content/uploads/2022/04/07101424/3-scaled-1.jpg",
+    "linkpage": "https://oceanographicmagazine.com/opa-winner/female-fifty-fathoms-award-2021-renee-capozzola/",
+    "show": "1",
+    "DateAdded": "2026-11-30 04:30:26",
+    "DateModified": "2026-11-30 04:30:26",
+    "tags": [
+      "contest-winner-op2021",
+      "renee-capozzola"
+    ],
+    "VidRange": "i",
+    "ftextSize": "152",
+    "FtextJunk": "0",
+    "DictSize": "0",
+    "MPix": "4.4",
+    "Mode": "P",
+    "ftext": ""
+  },
+  {
+    "UID": "3114",
+    "link": "https://cdn.oceanographicmagazine.com/wp-content/uploads/2022/04/07101422/7-scaled-1.jpg",
+    "linkpage": "https://oceanographicmagazine.com/opa-winner/female-fifty-fathoms-award-2021-renee-capozzola/",
+    "show": "1",
+    "DateAdded": "2026-11-30 04:30:27",
+    "DateModified": "2026-11-30 05:36:48",
+    "tags": [
+      "contest-winner-op2021",
+      "renee-capozzola"
+    ],
+    "VidRange": "i",
+    "ftextSize": "145",
+    "FtextJunk": "0",
+    "DictSize": "0",
+    "MPix": "4.4",
+    "Mode": "P",
+    "ftext": ""
   }
 ]
