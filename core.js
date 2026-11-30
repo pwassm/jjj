@@ -10489,7 +10489,9 @@ function _tibApplyMeta(row, meta, files) {
   set('VidAuthor', author);
   set('VidDate', String(md.productionYear || md.publicationYear || '').trim());
   set('vidLength', _tibLen(meta && meta.duration));
-  set('comment', _tibVal(md.abstracts));
+  // (dev1246) The abstract goes into ftext: the comment field is retired.
+  const abs = _tibVal(md.abstracts);
+  if (abs) set('ftext', '<p>' + abs.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') + '</p>');
   // A ready-made credit line: CC BY asks for author + licence + source.
   set('attribution', [author + (pub ? ' (' + pub + ')' : ''), lic, 'TIB AV-Portal' + (doi ? ' doi:' + doi : '')]
       .filter(s => s && s.trim()).join(', '));

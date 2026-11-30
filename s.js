@@ -966,11 +966,17 @@
 
   // ── Focused-row actions (Delete / Add), reversible via Ctrl+Z ─────────────────
   // Build the ml.json row a staging row promotes to (shared by `a` and Promote sel).
+  // (dev1246) The staging Comment column lands in the row's ftext (one <p> per
+  // line): ml.json's comment field is retired.
+  function stCommentToFtext(c) {
+    return String(c || '').split(/\r?\n/).map(l => l.trim()).filter(Boolean)
+      .map(l => '<p>' + l.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') + '</p>').join('');
+  }
   function toMlRow(r, stamp) {
     return {
       UID: nextUID(),
       link: r.link, VidTitle: r.VidTitle || '', VidAuthor: r.VidAuthor || '',
-      attribution: r.attribution || '', vidLength: r.vidLength || '', comment: r.comment || '',
+      attribution: r.attribution || '', vidLength: r.vidLength || '', ftext: stCommentToFtext(r.comment),
       tags: Array.isArray(r.tags) ? r.tags : [], ltype: r.type || '',
       L1: r.L1 || '', L2: r.L2 || '',
       BA: '1', show: '1', DateAdded: stamp, DateModified: stamp, sSource: r.id

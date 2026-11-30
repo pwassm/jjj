@@ -1,7 +1,7 @@
 [
   {
     "_salMeta": true,
-    "_salPushTime": 1796017975715,
+    "_salPushTime": 1796019389500,
     "_salColWidths": {
       "VidRange": 123,
       "linkpage": 62,
@@ -57,6 +57,7 @@
       "FTLsaved",
       "ltype",
       "DictSize",
+      "Ig",
       "ftextSize",
       "ftext",
       "ttxt",
@@ -618,7 +619,7 @@
       }
     },
     "_salActiveView": "lastmodtop2",
-    "_salSavedAt": 1796017975715
+    "_salSavedAt": 1796019389500
   },
   {
     "UID": "1",
