@@ -3335,13 +3335,13 @@ function _tBuildRow(vi, di) {
         const lpUrl = String(val).trim();
         let lpTimer = null;
         td.style.cursor = 'pointer';
-        td.title = lpUrl + '\nClick: open this page in a new tab\nDouble-click: edit';
+        td.title = lpUrl + '\nClick: open this page (in Firefox on this PC)\nDouble-click: edit';
         td.addEventListener('click', ev => {
           if (ev.ctrlKey || ev.shiftKey || ev.altKey || ev.metaKey) return;
           if (_editing) return;               // this click only ends another cell's edit
           clearTimeout(lpTimer);
           if (ev.detail > 1) return;          // the 2nd click of a double-click: editing
-          lpTimer = setTimeout(() => window.open(lpUrl, '_blank', 'noopener'), 300);
+          lpTimer = setTimeout(() => _tOpenLinkpage(lpUrl), 300);   // (dev1251) Firefox on this PC
         });
         td.addEventListener('dblclick', () => clearTimeout(lpTimer));
       }
@@ -3401,6 +3401,18 @@ function updateShowAllBtn() {
 }
 
 // Cell click
+// (dev1251) Open a T linkpage. On this PC the proxy hands it to Firefox (the default
+// browser) and brings Firefox to the front; anywhere else, or with the proxy down or
+// not restarted, it opens in a new tab here.
+function _tOpenLinkpage(url) {
+  const here = () => window.open(url, '_blank', 'noopener');
+  if (!(window._salIsLocalHost && window._salIsLocalHost())) { here(); return; }
+  fetch(_YTDLP_PROXY + '/open/url', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ url }) })
+    .then(r => r.json().catch(() => ({})).then(j => { if (!r.ok || !j.ok) throw new Error(j.error || ('HTTP ' + r.status)); }))
+    .catch(() => { here(); toast('Firefox not reachable (restart the proxy?) - opened here', 2200); });
+}
+
 function onCell(e, vi, ci) {
   if (_editing) { commitEdit(); return; }
   if (e.shiftKey && focus !== null && focus.c === ci && focus.r !== vi) {

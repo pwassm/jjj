@@ -773,8 +773,8 @@ window.HOTKEYS = [
     desc: 'Ig holds a photographer’s Instagram name and is never published. Click: the I screen on that author with every other filter at all, or, when the I screen has none of their rows, their Instagram page in Firefox. Double-click edits the name (@name or a profile address both work).' },
 
   { label: 'Click a linkpage cell', group: 'Gestures', scope: 'T', dev: true, helpSection: 'Gestures',
-    impl: 'core.js cell render (dev1250)',
-    desc: 'Opens the row’s source page (the linkpage address) in a new tab. Double-click edits it; a click with Ctrl, Shift or Alt does what it always did.' },
+    impl: 'core.js cell render (dev1250) → proxy /open/url (dev1251)',
+    desc: 'Opens the row’s source page (the linkpage address) in Firefox, brought to the front (on this PC, with the proxy running; elsewhere a new tab). Double-click edits it; a click with Ctrl, Shift or Alt does what it always did.' },
 
   // ── Menus — hamburger + right-click context menus (no fn) ──────────────────
   { label: '☰ button (top-left)', group: 'Menus', scope: 'global', dev: false, helpSection: 'Menus',
