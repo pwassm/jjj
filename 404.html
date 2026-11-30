@@ -26,6 +26,56 @@
 
   function go(qs) { location.replace(base + qs); }
   function show(html) { document.getElementById('msg').innerHTML = html; }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) {
+    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+
+  // (dev1257) The /play page. A name that is safe in an address gets its short
+  // form (/calypso); anything else goes by the query the short form turns into.
+  function showPlayList(ml, cj) {
+    // This page is not a redirect: drop the pretty path stashed above, or a
+    // ?ss= link from here would come up showing /play in the address bar.
+    try { sessionStorage.removeItem('sal-pretty'); } catch (e) {}
+    var items = [], shows = [];
+    var tmp = document.createElement('template');
+    (Array.isArray(ml) ? ml : []).forEach(function (r) {
+      var src = r && !r._salMeta && r.UID != null ? String(r.ttxt == null ? '' : r.ttxt).trim() : '';
+      if (!src || /^greet/i.test(src)) return;
+      tmp.innerHTML = src;
+      var sum = tmp.content.querySelector('summary');
+      var name = ((sum && sum.textContent) || tmp.content.textContent || '').trim();
+      if (!name) return;
+      var href = /^[A-Za-z0-9_-]+$/.test(src) ? base + src.toLowerCase()
+                                              : base + '?t=' + encodeURIComponent(name);
+      items.push({ name: name, href: href });
+    });
+    (Array.isArray(cj) ? cj : []).forEach(function (g) {
+      var ss = g && !g._salMeta && g.ss != null ? String(g.ss).trim() : '';
+      if (!ss || /[<>]/.test(ss) || !g.gname) return;   // an ss holding HTML is not a name
+      var href = /^[A-Za-z0-9_!-]+$/.test(ss) ? base + ss : base + '?ss=' + encodeURIComponent(ss);
+      shows.push({ name: g.gname, href: href });
+    });
+    var byName = function (a, b) { return a.name.toLowerCase() < b.name.toLowerCase() ? -1 : 1; };
+    items.sort(byName); shows.sort(byName);
+    var list = function (title, arr) {
+      if (!arr.length) return '';
+      return '<h2>' + title + '</h2><ul>' + arr.map(function (x) {
+        return '<li><a href="' + esc(x.href) + '">' + esc(x.name) + '</a></li>';
+      }).join('') + '</ul>';
+    };
+    document.title = 'Play';
+    var st = document.createElement('style');
+    st.textContent = 'body{font-family:Arial,sans-serif;padding:24px 16px;max-width:640px;margin:0 auto;}'
+      + 'h1{color:#fff;font-size:26px;margin:0 0 4px;}h2{color:#9cf;font-size:18px;margin:26px 0 8px;}'
+      + 'ul{list-style:none;padding:0;margin:0;}li{margin:0 0 8px;}'
+      + 'li a{display:block;padding:12px 16px;background:#1d2a36;border-radius:8px;color:#fff;'
+      + 'text-decoration:none;font-size:17px;}li a:hover{background:#2a3d50;}'
+      + '.home{display:inline-block;margin-top:26px;color:#6af;}';
+    document.head.appendChild(st);
+    show('<h1>Play</h1>'
+      + list('Videos', items) + list('Slideshows', shows)
+      + (items.length || shows.length ? '' : '<p>Nothing to play yet.</p>')
+      + '<a class="home" href="' + base + '">Home</a>');
+  }
 
   if (!raw) { go(''); return; }
 
@@ -59,6 +109,12 @@
   ]).then(function(rs) {
     var ml = rs[0], cj = rs[1];
     var suffix = unlock ? '/unlock' : '';
+
+    // (dev1257) /play — a page listing every one-link player on the site:
+    // the shared items (a row with a ttxt name, e.g. /calypso) and the
+    // slideshows (a c.json grid with an ss name, e.g. /DancingHC). Built from
+    // the live data each time, so a new name shows up here by itself.
+    if (slug === 'play') { showPlayList(ml, cj); return; }
 
     if (Array.isArray(ml)) {
       for (var i = 0; i < ml.length; i++) {
