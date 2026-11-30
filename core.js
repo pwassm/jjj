@@ -974,12 +974,22 @@ function _flickrFtext(j) {
   const facts = (j && Array.isArray(j.facts) && j.facts.length) ? textToFtext(j.facts.join('\n')) : '';
   return facts ? cap + '<hr>' + facts : cap;
 }
-// It is written only over an EMPTY ftext, or over one that is still exactly the plain
-// description an earlier import wrote. Text edited since then is never replaced.
+// It is written only over an EMPTY ftext, or over one that is still exactly what an
+// import wrote: the plain description, alone or (dev1253) followed by the divider and
+// nothing but fact lines. So a row from an album list (squeezed tags, no place) can be
+// filled again from the photo itself, while text edited since then is never replaced.
+const _FLICKR_FACTS_RE = /^(<p>(Taxon|Tags|Albums?|Place|Licence): [^<]*<\/p>)*$/;
 function _flickrSetFtext(row, j) {
   const ft = _flickrFtext(j), cur = String(row.ftext || '').trim();
   if (!ft || cur === ft) return false;
-  if (cur && cur !== textToFtext((j && j.comment) || '')) return false;
+  if (cur) {
+    const at = cur.indexOf('<hr>');
+    const head = at < 0 ? cur : cur.slice(0, at);
+    const tail = at < 0 ? '' : cur.slice(at + 4);
+    if (head !== textToFtext((j && j.comment) || '') || !_FLICKR_FACTS_RE.test(tail)) return false;
+    // An answer with no facts (a proxy from before dev1252) never takes facts away.
+    if (at >= 0 && !(j && Array.isArray(j.facts) && j.facts.length)) return false;
+  }
   row.ftext = ft;
   return true;
 }
