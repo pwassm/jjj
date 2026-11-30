@@ -1081,6 +1081,14 @@ function gridOpenFullscreen(row, contained) {
             // (dev0703) One shared rule — see _vpHorizSwipe. Touch has no Shift,
             // so a phone gets plain ← = leave, plain → = next slide.
             if (horiz && _vpHorizSwipe(dx, e.shiftKey)) { _swipe = null; return; }
+            // (dev1255) Up / down swipe = volume, the phone's ↑ / ↓: one 10% step
+            // per 60px of travel, at least one.
+            const vert = Math.abs(dy) > 40 && Math.abs(dx) < Math.abs(dy) && ms < 1200 && _vScale < 1.1;
+            if (vert) {
+              const steps = Math.max(1, Math.round(Math.abs(dy) / 60));
+              _vpNudgeVolume((dy < 0 ? 1 : -1) * steps / 10);
+              _swipe = null; return;
+            }
             // Quick stationary tap
             if (Math.abs(dx) < 14 && Math.abs(dy) < 14 && ms < 300) {
               const now = Date.now();
@@ -4158,6 +4166,12 @@ function _vpNudgeVolume(d) {
   if (d > 0 && v > 0) {
     if (_vpState.muted) vpToggleMute();
     else if (p.el && p.el.muted) p.el.muted = false;
+  }
+  // (dev1255) An iPhone ignores a page setting the volume (it stays 100%), so
+  // say so rather than show a number that did not happen.
+  if (p.el && !_vpState.isYT && Math.abs(p.el.volume - v) > 0.01) {
+    if (typeof toast === 'function') toast('Use the phone\'s volume buttons', 1500);
+    return;
   }
   if (typeof toast === 'function') toast('Volume ' + Math.round(v * 100) + '%', 800);
 }

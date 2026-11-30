@@ -5023,7 +5023,11 @@ function _openItemByUid(uid, byName) {
     // hint for 1 s. Unclaimed after 15 s, the flag lapses.
     if (byName) {
       const vidRow = /\.(mp4|mov|webm|ogv|ogg|avi|mkv|m4v)(\?|#|$)/i.test(String(row.link || ''));
-      _salDeepHint('Press spacebar to play and pause\nPress m to mute and unmute\nArrow down or up to adjust volume', vidRow ? 0 : 1000);   // (dev1226) three lines
+      // (dev1255) A phone has no keyboard: tap and swipe instead (vp.js wireTouchV).
+      const _hintTxt = (typeof _isMobileDevice === 'function' && _isMobileDevice())
+        ? 'Tap here to start\nTap again to pause\nSwipe up or down to adjust volume'
+        : 'Press spacebar to play and pause\nPress m to mute and unmute\nArrow down or up to adjust volume';
+      _salDeepHint(_hintTxt, vidRow ? 0 : 1000);   // (dev1226) three lines
       window._salDeepPlay = 1;
       setTimeout(() => { if (window._salDeepPlay) { window._salDeepPlay = 0; window._salDeepHintOff(); } }, 15000);
     }
