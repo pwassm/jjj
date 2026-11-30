@@ -2364,6 +2364,7 @@ function fetchVimeoThumb(url, onReady) {
 const RPV_HOST_ID = 'rpv-host';   // video mounts register under this id in seeLearnVideoPlayers
 let _rpvOpen = false;
 let _rpvDi   = -1;                // data-row index currently previewed (drives the toggle)
+let _rpvLink = '';                // (dev1249) that row's link when the pane was drawn: a resolver that swaps it (Flickr page -> direct image) forces a redraw
 let _rpvWantOpen = false;         // (dev0332) sticky intent: re-show on return to T until an explicit Ctrl+I/Esc close
 let _rpvMuted = null;             // (dev0355) null = default (dev1052: muted); true/false = explicit override set by clicking the pane. Persists across row changes until the pane is dismissed.
 let _rpvPos = null;               // (dev0538) {left,top} once the user drags the pane; re-applied on every re-mount (row change / screen return) so it stays put.
@@ -2455,6 +2456,7 @@ function _rpvTeardown() {
   if (ov) ov.remove();
   _rpvOpen = false;
   _rpvDi = -1;
+  _rpvLink = '';
 }
 
 // (dev0538) Drag the preview pane by its header. Records the final position in
@@ -2574,6 +2576,7 @@ function rowPreviewOpen() {
   _rpvOpen = true;
   _rpvWantOpen = true;   // (dev0332) remember it across screen switches until an explicit close
   _rpvDi = di;
+  _rpvLink = String(row.link || '');
   _rpvFillHost(host, row);
 }
 
@@ -2584,7 +2587,10 @@ function rowPreviewOpen() {
 function rowPreviewSyncToFocus() {
   if (!_rpvOpen || focus === null) return;
   const di = vr(focus.r);
-  if (di < 0 || di >= data.length || di === _rpvDi) return;
+  if (di < 0 || di >= data.length) return;
+  // (dev1249) same row: redraw only if its link changed under the pane (an import
+  // draws the pasted page link, then the resolver swaps in the direct image)
+  if (di === _rpvDi && String((data[di] && data[di].link) || '') === _rpvLink) return;
   rowPreviewOpen();   // tears down the old row's video + rebuilds for the new one
 }
 window.rowPreviewSyncToFocus = rowPreviewSyncToFocus;
