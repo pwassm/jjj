@@ -81,13 +81,17 @@
       // (dev0267) Slideshow shortcut: /ss<id> matches the `ss` field on a
       // c.json grid row. Redirects to ?ss=<id> so boot.js can activate the
       // grid and auto-launch the slideshow.
-      if (slug.length > 2 && slug.slice(0, 2) === 'ss') {
-        var ssId = slug.slice(2);
+      // (dev1256) /<ss value> starts that grid's slideshow too (/DancingHC),
+      // and /ssNN still finds ss "NN". The whole slug is tried first, which is
+      // also what makes /ss4 reach an ss stored as "ss4" (it used to miss).
+      var ssWant = [slug];
+      if (slug.length > 2 && slug.slice(0, 2) === 'ss') ssWant.push(slug.slice(2));
+      for (var w = 0; w < ssWant.length; w++) {
         for (var k = 0; k < cj.length; k++) {
           var gs = cj[k];
           if (gs && !gs._salMeta && gs.ss != null
-              && String(gs.ss).trim().toLowerCase() === ssId) {
-            go('?ss=' + encodeURIComponent(ssId) + suffix);
+              && String(gs.ss).trim().toLowerCase() === ssWant[w]) {
+            go('?ss=' + encodeURIComponent(ssWant[w]) + suffix);
             return;
           }
         }
