@@ -761,7 +761,7 @@ function _slideshowStart(allOrdered, opts) {
          padding:0 60px;pointer-events:none;opacity:0;
          transition:opacity 0.4s;"></div>
     <div id="slideshowComment" style="position:absolute;bottom:36px;left:0;right:0;
-         text-align:center;color:#ddd;font-family:sans-serif;font-size:15px;
+         text-align:center;color:#ddd;font-family:sans-serif;font-size:15px;white-space:pre-line;
          text-shadow:0 2px 8px rgba(0,0,0,0.9);padding:0 60px;
          pointer-events:none;opacity:0;transition:opacity 0.4s;"></div>
     <div id="slideshowStatus" style="position:absolute;top:50%;left:50%;
@@ -2720,6 +2720,28 @@ function _slideshowRowTag(row) {
   return t ? String(t) : '';
 }
 
+// (dev1248) The caption overlay = the row's ftext BEFORE the first divider (<hr>),
+// as plain text with its line breaks: the comment field is retired. No divider →
+// the whole ftext, cut at 500 characters so an article can't fill the screen.
+// Lead directives and overlay lines never show; a quiz/card JSON has no caption.
+// Parsed in a <template>, which is inert: no image in the ftext is fetched.
+function _slideshowCaption(row) {
+  let ft = String(row && row.ftext != null ? row.ftext : '');
+  const t = ft.trim();
+  if (!t || t.charAt(0) === '[' || t.charAt(0) === '{') return '';
+  if (typeof window._salFtextLead === 'function') ft = window._salFtextLead(ft).html;
+  if (typeof window._salOvStrip === 'function') ft = window._salOvStrip(ft);
+  const m = /<hr\b[^>]*>/i.exec(ft);
+  const head = m ? ft.slice(0, m.index) : ft;
+  const tpl = document.createElement('template');
+  tpl.innerHTML = head.replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<\/(p|div|h[1-6]|li|summary|blockquote)>/gi, '$&\n');
+  let text = tpl.content.textContent.split('\n')
+    .map(l => l.replace(/\s+/g, ' ').trim()).filter(Boolean).join('\n');
+  if (!m && text.length > 500) text = text.slice(0, 500).replace(/\s+\S*$/, '') + ' …';
+  return text;
+}
+
 function _slideshowUpdateLabel(slide) {
   if (!_slideshowState) return;
   const st = _slideshowState;
@@ -2750,7 +2772,7 @@ function _slideshowUpdateLabel(slide) {
 
   // (dev0284) Title/comment sources:
   //   ml.json rows → title = VidTitle, else the row's tag(s) (many rows have
-  //                  no title); comment = the row's comment.
+  //                  no title); comment = the ftext caption (dev1248).
   //   disk files   → title = file name; comment = file path.
   let labelText = '', commentText = '';
   if (row) {
@@ -2758,7 +2780,8 @@ function _slideshowUpdateLabel(slide) {
     // not something to print over a picture a viewer is watching. A real
     // VidTitle still shows.
     labelText   = row.VidTitle ? String(row.VidTitle) : (st.vss ? '' : _slideshowRowTag(row));
-    commentText = row.comment  ? String(row.comment)  : '';
+    // (dev1248) the ftext caption; none on a text slide (the page IS that ftext)
+    commentText = slide.kind === 'text' ? '' : _slideshowCaption(row);
   } else if (slide) {
     labelText   = slide.name ? String(slide.name) : '';
     commentText = slide.path ? String(slide.path) : '';
@@ -4157,7 +4180,7 @@ function _slideshowMenuHtml(s, baseFs, bigFs) {
     </div>
 
     <div class="ss-row ss-page-4" style="${rowCSS}">
-      <span>Comment</span>
+      <span>Caption</span>
       ${_slideshowSizeSelect('ssCommentSize', s.commentSize, selCSS)}
     </div>
 
