@@ -1179,6 +1179,8 @@ function _mlOverlayOnly(row) {
 function _mlPublicRows(rows, gridUids, plusUids) {
   return rows.map(r => {
     if (!r || r._salMeta) return r;
+    // (dev1245) Ig (a photographer's Instagram name) is local-only: never published.
+    if (r.Ig !== undefined) { r = Object.assign({}, r); delete r.Ig; }
     if (typeof r.ftext !== 'string' || !r.ftext) return r;
     if (_mlFtextRoute(r, gridUids, plusUids)) return r;
     const c = Object.assign({}, r);
@@ -3292,9 +3294,18 @@ function _tBuildRow(vi, di) {
         return; // skip default rendering below
       }
 
+      // (dev1245) Ig holds a photographer's Instagram name: a local-only column,
+      // left out of the published copy (_mlPublicRows). A local helper, when one
+      // is loaded, draws the cell and owns its click; otherwise the plain value.
+      let _igDrawn = false;
+      if (col === 'Ig' && val && typeof window._salIgCell === 'function') {
+        try { _igDrawn = window._salIgCell(td, row, val) === true; } catch (_) { _igDrawn = false; }
+      }
+      if (_igDrawn) {
+        // drawn by the helper: text, tooltip and click
       // (dev0381) Rich-HTML columns show a readable first-line preview; the raw
       // markup stays in the tooltip (and is what editing operates on).
-      if (_RICH_PREVIEW_COLS.has(col) && val) {
+      } else if (_RICH_PREVIEW_COLS.has(col) && val) {
         td.textContent = _richCellPreview(val) || val;
         td.title = val;
       } else {

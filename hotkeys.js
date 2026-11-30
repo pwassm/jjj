@@ -768,6 +768,10 @@ window.HOTKEYS = [
     impl: 'core.js range select',
     desc: 'Range-select rows in that column, then bulk-set one value across all of them' },
 
+  { label: 'Click an Ig cell', group: 'Gestures', scope: 'T', dev: true, helpSection: 'Gestures',
+    impl: 'core.js cell render → local helper (dev1245)',
+    desc: 'Ig holds a photographer’s Instagram name and is never published. Click: the I screen on that author with every other filter at all, or, when the I screen has none of their rows, their Instagram page in Firefox. Double-click edits the name (@name or a profile address both work).' },
+
   // ── Menus — hamburger + right-click context menus (no fn) ──────────────────
   { label: '☰ button (top-left)', group: 'Menus', scope: 'global', dev: false, helpSection: 'Menus',
     impl: 'boot.js _showShareableMenu',
