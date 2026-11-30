@@ -3329,6 +3329,22 @@ function _tBuildRow(vi, di) {
       // (dev0353) Tint the 'cell' column so its grid-slot values stand out.
       // Only when not focused/selected so those highlights stay visible.
       else if (col === 'cell') td.style.background = 'rgba(95,250,170,0.10)';
+      // (dev1250) linkpage: a single click (no modifier) opens the page in a new tab,
+      // 300 ms later so a double-click still edits - the same timing as the Ig column.
+      if (col === 'linkpage' && /^https?:\/\//i.test(String(val || '').trim())) {
+        const lpUrl = String(val).trim();
+        let lpTimer = null;
+        td.style.cursor = 'pointer';
+        td.title = lpUrl + '\nClick: open this page in a new tab\nDouble-click: edit';
+        td.addEventListener('click', ev => {
+          if (ev.ctrlKey || ev.shiftKey || ev.altKey || ev.metaKey) return;
+          if (_editing) return;               // this click only ends another cell's edit
+          clearTimeout(lpTimer);
+          if (ev.detail > 1) return;          // the 2nd click of a double-click: editing
+          lpTimer = setTimeout(() => window.open(lpUrl, '_blank', 'noopener'), 300);
+        });
+        td.addEventListener('dblclick', () => clearTimeout(lpTimer));
+      }
       td.addEventListener('click',   e => onCell(e, vi, ci));
       td.addEventListener('dblclick', e => { e.stopPropagation(); startEdit(vi, ci, undefined, true); });
       tr.appendChild(td);
