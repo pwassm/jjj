@@ -85,6 +85,13 @@
   }
 
   function _goBack() {
+    // (dev1254) A locked share link (/calypso, ?i=NNN) refuses Esc on purpose,
+    // so the arrow did nothing there: it goes to the site's front page instead.
+    if (window._lockedUid) {
+      location.href = (typeof window._salHomeUrl === 'function')
+        ? window._salHomeUrl() : (location.origin + '/');
+      return;
+    }
     // (dev0739) On a menu tab, go to the Intro page in place — no reload, and
     // no Esc, which would leave the menu entirely.
     if (_onMenuTab()) {

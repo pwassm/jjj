@@ -664,7 +664,7 @@ function _vpApplySlimChrome() {
     close.textContent = '✕';
     close.title = 'Close (Esc)';
     close.style.cssText += cornerCss;
-    close.addEventListener('click', e => { e.stopPropagation(); vpClose(); });
+    close.addEventListener('click', e => { e.stopPropagation(); vpCloseX(); });   // (dev1254)
     corner.appendChild(close);
   }
 
@@ -2661,7 +2661,7 @@ function gridOpenFullscreen(row, contained) {
             // even on single-page slides.
             _mkBtn('✕', 'right', 'calc(50% + 58px)',
               'background:rgba(60,0,0,0.65);border-color:#f44;color:#f88;font-size:20px;')
-              .addEventListener('click', e => { e.stopPropagation(); vpClose(); });
+              .addEventListener('click', e => { e.stopPropagation(); vpCloseX(); });   // (dev1254)
             fs.appendChild(holder);
           };
           const showSect = () => {
@@ -2813,7 +2813,7 @@ function gridOpenFullscreen(row, contained) {
     closeBtn.style.cssText = 'position:absolute;top:12px;right:14px;z-index:60;'
       + 'background:rgba(60,0,0,0.75);border-color:#f44;color:#f88;'
       + 'padding:6px 14px;font-size:16px;touch-action:manipulation;';
-    closeBtn.addEventListener('click', vpClose);
+    closeBtn.addEventListener('click', () => vpCloseX());   // (dev1254)
     content.appendChild(closeBtn);
 
     info.style.cssText = 'display:none;'; info.innerHTML = '';
@@ -3047,6 +3047,27 @@ function gridOpenFullscreen(row, contained) {
   // Keyboard handler
   document.addEventListener('keydown', vpKeyHandler, true);
 }
+
+// (dev1254) The site's front page, for a locked share link's way out:
+// /jjj/ on the github.io project address, / everywhere else.
+function _salHomeUrl() {
+  return location.origin + (/^\/jjj(\/|$)/.test(location.pathname) ? '/jjj/' : '/');
+}
+window._salHomeUrl = _salHomeUrl;
+
+// (dev1254) A ✕ button. On a locked share link (/calypso, ?i=NNN) vpClose
+// refuses on purpose, so the ✕ did nothing: there it closes the browser tab
+// instead. A browser only lets a page close a tab a script opened, so when the
+// tab is still there a moment later it says how to close it.
+function vpCloseX() {
+  if (!window._lockedUid) { vpClose(); return; }
+  try { window.close(); } catch (_) {}
+  setTimeout(() => {
+    if (window.closed) return;
+    if (typeof toast === 'function') toast('Press Ctrl+W to close this tab', 3000);
+  }, 250);
+}
+window.vpCloseX = vpCloseX;
 
 function vpClose() {
   // (dev0932) Peek mode ends with the viewer it dressed. Left set, the next V
