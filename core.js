@@ -960,6 +960,12 @@ function fixAll(o) {
 
 // Date helpers
 function isoNow() { return new Date().toISOString().slice(0,19).replace('T',' '); }
+// (dev1247) Plain text -> ftext: one <p> per non-blank line, HTML-escaped. The
+// comment field is retired, so an importer that only has plain text puts it here.
+function textToFtext(s) {
+  return String(s == null ? '' : s).split(/\r?\n/).map(l => l.trim()).filter(Boolean)
+    .map(l => '<p>' + l.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') + '</p>').join('');
+}
 
 // (zip0125) Sequential UID minting.
 // Returns the smallest positive integer (as a string) not already used as a
@@ -7876,7 +7882,7 @@ function setupBrowseAutocomplete() {
   addAutocomplete(document.getElementById('brn2'),     () => getCol('n2'));
   addAutocomplete(document.getElementById('brn3'),     () => getCol('n3'));
   addAutocomplete(document.getElementById('brt2'),     getT2);
-  addAutocomplete(document.getElementById('brComment'),() => getCol('comment'));
+  // (dev1247) brComment edits the ftext caption now, so it has no autocomplete.
 }
 // video.js references global `linksData` and `window.saveData`
 Object.defineProperty(window, 'linksData', {
@@ -8100,7 +8106,12 @@ function brShow(idx) {
   document.getElementById('brn1').value      = row.n1      || row.cname || '';
   document.getElementById('brn2').value      = row.n2      || row.sname || '';
   document.getElementById('brn3').value      = row.n3      || '';
-  document.getElementById('brComment').value = row.comment || '';
+  // (dev1247) The Comment box shows the ftext CAPTION (before the first divider). It is
+  // editable only when that part is plain paragraphs; otherwise read-only (edit in Xe).
+  { const cap = _brCapGet(row.ftext), el = document.getElementById('brComment');
+    el.value = cap.text; el.readOnly = !cap.editable; el.style.opacity = cap.editable ? '' : '0.6';
+    el.title = cap.editable ? 'Caption: the ftext before the first divider line'
+                            : 'This caption has formatting (headings, links, pictures): edit it in Xe'; }
   document.getElementById('brVal').value     = row.Val     || '';
 
   // Mount / remount the tag chip input for this row
@@ -8277,7 +8288,21 @@ function brWireLiveUpdate(di) {
   wire('brn1', 'n1', true);
   wire('brn2', 'n2', true);
   wire('brn3', 'n3', true);
-  wire('brComment', 'comment', false);
+  // (dev1247) brComment writes the ftext caption (_brCapSet), not row.comment.
+  (function () {
+    const el = document.getElementById('brComment');
+    if (!el) return;
+    const fn = () => {
+      if (el.readOnly || !_brCapChanged(row.ftext, el.value)) return;
+      row.ftext = _brCapSet(row.ftext, el.value);
+      row.DateModified = isoNow();
+      brLiveRenderRow(di);
+    };
+    el.addEventListener('input', fn);
+    el.addEventListener('change', fn);
+    _brLiveHandlers.push({el, fn, evt:'input'});
+    _brLiveHandlers.push({el, fn, evt:'change'});
+  })();
   wire('brVal', 'Val', true);
 }
 
@@ -8306,6 +8331,39 @@ function brLiveRenderRow(di) {
   });
 }
 
+// (dev1247) The row form's Comment box = the ftext caption: everything before the
+// first divider (<hr>), or the whole ftext when there is none. It is editable as
+// plain text only when that part is nothing but bare <p>/<div>/<br> and plain
+// entities, so a heading, link, picture, styled line or quiz can never be
+// flattened by the box.
+const _BR_HR_RE = /<hr\b[^>]*>/i;
+function _brCapGet(ftext) {
+  const ft = String(ftext == null ? '' : ftext);
+  const t = ft.trim();
+  if (t.charAt(0) === '[' || t.charAt(0) === '{') return { text: '', editable: false };
+  const m = _BR_HR_RE.exec(ft);
+  const head = m ? ft.slice(0, m.index) : ft;
+  const tagsPlain = (head.match(/<[^>]*>/g) || []).every(g => /^<\/?(p|div)>$|^<br\s*\/?>$/i.test(g));
+  const entsPlain = (head.match(/&[a-z][a-z0-9]*;/gi) || []).every(e => /^&(amp|lt|gt|quot|nbsp);$/i.test(e));
+  const text = head.replace(/<br\s*\/?>/gi, '\n').replace(/<\/(p|div)>/gi, '\n').replace(/<[^>]*>/g, '')
+    .replace(/&nbsp;/gi, ' ').replace(/&lt;/gi, '<').replace(/&gt;/gi, '>').replace(/&quot;/gi, '"')
+    .replace(/&#x([0-9a-f]+);/gi, (x, h) => String.fromCodePoint(parseInt(h, 16)))
+    .replace(/&#(\d+);/g, (x, n) => String.fromCodePoint(+n)).replace(/&amp;/gi, '&')
+    .split('\n').map(l => l.trim()).filter(Boolean).join('\n');
+  return { text: text, editable: tagsPlain && entsPlain };
+}
+function _brCapSet(ftext, text) {
+  const ft = String(ftext == null ? '' : ftext);
+  const m = _BR_HR_RE.exec(ft);
+  return textToFtext(text) + (m ? ft.slice(m.index) : '');
+}
+// Did the box's text change the caption? (Whitespace-only differences do not count,
+// so opening a row and saving it never rewrites its ftext.)
+function _brCapChanged(ftext, text) {
+  const norm = v => String(v == null ? '' : v).split(/\r?\n/).map(l => l.trim()).filter(Boolean).join('\n');
+  return norm(_brCapGet(ftext).text) !== norm(text);
+}
+
 function brSave() {
   if (_brRows.length === 0) return;
   const di  = _brRows[_brIdx];
@@ -8321,7 +8379,9 @@ function brSave() {
   let changed = false;
   function setf(col, v) { if (String(row[col]||'') !== String(v)) { row[col] = v; changed = true; } }
   setf('t1', t1); setf('t2', t2);
-  setf('n1', n1); setf('n2', n2); setf('n3', n3); setf('comment', com); setf('Val', val);
+  setf('n1', n1); setf('n2', n2); setf('n3', n3); setf('Val', val);
+  // (dev1247) the Comment box is the ftext caption
+  if (!document.getElementById('brComment').readOnly && _brCapChanged(row.ftext, com)) setf('ftext', _brCapSet(row.ftext, com));
   if (changed) {
     row.DateModified = now;
     save();
@@ -10591,7 +10651,7 @@ async function _fetchFlickrForNewRows(rows) {
       if (j.VidTitle && !row.VidTitle)  row.VidTitle = j.VidTitle;
       if (j.VidAuthor)                  row.VidAuthor = j.VidAuthor;
       if (j.VidDate)                    row.VidDate = j.VidDate;
-      if (j.comment && !row.comment)    row.comment = j.comment;
+      if (j.comment && !String(row.ftext || '').trim()) row.ftext = textToFtext(j.comment);   // (dev1247) was row.comment
       if (j.MPix)                       row.MPix = j.MPix;
       if (j.Mode)                       row.Mode = j.Mode;
       row.VidRange = 'i';
@@ -10608,14 +10668,14 @@ async function _fetchFlickrForNewRows(rows) {
 // Dev-triggered (window.flickrHousekeeping() from the console). Re-resolves every
 // existing Flickr row: ALWAYS upgrades link → best resolution (Original when the
 // owner allows it) and refreshes MPix, but only BACKFILLS empty VidAuthor/VidDate/
-// comment/VidTitle/Mode — your curated values and any custom (non-Flickr) linkpage
+// ftext/VidTitle/Mode — your curated values and any custom (non-Flickr) linkpage
 // are never overwritten. Periodic saves so a mid-run interruption keeps progress.
 async function _flickrHousekeeping() {
   const rows = data.filter(r => r && (_flickrPhotoId(r.link) || _flickrPhotoId(r.linkpage)));
   if (!rows.length) { toast('No Flickr rows found.', 2000); return; }
   if (!confirm('Flickr housekeeping — re-resolve ' + rows.length + ' row(s):\n\n'
     + '• upgrade link → best resolution (Original when allowed) + refresh MPix\n'
-    + '• backfill EMPTY VidAuthor / VidDate / comment / VidTitle / Mode\n\n'
+    + '• backfill EMPTY VidAuthor / VidDate / ftext / VidTitle / Mode\n\n'
     + 'Your existing non-empty fields and any custom linkpage are preserved.\n\nProceed?')) return;
   let done = 0, failed = 0, i = 0;
   for (const row of rows) {
@@ -10630,7 +10690,7 @@ async function _flickrHousekeeping() {
         if (j.VidTitle && !row.VidTitle)   row.VidTitle = j.VidTitle;
         if (j.VidAuthor && !row.VidAuthor) row.VidAuthor = j.VidAuthor;
         if (j.VidDate && !row.VidDate)     row.VidDate = j.VidDate;
-        if (j.comment && !row.comment)     row.comment = j.comment;
+        if (j.comment && !String(row.ftext || '').trim()) row.ftext = textToFtext(j.comment);   // (dev1247) was row.comment
         if (j.MPix)                        row.MPix = j.MPix;
         if (j.Mode && !row.Mode)           row.Mode = j.Mode;
         row.DateModified = isoNow();
@@ -10703,7 +10763,7 @@ function _pinterestApplyResolved(row, j, fresh) {
   if (j.VidTitle && (fresh || !row.VidTitle)) row.VidTitle = j.VidTitle;
   if (j.VidAuthor && (fresh || !row.VidAuthor)) row.VidAuthor = j.VidAuthor;
   if (j.VidDate && (fresh || !row.VidDate))   row.VidDate = j.VidDate;
-  if (j.comment && (fresh || !row.comment))   row.comment = j.comment;
+  // (dev1247) j.comment (the description) goes into the ftext built below, not the retired comment field.
   if (j.MPix) row.MPix = j.MPix;
   if (j.Mode) row[(typeof getModeCol === 'function') ? getModeCol() : 'Mode'] = j.Mode;
   if (j.kind === 'image') {
@@ -10885,7 +10945,7 @@ function _redditApplyResolved(row, j, fresh) {
   if (j.VidTitle && (fresh || !row.VidTitle)) row.VidTitle = j.VidTitle;
   if (j.VidAuthor && (fresh || !row.VidAuthor)) row.VidAuthor = j.VidAuthor;
   if (j.VidDate && (fresh || !row.VidDate))   row.VidDate = j.VidDate;
-  if (j.comment && (fresh || !row.comment))   row.comment = j.comment;
+  // (dev1247) j.comment (the description) goes into the ftext built below, not the retired comment field.
   if (j.MPix) row.MPix = j.MPix;
   if (j.Mode) row[(typeof getModeCol === 'function') ? getModeCol() : 'Mode'] = j.Mode;
   // (dev1184) An image or gallery post: link = the i.redd.it original (or its preview).
