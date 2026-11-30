@@ -1,7 +1,7 @@
 [
   {
     "_salMeta": true,
-    "_salPushTime": 1795991089274,
+    "_salPushTime": 1796010550136,
     "_salColWidths": {
       "VidRange": 123,
       "linkpage": 62,
@@ -618,7 +618,7 @@
       }
     },
     "_salActiveView": "lastmodtop2",
-    "_salSavedAt": 1795991089274
+    "_salSavedAt": 1796010550136
   },
   {
     "UID": "1",
@@ -63422,5 +63422,719 @@
     "Mode": "L",
     "VQ": "8",
     "ftext": ""
+  },
+  {
+    "UID": "3006",
+    "link": "https://cdn.oceanographicmagazine.com/wp-content/uploads/2025/09/16112143/MS9-1920x1280.jpg",
+    "show": "1",
+    "DateAdded": "2026-11-30 02:59:27",
+    "DateModified": "2026-11-30 03:31:10",
+    "tags": [
+      "matthew-sullivan",
+      "contest-winner"
+    ],
+    "VidRange": "i",
+    "ftextSize": "350",
+    "FtextJunk": "0",
+    "DictSize": "0",
+    "MPix": "2.5",
+    "Mode": "L",
+    "ftext": ""
+  },
+  {
+    "UID": "3007",
+    "link": "https://cdn.oceanographicmagazine.com/wp-content/uploads/2025/09/16112053/MS1-scaled.jpg",
+    "show": "1",
+    "DateAdded": "2026-11-30 03:00:10",
+    "DateModified": "2026-11-30 03:32:19",
+    "tags": [
+      "matthew-sullivan",
+      "contest-winner"
+    ],
+    "VidRange": "i",
+    "ftextSize": "273",
+    "FtextJunk": "0",
+    "DictSize": "0",
+    "MPix": "4.4",
+    "Mode": "L",
+    "ftext": ""
+  },
+  {
+    "UID": "3008",
+    "link": "https://cdn.oceanographicmagazine.com/wp-content/uploads/2025/09/16112101/MS2-scaled.jpg",
+    "show": "1",
+    "DateAdded": "2026-11-30 03:00:20",
+    "DateModified": "2026-11-30 03:32:58",
+    "tags": [
+      "matthew-sullivan",
+      "contest-winner"
+    ],
+    "VidRange": "i",
+    "ftextSize": "265",
+    "FtextJunk": "0",
+    "DictSize": "0",
+    "MPix": "4.4",
+    "Mode": "L",
+    "ftext": ""
+  },
+  {
+    "UID": "3009",
+    "link": "https://cdn.oceanographicmagazine.com/wp-content/uploads/2025/09/16112107/MS3-scaled.jpg",
+    "show": "1",
+    "DateAdded": "2026-11-30 03:00:28",
+    "DateModified": "2026-11-30 03:33:18",
+    "tags": [
+      "matthew-sullivan",
+      "contest-winner"
+    ],
+    "VidRange": "i",
+    "ftextSize": "241",
+    "FtextJunk": "0",
+    "DictSize": "0",
+    "MPix": "4.4",
+    "Mode": "L",
+    "ftext": ""
+  },
+  {
+    "UID": "3010",
+    "link": "https://cdn.oceanographicmagazine.com/wp-content/uploads/2025/09/16112114/MS4-scaled.jpg",
+    "show": "1",
+    "DateAdded": "2026-11-30 03:00:36",
+    "DateModified": "2026-11-30 03:33:37",
+    "tags": [
+      "matthew-sullivan",
+      "contest-winner"
+    ],
+    "VidRange": "i",
+    "ftextSize": "230",
+    "FtextJunk": "0",
+    "DictSize": "0",
+    "MPix": "4.4",
+    "Mode": "L",
+    "ftext": ""
+  },
+  {
+    "UID": "3011",
+    "link": "https://cdn.oceanographicmagazine.com/wp-content/uploads/2025/09/16112120/MS5-scaled.jpg",
+    "show": "1",
+    "DateAdded": "2026-11-30 03:00:42",
+    "DateModified": "2026-11-30 03:33:55",
+    "tags": [
+      "matthew-sullivan",
+      "contest-winner"
+    ],
+    "VidRange": "i",
+    "ftextSize": "240",
+    "FtextJunk": "0",
+    "DictSize": "0",
+    "MPix": "4.4",
+    "Mode": "L",
+    "ftext": ""
+  },
+  {
+    "UID": "3012",
+    "link": "https://cdn.oceanographicmagazine.com/wp-content/uploads/2025/09/16112125/MS6-scaled.jpg",
+    "show": "1",
+    "DateAdded": "2026-11-30 03:00:48",
+    "DateModified": "2026-11-30 03:34:09",
+    "tags": [
+      "matthew-sullivan",
+      "contest-winner"
+    ],
+    "VidRange": "i",
+    "ftextSize": "201",
+    "FtextJunk": "0",
+    "DictSize": "0",
+    "MPix": "4.4",
+    "Mode": "L",
+    "ftext": ""
+  },
+  {
+    "UID": "3013",
+    "link": "https://cdn.oceanographicmagazine.com/wp-content/uploads/2025/09/16112137/MS8-scaled.jpg",
+    "show": "1",
+    "DateAdded": "2026-11-30 03:00:55",
+    "DateModified": "2026-11-30 03:34:26",
+    "tags": [
+      "matthew-sullivan",
+      "contest-winner"
+    ],
+    "VidRange": "i",
+    "ftextSize": "244",
+    "FtextJunk": "0",
+    "DictSize": "0",
+    "MPix": "4.4",
+    "Mode": "L",
+    "ftext": ""
+  },
+  {
+    "UID": "3014",
+    "link": "https://cdn.oceanographicmagazine.com/wp-content/uploads/2025/09/16112131/MS7-scaled.jpg",
+    "show": "1",
+    "DateAdded": "2026-11-30 03:01:01",
+    "DateModified": "2026-11-30 03:34:42",
+    "tags": [
+      "matthew-sullivan",
+      "contest-winner"
+    ],
+    "VidRange": "i",
+    "ftextSize": "258",
+    "FtextJunk": "0",
+    "DictSize": "0",
+    "MPix": "4.4",
+    "Mode": "L",
+    "ftext": ""
+  },
+  {
+    "UID": "3015",
+    "link": "https://cdn.oceanographicmagazine.com/wp-content/uploads/2025/09/16112148/MS10-scaled.jpg",
+    "show": "1",
+    "DateAdded": "2026-11-30 03:01:09",
+    "DateModified": "2026-11-30 03:34:55",
+    "tags": [
+      "matthew-sullivan",
+      "contest-winner"
+    ],
+    "VidRange": "i",
+    "ftextSize": "175",
+    "FtextJunk": "0",
+    "DictSize": "0",
+    "MPix": "4.4",
+    "Mode": "L",
+    "ftext": ""
+  },
+  {
+    "UID": "3016",
+    "link": "https://cdn.oceanographicmagazine.com/wp-content/uploads/2025/09/18120129/GM1-1920x1280.jpg",
+    "show": "1",
+    "DateAdded": "2026-11-30 03:03:24",
+    "DateModified": "2026-11-30 03:30:52",
+    "tags": [
+      "giancarlo-mazarese",
+      "contest-winner"
+    ],
+    "VidRange": "i",
+    "ftextSize": "350",
+    "FtextJunk": "0",
+    "DictSize": "0",
+    "MPix": "2.5",
+    "Mode": "L",
+    "ftext": ""
+  },
+  {
+    "UID": "3017",
+    "link": "https://cdn.oceanographicmagazine.com/wp-content/uploads/2025/09/18120412/GM2-scaled.jpg",
+    "show": "1",
+    "DateAdded": "2026-11-30 03:03:41",
+    "DateModified": "2026-11-30 03:30:31",
+    "tags": [
+      "giancarlo-mazarese",
+      "contest-winner"
+    ],
+    "VidRange": "i",
+    "ftextSize": "386",
+    "FtextJunk": "0",
+    "DictSize": "0",
+    "MPix": "4.4",
+    "Mode": "L",
+    "ftext": ""
+  },
+  {
+    "UID": "3018",
+    "link": "https://cdn.oceanographicmagazine.com/wp-content/uploads/2025/09/18120803/GM3-scaled.jpg",
+    "show": "1",
+    "DateAdded": "2026-11-30 03:03:47",
+    "DateModified": "2026-11-30 03:35:33",
+    "tags": [
+      "giancarlo-mazarese",
+      "contest-winner"
+    ],
+    "VidRange": "i",
+    "ftextSize": "302",
+    "FtextJunk": "0",
+    "DictSize": "0",
+    "MPix": "4.4",
+    "Mode": "L",
+    "ftext": ""
+  },
+  {
+    "UID": "3019",
+    "link": "https://cdn.oceanographicmagazine.com/wp-content/uploads/2025/09/18121754/GM4-scaled.jpg",
+    "show": "1",
+    "DateAdded": "2026-11-30 03:03:52",
+    "DateModified": "2026-11-30 03:36:01",
+    "tags": [
+      "giancarlo-mazarese",
+      "contest-winner"
+    ],
+    "VidRange": "i",
+    "ftextSize": "318",
+    "FtextJunk": "0",
+    "DictSize": "0",
+    "MPix": "4.4",
+    "Mode": "L",
+    "ftext": ""
+  },
+  {
+    "UID": "3020",
+    "link": "https://cdn.oceanographicmagazine.com/wp-content/uploads/2025/09/18121924/GM5-scaled.jpg",
+    "show": "1",
+    "DateAdded": "2026-11-30 03:03:59",
+    "DateModified": "2026-11-30 03:36:15",
+    "tags": [
+      "giancarlo-mazarese",
+      "contest-winner"
+    ],
+    "VidRange": "i",
+    "ftextSize": "252",
+    "FtextJunk": "0",
+    "DictSize": "0",
+    "MPix": "4.4",
+    "Mode": "L",
+    "ftext": ""
+  },
+  {
+    "UID": "3021",
+    "link": "https://cdn.oceanographicmagazine.com/wp-content/uploads/2025/09/18122135/GM6-scaled.jpg",
+    "show": "1",
+    "DateAdded": "2026-11-30 03:04:04",
+    "DateModified": "2026-11-30 03:36:33",
+    "tags": [
+      "giancarlo-mazarese",
+      "contest-winner"
+    ],
+    "VidRange": "i",
+    "ftextSize": "261",
+    "FtextJunk": "0",
+    "DictSize": "0",
+    "MPix": "4.4",
+    "Mode": "L",
+    "ftext": ""
+  },
+  {
+    "UID": "3022",
+    "link": "https://cdn.oceanographicmagazine.com/wp-content/uploads/2025/09/18122307/GM7-scaled.jpg",
+    "show": "1",
+    "DateAdded": "2026-11-30 03:04:10",
+    "DateModified": "2026-11-30 03:36:55",
+    "tags": [
+      "giancarlo-mazarese",
+      "contest-winner"
+    ],
+    "VidRange": "i",
+    "ftextSize": "284",
+    "FtextJunk": "0",
+    "DictSize": "0",
+    "MPix": "4.4",
+    "Mode": "L",
+    "ftext": ""
+  },
+  {
+    "UID": "3023",
+    "link": "https://cdn.oceanographicmagazine.com/wp-content/uploads/2025/09/18122612/GM8-scaled.jpg",
+    "show": "1",
+    "DateAdded": "2026-11-30 03:04:17",
+    "DateModified": "2026-11-30 03:37:18",
+    "tags": [
+      "giancarlo-mazarese",
+      "contest-winner"
+    ],
+    "VidRange": "i",
+    "ftextSize": "280",
+    "FtextJunk": "0",
+    "DictSize": "0",
+    "MPix": "4.4",
+    "Mode": "L",
+    "ftext": ""
+  },
+  {
+    "UID": "3024",
+    "link": "https://cdn.oceanographicmagazine.com/wp-content/uploads/2025/09/18122810/GM9-scaled.jpg",
+    "show": "1",
+    "DateAdded": "2026-11-30 03:04:23",
+    "DateModified": "2026-11-30 03:37:34",
+    "tags": [
+      "giancarlo-mazarese",
+      "contest-winner"
+    ],
+    "VidRange": "i",
+    "ftextSize": "245",
+    "FtextJunk": "0",
+    "DictSize": "0",
+    "MPix": "4.4",
+    "Mode": "L",
+    "ftext": ""
+  },
+  {
+    "UID": "3025",
+    "link": "https://cdn.oceanographicmagazine.com/wp-content/uploads/2025/09/18123009/GM10-scaled.jpg",
+    "show": "1",
+    "DateAdded": "2026-11-30 03:04:29",
+    "DateModified": "2026-11-30 03:38:47",
+    "tags": [
+      "giancarlo-mazarese",
+      "contest-winner"
+    ],
+    "VidRange": "i",
+    "ftextSize": "338",
+    "FtextJunk": "0",
+    "DictSize": "0",
+    "MPix": "4.4",
+    "Mode": "L",
+    "ftext": ""
+  },
+  {
+    "UID": "3026",
+    "link": "https://cdn.oceanographicmagazine.com/wp-content/uploads/2025/09/16202650/BP5-1920x1280.jpg",
+    "show": "1",
+    "DateAdded": "2026-11-30 03:29:10",
+    "DateModified": "2026-11-30 03:39:55",
+    "tags": [
+      "brooke-pyke",
+      "contest-winner"
+    ],
+    "VidRange": "i",
+    "ftextSize": "323",
+    "FtextJunk": "0",
+    "DictSize": "0",
+    "MPix": "2.5",
+    "Mode": "L",
+    "ftext": ""
+  },
+  {
+    "UID": "3027",
+    "link": "https://cdn.oceanographicmagazine.com/wp-content/uploads/2025/09/16202740/BP10-scaled.jpg",
+    "show": "1",
+    "DateAdded": "2026-11-30 03:40:19",
+    "DateModified": "2026-11-30 03:44:35",
+    "tags": [
+      "brooke-pyke",
+      "contest-winner"
+    ],
+    "VidRange": "i",
+    "ftextSize": "215",
+    "FtextJunk": "0",
+    "DictSize": "0",
+    "MPix": "4.4",
+    "Mode": "P",
+    "ftext": ""
+  },
+  {
+    "UID": "3028",
+    "link": "https://cdn.oceanographicmagazine.com/wp-content/uploads/2025/09/16202731/BP9-scaled.jpg",
+    "show": "1",
+    "DateAdded": "2026-11-30 03:40:25",
+    "DateModified": "2026-11-30 03:44:35",
+    "tags": [
+      "brooke-pyke",
+      "contest-winner"
+    ],
+    "VidRange": "i",
+    "ftextSize": "242",
+    "FtextJunk": "0",
+    "DictSize": "0",
+    "MPix": "4.4",
+    "Mode": "P",
+    "ftext": ""
+  },
+  {
+    "UID": "3029",
+    "link": "https://cdn.oceanographicmagazine.com/wp-content/uploads/2025/09/16202721/BP8-scaled.jpg",
+    "show": "1",
+    "DateAdded": "2026-11-30 03:40:31",
+    "DateModified": "2026-11-30 03:44:36",
+    "tags": [
+      "brooke-pyke",
+      "contest-winner"
+    ],
+    "VidRange": "i",
+    "ftextSize": "251",
+    "FtextJunk": "0",
+    "DictSize": "0",
+    "MPix": "4.4",
+    "Mode": "P",
+    "ftext": ""
+  },
+  {
+    "UID": "3030",
+    "link": "https://cdn.oceanographicmagazine.com/wp-content/uploads/2025/09/16202657/BP6-scaled.jpg",
+    "show": "1",
+    "DateAdded": "2026-11-30 03:40:56",
+    "DateModified": "2026-11-30 03:44:36",
+    "tags": [
+      "brooke-pyke",
+      "contest-winner"
+    ],
+    "VidRange": "i",
+    "ftextSize": "209",
+    "FtextJunk": "0",
+    "DictSize": "0",
+    "MPix": "4.4",
+    "Mode": "L",
+    "ftext": ""
+  },
+  {
+    "UID": "3031",
+    "link": "https://cdn.oceanographicmagazine.com/wp-content/uploads/2025/09/16202611/BP1-scaled.jpg",
+    "show": "1",
+    "DateAdded": "2026-11-30 03:41:09",
+    "DateModified": "2026-11-30 03:44:37",
+    "tags": [
+      "brooke-pyke",
+      "contest-winner"
+    ],
+    "VidRange": "i",
+    "ftextSize": "227",
+    "FtextJunk": "0",
+    "DictSize": "0",
+    "MPix": "4.4",
+    "Mode": "L",
+    "ftext": ""
+  },
+  {
+    "UID": "3032",
+    "link": "https://cdn.oceanographicmagazine.com/wp-content/uploads/2025/09/16202634/BP3-scaled.jpg",
+    "show": "1",
+    "DateAdded": "2026-11-30 03:41:15",
+    "DateModified": "2026-11-30 03:44:38",
+    "tags": [
+      "brooke-pyke",
+      "contest-winner"
+    ],
+    "VidRange": "i",
+    "ftextSize": "231",
+    "FtextJunk": "0",
+    "DictSize": "0",
+    "MPix": "4.4",
+    "Mode": "L",
+    "ftext": ""
+  },
+  {
+    "UID": "3033",
+    "link": "https://cdn.oceanographicmagazine.com/wp-content/uploads/2025/09/16202709/BP7-scaled.jpg",
+    "show": "1",
+    "DateAdded": "2026-11-30 03:41:23",
+    "DateModified": "2026-11-30 03:44:39",
+    "tags": [
+      "brooke-pyke",
+      "contest-winner"
+    ],
+    "VidRange": "i",
+    "ftextSize": "231",
+    "FtextJunk": "0",
+    "DictSize": "0",
+    "MPix": "4.4",
+    "Mode": "L",
+    "ftext": ""
+  },
+  {
+    "UID": "3034",
+    "link": "https://cdn.oceanographicmagazine.com/wp-content/uploads/2025/09/16202622/BP2-scaled.jpg",
+    "show": "1",
+    "DateAdded": "2026-11-30 03:41:31",
+    "DateModified": "2026-11-30 03:44:40",
+    "tags": [
+      "brooke-pyke",
+      "contest-winner"
+    ],
+    "VidRange": "i",
+    "ftextSize": "240",
+    "FtextJunk": "0",
+    "DictSize": "0",
+    "MPix": "4.4",
+    "Mode": "P",
+    "ftext": ""
+  },
+  {
+    "UID": "3035",
+    "link": "https://cdn.oceanographicmagazine.com/wp-content/uploads/2025/09/16202643/BP4-scaled.jpg",
+    "show": "1",
+    "DateAdded": "2026-11-30 03:41:37",
+    "DateModified": "2026-11-30 03:44:42",
+    "tags": [
+      "brooke-pyke",
+      "contest-winner"
+    ],
+    "VidRange": "i",
+    "ftextSize": "216",
+    "FtextJunk": "0",
+    "DictSize": "0",
+    "MPix": "4.4",
+    "Mode": "L",
+    "ftext": ""
+  },
+  {
+    "UID": "3036",
+    "link": "https://cdn.oceanographicmagazine.com/wp-content/uploads/2025/09/11170547/4_FilefishBitingJelly_2020Jan-1920x1259.jpg",
+    "show": "1",
+    "DateAdded": "2026-11-30 03:45:20",
+    "DateModified": "2026-11-30 03:48:06",
+    "tags": [
+      "jialing-cai",
+      "contest-winner"
+    ],
+    "VidRange": "i",
+    "ftextSize": "336",
+    "FtextJunk": "0",
+    "DictSize": "0",
+    "MPix": "2.4",
+    "Mode": "L",
+    "ftext": ""
+  },
+  {
+    "UID": "3037",
+    "link": "https://cdn.oceanographicmagazine.com/wp-content/uploads/2025/09/11170515/1_BabyPuffer_2020Jan-scaled.jpg",
+    "show": "1",
+    "DateAdded": "2026-11-30 03:46:23",
+    "DateModified": "2026-11-30 03:48:30",
+    "tags": [
+      "jialing-cai",
+      "contest-winner"
+    ],
+    "VidRange": "i",
+    "ftextSize": "239",
+    "FtextJunk": "0",
+    "DictSize": "0",
+    "MPix": "4.7",
+    "Mode": "L",
+    "ftext": ""
+  },
+  {
+    "UID": "3038",
+    "link": "https://cdn.oceanographicmagazine.com/wp-content/uploads/2025/09/11170520/2_CrabMolting_2024Dec-scaled.jpg",
+    "show": "1",
+    "DateAdded": "2026-11-30 03:46:29",
+    "DateModified": "2026-11-30 03:48:56",
+    "tags": [
+      "jialing-cai",
+      "contest-winner"
+    ],
+    "VidRange": "i",
+    "ftextSize": "438",
+    "FtextJunk": "0",
+    "DictSize": "0",
+    "MPix": "4.4",
+    "Mode": "L",
+    "ftext": ""
+  },
+  {
+    "UID": "3039",
+    "link": "https://cdn.oceanographicmagazine.com/wp-content/uploads/2025/09/11170552/5_Firework_2019Jan-scaled.jpg",
+    "show": "1",
+    "DateAdded": "2026-11-30 03:46:35",
+    "DateModified": "2026-11-30 03:49:10",
+    "tags": [
+      "jialing-cai",
+      "contest-winner"
+    ],
+    "VidRange": "i",
+    "ftextSize": "162",
+    "FtextJunk": "0",
+    "DictSize": "0",
+    "MPix": "4.4",
+    "Mode": "L",
+    "ftext": ""
+  },
+  {
+    "UID": "3040",
+    "link": "https://cdn.oceanographicmagazine.com/wp-content/uploads/2025/09/11170622/10_TailStrike_2019Dec-scaled.jpg",
+    "show": "1",
+    "DateAdded": "2026-11-30 03:46:41",
+    "DateModified": "2026-11-30 03:48:09",
+    "tags": [
+      "jialing-cai",
+      "contest-winner"
+    ],
+    "VidRange": "i",
+    "ftextSize": "0",
+    "FtextJunk": "0",
+    "DictSize": "0",
+    "MPix": "4.4",
+    "Mode": "L"
+  },
+  {
+    "UID": "3041",
+    "link": "https://cdn.oceanographicmagazine.com/wp-content/uploads/2025/09/11170617/9_SailingOnALeaf_2025Jun-scaled.jpg",
+    "show": "1",
+    "DateAdded": "2026-11-30 03:46:48",
+    "DateModified": "2026-11-30 03:48:10",
+    "tags": [
+      "jialing-cai",
+      "contest-winner"
+    ],
+    "VidRange": "i",
+    "ftextSize": "0",
+    "FtextJunk": "0",
+    "DictSize": "0",
+    "MPix": "4.7",
+    "Mode": "L"
+  },
+  {
+    "UID": "3042",
+    "link": "https://cdn.oceanographicmagazine.com/wp-content/uploads/2025/09/11170600/6_HidingUnderCandyWrap_2025Jun-scaled.jpg",
+    "show": "1",
+    "DateAdded": "2026-11-30 03:46:55",
+    "DateModified": "2026-11-30 03:48:11",
+    "tags": [
+      "jialing-cai",
+      "contest-winner"
+    ],
+    "VidRange": "i",
+    "ftextSize": "0",
+    "FtextJunk": "0",
+    "DictSize": "0",
+    "MPix": "4.2",
+    "Mode": "L"
+  },
+  {
+    "UID": "3043",
+    "link": "https://cdn.oceanographicmagazine.com/wp-content/uploads/2025/09/11170611/8_Pray_2023Mar-scaled.jpg",
+    "show": "1",
+    "DateAdded": "2026-11-30 03:47:02",
+    "DateModified": "2026-11-30 03:48:11",
+    "tags": [
+      "jialing-cai",
+      "contest-winner"
+    ],
+    "VidRange": "i",
+    "ftextSize": "0",
+    "FtextJunk": "0",
+    "DictSize": "0",
+    "MPix": "4.7",
+    "Mode": "P"
+  },
+  {
+    "UID": "3044",
+    "link": "https://cdn.oceanographicmagazine.com/wp-content/uploads/2025/09/11170606/7_ImmortalJellyfish_2019Oct-scaled.jpg",
+    "show": "1",
+    "DateAdded": "2026-11-30 03:47:38",
+    "DateModified": "2026-11-30 03:48:12",
+    "tags": [
+      "jialing-cai",
+      "contest-winner"
+    ],
+    "VidRange": "i",
+    "ftextSize": "0",
+    "FtextJunk": "0",
+    "DictSize": "0",
+    "MPix": "4.4",
+    "Mode": "L"
+  },
+  {
+    "UID": "3045",
+    "link": "https://cdn.oceanographicmagazine.com/wp-content/uploads/2025/09/11170529/3_TombShelter_2020Jan-scaled.jpg",
+    "show": "1",
+    "DateAdded": "2026-11-30 03:47:47",
+    "DateModified": "2026-11-30 03:48:14",
+    "tags": [
+      "jialing-cai",
+      "contest-winner"
+    ],
+    "VidRange": "i",
+    "ftextSize": "0",
+    "FtextJunk": "0",
+    "DictSize": "0",
+    "MPix": "4.7",
+    "Mode": "P"
   }
 ]

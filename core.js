@@ -3839,6 +3839,60 @@ document.addEventListener('keydown', e => {
   }
 });
 
+// (dev1243) Ctrl+V on a highlighted (single-clicked) ftext cell in T pastes the
+// clipboard straight into that row's ftext: no double-click, and no editor
+// opens. It reads the browser's own paste event, so there is no clipboard
+// permission prompt and the copied formatting comes with it. Copied web HTML
+// goes through the same cleaner as a paste inside Xe (_sanitizePastedHtml);
+// a copy holding <details> keeps its structure, as in Xe. Plain text becomes
+// <p> paragraphs, one per line (or per blank-line block), links made live.
+// Plain text that is already markup goes in as it is. An empty ftext is
+// filled; a filled one gets the paste added at the END, so nothing is lost.
+// A focused text field (the inline cell editor, a search box) keeps its own
+// paste, and every other screen is left alone.
+document.addEventListener('paste', e => {
+  if (!_tScreenActive() || _editing || focus === null) return;
+  const inField = el => !!el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA'
+    || el.tagName === 'SELECT' || el.isContentEditable);
+  if (inField(document.activeElement) || inField(e.target)) return;
+  if (document.getElementById('overlay')?.classList.contains('open')) return;
+  if (document.getElementById('browseOverlay')?.style.display === 'flex') return;
+  if ((typeof window.isStScreenOpen === 'function' && window.isStScreenOpen())
+      || (typeof window.isOScreenOpen === 'function' && window.isOScreenOpen())
+      || (typeof window.isIgScreenOpen === 'function' && window.isIgScreenOpen())
+      || (typeof window.isXScreenOpen === 'function' && window.isXScreenOpen())) return;
+  if (visCols()[focus.c] !== 'ftext') return;
+  const di = vr(focus.r);
+  const row = data[di];
+  if (!row) return;
+  const cd = e.clipboardData;
+  if (!cd) return;
+  e.preventDefault();
+  const html = cd.getData('text/html') || '';
+  const text = (cd.getData('text/plain') || '').replace(/\r\n?/g, '\n').trim();
+  let add = '';
+  if (html.trim()) {
+    if (/<details[\s>]/i.test(html)) {
+      const frag = html.replace(/^[\s\S]*?<body[^>]*>|<\/body>[\s\S]*$/gi, '')
+                       .replace(/<!--[\s\S]*?-->/g, '');
+      add = _teStripSlots(frag).trim();
+    } else {
+      add = String(_sanitizePastedHtml(html) || '').trim();
+    }
+  }
+  if (!add && text) {
+    if (/^<[a-z!][\s\S]*>$/i.test(text)) add = text;   // already markup
+    else add = _textToParagraphs(/\n\s*\n/.test(text) ? text : text.replace(/\n/g, '\n\n'));
+  }
+  if (!add) { toast('Nothing to paste: the clipboard holds no text', 1800); return; }
+  const old = String(row.ftext ?? '');
+  row.ftext = old.trim() ? old.replace(/\s+$/, '') + '\n' + add : add;
+  if (row.DateModified !== undefined) row.DateModified = isoNow();
+  save();
+  render();
+  toast(old.trim() ? '✓ Pasted at the end of ftext' : '✓ Pasted into ftext', 1500);
+});
+
 // Column resize
 let _resizeHappened = false;
 function startResize(col, th, startX) {
