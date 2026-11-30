@@ -966,6 +966,23 @@ function textToFtext(s) {
   return String(s == null ? '' : s).split(/\r?\n/).map(l => l.trim()).filter(Boolean)
     .map(l => '<p>' + l.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') + '</p>').join('');
 }
+// (dev1252) A Flickr row's ftext: the photo's description, then - under the divider -
+// the facts the proxy sends that have no field of their own (tags, album, place,
+// licence), one line each. No facts = the description alone, as before dev1252.
+function _flickrFtext(j) {
+  const cap = textToFtext((j && j.comment) || '');
+  const facts = (j && Array.isArray(j.facts) && j.facts.length) ? textToFtext(j.facts.join('\n')) : '';
+  return facts ? cap + '<hr>' + facts : cap;
+}
+// It is written only over an EMPTY ftext, or over one that is still exactly the plain
+// description an earlier import wrote. Text edited since then is never replaced.
+function _flickrSetFtext(row, j) {
+  const ft = _flickrFtext(j), cur = String(row.ftext || '').trim();
+  if (!ft || cur === ft) return false;
+  if (cur && cur !== textToFtext((j && j.comment) || '')) return false;
+  row.ftext = ft;
+  return true;
+}
 
 // (zip0125) Sequential UID minting.
 // Returns the smallest positive integer (as a string) not already used as a
@@ -4347,6 +4364,18 @@ function showCtx(x, y, target) {
         const _tibSet = _tibChk.includes(di) && _tibChk.length > 1 ? _tibChk : [di];
         addCI(menu, '\u{1F393} TIB: fill info' + (_tibSet.length > 1 ? ' \u2014 ' + _tibSet.length + ' checked rows' : ' for this row'),
               () => tibRefreshRows(_tibSet));
+        addCS(menu);
+      }
+      // (dev1252) Flickr: fill this row (or the checked Flickr rows) again from Flickr:
+      // best-size link, empty title / author / date, and the facts (tags, album, place,
+      // licence) under the ftext divider when the ftext is empty or still the plain
+      // description. Edited text is left alone. See flickrRefreshRows.
+      if (!(typeof _isUserMode === 'function' && _isUserMode())
+          && data[di] && (_flickrPhotoId(data[di].link) || _flickrPhotoId(data[di].linkpage))) {
+        const _flChk = [...checkedRows].filter(i => data[i] && (_flickrPhotoId(data[i].link) || _flickrPhotoId(data[i].linkpage)));
+        const _flSet = _flChk.includes(di) && _flChk.length > 1 ? _flChk : [di];
+        addCI(menu, '\u{1F4F7} Flickr: fill info' + (_flSet.length > 1 ? ' \u2014 ' + _flSet.length + ' checked rows' : ' for this row'),
+              () => flickrRefreshRows(_flSet));
         addCS(menu);
       }
       // (dev0851) A MakeCard row (image + <hr> + text) can be exported back to
@@ -8746,6 +8775,13 @@ async function _wantLinksInner() {
     return await _importTibList(lines[0]);
   }
 
+  // (dev1252) Rule 1f: ONE Flickr album / photostream / favorites / gallery / group
+  // address -> every photo on it that is not already in ml.json (BA=1), filled in.
+  // The helper is a local dev file; without it the address falls to Rule 1 as before.
+  if (lines.length === 1 && window.isFlickrListUrl && window.importFlickrList && window.isFlickrListUrl(lines[0])) {
+    return await window.importFlickrList(lines[0]);
+  }
+
   if (lines.every(_looksLikeAnyUrl)) {
     return await _importBareLinks(lines);
   }
@@ -10685,7 +10721,7 @@ async function _fetchFlickrForNewRows(rows) {
       if (j.VidTitle && !row.VidTitle)  row.VidTitle = j.VidTitle;
       if (j.VidAuthor)                  row.VidAuthor = j.VidAuthor;
       if (j.VidDate)                    row.VidDate = j.VidDate;
-      if (j.comment && !String(row.ftext || '').trim()) row.ftext = textToFtext(j.comment);   // (dev1247) was row.comment
+      _flickrSetFtext(row, j);   // (dev1252) description + the facts under the divider (dev1247: was row.comment)
       if (j.MPix)                       row.MPix = j.MPix;
       if (j.Mode)                       row.Mode = j.Mode;
       row.VidRange = 'i';
@@ -10709,7 +10745,8 @@ async function _flickrHousekeeping() {
   if (!rows.length) { toast('No Flickr rows found.', 2000); return; }
   if (!confirm('Flickr housekeeping — re-resolve ' + rows.length + ' row(s):\n\n'
     + '• upgrade link → best resolution (Original when allowed) + refresh MPix\n'
-    + '• backfill EMPTY VidAuthor / VidDate / ftext / VidTitle / Mode\n\n'
+    + '• backfill EMPTY VidAuthor / VidDate / VidTitle / Mode\n'
+    + '• ftext (empty, or still the plain description): description + tags / album / place / licence under the divider\n\n'
     + 'Your existing non-empty fields and any custom linkpage are preserved.\n\nProceed?')) return;
   let done = 0, failed = 0, i = 0;
   for (const row of rows) {
@@ -10724,7 +10761,7 @@ async function _flickrHousekeeping() {
         if (j.VidTitle && !row.VidTitle)   row.VidTitle = j.VidTitle;
         if (j.VidAuthor && !row.VidAuthor) row.VidAuthor = j.VidAuthor;
         if (j.VidDate && !row.VidDate)     row.VidDate = j.VidDate;
-        if (j.comment && !String(row.ftext || '').trim()) row.ftext = textToFtext(j.comment);   // (dev1247) was row.comment
+        _flickrSetFtext(row, j);   // (dev1252) description + the facts under the divider (dev1247: was row.comment)
         if (j.MPix)                        row.MPix = j.MPix;
         if (j.Mode && !row.Mode)           row.Mode = j.Mode;
         row.DateModified = isoNow();
@@ -10737,6 +10774,40 @@ async function _flickrHousekeeping() {
   toast('✓ Flickr housekeeping done: ' + done + ' updated, ' + failed + ' failed', 4500);
 }
 window.flickrHousekeeping = _flickrHousekeeping;
+
+// (dev1252) T row menu "Flickr: fill info": the housekeeping pass for the chosen rows
+// only (dis = data indices). The link is upgraded to the best size; title / author /
+// date / Mode are filled only when empty; the ftext goes through _flickrSetFtext.
+async function flickrRefreshRows(dis) {
+  const rows = (dis || []).map(i => data[i]).filter(r => r && (_flickrPhotoId(r.link) || _flickrPhotoId(r.linkpage)));
+  if (!rows.length) return;
+  toast('Flickr: filling ' + rows.length + ' row' + (rows.length === 1 ? '' : 's') + '...', 3000);
+  let done = 0, failed = 0, texts = 0, old = 0;
+  for (const row of rows) {
+    const src = (row.linkpage && _flickrPhotoId(row.linkpage)) ? row.linkpage : row.link;
+    try {
+      const resp = await fetch(_YTDLP_PROXY + '/flickr/resolve?url=' + encodeURIComponent(src));
+      const j = resp.ok ? await resp.json() : null;
+      if (!j || !j.ok) { failed++; continue; }
+      if (!Array.isArray(j.facts)) old++;
+      if (j.link)                        row.link = j.link;
+      if (j.linkpage && !row.linkpage)   row.linkpage = j.linkpage;
+      if (j.VidTitle && !row.VidTitle)   row.VidTitle = j.VidTitle;
+      if (j.VidAuthor && !row.VidAuthor) row.VidAuthor = j.VidAuthor;
+      if (j.VidDate && !row.VidDate)     row.VidDate = j.VidDate;
+      if (_flickrSetFtext(row, j)) texts++;
+      if (j.MPix)                        row.MPix = j.MPix;
+      if (j.Mode && !row.Mode)           row.Mode = j.Mode;
+      row.DateModified = isoNow();
+      done++;
+    } catch (e) { failed++; }
+  }
+  if (done) { save(); if (typeof render === 'function') render(); }
+  toast('Flickr: ' + done + ' row' + (done === 1 ? '' : 's') + ' filled, ftext written on ' + texts
+    + (done - texts > 0 ? ' (' + (done - texts) + ' left as they were: edited, or nothing to add)' : '')
+    + (failed ? '\n' + failed + ' failed (is the proxy running?)' : '')
+    + (old && old === done ? '\nThe proxy sent no facts: restart it (LButton & t)' : ''), 6000);
+}
 
 // (dev0693) ── Pinterest enrichment (direct media + metadata + ftext) ──────────
 // A pin page carries no file extension, so before this build every pinterest.com
