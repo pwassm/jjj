@@ -88,6 +88,7 @@
     // (dev1254) A locked share link (/calypso, ?i=NNN) refuses Esc on purpose,
     // so the arrow did nothing there: it goes to the site's front page instead.
     if (window._lockedUid) {
+      if (typeof window._salBackToPlay === 'function' && window._salBackToPlay()) return;   // (dev1258)
       location.href = (typeof window._salHomeUrl === 'function')
         ? window._salHomeUrl() : (location.origin + '/');
       return;

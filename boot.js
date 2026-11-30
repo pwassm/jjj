@@ -313,6 +313,35 @@ _markUserModeClass();
   } catch (e) { /* URL parse error — fall through to normal boot */ }
 })();
 
+// (dev1258) Opened from slam.com/play (404.html marks the click): Esc, the
+// locked ✕ and the back arrows go back to that list. Any other arrival drops
+// the mark, so the front page and typed links behave as before.
+(function _salPlayReturn() {
+  try {
+    const back = sessionStorage.getItem('sal-from-play');
+    const deep = window._deepUid || window._deepTtxt || window._deepSs || window._deepConfig;
+    if (back && deep) window._salPlayUrl = back;
+    else sessionStorage.removeItem('sal-from-play');
+  } catch (e) {}
+})();
+window._salBackToPlay = function () {
+  if (!window._salPlayUrl) return false;
+  location.href = window._salPlayUrl;
+  return true;
+};
+// Window capture runs before every document-level Esc handler (slideshow, V).
+// Things opened INSIDE the show (its overview, a crop) still close first.
+window.addEventListener('keydown', function (e) {
+  if (e.key !== 'Escape' || !window._salPlayUrl) return;
+  const ae = document.activeElement, tag = ae && ae.tagName;
+  if (ae && (tag === 'INPUT' || tag === 'TEXTAREA' || ae.isContentEditable)) return;
+  if (typeof _slideshowState !== 'undefined' && _slideshowState && _slideshowState._overlayOver) return;
+  if (typeof window._vpImageCropActive === 'function' && window._vpImageCropActive()) return;
+  if (typeof _vpCropHolding === 'function' && _vpCropHolding()) return;
+  e.preventDefault(); e.stopImmediatePropagation();
+  window._salBackToPlay();
+}, true);
+
 // (dev0315) Hide the routing query from the address bar on the public site.
 // After _markDeepLinkClass has captured the deep-link target into
 // window._deepUid / _deepConfig / _deepSs, rewrite the URL back to the
@@ -4863,6 +4892,12 @@ async function _openSlideshowBySsId(ssVal, launch) {
     if (typeof slideshowOpenGrid !== 'function') return;
     const pg = window._deepPage || 0;
     slideshowOpenGrid('', pg ? { startPage: pg } : undefined);
+    // (dev1258) How to drive the show, for 6 s. A phone has no keys: its press
+    // and hold opens the settings panel (slideshow.js _holdForMenu).
+    const _ssHint = (typeof _isMobileDevice === 'function' && _isMobileDevice())
+      ? 'Press and hold for menu options'
+      : 'Shift arrow up or down to increase / decrease time of stills\nArrow left or right for previous or next';
+    _salDeepHint(_ssHint, 6000);
   }, 350);
 }
 

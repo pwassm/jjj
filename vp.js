@@ -3069,12 +3069,21 @@ window._salHomeUrl = _salHomeUrl;
 // tab is still there a moment later it says how to close it.
 function vpCloseX() {
   if (!window._lockedUid) { vpClose(); return; }
+  // (dev1258) Opened from slam.com/play: go back to that list instead.
+  if (typeof window._salBackToPlay === 'function' && window._salBackToPlay()) return;
   try { window.close(); } catch (_) {}
   setTimeout(() => {
     if (window.closed) return;
-    if (typeof toast === 'function') toast('Press Ctrl+W to close this tab', 3000);
+    if (typeof toast === 'function') toast(_salCloseTabMsg(), 3000);
   }, 250);
 }
+// (dev1258) Mac says Command+W; a phone has no keys, so it points at the tabs.
+function _salCloseTabMsg() {
+  const ua = navigator.platform || navigator.userAgent || '';
+  if (typeof _isMobileDevice === 'function' && _isMobileDevice()) return 'Close this tab from your browser’s tab list';
+  return /Mac|iPhone|iPad/i.test(ua) ? 'Press ⌘ Command+W to close this tab' : 'Press Ctrl+W to close this tab';
+}
+window._salCloseTabMsg = _salCloseTabMsg;
 window.vpCloseX = vpCloseX;
 
 function vpClose() {

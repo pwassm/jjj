@@ -2,6 +2,9 @@
 <html>
 <head>
 <meta charset="utf-8">
+<!-- (dev1258) Without this a phone drew the page 980px wide and shrank it:
+     the /play list came out tiny. Pinch zoom and scrolling stay on. -->
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Loading…</title>
 <style>
   body{background:#111;color:#ccc;font-family:monospace;margin:0;padding:30px;}
@@ -64,17 +67,47 @@
     };
     document.title = 'Play';
     var st = document.createElement('style');
+    // (dev1258) A "Site Home" chip beside the title. The phone size comes from
+    // the viewport tag at the top (it was drawn 980px wide and shrunk, about
+    // 2.4x too small); the page scrolls and pinch zoom works.
     st.textContent = 'body{font-family:Arial,sans-serif;padding:24px 16px;max-width:640px;margin:0 auto;}'
-      + 'h1{color:#fff;font-size:26px;margin:0 0 4px;}h2{color:#9cf;font-size:18px;margin:26px 0 8px;}'
+      + '.top{display:flex;align-items:center;gap:14px;flex-wrap:wrap;}'
+      + 'h1{color:#fff;font-size:26px;margin:0;}h2{color:#9cf;font-size:18px;margin:26px 0 8px;}'
+      + '.chip{display:inline-block;padding:6px 14px;border:1px solid #6af;border-radius:16px;'
+      + 'color:#9cf;text-decoration:none;font-size:15px;}.chip:hover{background:#1d2a36;}'
       + 'ul{list-style:none;padding:0;margin:0;}li{margin:0 0 8px;}'
       + 'li a{display:block;padding:12px 16px;background:#1d2a36;border-radius:8px;color:#fff;'
       + 'text-decoration:none;font-size:17px;}li a:hover{background:#2a3d50;}'
-      + '.home{display:inline-block;margin-top:26px;color:#6af;}';
+      + '#playToast{position:fixed;top:18px;left:50%;transform:translateX(-50%);background:rgba(20,20,20,0.92);'
+      + 'color:#fff;padding:10px 20px;border-radius:8px;font:16px Arial,sans-serif;border:1px solid #555;}';
     document.head.appendChild(st);
-    show('<h1>Play</h1>'
+    show('<div class="top"><h1>Play</h1><a class="chip" href="' + base + '">Site Home</a></div>'
       + list('Videos', items) + list('Slideshows', shows)
-      + (items.length || shows.length ? '' : '<p>Nothing to play yet.</p>')
-      + '<a class="home" href="' + base + '">Home</a>');
+      + (items.length || shows.length ? '' : '<p>Nothing to play yet.</p>'));
+    // (dev1258) Whatever is opened from here remembers the way back: Esc there
+    // returns to this page (boot.js reads the mark).
+    document.getElementById('msg').addEventListener('click', function (e) {
+      var a = e.target.closest && e.target.closest('li a');
+      if (!a) return;
+      try { sessionStorage.setItem('sal-from-play', location.href); } catch (er) {}
+    });
+    // (dev1258) Esc on this page: try to close the tab; a browser only lets a
+    // page close a tab a script opened, so otherwise say which keys do it.
+    document.addEventListener('keydown', function (e) {
+      if (e.key !== 'Escape') return;
+      try { window.close(); } catch (er) {}
+      setTimeout(function () {
+        if (window.closed) return;
+        var mac = /Mac|iPhone|iPad/i.test(navigator.platform || navigator.userAgent || '');
+        var old = document.getElementById('playToast');
+        if (old) old.remove();
+        var t = document.createElement('div');
+        t.id = 'playToast';
+        t.textContent = mac ? 'Press ⌘ Command+W to close this tab' : 'Press Ctrl+W to close this tab';
+        document.body.appendChild(t);
+        setTimeout(function () { t.remove(); }, 3000);
+      }, 250);
+    });
   }
 
   if (!raw) { go(''); return; }

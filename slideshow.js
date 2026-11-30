@@ -1197,9 +1197,24 @@ function _slideshowStart(allOrdered, opts) {
         // second finger (it becomes pinch), or on pointercancel.
         _longPressZoomStarted = false;
         _stopLongPressZoom();
-        if (!_ssOnText()) _longPressDelay = setTimeout(_startLongPressZoom, 180);   // (dev1138)
+        // (dev1258) A press and hold now opens the settings panel (stills
+        // time, order, everything) — the start message says so. It used to be
+        // a hold-zoom (dev0268); two-finger pinch still zooms.
+        _longPressDelay = setTimeout(_holdForMenu, 550);
       }
     }, true);
+    function _holdForMenu() {
+      _longPressDelay = null;
+      const st = _slideshowState; if (!st) return;
+      _longPressZoomStarted = true;      // the release ends the hold, it is not a tap
+      if (st.vss) _ssVssExpandPanel();
+      else if (st.menuCollapsed) _slideshowToggleCollapse();
+      else if (!st.menu) _slideshowOpenMenu();
+    }
+    // (dev1258) The phone's own long-press menu (save image…) must not open over ours.
+    overlay.addEventListener('contextmenu', e => {
+      if (_slideshowState && _slideshowState._touchActive) e.preventDefault();
+    });
 
     overlay.addEventListener('pointermove', e => {
       if (e.pointerType === 'mouse' || !_ptrs.has(e.pointerId)) return;
@@ -2271,6 +2286,15 @@ function _slideshowKey(e) {
     // duplicating → for no gain and leaving pause reachable only from the menu.
     e.preventDefault();
     if (_slideshowState.paused) _slideshowResume(); else _slideshowPause();
+  } else if ((e.key === 'ArrowUp' || e.key === 'ArrowDown') && e.shiftKey && !inSelect) {
+    // (dev1258) Shift+↑ / Shift+↓ = longer / shorter time on each still (the
+    // same ladder the [N] box walks). Says the new time.
+    e.preventDefault();
+    _ssStepDwell(e.key === 'ArrowUp' ? +1 : -1);
+    const _sec = Number(_slideshowState.settings.slideSec) || 0;
+    if (typeof toast === 'function') {
+      toast(_sec > 0 ? ('Stills: ' + _sec + ' s each') : 'Stills: hold (stay until you move on)', 1200);
+    }
   } else if (e.key === 'ArrowRight') {
     e.preventDefault();
     _slideshowAdvance(+1);              // next
@@ -3734,7 +3758,11 @@ function _ssVssBuildChrome() {
   // kind of move from stepping, and should not be a near-miss of one.
   mkArrow('ssVssBack', '⟸', 'left:0;top:50%;transform:translateY(-50%)',
           mobile ? 48 : 60, 'bold', 'Back to the grid (Esc)',
-          function () { slideshowClose(); });
+          function () {
+            // (dev1258) A show opened from slam.com/play goes back to that list.
+            if (typeof window._salBackToPlay === 'function' && window._salBackToPlay()) return;
+            slideshowClose();
+          });
 
   // ── the [N] box ───────────────────────────────────────────────────────────
   // Three gestures on one small target, which is what lets the whole settings
