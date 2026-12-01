@@ -1,7 +1,7 @@
 [
   {
     "_salMeta": true,
-    "_salPushTime": 1796104943702,
+    "_salPushTime": 1796146949019,
     "_salColWidths": {
       "VidRange": 123,
       "linkpage": 62,
@@ -97,7 +97,7 @@
     ],
     "_salHidden": [],
     "_salSort": {
-      "col": "DateAdded",
+      "col": "UID",
       "dir": "desc"
     },
     "_salGsize": 4,
@@ -620,7 +620,7 @@
       }
     },
     "_salActiveView": "lastmodtop2",
-    "_salSavedAt": 1796104943702
+    "_salSavedAt": 1796146949019
   },
   {
     "UID": "1",
@@ -59972,24 +59972,6 @@
     "ftext": ""
   },
   {
-    "UID": "3168",
-    "cell": "",
-    "show": "1",
-    "VidRange": "text",
-    "DateAdded": "2026-11-30 23:54:06",
-    "DateModified": "2026-12-01 01:29:35",
-    "ftextSize": "3460",
-    "FtextJunk": "0",
-    "DictSize": "0",
-    "ltype": "p",
-    "tags": [
-      "humor",
-      "mbaq"
-    ],
-    "ftext": "",
-    "UOD": ""
-  },
-  {
     "UID": "2853_d",
     "cell": "",
     "show": "1",
@@ -61733,8 +61715,11 @@
     "link": "https://media.sealifeandmore.com/NoWatermark/CalypsoInterview.mp4",
     "show": "1",
     "DateAdded": "2026-12-01 00:30:03",
-    "DateModified": "2026-12-01 01:28:24",
-    "tags": [],
+    "DateModified": "2026-12-01 06:25:30",
+    "tags": [
+      "humor",
+      "mbaq"
+    ],
     "Mute": "0",
     "ftextSize": "232",
     "FtextJunk": "0",
@@ -65919,7 +65904,8 @@
     "ftext": "",
     "attribution": "Uta Seibt, Wolfgang Wickler (Seibt, Uta), Consent-no OA, TIB AV-Portal doi:10.5446/13903",
     "Mode": "L",
-    "cell": ""
+    "cell": "",
+    "FTLsaved": "9"
   },
   {
     "UID": "3116",
@@ -66915,13 +66901,18 @@
     "cell": "",
     "show": "1",
     "VidRange": "text",
-    "ftext": "<p>The origins and making of \"Interview with Calypso\"</p><p></p><p>Since everyone who has seen my funny video has asked me</p><p>very urgently what made me think of it and how did I do</p><p>it, I made this slide sequence to meet this serious</p><p>unmet need.</p><p></p><p>(Actually, no one has asked me, but I decided to make</p><p>this slideshow anyway)</p><hr><p>The beginning: Someone points out an extremely fashionable</p><p>hermit crab in the tube anemone exhibit. I'm hanging around</p><p>there trying to get some good videos of the new fishes there,</p><p>the smooth stargazer and the plainfin midshipman, but I was</p><p>impressed by that crab and her barnacles, and I started</p><p>recording her, too.</p><p></p><details><summary>(BTW, let's assume she is a she...) [click on blue caret for more than you want to know]</summary><p>Sonnet, can you tell the sex of Pagurus Armatus from the outside?</p><p></p><p>Yes, but only with some care. Hermit crabs in the family Paguridae can usually be sexed externally by looking at the gonopores (the genital openings) and the pleopods (the small abdominal appendages). I didn't find a source that describes this specifically for <em>Pagurus armatus</em>, so what follows is the general pattern for <em>Pagurus</em> and related hermit crabs. It comes from my own background knowledge, not from the search results.</p><h2>What to look for</h2><ul><li><p><strong>Gonopores:</strong> Females have openings at the base of the third pair of walking legs (pereopods). Males have them at the base of the fifth pair. These are the most reliable sign, but you have to look at the underside of the crab.</p></li><li><p><strong>Pleopods:</strong> Females have well-developed pleopods on the left side of the abdomen. They use these to carry eggs, and the pleopods are often visibly feathery or egg-bearing in breeding season. Males usually have few or no pleopods, or only reduced ones.</p></li><li><p><strong>Sexual appendages:</strong> Males often have a tube-like extension of the sperm duct (a sexual tube) that sticks out from the fifth-leg coxae. You can see it in some species.</p></li><li><p><strong>Eggs:</strong> A female carrying a mass of orange or brown eggs under her abdomen is unmistakably female. Eggs are only present in season.</p></li></ul><h2>What won't work</h2><p>Color, claw spines and eye color are not reliable ways to tell the sexes apart. The sources I found use those features to separate <em>P. armatus</em> from similar species. They are not sex indicators. Those features include the <mark><u>black eyes, the orange-banded legs and the spines on the claws.</u></mark><a target=\"_blank\" rel=\"noopener\" class=\"te-cite\" href=\"https://inverts.wallawalla.edu/Arthropoda/Crustacea/Malacostraca/Eumalacostraca/Eucarida/Decapoda/Anomura/Family_Paguridae/Pagurus_armatus.html\">1</a></p><p>Size is also a weak clue. In a related species, <em>P. hirsutiusculus</em>, males are usually larger and have a more elongated cheliped with gaping fingers. That may hold loosely for <em>P. armatus</em>, but I haven't confirmed it. <em>P. armatus</em> is among the largest hermit crabs and reaches a carapace length of about 43 mm.<a target=\"_blank\" rel=\"noopener\" class=\"te-cite\" href=\"https://scholarsbank.uoregon.edu/server/api/core/bitstreams/52cc0424-33f5-479b-a73f-5615d8544ea9/content\">2</a><a target=\"_blank\" rel=\"noopener\" class=\"te-cite\" href=\"https://en.wikipedia.org/wiki/Pagurus_armatus\">3</a></p><h2>Practical tip</h2><p>To look at the underside, you need the crab to come at least partly out of its shell. Don't pull it out, because that can injure it. A crab that has been briefly lifted into a shallow dish of seawater often extends enough to show its legs and abdomen. The Walla Walla page notes that males carry females around before the female molts so they can mate. A pair held in this pre-mating way is a good clue about which one is which.<a target=\"_blank\" rel=\"noopener\" class=\"te-cite\" href=\"https://inverts.wallawalla.edu/Arthropoda/Crustacea/Malacostraca/Eumalacostraca/Eucarida/Decapoda/Anomura/Family_Paguridae/Pagurus_armatus.html\">1</a></p><h4>References</h4><p><a target=\"_blank\" rel=\"noopener\" href=\"https://inverts.wallawalla.edu/Arthropoda/Crustacea/Malacostraca/Eumalacostraca/Eucarida/Decapoda/Anomura/Family_Paguridae/Pagurus_armatus.html\">1. inverts.wallawalla.edu/Arthropoda/Crustacea/Malacostraca/Eumalacostraca/Eucarida/Decapo...</a></p><p><a target=\"_blank\" rel=\"noopener\" href=\"https://scholarsbank.uoregon.edu/server/api/core/bitstreams/52cc0424-33f5-479b-a73f-5615d8544ea9/content\">2. scholarsbank.uoregon.edu/server/api/core/bitstreams/52cc0424-33f5-479b-a73f-5615d8544ea...</a></p><p><a target=\"_blank\" rel=\"noopener\" href=\"https://en.wikipedia.org/wiki/Pagurus_armatus\">3. en.wikipedia.org/wiki/Pagurus_armatus</a>)</p></details><hr><div class=\"te-media\" style=\"clear: both; width: 100%; max-width: 100%; margin: 17px auto; text-align: center;\"><p><video src=\"https://media.sealifeandmore.com/HcrabBarnacles0_VID_20260928_122742_crop.mp4\" preload=\"metadata\" autoplay=\"autoplay\" loop=\"loop\" muted=\"muted\" playsinline=\"playsinline\" style=\"display: block; width: 100%; border-radius: 4px;\"></video></p><div style=\"font-size: 0.78em; text-align: center; margin-top: 4px; line-height: 1.35;\"><p>This is the hermit crab.</p><p>Two big barnacles in front.</p><p>Can you see the two smaller ones as well?ss</p></div></div><hr><p>The \"major\" creative leap, at least, major for me.</p><p>Setting one of the video sequences to music, with the</p><p>timing such that the crab is dancing!</p><p>Well, we often put videos to music, but still...</p><p>Not sure why this occurred to me.</p><p>How did I make the leg movements synchronize with music?</p><p>Claude Code.</p><hr><p></p>",
+    "ftext": "<p style=\"text-align: center;\">The origins and making of \"Interview with Calypso\"</p><p style=\"text-align: center;\"></p><h3>Most people who have seen my funny video have asked me:</h3><details><summary><h1 style=\"margin: 0px; display: inline;\">what made me think of it? how did I do it?</h1></summary><p>Actually, no one has asked me these questions</p></details><p></p><p>This slide sequence answers these questions</p><p>There is also information about hermit crabs, barnacles, and such.</p><p></p><details><summary>Clicking on \"<span style=\"color: rgb(102, 170, 255);\">▶\" line gives more detail, \"▼</span>\" line hides detail</summary><p>Suggestion: don't click on blue triangles \"<span style=\"color: rgb(102, 170, 255);\">▶\"</span></p><p>during your run through these slides unless you</p><p>are really interested in the topic.</p></details><p></p><p>Press right arrow to continue (or swipe to the left on cell phone)</p><hr><hr><p>The beginning: Someone points out a special hermit crab in</p><p>the MBAQ tube anemone exhibit. I'm there trying to get some</p><p>good videos of the new smooth stargazer.</p><p>I was impressed by that crab and her barnacles, and I started</p><p>recording her, too.</p><p></p><details><summary>\"Her\"<br>How do you determine the sex of a living hermit crab?<br>Sometimes by behavior or eggs, otherwise it's not easy</summary><p>Hermit crabs in the family Paguridae can usually be sexed externally by looking at the gonopores (the genital openings) and the pleopods (the small abdominal appendages)</p><h2>What to look for</h2><ul><li><p><strong>Gonopores:</strong> Females have openings at the base of the third pair of walking legs (pereopods). Males have them at the base of the fifth pair. These are the most reliable sign, but you have to look at the underside of the crab.</p></li><li><p><strong>Pleopods:</strong> Females have well-developed pleopods on the left side of the abdomen. They use these to carry eggs, and the pleopods are often visibly feathery or egg-bearing in breeding season. Males usually have few or no pleopods, or only reduced ones.</p></li><li><p><strong>Sexual appendages:</strong> Males often have a tube-like extension of the sperm duct (a sexual tube) that sticks out from the fifth-leg coxae. You can see it in some species.</p></li><li><p><strong>Eggs:</strong> A female carrying a mass of orange or brown eggs under her abdomen is unmistakably female. Eggs are only present in season.</p></li><li><p>Behaviour: Sometimes males carry females around before the female molts so they can mate.</p></li></ul><h2>What won't work</h2><p>Color, claw spines and eye color are not reliable ways to tell the sexes apart.</p><details><summary><em>P. armatus</em> characteristics</summary><p><u>black eyes</u></p><p><u>orange-banded legs</u></p><p><u>spines on the claws</u></p><p><em>P. armatus</em> is among the largest hermit crabs and reaches a carapace length of about 43 mm</p></details><h2>Practical tip</h2><p>To look at the underside, you need the crab to come at least partly out of its shell. Don't pull it out, because that can injure it. A crab that has been briefly lifted into a shallow dish of seawater often extends enough to show its legs and abdomen.</p></details><p></p><hr><div class=\"te-media\" style=\"clear: both; width: 100%; max-width: 100%; margin: 17px auto; text-align: center;\"><p><video src=\"https://media.sealifeandmore.com/HcrabBarnacles0_VID_20260928_122742_crop.mp4\" preload=\"metadata\" autoplay=\"autoplay\" loop=\"loop\" muted=\"muted\" playsinline=\"playsinline\" style=\"display: block; width: 100%; border-radius: 4px;\"></video></p><div style=\"font-size: 0.78em; text-align: center; margin-top: 4px; line-height: 1.35;\"><p>This is the hermit crab.</p><p>Two big barnacles in front,</p><p>two smaller ones as well!</p></div></div><hr><p>The \"major\" creative leap, at least, major for me.</p><p>Setting one of the video sequences to music, with the</p><p>timing such that the crab is dancing!</p><p>Well, we often put videos to music, but still...</p><p>Not sure why this occurred to me.</p><p>I asked Claude Code for help.</p><hr><p></p><details><summary style=\"font-size: 0.6em;\">Claude Code.</summary><p>11/30/2023: Search the project folder and find the origins of the dancing crab video. If you can point me to the original thread, or give text of the original thread, that would be great. Also looking for any development copies of the video. (UID 3170, the making of the video 3169). Point me to any materials useful for 3170</p><p></p><p>Found the first thread (\"Hermit crab GIF music synchronization\", 10 Oct) and the files in M:\\wm; now pulling the thread's actual words and checking the interview's development renders.</p><p></p><p>Nearly done: one last check of which interview script rows still exist, then the write-up.</p><p></p><p>The dancing crab started in the thread Hermit crab GIF music synchronization on 10 Oct 2026, 12:05 PM. Your opening message was:</p><p>M:\\wm\\originals\\HermitCrabGifDanceBoomerang.gif, could this be synchronized with music in a dance step (and a 1, and a 2, and a 1, and a 2).</p><p>I think gifs don't have sound, would need .mp4. Suggestion for brief available tracks, or even composing?</p><p></p><p>Five minutes later the first video came back: a 14-second polka at 133 BPM with the music written in code to fit the clip.</p><p></p><p>The threads, in order</p><p>Date Thread What happened</p><p>9 Oct HermitCrabGifDanceBoomerang watermark detection The GIF already existed and already had \"Dance\" in its name</p><p>10 Oct Hermit crab GIF music synchronization The origin. Polka, stride piano, paso doble, Reeperbahn, Mond</p><p>11 Oct Mahler symphony video sync Mahler, tangos with pauses, Freude, Tea for Two with your tap-dancing idea</p><p>14–16 Oct Hermit crab video editing Slow-motion ending, the 18 finals, Sugar Plum Mix 1–6</p><p>14 Oct Hermit crab dancing sidecar Music credits beside each video</p><p style=\"font-size: 0.6em;\">31 Oct Dancing hermit crab particle removal White specks erased from the 27 frames</p><details><summary>And the origin of the interview</summary><p>7 Nov Voice options for Interviewer and Calypso The interview's origin. Your script (then row 2784) already existed; you asked for voices</p><p>10 Nov Interviewer/Calypso scene composition The room pictures</p><p>10 Nov Calypso interview and Rhubarb lip sync First 17-second sample</p><p>20–23 Nov Grid slideshow presentation format, 2853 presentation prep, Rendering 2879 overlay strategy, Overlay lines for baked show video in viewer Script commands, renders, upload as CalypsoInterview.mp4</p></details></details><hr><p></p>",
     "DateAdded": "2026-12-01 01:29:40",
-    "DateModified": "2026-12-01 04:41:14",
-    "ftextSize": "5772",
-    "FtextJunk": "4",
+    "DateModified": "2026-12-01 17:42:28",
+    "ftextSize": "6644",
+    "FtextJunk": "5",
     "DictSize": "0",
-    "ttxt": "makingof"
+    "ttxt": "makingof",
+    "ltype": "p",
+    "tags": [
+      "humor",
+      "mbaq"
+    ]
   },
   {
     "UID": "3171",
@@ -66977,7 +66968,8 @@
     "attribution": "Wilhelm Schäfer (IWF (Göttingen)), Sonderfall, TIB AV-Portal doi:10.3203/IWF/E-188",
     "Mode": "L",
     "ttxt": "",
-    "cell": ""
+    "cell": "",
+    "FTLsaved": "9"
   },
   {
     "UID": "3174",

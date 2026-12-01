@@ -202,6 +202,16 @@
     },
     renderHTML: function (p) { return ['span', mergeAttributes(p.HTMLAttributes), 0]; },
   });
+  // (dev1263) The blue triangle's own colour. Not inclusive, so letters typed
+  // right after a triangle (even after clicking back there) stay the normal
+  // colour; with plain textColor the blue spread onto the following words.
+  var TriColor = Mark.create({
+    name: 'triColor',
+    inclusive: false,
+    priority: 1100,
+    parseHTML: function () { return [{ tag: 'span[data-tri]' }]; },
+    renderHTML: function () { return ['span', { 'data-tri': '', style: 'color: #66aaff' }, 0]; },
+  });
 
   // (dev1204) A <video>/<audio> written as <video><source src="…"></video> has no
   // src attribute of its own; without this it came through as a clip with no file.
@@ -620,7 +630,7 @@
       TextAlignAttr,
       FontSizeAttr,
       DetailsSummary, Details, Small, SlideSection, StyledDiv, TeCut, XAll,
-      Sup, Sub, Highlight, TextColor,   // (dev1204)
+      Sup, Sub, Highlight, TextColor, TriColor,   // (dev1204) (dev1263 TriColor)
       CheckBox,
       Underline,
       // (dev0851) allowBase64: TipTap's Image parses with
@@ -2474,8 +2484,8 @@
   function insertBlueTriangle(editor, glyph) {
     try {
       editor.chain().focus()
-        .insertContent({ type: 'text', text: glyph, marks: [{ type: 'textColor', attrs: { color: '#66aaff' } }] })
-        .unsetMark('textColor')
+        .insertContent({ type: 'text', text: glyph, marks: [{ type: 'triColor' }] })
+        .unsetMark('triColor').unsetMark('textColor')
         .run();
     } catch (e) { _toast('A triangle can’t go here'); }
   }
