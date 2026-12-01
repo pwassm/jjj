@@ -2805,7 +2805,10 @@ function _slideshowUpdateLabel(slide) {
     // VidTitle still shows.
     labelText   = row.VidTitle ? String(row.VidTitle) : (st.vss ? '' : _slideshowRowTag(row));
     // (dev1248) the ftext caption; none on a text slide (the page IS that ftext)
-    commentText = slide.kind === 'text' ? '' : _slideshowCaption(row);
+    // (dev1260) …and none when the collection's own "+" caption (.sal-annot,
+    // mounted above) already paints this ftext: two copies overlapped.
+    commentText = (slide.kind === 'text' || st.overlay.querySelector('.sal-annot'))
+      ? '' : _slideshowCaption(row);
   } else if (slide) {
     labelText   = slide.name ? String(slide.name) : '';
     commentText = slide.path ? String(slide.path) : '';
@@ -3902,7 +3905,11 @@ function _ssSetDwell(sec) {
   // own seconds when the box changes the rest of the show.
   clearTimeout(st.timer);
   const ms = _ssDwellMs(st);
-  if (!st.paused && !st._videoActive && ms > 0) {
+  // (dev1260) Not while the picture is still loading: its onload arms the
+  // timer, and arming here too left two timers (a skipped slide).
+  const cur = st.slides && st.slides[st.idx];
+  const loading = cur && cur.kind === 'image' && cur.status === 'loading';
+  if (!st.paused && !st._videoActive && !loading && ms > 0) {
     st.timer = setTimeout(function () { _slideshowAdvance(+1); }, ms);
   }
 }
@@ -4474,9 +4481,10 @@ function _slideshowWireMenu(menu) {
       if (key === 'transitionSec' || key === 'zoomSec') {
         _slideshowApplyTransitionTiming();
       }
-      // For slideSec changes, the current dwell timer is already scheduled —
-      // the new value takes effect after the next advance. That matches user
-      // expectations (current slide finishes its current dwell).
+      // (dev1260) A slideSec change re-arms the timer NOW, like the [N] box.
+      // Waiting for "the next advance" never came when the show was on hold
+      // (0): no timer was running, so the new seconds were never used.
+      if (key === 'slideSec') _ssSetDwell(clamped);
     }
     el.addEventListener('input', () => { commit(parseFloat(el.value)); });
     // (dev0595) Wheel-over-box adjusts the value by one step (wheel up =
