@@ -9492,5 +9492,81 @@
     ],
     "aliases": [],
     "common": ""
+  },
+  {
+    "id": "squaliformes",
+    "label": "Squaliformes",
+    "kind": "taxon",
+    "parents": [
+      "elasmobranchii"
+    ],
+    "aliases": [],
+    "rank": "order"
+  },
+  {
+    "id": "dalatiidae",
+    "label": "Dalatiidae",
+    "kind": "taxon",
+    "parents": [
+      "squaliformes"
+    ],
+    "aliases": [],
+    "rank": "family"
+  },
+  {
+    "id": "mollisquama",
+    "label": "Mollisquama",
+    "kind": "taxon",
+    "parents": [
+      "dalatiidae"
+    ],
+    "aliases": [],
+    "rank": "genus"
+  },
+  {
+    "id": "mollisquama-mississippiensis",
+    "label": "Mollisquama mississippiensis",
+    "kind": "taxon",
+    "parents": [
+      "mollisquama"
+    ],
+    "aliases": [],
+    "rank": "species",
+    "authority": "Grace, Doosey, Denton, Naylor, Bart & Maisey, 2019",
+    "common": "American pocket shark",
+    "NameOrigin": "mississippiensis: named after Mississippi.",
+    "NameOriginSrc": [
+      {
+        "name": "Wiktionary",
+        "url": "https://en.wiktionary.org/wiki/mississippiensis"
+      }
+    ]
+  },
+  {
+    "id": "larger-pacific-striped-octopus",
+    "label": "Larger pacific striped octopus",
+    "kind": "topic",
+    "parents": [],
+    "aliases": []
+  },
+  {
+    "id": "octopus-chierchiae",
+    "label": "Octopus chierchiae",
+    "kind": "taxon",
+    "parents": [
+      "octopoda"
+    ],
+    "aliases": [],
+    "rank": "species",
+    "authority": "Jatta, 1889",
+    "NameOrigin": "The alternative plural octopi is usually considered etymologically incorrect, because it wrongly assumes that octopus is a Latin second-declension -us noun or adjective when, in either Greek or Latin, it is a third-declension noun.",
+    "NameOriginSrc": [
+      {
+        "name": "Wikipedia",
+        "url": "https://en.wikipedia.org/wiki/Octopus"
+      }
+    ],
+    "NameSay": "OK-tuh-puus chierchiae",
+    "common": "lesser Pacific striped octopus"
   }
 ]

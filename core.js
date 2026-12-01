@@ -6963,6 +6963,8 @@ async function housekeepingFillYTMeta() {
             const yh = _ytdlpAuthorHandle(ymeta);
             if (!row.VidAuthor && yh) row.VidAuthor = yh;
             if (!row.VidTitle && ymeta.title) row.VidTitle = _normalizeText(ymeta.title).replace(/\s+/g, ' ').trim();
+            // (dev1272) keep yt-dlp's duration as vidLength (was only set by opening E)
+            if (!row.vidLength && +ymeta.duration > 0 && typeof _ytdlpFmtDur === 'function') row.vidLength = _ytdlpFmtDur(ymeta.duration);
             const ud = String((ymeta && ymeta.upload_date) || '');
             if (!row.VidDate && /^\d{8}$/.test(ud)) {
               row.VidDate = ud.slice(0, 4) + '-' + ud.slice(4, 6) + '-' + ud.slice(6, 8);
