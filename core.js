@@ -8579,6 +8579,7 @@ function _looksLikeMediaUrl(s) {
   // post always points at media, so a clipboard of pure reddit links has to pass
   // Rule 1's "all-links, no text" test.
   if (window.isRedditLink && window.isRedditLink(t)) return true;
+  if (window.isNytVideoLink && window.isNytVideoLink(t)) return true;   // (dev1270)
   const path = t.split(/[?#]/)[0];
   if (/\.(mp4|mov|webm|ogv|ogg|avi|mkv|m4v)$/i.test(path)) return true;
   if (/\.(jpg|jpeg|png|gif|webp|svg|bmp|avif)$/i.test(path)) return true;
@@ -8616,6 +8617,8 @@ function _classifyUrl(s) {
   // So this is the verdict, not a placeholder. The one thing it must NOT be is
   // 'web' - that was the bug: ltype='w', article row, no media.
   if (window.isRedditLink && window.isRedditLink(t)) return 'video';
+  // (dev1270) NYT video page: /nyt/resolve rewrites it to NYT's own mp4.
+  if (window.isNytVideoLink && window.isNytVideoLink(t)) return 'video';
   // (dev0783) `ogv` joined this list — and the four other copies of it in
   // core.js/vp.js. video.js's isDirectVideoLink has always known the extension,
   // but these lists did not, so a Wikimedia Commons .ogv classified as 'web',
@@ -10395,6 +10398,14 @@ async function _importBareLinks(lines, opts) {
       if (!row.linkpage) row.linkpage = link;
       return row;
     }
+    // (dev1270) NYT video page -> _fetchNytForNewRows rewrites link to NYT's own mp4
+    // (vp.nyt.com); the page is kept in linkpage, the only way back to it.
+    if (window.isNytVideoLink && window.isNytVideoLink(link)) {
+      row.ltype = 'v';
+      row.Mute = '0';
+      if (!row.linkpage) row.linkpage = link;
+      return row;
+    }
     // (dev1192) TIB AV-Portal video -> a video row the portal's player renders.
     // _fetchTibForNewRows (below) fills title / author / year / length / licence /
     // description / Mode from TIB's open API. opts.ba = it came from a TIB list.
@@ -10543,7 +10554,9 @@ async function _importBareLinks(lines, opts) {
   // fight it - the image probe over link/MPix, _fetchYtdlpMetaForNewRows by
   // writing an IG-shaped ftext over the Reddit one.
   const _isReddit = r => !!(r && r.link && window.isRedditLink && window.isRedditLink(r.link));
-  _fetchMetaForNewRows(newRows.filter(r => !_flickrPhotoId(r.link) && !_isPin(r) && !_isReddit(r) && !_inatIsPage(r.link)));
+  // (dev1270) NYT video rows own their enrichment the same way (one /nyt/resolve call).
+  const _isNyt = r => !!(r && r.link && window.isNytVideoLink && window.isNytVideoLink(r.link));
+  _fetchMetaForNewRows(newRows.filter(r => !_flickrPhotoId(r.link) && !_isPin(r) && !_isReddit(r) && !_isNyt(r) && !_inatIsPage(r.link)));
   const inatRows = newRows.filter(r => r && _inatIsPage(r.link));
   if (inatRows.length) _fetchInatForNewRows(inatRows);
   const flickrRows = newRows.filter(r => r && _flickrPhotoId(r.link));
@@ -10552,6 +10565,8 @@ async function _importBareLinks(lines, opts) {
   if (pinRows.length) _fetchPinterestForNewRows(pinRows);
   const redditRows = newRows.filter(_isReddit);
   if (redditRows.length) _fetchRedditForNewRows(redditRows);
+  const nytRows = newRows.filter(_isNyt);
+  if (nytRows.length) _fetchNytForNewRows(nytRows);
   // (dev1192) TIB AV-Portal rows: TIB's open API fills the lot (no proxy needed).
   const tibRows = newRows.filter(r => r && r.link && window.isTibLink && window.isTibLink(r.link));
   if (tibRows.length) _fetchTibForNewRows(tibRows);
@@ -10577,12 +10592,13 @@ async function _importBareLinks(lines, opts) {
   const flickrNote = flickrRows.length ? '\n   ' + flickrRows.length + ' Flickr link(s) — resolving best-res + metadata…' : '';
   const pinNote  = pinRows.length ? '\n   ' + pinRows.length + ' Pinterest pin(s) — resolving direct media + metadata…' : '';
   const rdNote   = redditRows.length ? '\n   ' + redditRows.length + ' Reddit post(s): resolving direct MP4 + metadata...' : '';
+  const nytNote  = nytRows.length ? '\n   ' + nytRows.length + ' NYT video(s): resolving direct MP4 + title...' : '';
   const tibNote  = tibRows.length ? '\n   ' + tibRows.length + ' TIB AV-Portal video(s): fetching title, author, licence...' : '';
   const webNote  = webRows.length ? '\n   ' + webRows.length + ' web URL(s) — fetching text…' : '';
   const metaNote = newRows.some(r => !r.ltype && !_flickrPhotoId(r.link)) ? '\n   fetching metadata…' : '';
   toast(
     '✓ Added ' + added + ' bare link' + (added === 1 ? '' : 's')
-    + dupNote + dupAddedNote + pasteDupNote + ytNote + flickrNote + pinNote + rdNote + tibNote + webNote + metaNote,
+    + dupNote + dupAddedNote + pasteDupNote + ytNote + flickrNote + pinNote + rdNote + nytNote + tibNote + webNote + metaNote,
     3500
   );
   return { added: added, newRows: newRows, webText: webText };
@@ -11180,6 +11196,70 @@ function _redditBuildFtext(j) {
           + 'style="color:#5bf;word-break:break-all;">' + esc(page) + '</a></p>';
   }
   return html;
+}
+
+// (dev1270) ── NYT video enrichment (video page → NYT's own mp4) ──────────────
+// A nytimes.com/video/... page has no file extension, so it used to import as an
+// ltype='w' article row with nothing to play. One proxy call (/nyt/resolve → yt-dlp's
+// NYTimes extractor) answers the mp4 and the metadata, and the row is rewritten like a
+// Reddit one:
+//   link     = https://vp.nyt.com/video/<y>/<m>/<d>/<file>_1080p.mp4  (direct, seekable)
+//   linkpage = the NYT video page
+//   plus VidTitle / VidAuthor / VidDate / MPix / Mode and a short ftext.
+// NYT's mp4s are plain https files with Access-Control-Allow-Origin * (checked
+// 2026-12-01), so V/E/G treat the row like any direct video. An NYT ARTICLE link is
+// not handled here: the article page is bot-walled, so the video id in it can't be
+// read. Copy the video's own link (the player's share button) and add that instead.
+// Local-dev only (needs the 127.0.0.1:8081 proxy), like Reddit.
+async function _fetchNytForNewRows(rows) {
+  let done = 0, failed = 0;
+  const errs = [];
+  for (const row of rows) {
+    const src = (row.linkpage && window.isNytVideoLink(row.linkpage)) ? row.linkpage : row.link;
+    try {
+      const resp = await fetch(_YTDLP_PROXY + '/nyt/resolve?url=' + encodeURIComponent(src));
+      const j = await resp.json().catch(() => null);
+      if (!resp.ok || !j || !j.ok) {
+        failed++;
+        if (j && j.error && errs.length < 2) errs.push(String(j.error));
+        continue;
+      }
+      _nytApplyResolved(row, j);
+      done++;
+    } catch (e) { failed++; }
+  }
+  if (done) { save(); if (typeof render === 'function') render(); }
+  let msg = '✓ NYT: ' + done + ' resolved to direct MP4';
+  if (failed) msg += ', ' + failed + ' failed' + (errs.length ? ' — ' + errs[0].slice(0, 160) : ' (is the proxy running?)');
+  toast(msg, failed ? 7000 : 4500);
+}
+// Write one /nyt/resolve answer onto a row. Text already written by hand is kept: the
+// ftext is only filled when empty or still the bare "<h2>site</h2>" a web import leaves.
+function _nytApplyResolved(row, j) {
+  if (j.link)     row.link = j.link;
+  if (j.linkpage) row.linkpage = j.linkpage;
+  if (j.VidTitle)  row.VidTitle = j.VidTitle;
+  if (j.VidAuthor) row.VidAuthor = j.VidAuthor;
+  if (j.VidDate)   row.VidDate = j.VidDate;
+  if (j.MPix) row.MPix = j.MPix;
+  if (j.Mode) row[(typeof getModeCol === 'function') ? getModeCol() : 'Mode'] = j.Mode;
+  row.ltype = 'v';
+  if (row.VidRange === 'i') row.VidRange = '';
+  const esc = s => String(s == null ? '' : s).replace(/[<>&"]/g,
+    c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
+  let html = '';
+  if (j.VidTitle) html += '<h2>' + esc(j.VidTitle) + '</h2>\n';
+  if (j.comment) html += '<p>' + esc(j.comment) + '</p>\n';
+  const bits = [];
+  if (j.VidAuthor) bits.push('By ' + esc(j.VidAuthor));
+  bits.push('The New York Times');
+  if (j.VidDate) bits.push(esc(j.VidDate));
+  if (j.duration) bits.push(j.duration + 's');
+  html += '<p style="color:#888;font-size:.9em;">' + bits.join(' · ') + '</p>\n';
+  if (j.linkpage) html += '<p>Video page: <a href="' + esc(j.linkpage) + '" target="_blank" rel="noopener" '
+    + 'style="color:#5bf;word-break:break-all;">' + esc(j.linkpage) + '</a></p>';
+  if (!row.ftext || /^\s*<h2>[^<]*<\/h2>\s*$/.test(row.ftext)) row.ftext = html;
+  row.DateModified = isoNow();
 }
 
 // (dev0911) ── Manual Reddit housekeeping ────────────────────────────────────

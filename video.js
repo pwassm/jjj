@@ -421,6 +421,22 @@ window.tibEmbedUrl = function(url) {
   var id = window.getTibId(url);
   return id ? 'https://av.tib.eu/player/' + id : '';
 };
+
+// (dev1270) New York Times VIDEO page: nytimes.com/video/<section>/.../<id>/<slug>.html,
+// or the old offsite player ...?videoId=<id>. The id is a long number (100000003787698).
+// The proxy's /nyt/resolve turns it into NYT's own plain mp4 on vp.nyt.com (verified
+// 2026-12-01: https, Access-Control-Allow-Origin *), so a resolved row is an ordinary
+// direct-video row and the page goes to linkpage. An ARTICLE (nytimes.com/2015/07/13/...)
+// is NOT a video link: NYT bot-walls the article page, so the video in it can't be
+// found from here. Must stay in step with NYT_VIDEO_RE in proxy.js.
+var _NYT_VIDEO_RE = /(?:^|\/\/)(?:www\.|mobile\.)?nytimes\.com\/video\/(?:[^\/?#]+\/)*?(\d{9,})(?:[\/?#.]|$)/i;
+var _NYT_OFFSITE_RE = /(?:^|\/\/)(?:www\.)?nytimes\.com\/video\/players\/offsite\/[^?#]*\?(?:[^#]*&)?videoId=(\d{9,})/i;
+window.getNytVideoId = function(url) {
+  var s = String(url || '');
+  var m = s.match(_NYT_OFFSITE_RE) || s.match(_NYT_VIDEO_RE);
+  return m ? m[1] : null;
+};
+window.isNytVideoLink = function(url) { return !!window.getNytVideoId(url); };
 // A TIB page that LISTS videos: a series (av.tib.eu/series/<id>[/slug]) or a
 // search (av.tib.eu/search?...). `w` on T and the Firefox hotkey list these.
 window.isTibListUrl = function(url) {
