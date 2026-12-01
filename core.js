@@ -5741,6 +5741,10 @@ document.querySelectorAll('.hkitem').forEach(el => {
       housekeepingCleanMute();
     } else if (act === 'fillytmeta') {
       housekeepingFillYTMeta();
+    } else if (act === 'fillytlen') {
+      // (dev1273) spaced vidLength backfill; lives in d_yt.js (local dev only)
+      if (typeof window.ytFillLengths === 'function') window.ytFillLengths();
+      else toast('Fill YT Length needs the local dev tools (d_yt.js)', 3000);
     } else if (act === 'fillytorient') {
       housekeepingFillYTOrient();
     } else if (act === 'igltype') {
