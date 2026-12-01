@@ -2467,6 +2467,19 @@
     } catch (e) { _toast('That icon can’t go here'); }
   }
 
+  // (dev1261) A plain blue triangle (▶ right, ▼ down) typed at the cursor, the
+  // same blue as a collapsible's own marker. Ordinary coloured text, not a
+  // control: it does nothing when clicked. The colour is not carried on, so the
+  // next letters typed come out in the normal colour.
+  function insertBlueTriangle(editor, glyph) {
+    try {
+      editor.chain().focus()
+        .insertContent({ type: 'text', text: glyph, marks: [{ type: 'textColor', attrs: { color: '#66aaff' } }] })
+        .unsetMark('textColor')
+        .run();
+    } catch (e) { _toast('A triangle can’t go here'); }
+  }
+
   // (dev0902) ─ TICK BOXES ────────────────────────────────────────────────────
   // Every text line the current selection touches. A bare cursor means the one
   // line it sits on — no aiming, no selecting, which is the point: the box goes
@@ -2861,6 +2874,9 @@
       ['&#9654; All', 'Collapse all collapsibles — HERE, in the editor', function (e) { setAllDetails(e, false); }],
       ['&#9660;&#9660;&#8202;+', 'Insert an EXPAND-ALL icon at the cursor — on the finished slide, a reader taps it to open every collapsible on that slide', function (e) { insertXAll(e, 'open'); }],
       ['&#9654;&#9654;&#8202;+', 'Insert a COLLAPSE-ALL icon at the cursor — on the finished slide, a reader taps it to shut every collapsible on that slide', function (e) { insertXAll(e, 'close'); }],
+      // (dev1261)
+      ['<span style="color:#66aaff;">&#9654;</span>', 'Type a blue triangle pointing RIGHT at the cursor — just a picture in the text, it does nothing when clicked', function (e) { insertBlueTriangle(e, '▶'); }],
+      ['<span style="color:#66aaff;">&#9660;</span>', 'Type a blue triangle pointing DOWN at the cursor — just a picture in the text, it does nothing when clicked', function (e) { insertBlueTriangle(e, '▼'); }],
       ['|'],
       ['&#9552;&#9552;', 'Divider line (Alt+-) — separates sections/slides; inside a colored section it splits the section so both halves keep the color', function (e) { insertSectionBreak(e); }],
       ['&#128444;', 'Insert image OR direct video file — a .mp4/.webm URL (e.g. your Cloudflare one) is detected automatically and plays inline. Or EDIT the selected image/video (click/double-click it first to change size, alignment or caption).', function (e) { insertImage(e); }],
