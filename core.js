@@ -5755,6 +5755,8 @@ document.querySelectorAll('.hkitem').forEach(el => {
       housekeepingAddWatermarked();
     } else if (act === 'syncr2') {
       housekeepingSyncR2();
+    } else if (act === 'tagmyr2') {
+      housekeepingTagMyR2();   // (dev1265)
     } else if (act === 'flashsweep') {
       housekeepingSweepFlashCandidates();
     } else if (act === 'addblank') {
@@ -6046,6 +6048,19 @@ async function _wmWatchPoll(PROXY) {
 // Housekeeping run itself can't leave one behind that way.)
 const R2_VIDEO_BASE = 'https://media.sealifeandmore.com/';
 
+// (dev1265) Phil's own uploads carry the D tag `myvideo`. A new row gets it
+// when Add Watermarked Media makes it; Housekeeping > Tag My R2 Videos does the
+// rows that were already there. NOT his: media in a folder with a _link.txt
+// (it came from somebody else's page, like the CC BY octopus clips, so the row
+// has a linkpage), and the MakeCard folder. Sound files never get the tag.
+const WM_MY_TAG = 'myvideo';
+function _wmIsMine(key, linkpage) {
+  const lp = String(linkpage || '').trim();
+  if (lp && lp !== 'noLinkpageYet') return false;
+  if (/^flashimages\//i.test(String(key || ''))) return false;
+  return true;
+}
+
 // Relative key → public URL. Each segment is encoded separately so the slashes
 // survive: "bb main.mp4" → "bb%20main.mp4", matching the rows already in
 // ml.json. encodeURIComponent leaves `~` alone, which the chiton filenames
@@ -6175,6 +6190,7 @@ async function housekeepingAddWatermarked(opts) {
     // picture size nor 'V' for video), vidLength = how long it plays, no Mode.
     if (isAud) { row.ltype = 'a'; row.MPix = 'A'; delete row.Mode; }
     if (f.linkpage) row.linkpage = f.linkpage;   // (dev1008) from the folder's _link.txt
+    if (!isAud && _wmIsMine(f.key, f.linkpage)) row.tags = [WM_MY_TAG];   // (dev1265) his own upload
     data.push(row);
   }
   save(); render();
@@ -6189,6 +6205,50 @@ async function housekeepingAddWatermarked(opts) {
             : '\n   Mode + length/MPix filled from the local files')
         + linkedNote,
         5000);
+}
+
+// (dev1265) -- Tag My R2 Videos ----------------------------------------------
+// Every VIDEO row on the media bucket that lacks the `myvideo` tag gets it.
+// Photos, GIFs and sound files are left alone (Phil asked for videos), and so
+// is anything _wmIsMine() says is not his. It works on the rows in memory and
+// writes through save(), so no script edit of ml.json can be overwritten by an
+// open tab. DateModified is NOT touched: a filing tag is not an edit, and fifty
+// rows jumping to the top of a by-date sort would bury the real recent work.
+function housekeepingTagMyR2() {
+  // On the C screen `data` IS c.json and save() writes ml.json.
+  if (typeof _cMode !== 'undefined' && _cMode) { toast('\u26a0 Not on the C screen \u2014 go back to T first', 3000); return; }
+  const NOT_VIDEO = /\.(jpg|jpeg|png|gif|webp|ogg|opus|m4a|mp3|wav)$/i;
+  const todo = [], notMine = [];
+  let already = 0;
+  data.forEach(r => {
+    const k = r && _wmLinkKey(r.link);
+    if (!k || NOT_VIDEO.test(k)) return;
+    if (Array.isArray(r.tags) && r.tags.includes(WM_MY_TAG)) { already++; return; }
+    (_wmIsMine(k, r.linkpage) ? todo : notMine).push(r);
+  });
+  // Chrome cuts a dialog off after 32 lines, so the names run on, not one a line.
+  const name = r => {
+    let n = String(r.link || '').split(/[?#]/)[0];
+    n = n.slice(n.lastIndexOf('/') + 1);
+    try { n = decodeURIComponent(n); } catch (_) {}
+    n = n.replace(/\.[a-z0-9]+$/i, '');
+    return r.UID + ' ' + (n.length > 34 ? n.slice(0, 33) + '\u2026' : n);
+  };
+  if (!todo.length) {
+    toast('\u2713 Every R2 video of yours already has the ' + WM_MY_TAG + ' tag (' + already + ')'
+          + (notMine.length ? '\n   ' + notMine.length + ' with a source page left alone' : ''), 4000);
+    return;
+  }
+  if (!confirm('Tag ' + todo.length + ' R2 video row(s) with "' + WM_MY_TAG + '"?\n'
+      + '(' + already + ' already have it. Photos, GIFs and sound files are not touched.)\n\n'
+      + todo.map(name).join(';  ')
+      + (notMine.length
+          ? '\n\nLeft alone, ' + notMine.length + ' with a source page (somebody else\u2019s work):\n'
+            + notMine.map(name).join(';  ')
+          : ''))) return;
+  todo.forEach(r => { r.tags = [...(Array.isArray(r.tags) ? r.tags : []), WM_MY_TAG]; });
+  save(); render();
+  toast('\u2713 Tagged ' + todo.length + ' R2 video row(s) ' + WM_MY_TAG, 4000);
 }
 
 // (dev1006) ── Sync R2 with Originals ─────────────────────────────────────────
