@@ -1,7 +1,7 @@
 [
   {
     "_salMeta": true,
-    "_salPushTime": 1796156806023,
+    "_salPushTime": 1796159198040,
     "_salColWidths": {
       "VidRange": 123,
       "linkpage": 62,
@@ -620,7 +620,7 @@
       }
     },
     "_salActiveView": "lastmodtop2",
-    "_salSavedAt": 1796156806023
+    "_salSavedAt": 1796159198040
   },
   {
     "UID": "1",
@@ -67191,15 +67191,35 @@
   },
   {
     "UID": "3183",
-    "link": "https://www.nytimes.com/video/science/100000003787698/how-to-read-octopus.html?smid=url-share",
+    "link": "https://vp.nyt.com/video/2015/07/13/34273_1_science-take-octopus_wg_1080p.mp4",
     "show": "1",
     "DateAdded": "2026-12-01 20:26:30",
-    "DateModified": "2026-12-01 20:26:45",
+    "DateModified": "2026-12-01 20:30:42",
     "tags": [],
-    "ltype": "w",
+    "ltype": "v",
     "ftextSize": "20",
     "FtextJunk": "0",
     "DictSize": "0",
+    "ftext": ""
+  },
+  {
+    "UID": "3184",
+    "link": "https://vp.nyt.com/video/2015/07/13/34273_1_science-take-octopus_wg_1080p.mp4",
+    "show": "1",
+    "DateAdded": "2026-12-01 21:06:35",
+    "DateModified": "2026-12-01 21:06:37",
+    "tags": [],
+    "ltype": "v",
+    "Mute": "0",
+    "linkpage": "https://www.nytimes.com/video/science/100000003787698/how-to-read-octopus.html",
+    "ftextSize": "504",
+    "FtextJunk": "15",
+    "DictSize": "0",
+    "VidTitle": "ScienceTake | How to Read Octopus",
+    "VidAuthor": "David Frank and James Gorman",
+    "VidDate": "2015-07-13",
+    "MPix": "2.1",
+    "Mode": "L",
     "ftext": ""
   }
 ]

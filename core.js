@@ -11241,7 +11241,10 @@ function _nytApplyResolved(row, j) {
   if (j.VidTitle)  row.VidTitle = j.VidTitle;
   if (j.VidAuthor) row.VidAuthor = j.VidAuthor;
   if (j.VidDate)   row.VidDate = j.VidDate;
-  if (j.MPix) row.MPix = j.MPix;
+  // (dev1271) A direct-video row's MPix is the literal 'V' (as Add Watermarked Media and the
+  // direct-video probe write it), not megapixels; the length goes in vidLength.
+  row.MPix = 'V';
+  if (j.duration && !row.vidLength) row.vidLength = _wmFmtDur(j.duration);
   if (j.Mode) row[(typeof getModeCol === 'function') ? getModeCol() : 'Mode'] = j.Mode;
   row.ltype = 'v';
   if (row.VidRange === 'i') row.VidRange = '';
