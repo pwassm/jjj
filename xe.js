@@ -2710,7 +2710,7 @@ function textEditorPreviewSlide(htmlOverride) {
       #teSlideContent th,#teSlideContent td{border:1px solid #999;padding:6px 10px;text-align:left;vertical-align:top;}
       #teSlideContent th{font-weight:bold;}
       #teSlideContent h1,#teSlideContent h2,#teSlideContent h3,#teSlideContent h4,#teSlideContent h5,#teSlideContent h6{font-weight:bold;margin:0 0 8px;}
-      #teSlideContent h1{font-size:2em;} #teSlideContent h2{font-size:1.5em;} #teSlideContent h3{font-size:1.25em;color:#9ef;} #teSlideContent h4{font-size:1.1em;color:#adf;} #teSlideContent h5{font-size:1em;color:#bdf;} #teSlideContent h6{font-size:0.9em;color:#cdf;}
+      #teSlideContent h1{font-size:2em;} #teSlideContent h2{font-size:1.5em;} #teSlideContent h3{font-size:1.25em;} #teSlideContent h4{font-size:1.1em;color:#adf;} #teSlideContent h5{font-size:1em;color:#bdf;} #teSlideContent h6{font-size:0.9em;color:#cdf;}
       #teSlideContent hr{border:none;border-top:2px solid #4a5a7a;margin:16px 0;height:0;}
       #teSlideContent small{font-size:0.8em;opacity:0.85;}
       /* (dev0591) Details under a centered summary: shrink the block to its
