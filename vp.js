@@ -2256,6 +2256,10 @@ function gridOpenFullscreen(row, contained) {
         var idoc = iframe.contentDocument;
         if (idoc) idoc.addEventListener('keydown', function (ev) {
           if (ev.key === 'Escape') { ev.preventDefault(); vpClose(); }
+          // (dev1267) Space = play / pause the page's video, when it has one.
+          else if (ev.key === ' ' && window._vpReaderMedia && window._vpReaderMedia.toggle()) {
+            ev.preventDefault();
+          }
           // (dev0617) The srcdoc document owns keyboard focus once clicked, so
           // section paging must also be forwarded from inside the iframe.
           else if ((ev.key === 'ArrowRight' || ev.key === 'ArrowLeft') && window._vpSectNav) {
@@ -2386,6 +2390,15 @@ function gridOpenFullscreen(row, contained) {
       iframe.onload = function () {
         try {
           _vpWireReaderGestures(iframe.contentDocument);
+        } catch (_) {}
+        // (dev1267) Video click/Space play-pause, Start on open, hold/pinch
+        // magnify, volume swipe on a video (grid.js _salSlideMedia). No page
+        // callback: this reader already pages on its own swipe. Every page is a
+        // new document, so a fresh one per load and nothing to tear down.
+        try {
+          window._vpReaderMedia = (typeof window._salSlideMedia === 'function' && iframe.contentDocument.body)
+            ? window._salSlideMedia(iframe.contentDocument.body, {}) : null;
+          if (window._vpReaderMedia) window._vpReaderMedia.startOnOpen();
         } catch (_) {}
         try {
           // (dev0902) …and the tick boxes, for the same reason: this srcdoc is a
@@ -3143,6 +3156,7 @@ function vpClose() {
 
   window._vpCurrentRow = null; // (zip0178) clear tracked row
   window._vpSectNav = null;    // (dev0617) drop the text-slide section pager
+  window._vpReaderMedia = null; // (dev1267)
   window._vpTextReader = false; // (dev0644) leaving the reader (if we were in it)
   
   // Stop/destroy YouTube or Vimeo player
@@ -3391,6 +3405,18 @@ function vpKeyHandler(e) {
     return;
   }
   
+  // (dev1267) Text reader: Space plays / pauses the page's video (the reader
+  // has no player of its own, so the block below would ignore it).
+  if (e.key === ' ' && window._vpReaderMedia && iframeReaderUp()
+      && window._vpReaderMedia.toggle()) {
+    e.preventDefault(); e.stopPropagation();
+    return;
+  }
+  function iframeReaderUp() {
+    const f = document.querySelector('#gridFullscreen iframe');
+    return !!(f && f.isConnected && f.style.visibility !== 'hidden');
+  }
+
   if (!_vpState || !_vpState.player) return;
   
   // Space = play/pause

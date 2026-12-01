@@ -2288,7 +2288,7 @@ function teShowImageModal(onInsert, defaults) {
   // (dev0716) Video playback flags. Editing an existing <video> pre-fills from
   // its attributes; a fresh insert gets the sane default — visible controls,
   // no autoplay, sound on until the user asks for muted.
-  const dVid = Object.assign({ controls: true, autoplay: false, loop: false, muted: false },
+  const dVid = Object.assign({ controls: true, autoplay: false, loop: false, muted: false, startopen: false },
                              defaults.video || {});
 
   const modal = document.createElement('div');
@@ -2358,6 +2358,7 @@ function teShowImageModal(onInsert, defaults) {
         <legend style="color:#8f8;font-size:11px;padding:0 6px;">Video (direct file — plays in the slide)</legend>
         <label style="margin-right:14px;cursor:pointer;"><input type="checkbox" id="teVidControls"${dVid.controls?' checked':''}>  Controls</label>
         <label style="margin-right:14px;cursor:pointer;"><input type="checkbox" id="teVidAutoplay"${dVid.autoplay?' checked':''}>  Autoplay (forces muted)</label>
+        <label style="margin-right:14px;cursor:pointer;" title="Plays when its slide page opens full window (Xs, the V reader), with sound when the browser allows"><input type="checkbox" id="teVidStartOpen"${dVid.startopen?' checked':''}>  Start on open</label>
         <label style="margin-right:14px;cursor:pointer;"><input type="checkbox" id="teVidLoop"${dVid.loop?' checked':''}>  Loop</label>
         <label style="cursor:pointer;"><input type="checkbox" id="teVidMuted"${dVid.muted?' checked':''}>  Muted</label>
       </fieldset>
@@ -2472,12 +2473,13 @@ function teShowImageModal(onInsert, defaults) {
         + ';margin-top:4px;line-height:1.35;">' + capInner + '</div>'
       : '';
     // Autoplay only works muted in every current browser, so tie the two.
-    const v = Object.assign({ controls: true, autoplay: false, loop: false, muted: false }, vopts || {});
+    const v = Object.assign({ controls: true, autoplay: false, loop: false, muted: false, startopen: false }, vopts || {});
     const flags = isVid
       ? (v.controls ? ' controls' : '')
         + (v.autoplay ? ' autoplay' : '')
         + (v.loop ? ' loop' : '')
         + ((v.muted || v.autoplay) ? ' muted' : '')
+        + (v.startopen ? ' data-startopen="1"' : '')   // (dev1267) played by _salSlideMedia
         + ' playsinline preload="metadata"'
       : '';
     // tag(styleCss) → the media element itself
@@ -2550,6 +2552,7 @@ function teShowImageModal(onInsert, defaults) {
       autoplay: modal.querySelector('#teVidAutoplay').checked,
       loop:     modal.querySelector('#teVidLoop').checked,
       muted:    modal.querySelector('#teVidMuted').checked,
+      startopen: modal.querySelector('#teVidStartOpen').checked,   // (dev1267)
     };
     const noGap   = modal.querySelector('#teImgNoGap').checked;
     const capSize = (modal.querySelector('input[name="teImgCapSize"]:checked') || {}).value || 'small';
@@ -2675,7 +2678,8 @@ function teEditImage(img) {
        video: isVid ? { controls: img.hasAttribute('controls'),
                         autoplay: img.hasAttribute('autoplay'),
                         loop:     img.hasAttribute('loop'),
-                        muted:    img.hasAttribute('muted') } : null });
+                        muted:    img.hasAttribute('muted'),
+                        startopen: img.hasAttribute('data-startopen') } : null });
 }
 
 // (zip0134) Slide preview: render the saved-or-current ftext at full screen
@@ -2876,6 +2880,7 @@ function textEditorPreviewSlide(htmlOverride, xsOpts) {
     if (spec && _enterCellMode(spec)) return;
     _content.innerHTML = _sects[_sIdx] || '';
     _content.scrollTop = 0;
+    if (_media) _media.startOnOpen();   // (dev1267) Start-on-open videos, zoom back to 1x
     if (_hint && _sects.length > 1) {
       _hint.textContent = 'Page ' + (_sIdx + 1) + '/' + _sects.length
         + ' · → next · ← prev · Esc / swipe ← on this bar to go back';
@@ -2884,6 +2889,7 @@ function textEditorPreviewSlide(htmlOverride, xsOpts) {
 
   function close() {
     _leaveCellMode();   // (dev0624) tear down a designation-cell viewer / grid too
+    if (_media) { _media.destroy(); _media = null; }   // (dev1267)
     document.removeEventListener('keydown', onKey, true);
     // (dev0638) drop the floating page/exit buttons (body-level, not in ov)
     const _nb = document.getElementById('teSlideNavBtns');
@@ -2907,6 +2913,12 @@ function textEditorPreviewSlide(htmlOverride, xsOpts) {
     // (dev0626) Space = next slide (like →). Intercepted even over a
     // designation-cell viewer — Xs paging wins over V's play/pause there,
     // matching the arrow rule.
+    // (dev1267) Space plays / pauses the page's video when it has one; on a page
+    // without video it still turns the page.
+    if (e.key === ' ' && !_cellMode && _media && _media.toggle()) {
+      e.preventDefault(); e.stopImmediatePropagation();
+      return;
+    }
     if (_sects.length > 1 && (e.key === 'ArrowRight' || e.key === 'ArrowLeft' || e.key === ' ')) {
       e.preventDefault(); e.stopImmediatePropagation();
       _page(e.key === 'ArrowLeft' ? -1 : 1);
@@ -2928,6 +2940,10 @@ function textEditorPreviewSlide(htmlOverride, xsOpts) {
   // capture, and same-phase order is registration order — ours must be first
   // so ←/→/Esc stay slide navigation while a designation cell is fullscreen.
   document.addEventListener('keydown', onKey, true);
+  // (dev1267) Video click/Space play-pause, Start on open, hold/pinch magnify,
+  // volume swipe on a video, swipe left/right pages (grid.js _salSlideMedia).
+  let _media = (typeof window._salSlideMedia === 'function')
+    ? window._salSlideMedia(_content, { page: (d) => _page(d) }) : null;
   _showSect();
   // (dev0638) Floating ‹ › page buttons + red ✕ — the same affordance V's
   // sectioned viewer got in dev0637/38, so Xs (the desktop/dev path) pages by

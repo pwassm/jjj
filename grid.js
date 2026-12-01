@@ -940,6 +940,193 @@ window._salSectCellSpec = function (sectHtml) {
   return null;
 };
 
+// (dev1267) SLIDE MEDIA + GESTURES on a full-window text slide. Shared by the
+// two places a slide is read full window: Xs (xe.js, a div in this document)
+// and the V text reader (vp.js, a srcdoc iframe). One copy, so the two can't
+// drift (the dev0636 lesson).
+//   el      the element holding the current page (Xs #teSlideContent, the
+//           reader iframe's <body>). Its ownerDocument is where we listen.
+//   opts.page(dir)  optional: swipe left/right pages. The V reader leaves it
+//           out because it already pages on its own swipe.
+// What it adds:
+//   • a video marked "Start on open" (data-startopen) plays when its page shows
+//     (with sound when the browser allows, muted otherwise)
+//   • a click on a video WITHOUT controls plays / pauses it; .toggle() is the
+//     same for Space (the viewer's key handler calls it)
+//   • mouse: hold the left button still for a moment = magnify at the pointer,
+//     drag while holding = move the magnified page, let go = back to normal size
+//   • touch: pinch = magnify / shrink (stays), one finger drags while magnified
+//   • swipe up / down that STARTS ON A VIDEO = its volume
+//   • swipe left / right = next / previous page (when opts.page is given)
+// Returns { startOnOpen(), toggle(), reset(), destroy(), zoomed() }.
+window._salSlideMedia = function (el, opts) {
+  opts = opts || {};
+  const doc = el.ownerDocument, win = doc.defaultView;
+  const HOLD_MS = 300, MAX = 6, SKIP = 'a,summary,button,input,select,textarea,label,.te-xall,.te-cb';
+  let s = 1, tx = 0, ty = 0;
+  let ate = 0;              // time a gesture last consumed a press (blocks its click)
+  const toast = (m) => { if (typeof window.toast === 'function') window.toast(m, 900); };
+
+  function apply() {
+    if (s <= 1.001) { s = 1; tx = 0; ty = 0; el.style.transform = ''; el.style.transformOrigin = ''; return; }
+    el.style.transformOrigin = '0 0';
+    el.style.transform = 'translate(' + tx + 'px,' + ty + 'px) scale(' + s + ')';
+  }
+  // Keep the content point under screen point m fixed while the scale goes to s2.
+  function zoomAt(m, s2) {
+    const r = el.getBoundingClientRect();          // with origin 0 0, r.left = o + tx
+    const ox = r.left - tx, oy = r.top - ty;
+    const qx = (m.x - ox - tx) / s, qy = (m.y - oy - ty) / s;
+    s = Math.max(1, Math.min(MAX, s2));
+    tx = m.x - ox - s * qx; ty = m.y - oy - s * qy;
+    apply();
+  }
+  function reset() { s = 1; apply(); }
+
+  function vids() { return Array.from(el.querySelectorAll('video')); }
+  function playIt(v) {
+    try {
+      const p = v.play();
+      if (p && p.catch) p.catch(() => { v.muted = true; v.play().catch(() => {}); });
+    } catch (_) {}
+  }
+  function togglePlay(v) { if (v.paused || v.ended) playIt(v); else v.pause(); }
+  function toggle() {
+    const vs = vids();
+    if (!vs.length) return false;
+    togglePlay(vs.find(v => !v.paused) || vs[0]);
+    return true;
+  }
+  function startOnOpen() {
+    reset();
+    vids().forEach(v => {
+      if (!v.hasAttribute('data-startopen')) return;
+      v.muted = v.hasAttribute('muted');
+      playIt(v);
+    });
+  }
+
+  // ── mouse + pen + touch swipes (pointer events) ────────────────────────────
+  let p0 = null;   // { x, y, t, id, type, vid, startVol, holdTimer, holding, axis, panBase }
+  function inEl(t) { return t && el.contains(t); }
+  function onDown(e) {
+    if (!inEl(e.target) || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    if (p0 && e.pointerType === 'touch') { p0 = null; return; }   // a second finger = pinch (touch events)
+    const vid = e.target.closest ? e.target.closest('video') : null;
+    p0 = { x: e.clientX, y: e.clientY, t: Date.now(), id: e.pointerId, type: e.pointerType,
+           vid: vid, startVol: vid ? (vid.muted ? 0 : vid.volume) : 0, holding: false, axis: null,
+           panBase: { tx: tx, ty: ty } };
+    if (e.pointerType === 'mouse' && !(e.target.closest && e.target.closest(SKIP))) {
+      p0.holdTimer = setTimeout(() => {
+        if (!p0 || p0.axis) return;
+        p0.holding = true;
+        el.style.userSelect = 'none';
+        try { doc.getSelection().removeAllRanges(); } catch (_) {}
+        const m = { x: p0.x, y: p0.y };
+        p0.grow = setInterval(() => {
+          if (!p0 || !p0.holding || s >= MAX) return;
+          zoomAt(p0.m || m, s * 1.06);
+        }, 40);
+      }, HOLD_MS);
+    }
+  }
+  function onMove(e) {
+    if (!p0 || e.pointerId !== p0.id) return;
+    const dx = e.clientX - p0.x, dy = e.clientY - p0.y;
+    if (p0.holding) {                                   // magnifier: follow the pointer
+      if (p0.last) { tx += e.clientX - p0.last.x; ty += e.clientY - p0.last.y; apply(); }
+      p0.last = { x: e.clientX, y: e.clientY };
+      p0.m = { x: e.clientX, y: e.clientY };
+      return;
+    }
+    if (!p0.axis && Math.hypot(dx, dy) > 12) {
+      p0.axis = Math.abs(dy) > Math.abs(dx) ? 'v' : 'h';
+      clearTimeout(p0.holdTimer);
+    }
+    if (p0.axis === 'v' && p0.vid) {                    // volume, starting on a video
+      const v = Math.max(0, Math.min(1, p0.startVol - dy / 250));
+      p0.vid.volume = v;
+      p0.vid.muted = v === 0;
+      p0.volShown = Math.round(v * 100);
+      toast('Volume ' + p0.volShown + '%');
+      e.preventDefault();
+    } else if (p0.type === 'touch' && s > 1.05) {       // one finger pans while magnified
+      tx = p0.panBase.tx + dx; ty = p0.panBase.ty + dy; apply();
+    }
+  }
+  function onUp(e) {
+    if (!p0 || e.pointerId !== p0.id) return;
+    const g = p0; p0 = null;
+    clearTimeout(g.holdTimer); clearInterval(g.grow);
+    el.style.userSelect = '';
+    const dx = e.clientX - g.x, dy = e.clientY - g.y, ms = Date.now() - g.t;
+    if (g.holding) {                                    // let go = back to normal size
+      ate = Date.now(); reset();
+      e.stopPropagation(); return;
+    }
+    if (g.axis === 'v' && g.vid) { ate = Date.now(); e.stopPropagation(); return; }
+    if (s > 1.05 && g.axis) { ate = Date.now(); e.stopPropagation(); return; }   // a pan, not a swipe
+    if (opts.page && g.axis === 'h' && Math.abs(dx) > 55 && ms < 800) {
+      ate = Date.now();
+      opts.page(dx < 0 ? 1 : -1);
+      e.stopPropagation();
+    }
+  }
+  function onCancel(e) {
+    if (!p0 || e.pointerId !== p0.id) return;
+    clearTimeout(p0.holdTimer); clearInterval(p0.grow);
+    el.style.userSelect = '';
+    if (p0.holding) reset();
+    p0 = null;
+  }
+  // A click on a video with no controls = play / pause. Not after a gesture.
+  function onClick(e) {
+    if (!inEl(e.target)) return;
+    if (Date.now() - ate < 350) { e.preventDefault(); e.stopPropagation(); return; }
+    const v = e.target.closest ? e.target.closest('video') : null;
+    if (!v || v.hasAttribute('controls')) return;
+    e.preventDefault(); e.stopPropagation();
+    togglePlay(v);
+  }
+
+  // ── touch pinch (touch events, so one-finger scrolling stays native) ───────
+  let pinch = null;
+  const dist = (t) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+  const mid = (t) => ({ x: (t[0].clientX + t[1].clientX) / 2, y: (t[0].clientY + t[1].clientY) / 2 });
+  function onTStart(e) {
+    if (!inEl(e.target)) return;
+    if (e.touches.length === 2) { p0 = null; pinch = { d: dist(e.touches), s: s }; }
+  }
+  function onTMove(e) {
+    if (pinch && e.touches.length === 2) {
+      e.preventDefault();
+      zoomAt(mid(e.touches), pinch.s * dist(e.touches) / pinch.d);
+      return;
+    }
+    // Swipe up/down on a video, or a pan while magnified: stop the page scrolling.
+    if (p0 && p0.type === 'touch' && ((p0.vid && p0.axis === 'v') || s > 1.05)) e.preventDefault();
+  }
+  function onTEnd(e) {
+    if (pinch && e.touches.length < 2) { pinch = null; ate = Date.now(); }
+  }
+
+  // Window capture: runs before the viewer's own document-level swipe handlers,
+  // so a gesture this consumes (volume, magnify) never also pages or closes.
+  const L = [
+    ['pointerdown', onDown], ['pointermove', onMove], ['pointerup', onUp],
+    ['pointercancel', onCancel], ['click', onClick],
+    ['touchstart', onTStart], ['touchmove', onTMove], ['touchend', onTEnd], ['touchcancel', onTEnd],
+  ];
+  L.forEach(([n, f]) => win.addEventListener(n, f, { capture: true, passive: false }));
+  return {
+    startOnOpen: startOnOpen,
+    toggle: toggle,
+    reset: reset,
+    zoomed: () => s > 1.05,
+    destroy: () => { L.forEach(([n, f]) => win.removeEventListener(n, f, { capture: true, passive: false })); reset(); },
+  };
+};
+
 // (dev0933) A row's PROSE is read through this, never through row.ftext, on any
 // path whose output a viewer sees. In Spanish it hands back the ftext.es.json
 // copy for that UID; in English, on a row with no translation, or with lang.js

@@ -276,6 +276,11 @@
         loop:     boolAttr('loop'),
         muted:    boolAttr('muted'),
         playsinline: boolAttr('playsinline'),
+        // (dev1267) "Start on open" — kept as data-startopen, or the first
+        // autosave would drop it (a tag/attr with no schema place is deleted).
+        startopen: { default: false,
+                     parseHTML: function (el) { return el.hasAttribute('data-startopen'); },
+                     renderHTML: function (attrs) { return attrs.startopen ? { 'data-startopen': '1' } : {}; } },
       };
     },
     parseHTML: function () { return [{ tag: 'video' }]; },
@@ -2019,7 +2024,7 @@
   function _mediaDefaults(node) {
     if (!node || node.type.name !== 'video') return null;
     var a = node.attrs;
-    return { controls: !!a.controls, autoplay: !!a.autoplay, loop: !!a.loop, muted: !!a.muted };
+    return { controls: !!a.controls, autoplay: !!a.autoplay, loop: !!a.loop, muted: !!a.muted, startopen: !!a.startopen };
   }
 
   // ── THE MEDIA UNIT (dev0757) ────────────────────────────────────────────────
