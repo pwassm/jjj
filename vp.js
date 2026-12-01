@@ -14703,6 +14703,7 @@ function vpMountTib(host, link) {
   clipBox.appendChild(iframe);
   wrap.appendChild(clipBox);
   host.appendChild(wrap);
+  if (window.tibSwapIfRefused) window.tibSwapIfRefused(iframe, link);   // (dev1259) 451 = TIB-only film
 
   _vpWireEmbedGestures(wrap, clipBox, 'vp-tib-swipe-strip');
 

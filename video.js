@@ -427,6 +427,45 @@ window.isTibListUrl = function(url) {
   var s = String(url || '').trim();
   return /^https?:\/\/(?:www\.)?av\.tib\.eu\/(?:series\/\d+|search(?:[?#\/]|$))/i.test(s);
 };
+// (dev1259) TIB only lets its OPEN-licensed films (CC etc.) play in another
+// site's frame. For the rest ("Consent-no OA", "Sonderfall" …) /player/<id>
+// answers 451 + X-Frame-Options DENY and the frame shows "refused to connect".
+// The player page sends Access-Control-Allow-Origin:*, so one HEAD tells us;
+// the answer is cached per id. cb(true) = refused.
+var _tibRefusedCache = {};
+window.tibIsRefused = function(url, cb) {
+  var id = window.getTibId(url);
+  if (!id) { cb(false); return; }
+  if (id in _tibRefusedCache) { cb(_tibRefusedCache[id]); return; }
+  fetch('https://av.tib.eu/player/' + id, { method: 'HEAD', cache: 'no-store' })
+    .then(function(r) { _tibRefusedCache[id] = (r.status === 451); cb(_tibRefusedCache[id]); })
+    .catch(function() { cb(false); });   // unknown: leave the frame as it is
+};
+// Replace a refused TIB frame with a panel that says why and opens the film on TIB.
+window.tibSwapIfRefused = function(iframe, url) {
+  window.tibIsRefused(url, function(refused) {
+    if (!refused || !iframe || !iframe.parentNode) return;
+    var box = document.createElement('div');
+    box.className = 'tib-refused';
+    box.style.cssText = 'position:absolute;inset:0;display:flex;flex-direction:column;'
+      + 'align-items:center;justify-content:center;gap:10px;padding:12px;text-align:center;'
+      + 'background:#111;color:#ddd;font:14px/1.4 sans-serif;';
+    var msg = document.createElement('div');
+    msg.textContent = 'TIB AV-Portal only lets this film be watched on its own site (its licence is not open).';
+    var btn = document.createElement('button');
+    btn.textContent = '↗ Watch on TIB AV-Portal';
+    btn.style.cssText = 'padding:8px 14px;border:0;border-radius:4px;cursor:pointer;'
+      + 'background:linear-gradient(135deg,#a2195b 0%,#5a0f33 100%);color:#fff;font-weight:bold;';
+    btn.addEventListener('click', function(e) {
+      e.stopPropagation();
+      window.open(window.tibMediaUrl(url), '_blank', 'noopener');
+    });
+    box.appendChild(msg);
+    box.appendChild(btn);
+    try { iframe.src = 'about:blank'; } catch (e) {}
+    iframe.parentNode.replaceChild(box, iframe);
+  });
+};
 window.mountTibEmbed = function(hostEl, url) {
   if (!hostEl) return;
   var cellId = hostEl.id;
@@ -442,6 +481,7 @@ window.mountTibEmbed = function(hostEl, url) {
   iframe.setAttribute('allowfullscreen', '');
   iframe.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;border:0;background:#000;';
   hostEl.appendChild(iframe);
+  window.tibSwapIfRefused(iframe, url);   // (dev1259)
   // Stub player so generic stop/pause paths don't choke.
   window.seeLearnVideoPlayers[cellId] = {
     isTib:      true,
