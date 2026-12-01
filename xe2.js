@@ -3202,6 +3202,18 @@
               if (_api) lineOutsideDetails(_api.editor, event.shiftKey ? -1 : 1);
               return true;
             }
+            // (dev1262) Shift+Enter in a summary = a line break INSIDE the
+            // title, for a two-line (or more) title. TipTap's own Shift+Enter
+            // (setHardBreak) refuses in an isolating node, which a summary is,
+            // so it did nothing there.
+            if (event.key === 'Enter' && event.shiftKey && !event.ctrlKey && !event.metaKey && !event.altKey) {
+              var hs = view.state, $h = hs.selection.$from, hb = hs.schema.nodes.hardBreak;
+              if (hb && $h.parent.type.name === 'detailsSummary') {
+                event.preventDefault();
+                try { view.dispatch(hs.tr.replaceSelectionWith(hb.create()).scrollIntoView()); } catch (err) {}
+                return true;
+              }
+            }
             // (dev0623) Enter anywhere on a summary TOGGLES the block: closed →
             // open with the caret dropped on the first body line; open → close.
             if (event.key === 'Enter' && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) {
