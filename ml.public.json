@@ -1,7 +1,7 @@
 [
   {
     "_salMeta": true,
-    "_salPushTime": 1796095906046,
+    "_salPushTime": 1796100430245,
     "_salColWidths": {
       "VidRange": 123,
       "linkpage": 62,
@@ -620,7 +620,7 @@
       }
     },
     "_salActiveView": "lastmodtop2",
-    "_salSavedAt": 1796095906046
+    "_salSavedAt": 1796100430245
   },
   {
     "UID": "1",
@@ -66917,9 +66917,9 @@
     "VidRange": "text",
     "ftext": "",
     "DateAdded": "2026-12-01 01:29:40",
-    "DateModified": "2026-12-01 01:57:31",
-    "ftextSize": "1621",
-    "FtextJunk": "12",
+    "DateModified": "2026-12-01 04:41:14",
+    "ftextSize": "5772",
+    "FtextJunk": "4",
     "DictSize": "0"
   },
   {
@@ -66970,19 +66970,20 @@
     "VidAuthor": "Wilhelm Schäfer",
     "VidDate": "1957",
     "vidLength": "5:12",
-    "ftext": "",
+    "ftext": "<p>The film documents the coordination of the legs of the hermit crab when moving. After the loss of a leg, the cheliped of the same side takes over its duties. Slide modifications in the coordination of the leg movements may be caused by different weights and different shapes of the snail shells inhabited by the hermit-crab.</p>",
     "attribution": "Wilhelm Schäfer (IWF (Göttingen)), Sonderfall, TIB AV-Portal doi:10.3203/IWF/E-188",
-    "Mode": "L"
+    "Mode": "L",
+    "ttxt": "MakingOf"
   },
   {
     "UID": "3174",
     "link": "https://bigthink.com/mini-philosophy/the-facts-you-learned-at-school-that-other-countries-tell-differently/",
     "show": "1",
     "DateAdded": "2026-12-01 03:31:09",
-    "DateModified": "2026-12-01 03:31:45",
+    "DateModified": "2026-12-01 03:33:56",
     "tags": [],
     "ltype": "w",
-    "ftextSize": "28616",
+    "ftextSize": "9775",
     "FtextJunk": "0",
     "DictSize": "0",
     "ftext": ""
