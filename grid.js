@@ -863,7 +863,11 @@ function fitGridHtmlThumb(cellEl, wrapEl, innerEl, opts) {
 // returns an array of section-HTML strings (always ≥1). Used by the 1a grid
 // cell below, the fullscreen text viewer (vp.js) and the Xs slide preview
 // (xe.js) so all three break pages at exactly the same separators.
-window._salSplitSections = function (html) {
+// (dev1266) Optional segMap (an array): filled so segMap[k] = the index of the
+// section that raw divider-segment k became (k = how many dividers come before
+// it). An empty segment is dropped from the pages, so it maps to the page after
+// it. Xe uses this to open Xs on the cursor's section and to jump back.
+window._salSplitSections = function (html, segMap) {
   const tmp = document.createElement('div');
   tmp.innerHTML = html;
   // A slide saved with a .te-slide color wrapper keeps that wrapper on each
@@ -891,7 +895,9 @@ window._salSplitSections = function (html) {
   });
   const sections = [];
   let cur = [];
+  let seg = 0;   // (dev1266) raw divider-segment counter for segMap
   const flush = () => {
+    if (Array.isArray(segMap)) segMap[seg] = sections.length;
     if (!cur.length) return;
     const box = document.createElement('div');
     cur.forEach(n => box.appendChild(n));
@@ -906,7 +912,7 @@ window._salSplitSections = function (html) {
     cur = [];
   };
   Array.from(host.childNodes).forEach(n => {
-    if (n.nodeType === 1 && n.tagName === 'HR') flush();
+    if (n.nodeType === 1 && n.tagName === 'HR') { flush(); seg++; }
     else cur.push(n);
   });
   flush();

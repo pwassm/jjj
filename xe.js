@@ -2681,7 +2681,12 @@ function teEditImage(img) {
 // (zip0134) Slide preview: render the saved-or-current ftext at full screen
 // the way it appears when clicked from the Grid. Closes via R-to-L swipe,
 // Esc, or click outside.
-function textEditorPreviewSlide(htmlOverride) {
+function textEditorPreviewSlide(htmlOverride, xsOpts) {
+  // (dev1266) xsOpts (from xe2.js): { seg, onClose }. seg = how many ══
+  // dividers sit before the Xe cursor, so Xs opens on the section being worked
+  // on. onClose(seg) is called on every way out (Esc, swipe, ✕, outside click)
+  // with the divider count of the page left showing, so Xe can go there.
+  xsOpts = xsOpts || {};
   // (dev0620) Optional htmlOverride so the v2 editor (xe2.js) can reuse this
   // Xs preview — v2 has no #teEditor, it passes its live serialized ftext.
   let rawHtml;
@@ -2760,9 +2765,17 @@ function textEditorPreviewSlide(htmlOverride) {
   // (dev0617) Xs shows ONE section per page — split at each top-level <hr>
   // (same splitter as the 1a grid cell and the fullscreen viewer) instead of
   // the whole document with separator lines. →/← page through sections.
+  const _segMap = [];
   const _sects = (typeof window._salSplitSections === 'function')
-    ? window._salSplitSections(html) : [html];
+    ? window._salSplitSections(html, _segMap) : [html];
   let _sIdx = 0;
+  // (dev1266) Start on the cursor's section. A segment past a HideFromHere cut
+  // is not in the map: land on the last page.
+  if (typeof xsOpts.seg === 'number' && xsOpts.seg > 0) {
+    const m = _segMap[xsOpts.seg];
+    _sIdx = Math.min(typeof m === 'number' ? m : _sects.length - 1, _sects.length - 1);
+  }
+  const _startIdx = _sIdx;
   const _content = ov.querySelector('#teSlideContent');
   const _hint = ov.querySelector('#teSlideHint');
 
@@ -2878,6 +2891,12 @@ function textEditorPreviewSlide(htmlOverride) {
     // (dev0902) hand the tick write-back back to whoever had it
     window._salCbApply = _cbPrevApply;
     ov.remove();
+    // (dev1266) Back in Xe: if a different page was showing, hand Xe the
+    // first divider-segment of that page. Same page = leave the cursor alone.
+    if (typeof xsOpts.onClose === 'function' && _sIdx !== _startIdx) {
+      const k = _segMap.lastIndexOf(_sIdx);   // empties before a page map to it too; the last one is the page itself
+      if (k >= 0) { try { xsOpts.onClose(k); } catch (_) {} }
+    }
   }
   function onKey(e) {
     if (e.key === 'Escape') {

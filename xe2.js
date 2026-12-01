@@ -1309,6 +1309,52 @@
     editor.commands.focus();
   }
 
+  // ── (dev1266) Xe <-> Xs on the same section ────────────────────────────────
+  // A "segment" = how many ══ dividers come before a spot, counting each
+  // horizontalRule except those inside a collapsible: the same dividers the
+  // shared splitter (grid.js _salSplitSections) pages at, so Xs can map it.
+  function _cursorSegment(editor) {
+    var st = editor.state, from = st.selection.from, n = 0;
+    st.doc.descendants(function (node, pos) {
+      if (pos >= from) return false;
+      if (node.type.name === 'details') return false;
+      if (node.type.name === 'horizontalRule') n++;
+    });
+    return n;
+  }
+  // Put the cursor at the top of segment k and scroll it into view.
+  function _gotoSegment(editor, k) {
+    var doc = editor.state.doc, n = 0, after = (k > 0) ? -1 : 0, target = -1;
+    if (k > 0) {
+      doc.descendants(function (node, pos) {
+        if (after >= 0) return false;
+        if (node.type.name === 'details') return false;
+        if (node.type.name === 'horizontalRule' && ++n === k) { after = pos + node.nodeSize; return false; }
+      });
+      if (after < 0) return;
+    }
+    doc.descendants(function (node, pos) {
+      if (target >= 0) return false;
+      if (pos >= after && node.isTextblock) { target = pos + 1; return false; }
+    });
+    if (target < 0) return;
+    try {
+      editor.chain().focus().setTextSelection(target).run();
+      var at = editor.view.domAtPos(target).node;
+      var el = (at && at.nodeType === 3) ? at.parentElement : at;
+      if (el && el.scrollIntoView) el.scrollIntoView({ block: 'center' });
+    } catch (e) { console.warn('[xe2] go to section failed', e); }
+  }
+  function _openXs() {
+    if (!_api || typeof window.textEditorPreviewSlide !== 'function') return;
+    var ed = _api.editor, seg = 0;
+    try { seg = _cursorSegment(ed); } catch (_) {}
+    window.textEditorPreviewSlide(_api.getFtext(), {
+      seg: seg,
+      onClose: function (k) { if (_api && _api.editor === ed) _gotoSegment(ed, k); },
+    });
+  }
+
   // ── (dev0620) section commands ──────────────────────────────────────────────
   function _frag(state, nodes) { return state.doc.content.constructor.fromArray(nodes); }
 
@@ -2909,7 +2955,7 @@
       ['&#8677;&#8676;&#9662;', 'Side margins for the SECTION the cursor is in — 4 fit levels from full width to wide margins', function (e, btn) { showMarginPicker(btn); }],
       ['|'],
       ['S', 'Preview slide (Xs) — pages at each ══ divider, exactly as G/fullscreen will show it', function () {
-        if (_api && typeof window.textEditorPreviewSlide === 'function') window.textEditorPreviewSlide(_api.getFtext());
+        _openXs();   // (dev1266) opens on the cursor's section
       }],
       ['&#9654;&#9654;', 'Slideshow — play this slide\'s embedded images full-window (5s each)', function () {
         if (_api && typeof window.slideshowOpen === 'function') window.slideshowOpen(_api.getFtext());
@@ -3042,7 +3088,7 @@
     // works while typing. e.code so Alt-composition layouts can't hide the S.
     if (e.altKey && !e.ctrlKey && !e.metaKey && e.code === 'KeyS') {
       e.preventDefault(); e.stopPropagation();
-      if (_api && typeof window.textEditorPreviewSlide === 'function') window.textEditorPreviewSlide(_api.getFtext());
+      _openXs();   // (dev1266) opens on the cursor's section
       return;
     }
     // (dev0882) Alt+X = ⊘ HideLine, same as the toolbar button. A left-hand

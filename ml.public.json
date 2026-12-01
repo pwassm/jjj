@@ -1,7 +1,7 @@
 [
   {
     "_salMeta": true,
-    "_salPushTime": 1796151579603,
+    "_salPushTime": 1796152922791,
     "_salColWidths": {
       "VidRange": 123,
       "linkpage": 62,
@@ -97,7 +97,7 @@
     ],
     "_salHidden": [],
     "_salSort": {
-      "col": "DateAdded",
+      "col": "UID",
       "dir": "desc"
     },
     "_salGsize": 4,
@@ -620,7 +620,7 @@
       }
     },
     "_salActiveView": "lastmodtop2",
-    "_salSavedAt": 1796151579603
+    "_salSavedAt": 1796152922791
   },
   {
     "UID": "1",
@@ -19685,7 +19685,8 @@
     "DateAdded": "2026-05-21 16:14:11",
     "DateModified": "2026-06-07 14:00:04",
     "tags": [
-      "todo"
+      "todo",
+      "myvideo"
     ],
     "Mute": "0",
     "MPix": "V",
@@ -23279,7 +23280,8 @@
     "DateModified": "2026-06-07 14:00:04",
     "tags": [
       "cryptochiton-stelleri",
-      "spawning"
+      "spawning",
+      "myvideo"
     ],
     "Mute": "0",
     "ftextSize": "0",
@@ -23303,7 +23305,8 @@
     "DateModified": "2026-06-07 14:00:04",
     "tags": [
       "cryptochiton-stelleri",
-      "spawning"
+      "spawning",
+      "myvideo"
     ],
     "Mute": "0",
     "ftextSize": "0",
@@ -26224,7 +26227,9 @@
     "show": "1",
     "DateAdded": "2026-06-08 07:20:10",
     "DateModified": "2026-06-13 05:14:33",
-    "tags": [],
+    "tags": [
+      "myvideo"
+    ],
     "Mute": "0",
     "ftextSize": "0",
     "FtextJunk": "0",
@@ -26243,7 +26248,9 @@
     "show": "1",
     "DateAdded": "2026-06-08 07:20:26",
     "DateModified": "2026-06-08 07:23:54",
-    "tags": [],
+    "tags": [
+      "myvideo"
+    ],
     "Mute": "0",
     "ftextSize": "0",
     "FtextJunk": "0",
@@ -46261,7 +46268,8 @@
     "DateAdded": "2026-08-10 15:10:54",
     "DateModified": "2026-08-10 15:31:44",
     "tags": [
-      "radula"
+      "radula",
+      "myvideo"
     ],
     "Mute": "0",
     "ftextSize": "148",
@@ -47510,7 +47518,8 @@
     "DateAdded": "2026-08-22 16:31:18",
     "DateModified": "2026-08-24 14:01:21",
     "tags": [
-      "rhina-ancylostomus"
+      "rhina-ancylostomus",
+      "myvideo"
     ],
     "Mute": "0",
     "ftextSize": "0",
@@ -48608,7 +48617,8 @@
     "DateAdded": "2026-08-31 15:23:05",
     "DateModified": "2026-08-31 15:23:32",
     "tags": [
-      "astropecten"
+      "astropecten",
+      "myvideo"
     ],
     "Mute": "0",
     "ftextSize": "0",
@@ -48626,7 +48636,8 @@
     "DateAdded": "2026-08-31 15:23:05",
     "DateModified": "2026-08-31 15:23:49",
     "tags": [
-      "sardines"
+      "sardines",
+      "myvideo"
     ],
     "Mute": "0",
     "ftextSize": "0",
@@ -48645,7 +48656,8 @@
     "DateAdded": "2026-08-31 15:23:05",
     "DateModified": "2026-08-31 15:23:43",
     "tags": [
-      "sardines"
+      "sardines",
+      "myvideo"
     ],
     "Mute": "0",
     "ftextSize": "0",
@@ -48664,7 +48676,8 @@
     "DateAdded": "2026-09-01 14:51:52",
     "DateModified": "2026-09-01 14:52:07",
     "tags": [
-      "astropecten"
+      "astropecten",
+      "myvideo"
     ],
     "Mute": "0",
     "ftextSize": "0",
@@ -51382,7 +51395,9 @@
     "show": "1",
     "DateAdded": "2026-09-13 16:39:58",
     "DateModified": "2026-09-13 16:39:58",
-    "tags": [],
+    "tags": [
+      "myvideo"
+    ],
     "Mute": "0",
     "ftextSize": "0",
     "FtextJunk": "0",
@@ -52870,7 +52885,9 @@
     "show": "1",
     "DateAdded": "2026-09-22 23:43:31",
     "DateModified": "2026-09-22 23:43:31",
-    "tags": [],
+    "tags": [
+      "myvideo"
+    ],
     "Mute": "0",
     "ftextSize": "0",
     "FtextJunk": "0",
@@ -52886,7 +52903,9 @@
     "show": "1",
     "DateAdded": "2026-09-22 23:43:31",
     "DateModified": "2026-09-22 23:43:31",
-    "tags": [],
+    "tags": [
+      "myvideo"
+    ],
     "Mute": "0",
     "ftextSize": "0",
     "FtextJunk": "0",
@@ -52902,7 +52921,9 @@
     "show": "1",
     "DateAdded": "2026-09-22 23:43:31",
     "DateModified": "2026-09-22 23:43:31",
-    "tags": [],
+    "tags": [
+      "myvideo"
+    ],
     "Mute": "0",
     "ftextSize": "0",
     "FtextJunk": "0",
@@ -52918,7 +52939,9 @@
     "show": "1",
     "DateAdded": "2026-09-22 23:43:31",
     "DateModified": "2026-09-22 23:43:31",
-    "tags": [],
+    "tags": [
+      "myvideo"
+    ],
     "Mute": "0",
     "ftextSize": "0",
     "FtextJunk": "0",
@@ -52934,7 +52957,9 @@
     "show": "1",
     "DateAdded": "2026-09-22 23:43:31",
     "DateModified": "2026-09-22 23:43:31",
-    "tags": [],
+    "tags": [
+      "myvideo"
+    ],
     "Mute": "0",
     "ftextSize": "0",
     "FtextJunk": "0",
@@ -52950,7 +52975,9 @@
     "show": "1",
     "DateAdded": "2026-09-22 23:43:31",
     "DateModified": "2026-09-22 23:43:31",
-    "tags": [],
+    "tags": [
+      "myvideo"
+    ],
     "Mute": "0",
     "ftextSize": "0",
     "FtextJunk": "0",
@@ -52966,7 +52993,9 @@
     "show": "1",
     "DateAdded": "2026-09-22 23:43:31",
     "DateModified": "2026-09-22 23:43:31",
-    "tags": [],
+    "tags": [
+      "myvideo"
+    ],
     "Mute": "0",
     "ftextSize": "0",
     "FtextJunk": "0",
@@ -52982,7 +53011,9 @@
     "show": "1",
     "DateAdded": "2026-09-22 23:43:31",
     "DateModified": "2026-09-22 23:43:31",
-    "tags": [],
+    "tags": [
+      "myvideo"
+    ],
     "Mute": "0",
     "ftextSize": "0",
     "FtextJunk": "0",
@@ -53118,7 +53149,9 @@
     "show": "1",
     "DateAdded": "2026-09-24 07:10:30",
     "DateModified": "2026-09-24 07:10:30",
-    "tags": [],
+    "tags": [
+      "myvideo"
+    ],
     "Mute": "0",
     "ftextSize": "0",
     "FtextJunk": "0",
@@ -53190,7 +53223,9 @@
     "show": "1",
     "DateAdded": "2026-09-25 16:09:00",
     "DateModified": "2026-09-25 16:09:00",
-    "tags": [],
+    "tags": [
+      "myvideo"
+    ],
     "Mute": "0",
     "ftextSize": "0",
     "FtextJunk": "0",
@@ -53206,7 +53241,9 @@
     "show": "1",
     "DateAdded": "2026-09-25 16:09:00",
     "DateModified": "2026-09-25 16:09:00",
-    "tags": [],
+    "tags": [
+      "myvideo"
+    ],
     "Mute": "0",
     "ftextSize": "0",
     "FtextJunk": "0",
@@ -53222,7 +53259,9 @@
     "show": "1",
     "DateAdded": "2026-09-25 16:09:00",
     "DateModified": "2026-09-25 16:09:00",
-    "tags": [],
+    "tags": [
+      "myvideo"
+    ],
     "Mute": "0",
     "ftextSize": "0",
     "FtextJunk": "0",
@@ -53268,7 +53307,9 @@
     "show": "1",
     "DateAdded": "2026-09-25 16:09:00",
     "DateModified": "2026-09-25 16:09:00",
-    "tags": [],
+    "tags": [
+      "myvideo"
+    ],
     "Mute": "0",
     "ftextSize": "0",
     "FtextJunk": "0",
@@ -53314,7 +53355,9 @@
     "show": "1",
     "DateAdded": "2026-09-25 16:09:00",
     "DateModified": "2026-09-25 16:09:00",
-    "tags": [],
+    "tags": [
+      "myvideo"
+    ],
     "Mute": "0",
     "ftextSize": "0",
     "FtextJunk": "0",
@@ -55512,7 +55555,9 @@
     "show": "1",
     "DateAdded": "2026-10-07 04:15:04",
     "DateModified": "2026-10-07 04:24:48",
-    "tags": [],
+    "tags": [
+      "myvideo"
+    ],
     "Mute": "0",
     "ftextSize": "0",
     "FtextJunk": "0",
@@ -55528,7 +55573,9 @@
     "show": "1",
     "DateAdded": "2026-10-07 04:15:04",
     "DateModified": "2026-10-07 04:24:43",
-    "tags": [],
+    "tags": [
+      "myvideo"
+    ],
     "Mute": "0",
     "ftextSize": "0",
     "FtextJunk": "0",
@@ -55908,7 +55955,9 @@
     "show": "1",
     "DateAdded": "2026-10-15 15:11:04",
     "DateModified": "2026-10-15 15:11:04",
-    "tags": [],
+    "tags": [
+      "myvideo"
+    ],
     "Mute": "0",
     "ftextSize": "0",
     "FtextJunk": "0",
@@ -55924,7 +55973,9 @@
     "show": "1",
     "DateAdded": "2026-10-15 15:11:04",
     "DateModified": "2026-10-15 15:11:04",
-    "tags": [],
+    "tags": [
+      "myvideo"
+    ],
     "Mute": "0",
     "ftextSize": "0",
     "FtextJunk": "0",
@@ -56081,7 +56132,9 @@
     "show": "1",
     "DateAdded": "2026-10-15 15:45:59",
     "DateModified": "2026-10-15 15:45:59",
-    "tags": [],
+    "tags": [
+      "myvideo"
+    ],
     "Mute": "0",
     "ftextSize": "0",
     "FtextJunk": "0",
@@ -56097,7 +56150,9 @@
     "show": "1",
     "DateAdded": "2026-10-15 15:45:59",
     "DateModified": "2026-10-15 15:45:59",
-    "tags": [],
+    "tags": [
+      "myvideo"
+    ],
     "Mute": "0",
     "ftextSize": "0",
     "FtextJunk": "0",
@@ -56113,7 +56168,9 @@
     "show": "1",
     "DateAdded": "2026-10-15 15:45:59",
     "DateModified": "2026-10-15 15:45:59",
-    "tags": [],
+    "tags": [
+      "myvideo"
+    ],
     "Mute": "0",
     "ftextSize": "0",
     "FtextJunk": "0",
@@ -56129,7 +56186,9 @@
     "show": "1",
     "DateAdded": "2026-10-15 15:45:59",
     "DateModified": "2026-10-15 15:45:59",
-    "tags": [],
+    "tags": [
+      "myvideo"
+    ],
     "Mute": "0",
     "ftextSize": "0",
     "FtextJunk": "0",
@@ -56145,7 +56204,9 @@
     "show": "1",
     "DateAdded": "2026-10-15 15:45:59",
     "DateModified": "2026-10-15 15:45:59",
-    "tags": [],
+    "tags": [
+      "myvideo"
+    ],
     "Mute": "0",
     "ftextSize": "0",
     "FtextJunk": "0",
@@ -56161,7 +56222,9 @@
     "show": "1",
     "DateAdded": "2026-10-15 15:45:59",
     "DateModified": "2026-10-15 15:45:59",
-    "tags": [],
+    "tags": [
+      "myvideo"
+    ],
     "Mute": "0",
     "ftextSize": "0",
     "FtextJunk": "0",
@@ -56207,7 +56270,9 @@
     "show": "1",
     "DateAdded": "2026-10-15 15:45:59",
     "DateModified": "2026-10-15 15:45:59",
-    "tags": [],
+    "tags": [
+      "myvideo"
+    ],
     "Mute": "0",
     "ftextSize": "0",
     "FtextJunk": "0",
@@ -56223,7 +56288,9 @@
     "show": "1",
     "DateAdded": "2026-10-15 15:45:59",
     "DateModified": "2026-10-15 15:45:59",
-    "tags": [],
+    "tags": [
+      "myvideo"
+    ],
     "Mute": "0",
     "ftextSize": "0",
     "FtextJunk": "0",
@@ -56239,7 +56306,9 @@
     "show": "1",
     "DateAdded": "2026-10-15 15:45:59",
     "DateModified": "2026-10-15 15:45:59",
-    "tags": [],
+    "tags": [
+      "myvideo"
+    ],
     "Mute": "0",
     "ftextSize": "0",
     "FtextJunk": "0",
@@ -58121,7 +58190,9 @@
     "show": "1",
     "DateAdded": "2026-10-26 13:42:51",
     "DateModified": "2026-11-30 06:55:36",
-    "tags": [],
+    "tags": [
+      "myvideo"
+    ],
     "Mute": "0",
     "ftextSize": "29",
     "FtextJunk": "0",
@@ -58139,7 +58210,9 @@
     "show": "1",
     "DateAdded": "2026-10-26 13:42:51",
     "DateModified": "2026-10-26 13:42:51",
-    "tags": [],
+    "tags": [
+      "myvideo"
+    ],
     "Mute": "0",
     "ftextSize": "0",
     "FtextJunk": "0",
@@ -58155,7 +58228,9 @@
     "show": "1",
     "DateAdded": "2026-10-26 13:42:51",
     "DateModified": "2026-10-26 14:56:20",
-    "tags": [],
+    "tags": [
+      "myvideo"
+    ],
     "Mute": "0",
     "ftextSize": "0",
     "FtextJunk": "0",
@@ -58234,7 +58309,9 @@
     "show": "1",
     "DateAdded": "2026-10-26 14:55:23",
     "DateModified": "2026-10-26 14:56:11",
-    "tags": [],
+    "tags": [
+      "myvideo"
+    ],
     "Mute": "0",
     "ftextSize": "0",
     "FtextJunk": "0",
@@ -61580,7 +61657,8 @@
     "tags": [
       "hermit-crab",
       "kathetostoma-averruncus",
-      "dance"
+      "dance",
+      "myvideo"
     ],
     "Mute": "0",
     "ftextSize": "0",
@@ -61614,7 +61692,9 @@
     "show": "1",
     "DateAdded": "2026-11-23 03:37:47",
     "DateModified": "2026-11-23 03:37:47",
-    "tags": [],
+    "tags": [
+      "myvideo"
+    ],
     "Mute": "0",
     "ftextSize": "0",
     "FtextJunk": "0",
@@ -61679,7 +61759,8 @@
     "DateModified": "2026-11-26 23:36:58",
     "tags": [
       "humor",
-      "mbaq"
+      "mbaq",
+      "myvideo"
     ],
     "Mute": "0",
     "ftextSize": "99",
@@ -61698,7 +61779,9 @@
     "show": "1",
     "DateAdded": "2026-11-25 18:31:58",
     "DateModified": "2026-11-25 19:54:30",
-    "tags": [],
+    "tags": [
+      "myvideo"
+    ],
     "Mute": "0",
     "ftextSize": "185",
     "FtextJunk": "0",
@@ -61718,7 +61801,8 @@
     "DateModified": "2026-12-01 06:25:30",
     "tags": [
       "humor",
-      "mbaq"
+      "mbaq",
+      "myvideo"
     ],
     "Mute": "0",
     "ftextSize": "232",
@@ -66919,11 +67003,11 @@
     "cell": "",
     "show": "1",
     "VidRange": "text",
-    "ftext": "<p style=\"text-align: center;\">The origins and making of \"Interview with Calypso\"</p><p style=\"text-align: center;\"></p><h3>Most people who have seen my funny video have asked me:</h3><details><summary><h1 style=\"margin: 0px; display: inline;\">what made me think of it? how did I do it?</h1></summary><p>Actually, no one has asked me these questions</p></details><p></p><p>This slide sequence answers these questions</p><p>More important, there are facts about hermit crabs, barnacles, and such.</p><p></p><details><summary>Clicking on \"<span data-tri=\"\" style=\"color: rgb(102, 170, 255);\">▶</span>\" line gives more detail, \"<span data-tri=\"\" style=\"color: rgb(102, 170, 255);\">▼</span>\" line hides detail</summary><p>Suggestion: don't click on blue triangles \"<span data-tri=\"\" style=\"color: rgb(102, 170, 255);\">▶</span>\"</p><p>during your run through these slides unless you</p><p>are really interested in the topic.</p></details><p></p><p>Press right arrow to continue (or swipe to the left on cell phone)</p><hr><p>The beginning: Someone points out a special hermit crab in</p><p>the MBAQ tube anemone exhibit, which had the new lovely</p><p>stargazer and very active sand-sifting crabs.</p><p>I'm impressed by that crab and her fancy barnacles, and</p><p>start recording her.</p><hr><details><summary>\"Her\"<br>How do you determine the sex of a living hermit crab?<br>Sometimes by behavior or eggs, otherwise it's not easy</summary><details><summary>Hermit crabs in the family Paguridae can be sexed externally by looking at the gonopores (the genital openings) and the pleopods (the small abdominal appendages). Or you may see eggs or mating behavior</summary><ul><li><p><strong>Gonopores:</strong> Females have openings at the base of the third pair of walking legs (pereopods). Males have them at the base of the fifth pair. These are the most reliable sign, but you have to look at the underside of the crab.</p></li><li><p><strong>Pleopods:</strong> Females have well-developed pleopods on the left side of the abdomen. They use these to carry eggs, and the pleopods are often visibly feathery or egg-bearing in breeding season. Males usually have few or no pleopods, or only reduced ones.</p></li><li><p><strong>Sexual appendages:</strong> Males often have a tube-like extension of the sperm duct (a sexual tube) that sticks out from the fifth-leg coxae. You can see it in some species.</p></li><li><p><strong>Eggs:</strong> A female carrying a mass of orange or brown eggs under her abdomen is unmistakably female. Eggs are only present in season.</p></li><li><p>Behavior: Sometimes males carry females around before the female molts so they can mate.</p></li></ul></details><details><summary><em>P. armatus</em> characteristics</summary><p><u>black eyes</u></p><p><u>orange-banded legs</u></p><p><u>spines on the claws</u></p><p><em>P. armatus</em> is among the largest hermit crabs and reaches a carapace length of about 43 mm</p></details><details><summary>Looking for gonopores</summary><p>To look at the underside, you need the crab to come at least partly out of its shell. Don't pull it out, because that can injure it. A crab that has been briefly lifted into a shallow dish of seawater often extends enough to show its legs and abdomen.</p></details><details><summary>Scholarly research on decapod claw sexual dimorphism in <em>Pagurus bernhardus</em></summary><p><a target=\"_blank\" rel=\"noopener noreferrer nofollow\" href=\"https://pmc.ncbi.nlm.nih.gov/articles/PMC12075039/\">https://pmc.ncbi.nlm.nih.gov/articles/PMC12075039/</a></p><h1>Intraspecific Sensory Diversity and the Decapod Claw: Patterns of Sensillation Are Heterochelic and Sexually Dimorphic In <em>Pagurus bernhardus</em></h1><p><a target=\"_blank\" rel=\"noopener\" href=\"https://pubmed.ncbi.nlm.nih.gov/?term=&quot;Drummond%20A&quot;[Author]\">Ari Drummond</a> <sup>1,✉</sup>, <a target=\"_blank\" rel=\"noopener\" href=\"https://pubmed.ncbi.nlm.nih.gov/?term=&quot;Holloway%20T&quot;[Author]\">Tianna Holloway</a> <sup>1</sup>, <a target=\"_blank\" rel=\"noopener\" href=\"https://pubmed.ncbi.nlm.nih.gov/?term=&quot;Nash%20S&quot;[Author]\">Summer Nash</a> <sup>1</sup>, <a target=\"_blank\" rel=\"noopener\" href=\"https://pubmed.ncbi.nlm.nih.gov/?term=&quot;Wilson%20ADM&quot;[Author]\">Alexander D M Wilson</a> <sup>1</sup>, <a target=\"_blank\" rel=\"noopener\" href=\"https://pubmed.ncbi.nlm.nih.gov/?term=&quot;Turner%20LM&quot;[Author]\">Lucy M Turner</a> <sup>1,2</sup>, <a target=\"_blank\" rel=\"noopener\" href=\"https://pubmed.ncbi.nlm.nih.gov/?term=&quot;Briffa%20M&quot;[Author]\">Mark Briffa</a> <sup>1</sup>, <a target=\"_blank\" rel=\"noopener\" href=\"https://pubmed.ncbi.nlm.nih.gov/?term=&quot;Bilton%20DT&quot;[Author]\">David T Bilton</a> <sup>1,3</sup></p><ul><li><p>Author information</p></li><li><p>Article notes</p></li><li><p>Copyright and License information</p></li></ul><p>PMCID: PMC12075039&nbsp;&nbsp;PMID: <a target=\"_blank\" rel=\"noopener\" href=\"https://pubmed.ncbi.nlm.nih.gov/40360456/\">40360456</a></p><h2>ABSTRACT</h2><p>Information detection affects physiological performance and behaviour and is vital to survival and fitness. Despite the recognised importance of sensory adaptations in information acquisition and manipulation, many forms of sensory variation—from within individuals to between species—remain underexplored. To better understand the role of information in evolution, it is important to examine sensory variation as part of a cohesive framework of sensory diversity. Using the decapod claw, a structure well‐recognised for its morphological variation, we investigated sensory diversity at the intraspecific level by assessing heterochely and sexual dimorphism in the chelar morphologies of <em>Pagurus bernhardus</em> hermit crabs. We employed a novel methodology using scanning electron microscopy (SEM) to assess moulted chelar tissue from both the major and minor claws. The shape, size, and sensillation (i.e., the distribution and abundance of sensilla) of both chelipeds were examined by geometric morphometric landmark analysis (GMLA), generalised Procrustes analysis (GPA), and linear mixed effects models. Hermit crabs exhibited heterochely and sexual dimorphism in both gross and sensory chelar morphologies. Sexual dimorphism was greater in the sensory morphology of the major claw, suggesting sex‐based sensory specialisations, likely due to differences in mating roles and behaviours. In contrast, the minor claw's sensory morphology lacked sexual dimorphism, suggesting the sensory role of this appendage is equally important for both sexes. Our results highlight sensory variation as a fundamental aspect of functional morphology and emphasise the need to consider sexual dimorphism and body asymmetry in information acquisition. These findings contribute to a broader framework for studying sensory diversity, underscoring the importance of integrating sensory morphology, function, and ecology to fully understand the evolutionary implications of sensory specialisations.</p><p><strong>Keywords:</strong> chela, crustacea, hermit crab, scanning electron microscopy (SEM), sensilla, sensory morphology, sexual dimorphism</p><p></p></details></details><hr><details><summary>Gonopores<br>crabstreetjournal is fantastic but information is specific to land hermit crabs,<br>and so only partly applicable to Pagurus sp.<br><a target=\"_blank\" rel=\"noopener noreferrer nofollow\" href=\"https://crabstreetjournal.org/blog/anatomy-of-land-hermit-crabs/\">https://crabstreetjournal.org/blog/anatomy-of-land-hermit-crabs/</a></summary><h2>Gonopores, Sexual Tubes, and Reproductive Anatomy</h2><p>Gonopores are the external openings of the reproductive ducts.</p><p>Both male and female land hermit crabs have gonopores, but the openings are located on different pairs of pereiopods. Their position is one of the clearest externally visible differences between the sexes.</p><p>The gonopores are located on the coxae, the basal leg segments where the pereiopods attach to the body.</p><h3>Female Gonopores</h3><p><a target=\"_blank\" rel=\"noopener\" href=\"https://crabstreetjournal.org/wp-content/uploads/2015/03/2015CavipesGonopores.jpg\"><img src=\"https://crabstreetjournal.org/wp-content/uploads/2015/03/2015CavipesGonopores-1024x800.jpg\" alt=\"\"></a></p><p>In female <em>Coenobita</em>, the paired gonopores are located on the ventral surfaces of the coxae of the third pereiopods.</p><p>Because the first pereiopods are the chelipeds, the third pereiopods are the second pair of large visible walking legs. The female openings therefore appear near the bases of the rearmost large walking legs.</p><p>The gonopores are the external openings through which eggs leave the female reproductive tract. After extrusion, the eggs become attached to setae on the three pleopods along the left side of the abdomen and are carried within the shell during development.</p><p>Female gonopores may appear as two small, round or oval openings. Their visibility depends on the crab’s size, posture, degree of extension, and the viewing angle.</p><h3>Male Gonopores</h3><p>Male gonopores are located on the coxae of the fifth pereiopods.</p><p><a target=\"_blank\" rel=\"noopener\" href=\"https://crabstreetjournal.org/wp-content/uploads/2013/02/Coenobita-Male-Sex-Tubes-and-Gonopores-FJ-Adhi-Pramano.png\"><img src=\"https://crabstreetjournal.org/wp-content/uploads/2013/02/Coenobita-Male-Sex-Tubes-and-Gonopores-FJ-Adhi-Pramano-1024x1024.png\" alt=\"\"></a></p><p>The fifth pereiopods are the very small posterior limbs normally concealed inside the shell. In male members of the family Coenobitidae, their coxae may be extended into hardened structures called sexual tubes. The male gonopores open at or near the ends of these tubes.</p><p>The vas deferens passes through each sexual tube and terminates at the gonopore. Histological examination of <em>Coenobita clypeatus</em> and <em>Coenobita perlatus</em> found sperm-filled spermatophores within the vasa deferentia inside the sexual tubes, supporting their role in spermatophore transfer.</p><p>It is therefore incorrect to describe a male as having “sex tubes but no gonopores.” The sexual tube carries the reproductive duct, and the gonopore is the external opening at its end.</p></details><hr><p></p><div class=\"te-media\" style=\"clear: both; width: 100%; max-width: 100%; margin: 17px auto; text-align: center;\"><p><video src=\"https://media.sealifeandmore.com/HcrabBarnacles0_VID_20260928_122742_crop.mp4\" preload=\"metadata\" autoplay=\"autoplay\" loop=\"loop\" muted=\"muted\" playsinline=\"playsinline\" style=\"display: block; width: 100%; border-radius: 4px;\"></video></p><div style=\"font-size: 0.78em; text-align: center; margin-top: 4px; line-height: 1.35;\"><p>This is the hermit crab.</p><p>Two big barnacles in front,</p><p>two smaller ones as well!</p></div></div><hr><p>The \"major\" creative leap, at least, major for me.</p><p>Setting one of the video sequences to music, with the</p><p>timing such that the crab is dancing!</p><p>Well, we often put videos to music, but still...</p><p>Not sure why this occurred to me.</p><p>I asked Claude Code for help.</p><hr><details><summary style=\"font-size: 0.6em;\">Claude Code.</summary><p>11/30/2023: Search the project folder and find the origins of the dancing crab video. If you can point me to the original thread, or give text of the original thread, that would be great. Also looking for any development copies of the video. (UID 3170, the making of the video 3169). Point me to any materials useful for 3170</p><p></p><p>Found the first thread (\"Hermit crab GIF music synchronization\", 10 Oct) and the files in M:\\wm; now pulling the thread's actual words and checking the interview's development renders.</p><p></p><p>Nearly done: one last check of which interview script rows still exist, then the write-up.</p><p></p><p>The dancing crab started in the thread Hermit crab GIF music synchronization on 10 Oct 2026, 12:05 PM. Your opening message was:</p><p>M:\\wm\\originals\\HermitCrabGifDanceBoomerang.gif, could this be synchronized with music in a dance step (and a 1, and a 2, and a 1, and a 2).</p><p>I think gifs don't have sound, would need .mp4. Suggestion for brief available tracks, or even composing?</p><p></p><p>Five minutes later the first video came back: a 14-second polka at 133 BPM with the music written in code to fit the clip.</p><p></p><p>The threads, in order</p><p>Date Thread What happened</p><p>9 Oct HermitCrabGifDanceBoomerang watermark detection The GIF already existed and already had \"Dance\" in its name</p><p>10 Oct Hermit crab GIF music synchronization The origin. Polka, stride piano, paso doble, Reeperbahn, Mond</p><p>11 Oct Mahler symphony video sync Mahler, tangos with pauses, Freude, Tea for Two with your tap-dancing idea</p><p>14–16 Oct Hermit crab video editing Slow-motion ending, the 18 finals, Sugar Plum Mix 1–6</p><p>14 Oct Hermit crab dancing sidecar Music credits beside each video</p><p style=\"font-size: 0.6em;\">31 Oct Dancing hermit crab particle removal White specks erased from the 27 frames</p><details><summary>And the origin of the interview</summary><p>7 Nov Voice options for Interviewer and Calypso The interview's origin. Your script (then row 2784) already existed; you asked for voices</p><p>10 Nov Interviewer/Calypso scene composition The room pictures</p><p>10 Nov Calypso interview and Rhubarb lip sync First 17-second sample</p><p>20–23 Nov Grid slideshow presentation format, 2853 presentation prep, Rendering 2879 overlay strategy, Overlay lines for baked show video in viewer Script commands, renders, upload as CalypsoInterview.mp4</p></details></details><hr><p>The first video with Calypso (not yet named) dancing a polka.</p><p></p>",
+    "ftext": "<p style=\"text-align: center;\">The origins and making of \"Interview with Calypso\"</p><p style=\"text-align: center;\"></p><h3>Most people who have seen my funny video have asked me:</h3><details><summary><h1 style=\"margin: 0px; display: inline;\">what made me think of it? how did I do it?</h1></summary><p>Actually, no one has asked me these questions</p></details><p></p><p>This slide sequence answers these questions</p><p>More important, there are facts about hermit crabs, barnacles, and such.</p><p></p><details><summary>Clicking on \"<span data-tri=\"\" style=\"color: rgb(102, 170, 255);\">▶</span>\" line gives more detail, \"<span data-tri=\"\" style=\"color: rgb(102, 170, 255);\">▼</span>\" line hides detail</summary><p>Suggestion: don't click on blue triangles \"<span data-tri=\"\" style=\"color: rgb(102, 170, 255);\">▶</span>\"</p><p>during your run through these slides unless you</p><p>are really interested in the topic.</p></details><p></p><p>Press right arrow to continue (or swipe to the left on cell phone)</p><hr><p>The beginning: Someone points out a special hermit crab in</p><p>the MBAQ tube anemone exhibit, which had the new lovely</p><p>stargazer and very active sand-sifting crabs.</p><p>I'm impressed by that crab and her fancy barnacles, and</p><p>start recording her.</p><hr><details><summary>\"Her\"<br>How do you determine the sex of a living hermit crab?<br>Sometimes by behavior or eggs, otherwise it's not easy</summary><details><summary>Hermit crabs in the family Paguridae can be sexed externally by looking at the gonopores (the genital openings) and the pleopods (the small abdominal appendages). Or you may see eggs or mating behavior</summary><ul><li><p><strong>Gonopores:</strong> Females have openings at the base of the third pair of walking legs (pereopods). Males have them at the base of the fifth pair. These are the most reliable sign, but you have to look at the underside of the crab.</p></li><li><p><strong>Pleopods:</strong> Females have well-developed pleopods on the left side of the abdomen. They use these to carry eggs, and the pleopods are often visibly feathery or egg-bearing in breeding season. Males usually have few or no pleopods, or only reduced ones.</p></li><li><p><strong>Sexual appendages:</strong> Males often have a tube-like extension of the sperm duct (a sexual tube) that sticks out from the fifth-leg coxae. You can see it in some species.</p></li><li><p><strong>Eggs:</strong> A female carrying a mass of orange or brown eggs under her abdomen is unmistakably female. Eggs are only present in season.</p></li><li><p>Behavior: Sometimes males carry females around before the female molts so they can mate.</p></li></ul></details><details><summary><em>P. armatus</em> characteristics</summary><p><u>black eyes</u></p><p><u>orange-banded legs</u></p><p><u>spines on the claws</u></p><p><em>P. armatus</em> is among the largest hermit crabs and reaches a carapace length of about 43 mm</p></details><details><summary>Looking for gonopores</summary><p>To look at the underside, you need the crab to come at least partly out of its shell. Don't pull it out, because that can injure it. A crab that has been briefly lifted into a shallow dish of seawater often extends enough to show its legs and abdomen.</p></details><details><summary>Scholarly research on decapod claw sexual dimorphism in <em>Pagurus bernhardus</em></summary><p><a target=\"_blank\" rel=\"noopener noreferrer nofollow\" href=\"https://pmc.ncbi.nlm.nih.gov/articles/PMC12075039/\">https://pmc.ncbi.nlm.nih.gov/articles/PMC12075039/</a></p><h1>Intraspecific Sensory Diversity and the Decapod Claw: Patterns of Sensillation Are Heterochelic and Sexually Dimorphic In <em>Pagurus bernhardus</em></h1><p><a target=\"_blank\" rel=\"noopener\" href=\"https://pubmed.ncbi.nlm.nih.gov/?term=&quot;Drummond%20A&quot;[Author]\">Ari Drummond</a> <sup>1,✉</sup>, <a target=\"_blank\" rel=\"noopener\" href=\"https://pubmed.ncbi.nlm.nih.gov/?term=&quot;Holloway%20T&quot;[Author]\">Tianna Holloway</a> <sup>1</sup>, <a target=\"_blank\" rel=\"noopener\" href=\"https://pubmed.ncbi.nlm.nih.gov/?term=&quot;Nash%20S&quot;[Author]\">Summer Nash</a> <sup>1</sup>, <a target=\"_blank\" rel=\"noopener\" href=\"https://pubmed.ncbi.nlm.nih.gov/?term=&quot;Wilson%20ADM&quot;[Author]\">Alexander D M Wilson</a> <sup>1</sup>, <a target=\"_blank\" rel=\"noopener\" href=\"https://pubmed.ncbi.nlm.nih.gov/?term=&quot;Turner%20LM&quot;[Author]\">Lucy M Turner</a> <sup>1,2</sup>, <a target=\"_blank\" rel=\"noopener\" href=\"https://pubmed.ncbi.nlm.nih.gov/?term=&quot;Briffa%20M&quot;[Author]\">Mark Briffa</a> <sup>1</sup>, <a target=\"_blank\" rel=\"noopener\" href=\"https://pubmed.ncbi.nlm.nih.gov/?term=&quot;Bilton%20DT&quot;[Author]\">David T Bilton</a> <sup>1,3</sup></p><ul><li><p>Author information</p></li><li><p>Article notes</p></li><li><p>Copyright and License information</p></li></ul><p>PMCID: PMC12075039&nbsp;&nbsp;PMID: <a target=\"_blank\" rel=\"noopener\" href=\"https://pubmed.ncbi.nlm.nih.gov/40360456/\">40360456</a></p><h2>ABSTRACT</h2><p>Information detection affects physiological performance and behaviour and is vital to survival and fitness. Despite the recognised importance of sensory adaptations in information acquisition and manipulation, many forms of sensory variation—from within individuals to between species—remain underexplored. To better understand the role of information in evolution, it is important to examine sensory variation as part of a cohesive framework of sensory diversity. Using the decapod claw, a structure well‐recognised for its morphological variation, we investigated sensory diversity at the intraspecific level by assessing heterochely and sexual dimorphism in the chelar morphologies of <em>Pagurus bernhardus</em> hermit crabs. We employed a novel methodology using scanning electron microscopy (SEM) to assess moulted chelar tissue from both the major and minor claws. The shape, size, and sensillation (i.e., the distribution and abundance of sensilla) of both chelipeds were examined by geometric morphometric landmark analysis (GMLA), generalised Procrustes analysis (GPA), and linear mixed effects models. Hermit crabs exhibited heterochely and sexual dimorphism in both gross and sensory chelar morphologies. Sexual dimorphism was greater in the sensory morphology of the major claw, suggesting sex‐based sensory specialisations, likely due to differences in mating roles and behaviours. In contrast, the minor claw's sensory morphology lacked sexual dimorphism, suggesting the sensory role of this appendage is equally important for both sexes. Our results highlight sensory variation as a fundamental aspect of functional morphology and emphasise the need to consider sexual dimorphism and body asymmetry in information acquisition. These findings contribute to a broader framework for studying sensory diversity, underscoring the importance of integrating sensory morphology, function, and ecology to fully understand the evolutionary implications of sensory specialisations.</p><p><strong>Keywords:</strong> chela, crustacea, hermit crab, scanning electron microscopy (SEM), sensilla, sensory morphology, sexual dimorphism</p><p></p></details></details><hr><details><summary>Gonopores<br>crabstreetjournal is fantastic but information is specific to land hermit crabs,<br>and so only partly applicable to Pagurus sp.<br><a target=\"_blank\" rel=\"noopener noreferrer nofollow\" href=\"https://crabstreetjournal.org/blog/anatomy-of-land-hermit-crabs/\">https://crabstreetjournal.org/blog/anatomy-of-land-hermit-crabs/</a></summary><h2>Gonopores, Sexual Tubes, and Reproductive Anatomy</h2><p>Gonopores are the external openings of the reproductive ducts.</p><p>Both male and female land hermit crabs have gonopores, but the openings are located on different pairs of pereiopods. Their position is one of the clearest externally visible differences between the sexes.</p><p>The gonopores are located on the coxae, the basal leg segments where the pereiopods attach to the body.</p><h3>Female Gonopores</h3><p><a target=\"_blank\" rel=\"noopener\" href=\"https://crabstreetjournal.org/wp-content/uploads/2015/03/2015CavipesGonopores.jpg\"><img src=\"https://crabstreetjournal.org/wp-content/uploads/2015/03/2015CavipesGonopores-1024x800.jpg\" alt=\"\"></a></p><p>In female <em>Coenobita</em>, the paired gonopores are located on the ventral surfaces of the coxae of the third pereiopods.</p><p>Because the first pereiopods are the chelipeds, the third pereiopods are the second pair of large visible walking legs. The female openings therefore appear near the bases of the rearmost large walking legs.</p><p>The gonopores are the external openings through which eggs leave the female reproductive tract. After extrusion, the eggs become attached to setae on the three pleopods along the left side of the abdomen and are carried within the shell during development.</p><p>Female gonopores may appear as two small, round or oval openings. Their visibility depends on the crab’s size, posture, degree of extension, and the viewing angle.</p><h3>Male Gonopores</h3><p>Male gonopores are located on the coxae of the fifth pereiopods.</p><p><a target=\"_blank\" rel=\"noopener\" href=\"https://crabstreetjournal.org/wp-content/uploads/2013/02/Coenobita-Male-Sex-Tubes-and-Gonopores-FJ-Adhi-Pramano.png\"><img src=\"https://crabstreetjournal.org/wp-content/uploads/2013/02/Coenobita-Male-Sex-Tubes-and-Gonopores-FJ-Adhi-Pramano-1024x1024.png\" alt=\"\"></a></p><p>The fifth pereiopods are the very small posterior limbs normally concealed inside the shell. In male members of the family Coenobitidae, their coxae may be extended into hardened structures called sexual tubes. The male gonopores open at or near the ends of these tubes.</p><p>The vas deferens passes through each sexual tube and terminates at the gonopore. Histological examination of <em>Coenobita clypeatus</em> and <em>Coenobita perlatus</em> found sperm-filled spermatophores within the vasa deferentia inside the sexual tubes, supporting their role in spermatophore transfer.</p><p>It is therefore incorrect to describe a male as having “sex tubes but no gonopores.” The sexual tube carries the reproductive duct, and the gonopore is the external opening at its end.</p></details><hr><p></p><div class=\"te-media\" style=\"clear: both; width: 100%; max-width: 100%; margin: 17px auto; text-align: center;\"><p><video src=\"https://media.sealifeandmore.com/HcrabBarnacles0_VID_20260928_122742_crop.mp4\" preload=\"metadata\" autoplay=\"autoplay\" loop=\"loop\" muted=\"muted\" playsinline=\"playsinline\" style=\"display: block; width: 100%; border-radius: 4px;\"></video></p><div style=\"font-size: 0.78em; text-align: center; margin-top: 4px; line-height: 1.35;\"><p>This is the hermit crab.</p><p>Two big barnacles in front,</p><p>two smaller ones as well!</p></div></div><hr><p>The \"major\" creative leap, at least, major for me.</p><p>Setting one of the video sequences to music, with the</p><p>timing such that the crab is dancing!</p><p>Well, we often put videos to music, but still...</p><p>Not sure why this occurred to me.</p><p>I asked Claude Code for help.</p><hr><details><summary style=\"font-size: 0.6em;\">Claude Code.</summary><p>11/30/2023: Search the project folder and find the origins of the dancing crab video. If you can point me to the original thread, or give text of the original thread, that would be great. Also looking for any development copies of the video. (UID 3170, the making of the video 3169). Point me to any materials useful for 3170</p><p></p><p>Found the first thread (\"Hermit crab GIF music synchronization\", 10 Oct) and the files in M:\\wm; now pulling the thread's actual words and checking the interview's development renders.</p><p></p><p>Nearly done: one last check of which interview script rows still exist, then the write-up.</p><p></p><p>The dancing crab started in the thread Hermit crab GIF music synchronization on 10 Oct 2026, 12:05 PM. Your opening message was:</p><p>M:\\wm\\originals\\HermitCrabGifDanceBoomerang.gif, could this be synchronized with music in a dance step (and a 1, and a 2, and a 1, and a 2).</p><p>I think gifs don't have sound, would need .mp4. Suggestion for brief available tracks, or even composing?</p><p></p><p>Five minutes later the first video came back: a 14-second polka at 133 BPM with the music written in code to fit the clip.</p><p></p><p>The threads, in order</p><p>Date Thread What happened</p><p>9 Oct HermitCrabGifDanceBoomerang watermark detection The GIF already existed and already had \"Dance\" in its name</p><p>10 Oct Hermit crab GIF music synchronization The origin. Polka, stride piano, paso doble, Reeperbahn, Mond</p><p>11 Oct Mahler symphony video sync Mahler, tangos with pauses, Freude, Tea for Two with your tap-dancing idea</p><p>14–16 Oct Hermit crab video editing Slow-motion ending, the 18 finals, Sugar Plum Mix 1–6</p><p>14 Oct Hermit crab dancing sidecar Music credits beside each video</p><p style=\"font-size: 0.6em;\">31 Oct Dancing hermit crab particle removal White specks erased from the 27 frames</p><details><summary>And the origin of the interview</summary><p>7 Nov Voice options for Interviewer and Calypso The interview's origin. Your script (then row 2784) already existed; you asked for voices</p><p>10 Nov Interviewer/Calypso scene composition The room pictures</p><p>10 Nov Calypso interview and Rhubarb lip sync First 17-second sample</p><p>20–23 Nov Grid slideshow presentation format, 2853 presentation prep, Rendering 2879 overlay strategy, Overlay lines for baked show video in viewer Script commands, renders, upload as CalypsoInterview.mp4</p></details></details><hr><p>The first video with Calypso (who had not yet been named) dancing a polka.</p><div class=\"te-media\" style=\"clear: both; width: 700px; max-width: 100%; margin: 17px auto; text-align: center;\"><p><video src=\"https://media.sealifeandmore.com/HermitCrabPolka_fin720p_14s.mp4\" preload=\"metadata\" playsinline=\"playsinline\" style=\"display: block; width: 100%; border-radius: 4px;\"></video></p></div><p></p><p></p><p></p>",
     "DateAdded": "2026-12-01 18:19:51",
-    "DateModified": "2026-12-01 18:52:54",
-    "ftextSize": "13701",
-    "FtextJunk": "3",
+    "DateModified": "2026-12-01 19:22:02",
+    "ftextSize": "14042",
+    "FtextJunk": "4",
     "DictSize": "0",
     "ttxt": "makingof",
     "ltype": "p",
@@ -67081,7 +67165,9 @@
     "show": "1",
     "DateAdded": "2026-12-01 18:59:38",
     "DateModified": "2026-12-01 18:59:38",
-    "tags": [],
+    "tags": [
+      "myvideo"
+    ],
     "Mute": "0",
     "ftextSize": "0",
     "FtextJunk": "0",
