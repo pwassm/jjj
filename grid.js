@@ -954,7 +954,8 @@ window._salSectCellSpec = function (sectHtml) {
 //   • a click on a video WITHOUT controls plays / pauses it; .toggle() is the
 //     same for Space (the viewer's key handler calls it)
 //   • mouse: hold the left button still for a moment = magnify at the pointer,
-//     drag while holding = move the magnified page, let go = back to normal size
+//     drag while holding = move the magnified page; (dev1269) the size STAYS
+//     after letting go, a drag then moves the page, double-click = normal size
 //   • touch: pinch = magnify / shrink (stays), one finger drags while magnified
 //   • swipe up / down that STARTS ON A VIDEO = its volume
 //   • swipe left / right = next / previous page (when opts.page is given)
@@ -1053,10 +1054,19 @@ window._salSlideMedia = function (el, opts) {
       p0.vid.volume = v;
       p0.vid.muted = v === 0;
       p0.volShown = Math.round(v * 100);
-      toast('Volume ' + p0.volShown + '%');
+      // (dev1269) Shown at the pointer, not mid-screen. Inside the V reader's
+      // iframe the pointer is in the frame's coordinates: add the frame's corner.
+      let fx = 0, fy = 0;
+      try { if (win.frameElement) { const fr = win.frameElement.getBoundingClientRect(); fx = fr.left; fy = fr.top; } } catch (_) {}
+      if (typeof window.toast === 'function') {
+        window.toast('Volume ' + p0.volShown + '%', 900, { atXY: { x: e.clientX + fx, y: e.clientY + fy } });
+      }
       e.preventDefault();
-    } else if (p0.type === 'touch' && s > 1.05) {       // one finger pans while magnified
+    } else if (p0.axis && s > 1.05) {                   // a drag pans while magnified (dev1269: mouse too)
       tx = p0.panBase.tx + dx; ty = p0.panBase.ty + dy; apply();
+      el.style.userSelect = 'none';
+      try { doc.getSelection().removeAllRanges(); } catch (_) {}
+      e.preventDefault();
     }
   }
   function onUp(e) {
@@ -1065,8 +1075,8 @@ window._salSlideMedia = function (el, opts) {
     clearTimeout(g.holdTimer); clearInterval(g.grow);
     el.style.userSelect = '';
     const dx = e.clientX - g.x, dy = e.clientY - g.y, ms = Date.now() - g.t;
-    if (g.holding) {                                    // let go = back to normal size
-      ate = Date.now(); reset();
+    if (g.holding) {                                    // (dev1269) let go = the size stays
+      ate = Date.now();
       e.stopPropagation(); return;
     }
     if (g.axis === 'v' && g.vid) { ate = Date.now(); e.stopPropagation(); return; }
@@ -1081,8 +1091,14 @@ window._salSlideMedia = function (el, opts) {
     if (!p0 || e.pointerId !== p0.id) return;
     clearTimeout(p0.holdTimer); clearInterval(p0.grow);
     el.style.userSelect = '';
-    if (p0.holding) reset();
     p0 = null;
+  }
+  // (dev1269) Double-click while magnified = back to normal size (and nothing
+  // else: the V reader's double-click open/shut-all waits until you are at 1x).
+  function onDbl(e) {
+    if (!inEl(e.target) || s <= 1.05) return;
+    e.preventDefault(); e.stopPropagation();
+    reset();
   }
   // A click on a video with no controls = play / pause. Not after a gesture.
   function onClick(e) {
@@ -1125,6 +1141,7 @@ window._salSlideMedia = function (el, opts) {
   // (dev1268) No native drag of a video out of the slide.
   function onDrag(e) { if (inEl(e.target) && e.target.closest && e.target.closest('video')) e.preventDefault(); }
   L.push(['dragstart', onDrag]);
+  L.push(['dblclick', onDbl]);
   L.forEach(([n, f]) => win.addEventListener(n, f, { capture: true, passive: false }));
   return {
     startOnOpen: startOnOpen,

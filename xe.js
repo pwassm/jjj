@@ -111,7 +111,7 @@ function gridOpenTextEditor(cellStr, row, opts) {
   _textEditorOverlay.innerHTML = `
     <div id="teBox" style="background:#1a1a2e; border:1px solid #444; border-radius:12px;
                 flex:1; display:flex; flex-direction:column; box-shadow:0 8px 32px rgba(0,0,0,0.5);">
-      <div id="teHeaderBar" title="${_xeV1Reason ? 'FALLBACK EDITOR — ' + escH(_xeV1Reason) : 'Swipe ← (drag right-to-left) to save and go back'}" style="display:flex; justify-content:space-between; align-items:center;
+      <div id="teHeaderBar" title="${_xeV1Reason ? 'FALLBACK EDITOR — ' + escH(_xeV1Reason) : 'Esc to save and go back'}" style="display:flex; justify-content:space-between; align-items:center;
                   padding:22px 16px; min-height:64px; touch-action:none;
                   border-bottom:2px solid #f66; background:#5c2b30;">
         <span style="color:#ff8; font-weight:bold;"><span style="color:#f88;">⚠ v1</span> Text Slide · ${cellStr}${mediaNote} <span style="color:#e9a;font-weight:normal;font-size:11px;">· ${_xeV1Reason ? escH(_xeV1Reason) : 'fallback editor'}</span></span>
@@ -871,27 +871,7 @@ function gridOpenTextEditor(cellStr, row, opts) {
   const _ov = _textEditorOverlay;
   _ov.querySelector('#teSave').onclick  = () => textEditorSave();
   _ov.querySelector('#teClose').onclick = () => textEditorClose();
-  // (dev0592) R→L drag on the header bar = save + return to G/T (mirrors the Xs
-  // top-bar swipe). The editor body can't host the gesture — a drag there selects
-  // text — so the header is the swipe zone. Pointer events cover mouse + touch.
-  (function wireXeHeaderSwipeBack() {
-    const bar = _ov.querySelector('#teHeaderBar');
-    if (!bar) return;
-    let s = null;
-    const xy = (e) => window.rotateXY ? window.rotateXY(e) : { x: e.clientX, y: e.clientY };
-    bar.addEventListener('pointerdown', (e) => {
-      if (e.target && e.target.closest && e.target.closest('button')) return; // let buttons work
-      const p = xy(e); s = { x: p.x, y: p.y, t: Date.now() };
-      try { bar.setPointerCapture(e.pointerId); } catch (_) {}
-    });
-    bar.addEventListener('pointerup', (e) => {
-      if (!s) return;
-      const p = xy(e), dx = p.x - s.x, dy = p.y - s.y, ms = Date.now() - s.t;
-      s = null;
-      if (dx < -60 && Math.abs(dy) < Math.abs(dx) && ms < 900) textEditorSave();
-    });
-    bar.addEventListener('pointercancel', () => { s = null; });
-  })();
+  // (dev1269) The header-bar swipe back is gone: Esc leaves Xe.
   // (zip0160) Slide button auto-saves before previewing. The S key (when
   // the editor's contenteditable is not focused) also triggers slide.
   _ov.querySelector('#teSlide').onclick = () => {
@@ -1228,86 +1208,9 @@ function gridOpenTextEditor(cellStr, row, opts) {
     }
   }, true);
 
-  // (zip0161) Swipe on the title bar:
-  //   L→R  = auto-save + show slide (Xs preview)
-  // (dev0573) The R→L branch moved OFF the title bar: it's now the overlay-wide
-  // FAST flick below (the title-bar-only zone was too easy to miss).
-  const titleBar = _textEditorOverlay.querySelector('#teBox > div');
-  if (titleBar) {
-    let sStart = null;
-    titleBar.addEventListener('pointerdown', e => {
-      // (dev0243) Strict scope: only treat as a swipe start if the pointerdown
-      // landed on the title bar itself or a non-interactive span inside it.
-      // Buttons (Save/Close/Slide/etc.) handle their own clicks and must not
-      // double-fire as a swipe. The editor/toolbar/footer never get here
-      // because the listener is attached to the title bar only — but this
-      // check defends against rare bubbling-from-popup edge cases too.
-      const t = e.target;
-      if (!t || (t.tagName === 'BUTTON' || (t.closest && t.closest('button')))) {
-        sStart = null;
-        return;
-      }
-      sStart = { x: e.clientX, y: e.clientY, t: Date.now(), tgt: t };
-    });
-    titleBar.addEventListener('pointerup', e => {
-      if (!sStart) return;
-      const dx = e.clientX - sStart.x;
-      const dy = e.clientY - sStart.y;
-      const ms = Date.now() - sStart.t;
-      sStart = null;
-      if (dx < 40 || Math.abs(dy) >= dx || ms > 800) return;
-      // L→R: save + preview slide
-      _textEditorDoSave();
-      textEditorPreviewSlide();
-    });
-    titleBar.addEventListener('pointercancel', () => { sStart = null; });
-  }
+  // (dev1269) No swipes in Xe any more (title-bar swipe → Xs and the fast
+  // flick ← back to T/G are gone). Alt+S / the S button open Xs, Esc leaves.
 
-  // (dev0573) FAST R→L flick ANYWHERE on Xe = auto-save + leave (back to G if we
-  // arrived from the grid, else reveal T underneath) — mirrors the Esc exit.
-  // (dev0579) Rework: the old gate (≥120px within 250ms measured over the WHOLE
-  // gesture) only caught lightning flicks — a natural brisk drag takes 350-600ms
-  // and never fired. Now we sample pointermove into a short trail and gate on
-  // RELEASE VELOCITY (the last ~160ms of travel): a brisk right-to-left drag
-  // triggers no matter how long the whole gesture took, while a slow selection
-  // drag — or a fast drag that STOPS before release (careful text selection) —
-  // never does. Gestures that start on a button or input are ignored (those own
-  // their own pointer UX). Capture phase so child handlers can't hide the
-  // gesture; no preventDefault, so clicks/selection are never interfered with.
-  {
-    let _flick = null;          // { trail: [{x,y,t}, …] } while the pointer is down
-    const TAIL_MS = 160;        // velocity window: movement just before release
-    _textEditorOverlay.addEventListener('pointerdown', e => {
-      const t = e.target;
-      if (t && t.closest && t.closest('button, input')) { _flick = null; return; }
-      _flick = { trail: [{ x: e.clientX, y: e.clientY, t: Date.now() }] };
-    }, true);
-    _textEditorOverlay.addEventListener('pointermove', e => {
-      if (!_flick) return;
-      const now = Date.now();
-      _flick.trail.push({ x: e.clientX, y: e.clientY, t: now });
-      // Prune so trail[0] stays the newest sample ≥ TAIL_MS old — the anchor
-      // the release velocity is measured against.
-      while (_flick.trail.length > 2 && _flick.trail[1].t < now - TAIL_MS) _flick.trail.shift();
-    }, true);
-    _textEditorOverlay.addEventListener('pointerup', e => {
-      if (!_flick) return;
-      const anchor = _flick.trail[0];
-      _flick = null;
-      const dx = e.clientX - anchor.x;
-      const dy = e.clientY - anchor.y;
-      const ms = Math.max(1, Date.now() - anchor.t);
-      if (dx > -80) return;                          // real leftward travel at release
-      if (Math.abs(dy) > Math.abs(dx) * 0.6) return; // mostly horizontal
-      if (Math.abs(dx) / ms < 0.45) return;          // px/ms — brisk, not a slow select
-      _textEditorDoSave();
-      const backToGrid = !!window._cameFromGrid;
-      textEditorClose();
-      if (backToGrid) { window._cameFromGrid = false; if (typeof gridShow === 'function') gridShow(); }
-    }, true);
-    _textEditorOverlay.addEventListener('pointercancel', () => { _flick = null; }, true);
-  }
-  
   // Keyboard handling on editor
   editor.addEventListener('keydown', e => {
     if (e.ctrlKey && e.key.toLowerCase() === 's') {
@@ -2733,7 +2636,7 @@ function textEditorPreviewSlide(htmlOverride, xsOpts) {
          display:flex;align-items:center;justify-content:space-between;
          padding:0 16px;background:#3a4d75;border-bottom:2px solid #6af;">
       <span id="teSlideHint" style="font-family:monospace;font-size:13px;color:#cde;">
-        ← Swipe on this bar to go back · Esc to go back
+        Esc to go back
       </span>
       <div style="display:flex;gap:8px;align-items:center;">
         <!-- (dev0902) Tick-box view control. Hidden unless this slide
@@ -2883,7 +2786,7 @@ function textEditorPreviewSlide(htmlOverride, xsOpts) {
     if (_media) _media.startOnOpen();   // (dev1267) Start-on-open videos, zoom back to 1x
     if (_hint && _sects.length > 1) {
       _hint.textContent = 'Page ' + (_sIdx + 1) + '/' + _sects.length
-        + ' · → next · ← prev · Esc / swipe ← on this bar to go back';
+        + ' · → next · ← prev · Esc to go back';
     }
   }
 
@@ -3028,27 +2931,7 @@ function textEditorPreviewSlide(htmlOverride, xsOpts) {
   // Click outside content closes
   ov.addEventListener('click', e => { if (e.target === ov) close(); });
 
-  // (zip0161) R→L swipe on the top bar (only) closes Xs, returning to Xe.
-  // Using the top bar instead of the whole overlay avoids accidental dismissal
-  // while scrolling the slide content.
-  // (zip0174) Updated to use rotateXY so swipe direction is correct in
-  // CSS-rotated portrait mode on phones.
-  const topBar = ov.querySelector('#teSlideTopBar');
-  let sStart = null;
-  topBar.addEventListener('pointerdown', e => {
-    const _p = window.rotateXY ? window.rotateXY(e) : { x: e.clientX, y: e.clientY };
-    sStart = { x: _p.x, y: _p.y, t: Date.now() };
-  });
-  topBar.addEventListener('pointerup', e => {
-    if (!sStart) return;
-    const _p = window.rotateXY ? window.rotateXY(e) : { x: e.clientX, y: e.clientY };
-    const dx = _p.x - sStart.x;
-    const dy = _p.y - sStart.y;
-    const ms = Date.now() - sStart.t;
-    sStart = null;
-    if (dx < -40 && Math.abs(dy) < Math.abs(dx) && ms < 800) close();
-  });
-  topBar.addEventListener('pointercancel', () => { sStart = null; });
+  // (dev1269) The top-bar swipe back to Xe is gone: Esc / ✕ return to Xe.
 }
 
 function textEditorClose() {

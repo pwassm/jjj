@@ -3164,12 +3164,12 @@
 
       ov.innerHTML =
         '<div style="background:#161628;border:1px solid #445;border-radius:12px;flex:1;display:flex;flex-direction:column;box-shadow:0 8px 32px rgba(0,0,0,0.5);overflow:hidden;">' +
-          '<div id="xe2HeaderBar" title="Swipe ← (drag right-to-left) to save and go back" style="display:flex;justify-content:space-between;align-items:center;padding:14px 16px;border-bottom:2px solid #6af;background:#2b3a5c;touch-action:none;">' +
+          '<div id="xe2HeaderBar" title="Esc to save and go back" style="display:flex;justify-content:space-between;align-items:center;padding:14px 16px;border-bottom:2px solid #6af;background:#2b3a5c;touch-action:none;">' +
             '<span style="color:#ff8;font-weight:bold;">' +
               (opts.title   // (dev1148) e.g. "Facts 1 · Rhinomuraena quaesita" when editing a tag
                 ? String(opts.title).replace(/&/g, '&amp;').replace(/</g, '&lt;') + ' <span style="color:#8ef;">v2</span>'
                 : 'Text Slide <span style="color:#8ef;">v2</span> · ' + cellStr + mediaNote) +
-              ' <span style="color:#89a;font-weight:normal;font-size:11px;">· swipe ← to go back</span></span>' +
+              ' <span style="color:#89a;font-weight:normal;font-size:11px;">· Esc to go back</span></span>' +
             '<span id="xe2Saved" style="color:#6d8;font-size:11px;font-family:monospace;"></span>' +
             '<div style="display:flex;gap:8px;">' +
               '<button id="xe2Revert" class="xe2-btn" style="border-color:#c96;color:#fc9;margin-right:14px;" title="Revert — throw away everything changed since this editor was opened and put the text back as it was (asks first)">↶ Revert</button>' +
@@ -3407,27 +3407,7 @@
       ov.querySelector('#xe2Revert').onclick = revertAndClose;
       document.addEventListener('keydown', _onKeydown, true);
 
-      // (dev0592) R→L drag on the header bar = save + return to G/T. A drag on the
-      // editor body would just select text, so the header is the swipe zone (same
-      // pattern as the Xs top bar). Pointer events cover both mouse and touch.
-      (function wireHeaderSwipeBack() {
-        var bar = ov.querySelector('#xe2HeaderBar');
-        if (!bar) return;
-        var s = null;
-        var xy = function (e) { return window.rotateXY ? window.rotateXY(e) : { x: e.clientX, y: e.clientY }; };
-        bar.addEventListener('pointerdown', function (e) {
-          if (e.target && e.target.closest && e.target.closest('button')) return; // let buttons work
-          var p = xy(e); s = { x: p.x, y: p.y, t: Date.now() };
-          try { bar.setPointerCapture(e.pointerId); } catch (_) {}
-        });
-        bar.addEventListener('pointerup', function (e) {
-          if (!s) return;
-          var p = xy(e), dx = p.x - s.x, dy = p.y - s.y, ms = Date.now() - s.t;
-          s = null;
-          if (dx < -60 && Math.abs(dy) < Math.abs(dx) && ms < 900) commitAndClose();
-        });
-        bar.addEventListener('pointercancel', function () { s = null; });
-      })();
+      // (dev1269) The header-bar swipe back is gone: Esc leaves Xe.
 
       setTimeout(function () { if (_api) _api.editor.commands.focus('start'); }, 30);
       console.log('[xe2] opened cell', cellStr, 'field', _field);

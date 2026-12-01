@@ -760,9 +760,7 @@ window.HOTKEYS = [
       + 'Wheel the rate box down to 0 = freeze frame; wheel the frames box down to 0 = hold the start frame (dev0555). '
       + 'Wheeling s or d stops play and shows the first / last frame (s keeps the end frame fixed: d changes to match); Set AB puts A/B on that window, Save AB saves it to My Loops (dev1070). While it is open the green/red pair on the timeline shows its window (dev1071)' },
 
-  { label: 'Swipe → title bar / FAST swipe ← anywhere', group: 'Gestures', scope: 'Xe', dev: true, helpSection: 'Gestures',
-    impl: 'xe.js swipe + flick',
-    desc: 'Auto-save, then preview the slide (→ on title bar) or leave Xe (fast ← anywhere → back to Grid/T; slow ← drag still selects text)' },
+  // (dev1269) Xe's swipes (→ title bar to Xs, fast ← back to T/G) were removed.
 
   { label: 'Shift+click down a column', group: 'Gestures', scope: 'T', dev: true, helpSection: 'Gestures',
     impl: 'core.js range select',
