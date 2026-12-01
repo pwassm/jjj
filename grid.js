@@ -1016,6 +1016,9 @@ window._salSlideMedia = function (el, opts) {
     p0 = { x: e.clientX, y: e.clientY, t: Date.now(), id: e.pointerId, type: e.pointerType,
            vid: vid, startVol: vid ? (vid.muted ? 0 : vid.volume) : 0, holding: false, axis: null,
            panBase: { tx: tx, ty: ty } };
+    // (dev1268) A mouse press on a video: stop the browser's own drag / text
+    // selection, which swallowed the volume drag on the computer (no % shown).
+    if (vid && e.pointerType === 'mouse') e.preventDefault();
     if (e.pointerType === 'mouse' && !(e.target.closest && e.target.closest(SKIP))) {
       p0.holdTimer = setTimeout(() => {
         if (!p0 || p0.axis) return;
@@ -1039,7 +1042,9 @@ window._salSlideMedia = function (el, opts) {
       p0.m = { x: e.clientX, y: e.clientY };
       return;
     }
-    if (!p0.axis && Math.hypot(dx, dy) > 12) {
+    // (dev1268) On a video a small move already decides the direction, so a
+    // slow volume drag is not taken over by the hold-to-magnify timer.
+    if (!p0.axis && Math.hypot(dx, dy) > (p0.vid ? 5 : 12)) {
       p0.axis = Math.abs(dy) > Math.abs(dx) ? 'v' : 'h';
       clearTimeout(p0.holdTimer);
     }
@@ -1117,6 +1122,9 @@ window._salSlideMedia = function (el, opts) {
     ['pointercancel', onCancel], ['click', onClick],
     ['touchstart', onTStart], ['touchmove', onTMove], ['touchend', onTEnd], ['touchcancel', onTEnd],
   ];
+  // (dev1268) No native drag of a video out of the slide.
+  function onDrag(e) { if (inEl(e.target) && e.target.closest && e.target.closest('video')) e.preventDefault(); }
+  L.push(['dragstart', onDrag]);
   L.forEach(([n, f]) => win.addEventListener(n, f, { capture: true, passive: false }));
   return {
     startOnOpen: startOnOpen,
