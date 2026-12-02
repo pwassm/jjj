@@ -918,6 +918,11 @@ function gridOpenFullscreen(row, contained) {
       // whole video. tlWin is the {t0,t1} it spans, frozen when x is pressed.
       abExpand: false,
       tlWin: null,
+      // (dev1278) onePlay = stop at the end instead of looping (sticky, in
+      // localStorage). reverse = play backward (kept for this page visit).
+      onePlay: _vpOnePlayStored(),
+      reverse: !!window._vpReverseOn,
+      _rev: null,
 
       duration: 0,
       currentTime: 0
@@ -1887,7 +1892,9 @@ function gridOpenFullscreen(row, contained) {
     // the row can actually be two lines tall, and row-gap keeps them apart.
     const ctrlRow = document.createElement('div');
     ctrlRow.id = 'vp-ctrlrow';
-    ctrlRow.style.cssText = 'display:flex;align-items:center;flex-wrap:wrap;'
+    // (dev1278) justify-content:flex-end — the buttons sit at the RIGHT end of
+    // the bar (a wrapped second line too), not the left.
+    ctrlRow.style.cssText = 'display:flex;align-items:center;flex-wrap:wrap;justify-content:flex-end;'
       + 'gap:6px;row-gap:4px;min-height:36px;margin-top:4px;';
     
     // Prev/Next buttons
@@ -1908,7 +1915,18 @@ function gridOpenFullscreen(row, contained) {
     btnNext.className = 'vp-btn';
     btnNext.innerHTML = '▶';
     btnNext.title = 'Frame forward (→)';
-    
+
+    // (dev1278) Direction: forward / backward. Backward plays by stepping the
+    // picture back in time (disk and direct videos; YouTube/Vimeo can't).
+    const dirBtn = document.createElement('button');
+    dirBtn.id = 'vp-dir';
+    dirBtn.className = 'vp-btn';
+    // (dev1278) Loop (default) / OnePlay: at the end of A→B, the selection or
+    // the whole video, go round again or stop there.
+    const loopBtn = document.createElement('button');
+    loopBtn.id = 'vp-loopmode';
+    loopBtn.className = 'vp-btn';
+
     // (zip0148) Mute button moved here, into what used to be the time
     // display slot. The "0.0s / 99999.0s" text was eliminated — the
     // segment markers and progress bar already show position visually,
@@ -2064,7 +2082,7 @@ function gridOpenFullscreen(row, contained) {
     hideBtn.title = _hideSlims
       ? 'Slim controls: a thin timeline over the picture (v)'
       : 'Hide these controls for more picture (the ⌃ tab brings them back)';
-    hideBtn.style.cssText += 'background:#123;border-color:#69c;color:#9cf;margin-left:auto;';
+    hideBtn.style.cssText += 'background:#123;border-color:#69c;color:#9cf;';   // (dev1278) no margin-left:auto: the row is right-justified
     hideBtn.addEventListener('click', e => {
       e.stopPropagation();
       if (_hideSlims) vpToggleSlimChrome(true); else vpCollapseControls(true);
@@ -2081,6 +2099,8 @@ function gridOpenFullscreen(row, contained) {
     ctrlRow.appendChild(btnPrev);
     ctrlRow.appendChild(btnPlay);
     ctrlRow.appendChild(btnNext);
+    ctrlRow.appendChild(dirBtn);    // (dev1278)
+    ctrlRow.appendChild(loopBtn);   // (dev1278)
     // (zip0148) muteBtn now occupies the slot that used to hold the
     // numeric time display.
     ctrlRow.appendChild(muteBtn);
@@ -2090,8 +2110,7 @@ function gridOpenFullscreen(row, contained) {
     ctrlRow.appendChild(abWrap);
     // (dev0981) A video with a timeline gets the ▴/▾ switch above the bar's end
     // instead (_vpMountBarToggle), so ⌄ stays only for the embeds that collapse.
-    if (_hideSlims) closeBtn.style.marginLeft = 'auto';
-    else ctrlRow.appendChild(hideBtn);
+    if (!_hideSlims) ctrlRow.appendChild(hideBtn);
     ctrlRow.appendChild(closeBtn);
 
     toolbar.appendChild(ctrlRow);
@@ -3100,6 +3119,7 @@ window._salCloseTabMsg = _salCloseTabMsg;
 window.vpCloseX = vpCloseX;
 
 function vpClose() {
+  try { _vpRevStop(); } catch (_) {}   // (dev1278) no backward stepper outliving V
   // (dev0932) Peek mode ends with the viewer it dressed. Left set, the next V
   // opened from anywhere would silently lose its ⌃ tab.
   _vpNoExpandActive = false;
@@ -3826,6 +3846,7 @@ function _vpHorizSwipe(dx, shift) {
 
 function _vpIsPlaying() {
   if (!_vpState || !_vpState.player) return false;
+  if (_vpState._rev) return true;   // (dev1278) playing backward counts as playing
   try { return _vpState.player.getPlayerState() === 1; } catch (_) { return false; }
 }
 
@@ -3952,6 +3973,7 @@ function _vpIsPausedNow() {
 function _vpPauseNow() {
   if (!_vpState || !_vpState.player) return;
   const p = _vpState.player;
+  _vpRevStop();   // (dev1278) a backward play stops too
   try { if (_vpState.isYT) p.pauseVideo(); else p.pause(); } catch (_) {}
   vpUpdatePlayBtn();
 }
@@ -4057,17 +4079,183 @@ window._vpCenterOf = _vpCenterOf;
 function vpTogglePlay() {
   if (!_vpState || !_vpState.player) return;
   const p = _vpState.player;
+  // (dev1278) Backward: ▶ / Space start and stop the reverse stepper instead.
+  if (_vpState._rev) { _vpRevStop(); vpUpdatePlayBtn(); return; }
+  if (_vpState.reverse && _vpRevCan()) {
+    p.getPaused().then(paused => {
+      if (!paused) { p.pause(); return; }
+      _vpRevStart();
+    });
+    return;
+  }
   if (_vpState.isYT) {
     const state = p.getPlayerState();
     if (state === 1) p.pauseVideo();
-    else { _vpSeekIntoLoop(p.getCurrentTime()); _vpYtNudgePlay(p); }   // (dev0642)
+    else { _vpOnceRestart(p.getCurrentTime(), false); _vpSeekIntoLoop(p.getCurrentTime()); _vpYtNudgePlay(p); }   // (dev0642)
   } else {
     p.getPaused().then(paused => {
       if (!paused) { p.pause(); return; }
-      return Promise.resolve(p.getCurrentTime()).then(ct => { _vpSeekIntoLoop(ct); p.play(); });
+      return Promise.resolve(p.getCurrentTime()).then(ct => {
+        ct = _vpOnceRestart(ct, false);   // (dev1278) OnePlay stopped at the end → from the start
+        _vpSeekIntoLoop(ct); p.play();
+      });
     });
   }
   vpUpdatePlayBtn();
+}
+
+// (dev1278) ── LOOP / ONEPLAY and FORWARD / BACKWARD ─────────────────────────
+// Loop (the default) goes round again at the end of what is playing: A→B, the
+// Selected segments, or (new) the whole video in Full. OnePlay stops there
+// instead; the next ▶ starts it again from the beginning (from the END when
+// playing backward). Not in a slideshow — that still closes V at the end.
+//
+// Backward needs a <video> element (disk / R2 / direct files): HTML video has
+// no negative playback rate in Chrome, so the picture is stepped back by
+// seeking, on a clock that runs at the chosen speed. A seek still decoding is
+// waited for, so a heavy file drops frames rather than slowing down. YouTube,
+// Vimeo and the social embeds can only go forward.
+function _vpOnePlayStored() {
+  try { return localStorage.getItem('vpOnePlay') === '1'; } catch (_) { return false; }
+}
+function _vpPaintPlayModeBtns() {
+  const st = _vpState;
+  const lb = document.getElementById('vp-loopmode');
+  const db = document.getElementById('vp-dir');
+  if (lb) {
+    const once = !!(st && st.onePlay);
+    lb.innerHTML = once ? '1×' : '🔁';
+    lb.title = once
+      ? 'OnePlay: stops at the end (click for Loop)'
+      : 'Loop: goes round again at the end (click for OnePlay)';
+    lb.style.background = once ? '#330' : '';
+    lb.style.borderColor = once ? '#fc0' : '';
+    lb.style.color = once ? '#fc0' : '';
+  }
+  if (db) {
+    const back = !!(st && st.reverse);
+    db.innerHTML = back ? '⏪' : '⏩';
+    db.title = back
+      ? 'Playing BACKWARD (click for forward)' + (_vpRevCan() ? '' : ' — this player can only go forward')
+      : 'Playing forward (click for backward)';
+    db.style.background = back ? '#303' : '';
+    db.style.borderColor = back ? '#f6f' : '';
+    db.style.color = back ? '#f6f' : '';
+  }
+}
+function vpToggleLoopMode() {
+  if (!_vpState) return;
+  _vpState.onePlay = !_vpState.onePlay;
+  try { localStorage.setItem('vpOnePlay', _vpState.onePlay ? '1' : '0'); } catch (_) {}
+  _vpPaintPlayModeBtns();
+}
+function vpToggleDirection() {
+  const st = _vpState;
+  if (!st) return;
+  if (!st.reverse && !_vpRevCan()) {
+    if (typeof toast === 'function') toast('Backward play works on disk and direct videos only, not on this player');
+    return;
+  }
+  st.reverse = !st.reverse;
+  window._vpReverseOn = st.reverse;
+  _vpPaintPlayModeBtns();
+  // Playing now → carry on playing, the other way.
+  const p = st.player;
+  if (!p) return;
+  if (st._rev) { _vpRevStop(); p.play(); vpUpdatePlayBtn(); return; }
+  if (st.reverse) {
+    Promise.resolve(p.getPaused()).then(paused => {
+      if (paused) return;
+      p.pause();
+      _vpRevStart();
+    });
+  }
+}
+function _vpRevCan() {
+  return !!(_vpState && _vpState.player && _vpState.player.el && !_vpState.isYT);
+}
+// What a forward play runs from / a backward play runs back to, and the other end.
+function _vpPlaySpan(st) {
+  const r = _vpLoopRange(st);
+  if (r) return { lo: r.a, hi: r.b, ab: true };
+  const dur = st.duration || (st.player && st.player.el && st.player.el.duration) || 0;
+  if (st.isSelected && st.segs && st.segs.length && !_vpTlWindow().zoomed) {
+    const s = st.segs[Math.min(st.segIdx || 0, st.segs.length - 1)];
+    return { lo: s.start, hi: Math.min(s.start + s.dur, dur || Infinity), seg: true };
+  }
+  return { lo: 0, hi: dur };
+}
+// A OnePlay that stopped at the end and a ▶ on the same spot: start over.
+// Returns the time play should start from.
+function _vpOnceRestart(ct, backward) {
+  const st = _vpState;
+  if (!st || st._onceAt == null) return ct;
+  const at = st._onceAt;
+  st._onceAt = null;
+  if (Math.abs(ct - at) > 0.25) return ct;          // moved since: play from there
+  if (st.isSelected && st.segs && st.segs.length && !_vpLoopRange(st) && !_vpTlWindow().zoomed) {
+    st.segIdx = backward ? st.segs.length - 1 : 0;
+  }
+  const sp = _vpPlaySpan(st);
+  const t = backward ? Math.max(sp.lo, sp.hi - 0.01) : sp.lo;
+  _vpSeekAbsolute(t);
+  return t;
+}
+function _vpOnceStop(st, t) {
+  st._onceAt = t;
+  vpUpdatePlayBtn();
+}
+function _vpRevStart() {
+  const st = _vpState;
+  if (!_vpRevCan()) return;
+  const vid = st.player.el;
+  try { vid.pause(); } catch (_) {}
+  let t = _vpOnceRestart(vid.currentTime, true);
+  const sp = _vpPlaySpan(st);
+  // At (or before) the start of the span there is nothing behind: begin at its end.
+  if (t <= sp.lo + 0.02 || t > sp.hi) t = Math.max(sp.lo, sp.hi - 0.01);
+  if (Math.abs(vid.currentTime - t) > 0.001) vid.currentTime = t;
+  const rv = { t: t, set: t, last: performance.now(), raf: 0 };
+  st._rev = rv;
+  const tick = (now) => {
+    if (_vpState !== st || st._rev !== rv || !st.player || st.player.el !== vid) return;
+    const dt = Math.min(0.25, (now - rv.last) / 1000);
+    rv.last = now;
+    // A scrub, frame step or A/B nudge moved the playhead: carry on from there.
+    if (!vid.seeking && Math.abs(vid.currentTime - rv.set) > 0.3) rv.t = vid.currentTime;
+    rv.t -= dt * (st.speed || 1);
+    const s = _vpPlaySpan(st);
+    if (rv.t > s.hi) rv.t = s.hi;
+    if (rv.t <= s.lo) {
+      if (s.seg && !s.ab && st.segs.length > 1 && (st.segIdx > 0 || !st.onePlay)) {
+        // Back into the previous segment (round to the last after the first).
+        st.segIdx = (st.segIdx - 1 + st.segs.length) % st.segs.length;
+        const p = st.segs[st.segIdx];
+        rv.t = p.start + p.dur - 0.01;
+      } else if (st.onePlay) {
+        rv.set = s.lo;
+        vid.currentTime = s.lo;
+        st._rev = null;
+        _vpOnceStop(st, s.lo);
+        return;
+      } else {
+        rv.t = Math.max(s.lo, s.hi - 0.01);
+      }
+    }
+    if (!vid.seeking && Math.abs(vid.currentTime - rv.t) > 0.0005) {
+      rv.set = rv.t;
+      try { vid.currentTime = rv.t; } catch (_) {}
+    }
+    rv.raf = requestAnimationFrame(tick);
+  };
+  rv.raf = requestAnimationFrame(tick);
+  vpUpdatePlayBtn();
+}
+function _vpRevStop() {
+  const st = _vpState;
+  if (!st || !st._rev) return;
+  try { cancelAnimationFrame(st._rev.raf); } catch (_) {}
+  st._rev = null;
 }
 
 // (dev1071) ── WHAT PLAY LOOPS OVER ─────────────────────────────────────────
@@ -4241,6 +4429,7 @@ function vpUpdatePlayBtn() {
   if (!_vpState || !_vpState.player) return;
   const btn = document.getElementById('vp-play');
   if (!btn) return;
+  if (_vpState._rev) { btn.innerHTML = '⏸'; return; }   // (dev1278) playing backward
   if (_vpState.isYT) {
     const state = _vpState.player.getPlayerState();
     btn.innerHTML = (state === 1) ? '⏸' : '▶';
@@ -4541,6 +4730,9 @@ function vpWireControls() {
   _spd.onfocus = _vpSpeedFit;
   _spd.onchange = e => { vpSetSpeed(parseFloat(e.target.value)); e.target.blur(); };
   document.getElementById('vp-toggle').onclick = vpToggleSelectedFull;
+  document.getElementById('vp-dir').onclick = vpToggleDirection;       // (dev1278)
+  document.getElementById('vp-loopmode').onclick = vpToggleLoopMode;   // (dev1278)
+  _vpPaintPlayModeBtns();
   document.getElementById('vp-cc').onclick = vpToggleCC;
   document.getElementById('vp-mute').onclick = vpToggleMute;
   // (zip0143) Reflect the player's actual starting mute state in the
@@ -4991,6 +5183,8 @@ function _vpLoopOnFrame(st, vid, mt) {
     const r2 = (_vpState === st) ? _vpLoopRange(st) : null;
     if (!r2 || r2.a !== a || r2.b !== b) return;
     if (vid.paused && !vid.ended) return;          // paused by hand meanwhile
+    // (dev1278) OnePlay: stop on B instead of going round.
+    if (st.onePlay) { vid.pause(); _vpOnceStop(st, vid.currentTime); return; }
     vid.currentTime = a;
     if (vid.paused) vid.play().catch(() => {});
   };
@@ -5290,7 +5484,14 @@ function vpUpdateTimeline() {
       // (dev1071) Only while playing (or ended). A PAUSED playhead parked on B —
       // exactly where nudging B leaves it — counted as "reached B", so the
       // loop jumped to A and started playing on every B nudge.
-      if (live && ct >= bWrap) {
+      if (live && ct >= bWrap && _vpState.onePlay) {
+        // (dev1278) OnePlay: stop at B (the poll's share of it; disk videos
+        // usually stop in _vpLoopOnFrame first).
+        if (_vpState._onceAt == null || Math.abs(_vpState._onceAt - ct) > 0.25) {
+          _vpPauseNow();
+          _vpOnceStop(_vpState, ct);
+        }
+      } else if (live && ct >= bWrap) {
         if (_vpState.isYT) {
           _vpState.player.seekTo(lr.a, true);
           if (_vpState.player.playVideo) _vpState.player.playVideo();
@@ -5303,9 +5504,22 @@ function vpUpdateTimeline() {
     // ── Selected mode: walk through all segments, loop to first after last ──
     // (dev0410) Likewise paused while the manual step panel is open so the
     // segment walk doesn't fight its seeks.
-    else if (!window._vpFSB && isSel && hasSegs) {
+    // (dev1278) Stands down while playing backward: _vpRevStart walks the
+    // segments itself, the other way.
+    else if (!window._vpFSB && isSel && hasSegs && !_vpState._rev) {
       const seg = _vpState.segs[_vpState.segIdx];
-      if (ct >= seg.start + seg.dur - 0.05) {
+      // (dev1278) OnePlay: the last segment's end stops there (only while
+      // playing — a paused playhead parked on the end is left alone).
+      if (_vpState.onePlay && live && !_vpState.slideshowNoLoop &&
+          _vpState.segIdx >= _vpState.segs.length - 1 &&
+          ct >= seg.start + seg.dur - 0.05) {
+        _vpPauseNow();
+        _vpOnceStop(_vpState, ct);
+      } else if (_vpState.onePlay && !live && _vpState._onceAt != null &&
+                 _vpState.segIdx >= _vpState.segs.length - 1 &&
+                 ct >= seg.start + seg.dur - 0.05) {
+        // stopped at the end: hold, don't walk on
+      } else if (ct >= seg.start + seg.dur - 0.05) {
         // (dev0280) Slideshow: when the LAST segment finishes, don't loop —
         // close V so the slideshow advances to the next slide.
         // (dev0718) …unless a crop holds this video, in which case fall through
@@ -5336,6 +5550,21 @@ function vpUpdateTimeline() {
       }
     }
     // ── Full mode: no auto-seek; user drives playback freely ──
+    // (dev1278) …except at the very end: Loop goes back to the start, OnePlay
+    // stops (the player has already stopped). Not in a slideshow (its 'ended'
+    // advances the show), not while a crop holds the last frame, not backward.
+    else if (!window._vpFSB && !_vpState._rev && !_vpState.slideshowNoLoop &&
+             !_vpCropHolding() && live && dur > 0 && ct >= dur - 0.08) {
+      if (_vpState.onePlay) {
+        if (_vpState._onceAt == null) _vpOnceStop(_vpState, ct);
+      } else if (_vpState.isYT) {
+        _vpState.player.seekTo(0, true);
+        if (_vpState.player.playVideo) _vpState.player.playVideo();
+      } else {
+        _vpState.player.setCurrentTime(0);
+        if (_vpState.player.play) _vpState.player.play();
+      }
+    }
 
     vpUpdatePlayBtn();
   };
