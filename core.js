@@ -1208,6 +1208,15 @@ function _mlOverlayOnly(row) {
   return window._salOvLines(row.ftext)
     .map(l => '<p>' + l.replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</p>').join('');
 }
+// (dev1277) Same for CREDIT lines, "credit: title | author | site" (grid.js
+// salCreditMount): the viewer shows them on the live site too. They go first,
+// so a plain "credit:" is still the first line there.
+function _mlCreditOnly(row) {
+  if (typeof window._salCreditLines !== 'function') return '';
+  if (!_ML_OVERLAY_VIDEO_RE.test(String(row.link || '').trim())) return '';
+  return window._salCreditLines(row.ftext)
+    .map(l => '<p>' + l.replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</p>').join('');
+}
 
 function _mlPublicRows(rows, gridUids, plusUids) {
   return rows.map(r => {
@@ -1218,7 +1227,7 @@ function _mlPublicRows(rows, gridUids, plusUids) {
     if (_mlFtextRoute(r, gridUids, plusUids)) return r;
     const c = Object.assign({}, r);
     // (dev1218) lead directives first: _salFtextLead reads them from the start
-    c.ftext = _mlLeadOnly(r, gridUids) + _mlOverlayOnly(r);
+    c.ftext = _mlLeadOnly(r, gridUids) + _mlCreditOnly(r) + _mlOverlayOnly(r);
     return c;
   });
 }

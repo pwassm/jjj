@@ -14127,6 +14127,12 @@ function vpMountDirectVideo(host, link, seg, muted) {
   if (typeof window.salOvMount === 'function') {
     try { window.salOvMount(host, vid, window._vpCurrentRow); } catch (_) {}
   }
+  // (dev1277) Credit lines, "credit: title | author | site" as the ftext's
+  // first line (grid.js CREDIT LINES): shown before the video starts and when
+  // it ends; "credit 203-: …" lines show during those seconds.
+  if (typeof window.salCreditMount === 'function') {
+    try { window.salCreditMount(host, vid, window._vpCurrentRow, !!(seg && seg.start)); } catch (_) {}
+  }
   // (dev0747) Opened from the file manager → start cropping straight away. The
   // rect is sized from the video's dimensions, which are not known until
   // metadata arrives, so wait for it (or fire now if it already has).

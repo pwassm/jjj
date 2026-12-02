@@ -3829,6 +3829,8 @@ function _salAnnotParts(row) {
   // (dev1218) Nor do overlay lines, "(2842 1d 32.5-36.6 muted)": they are
   // orders to the viewer (the "s" SHOW section, salOvMount), not words.
   if (typeof window._salOvStrip === 'function') ft = window._salOvStrip(ft);
+  // (dev1277) Nor do credit lines: the viewer shows those itself (salCreditMount).
+  if (typeof window._salCreditStrip === 'function') ft = window._salCreditStrip(ft);
   var wins = _salCapWindows(ft);
   if (wins && !wins.length) return null;             // markers, but nothing between them
   var bare = ft.replace(_SAL_CAP_MARK_RE, '');
@@ -6923,4 +6925,176 @@ function gridWriteToT() {
       }, 250);
     }
   } catch (_) {}
+})();
+
+// ── (dev1277) CREDIT LINES ──────────────────────────────────────────────────
+// A video FILE row can carry credit lines in its ftext, each its own line or
+// paragraph. The viewer (V, here and on slam.com) shows them over the video:
+//
+//   credit: Polka "Jigsaw" | nickpanek | Pixabay        FIRST line of the ftext:
+//        shown for 1.5 s before the video starts, and again when it ends.
+//   credit 3: …        the same, held 3 s at the start.
+//   credit 203-: …     shown from 203 s of the video to its end (and after);
+//   credit 10-14: …    shown 10-14 s. Timed lines can go anywhere in the ftext
+//                      and stack, one under the other.
+// When the video ends, every credit line of the row shows until it plays again.
+// Phil, 2026-12-01: "credit: description | author | site", one line if possible.
+// A plain "credit:" counts ONLY as the first line, so a harvested description
+// that says "Credit: …" further down stays words.
+(function () {
+  var PLAIN_RE = /^credits?\s*(\d+(?:\.\d+)?)?\s*:\s*(\S.*)$/i;
+  var TIMED_RE = /^credits?\s+(\d+(?::\d+)?(?:\.\d+)?)\s*-\s*(\d+(?::\d+)?(?:\.\d+)?)?\s*:\s*(\S.*)$/i;
+  var DEFAULT_HOLD = 1.5;
+  var cache = new Map();
+  function secs(s) {
+    var p = String(s).split(':');
+    return p.length > 1 ? parseInt(p[0], 10) * 60 + parseFloat(p[1]) : parseFloat(p[0]);
+  }
+  function lines(html) {
+    var ta = document.createElement('textarea');
+    ta.innerHTML = String(html)
+      .replace(/<br\s*\/?>/gi, '\n')
+      .replace(/<\/(p|div|h[1-6]|li|blockquote|pre)>/gi, '\n')
+      .replace(/<[^>]+>/g, '');
+    return ta.value.split('\n').map(function (l) { return l.replace(/\s+/g, ' ').trim(); }).filter(Boolean);
+  }
+  // ftext → { start: {text, hold} | null, timed: [{text, t0, t1}], all: [text…] } or null
+  function parse(ftext) {
+    var src = typeof ftext === 'string' ? ftext : '';
+    if (!/credit/i.test(src)) return null;
+    if (cache.has(src)) return cache.get(src);
+    var L = lines(window._salFtextLead ? window._salFtextLead(src).html : src);
+    var out = { start: null, timed: [], all: [] };
+    L.forEach(function (l, i) {
+      var m = TIMED_RE.exec(l);
+      if (m) {
+        var t0 = secs(m[1]), t1 = m[2] ? secs(m[2]) : Infinity;
+        if (t1 > t0) { out.timed.push({ text: m[3], t0: t0, t1: t1 }); out.all.push(m[3]); }
+        return;
+      }
+      if (i === 0 && (m = PLAIN_RE.exec(l))) {
+        out.start = { text: m[2], hold: m[1] ? Math.min(30, parseFloat(m[1])) : DEFAULT_HOLD };
+        out.all.push(m[2]);
+      }
+    });
+    if (!out.all.length) out = null;
+    if (cache.size > 500) cache.clear();
+    cache.set(src, out);
+    return out;
+  }
+  function isCreditText(t, first) {
+    return TIMED_RE.test(t) || (first && PLAIN_RE.test(t));
+  }
+  // For core.js _mlPublicRows: the credit lines as written, one <p> each.
+  window._salCreditLines = function (ftext) {
+    var c = parse(ftext);
+    if (!c) return [];
+    var out = [];
+    if (c.start) out.push('credit' + (c.start.hold !== DEFAULT_HOLD ? ' ' + c.start.hold : '') + ': ' + c.start.text);
+    c.timed.forEach(function (x) {
+      out.push('credit ' + x.t0 + '-' + (x.t1 === Infinity ? '' : x.t1) + ': ' + x.text);
+    });
+    return out;
+  };
+  // For a caption made of the same ftext (_salAnnotParts): the HTML without them.
+  window._salCreditStrip = function (html) {
+    var src = String(html == null ? '' : html);
+    if (!/credit/i.test(src)) return src;
+    var tpl = document.createElement('template');
+    tpl.innerHTML = src;
+    var kids = Array.prototype.slice.call(tpl.content.childNodes);
+    var first = true;
+    kids.forEach(function (n) {
+      var t = (n.textContent || '').replace(/\s+/g, ' ').trim();
+      if (!t) return;
+      if (isCreditText(t, first)) n.parentNode.removeChild(n);
+      first = false;
+    });
+    return tpl.innerHTML;
+  };
+
+  function css() {
+    if (document.getElementById('salCreditCss')) return;
+    var s = document.createElement('style');
+    s.id = 'salCreditCss';
+    s.textContent =
+      '.sal-credit{position:absolute;left:50%;bottom:7%;transform:translateX(-50%);z-index:30;' +
+      'max-width:92%;pointer-events:none;display:none;text-align:center;' +
+      'background:rgba(0,0,0,.62);color:#fff;border-radius:6px;padding:6px 14px;' +
+      'font:600 clamp(12px,2.1vw,22px)/1.35 system-ui,Segoe UI,Arial,sans-serif;text-shadow:0 1px 2px #000}' +
+      '.sal-credit div{overflow-wrap:anywhere}' +
+      '.sal-credit.sal-credit-many{font-size:clamp(11px,1.6vw,18px)}';
+    document.head.appendChild(s);
+  }
+  var cur = null;
+  function close() {
+    var S = cur;
+    if (!S) return;
+    cur = null;
+    clearTimeout(S.timer);
+    cancelAnimationFrame(S.raf);
+    S.off.forEach(function (f) { try { f(); } catch (_) {} });
+    S.band.remove();
+  }
+  window.salCreditClose = close;
+  // host = the viewer's video box (vp.js vpMountDirectVideo), vid = its <video>.
+  // seeked = true when the viewer opens part-way (a segment): no start hold then.
+  window.salCreditMount = function (host, vid, row, seeked) {
+    close();
+    var c = (host && vid && row) ? parse(row.ftext) : null;
+    if (!c) return false;
+    css();
+    var band = document.createElement('div');
+    band.className = 'sal-credit';
+    host.appendChild(band);
+    var S = { band: band, off: [], timer: 0, raf: 0, holding: false, ended: false, key: '' };
+    var show = function (texts) {
+      var k = texts.join('\n');
+      if (k === S.key) return;
+      S.key = k;
+      band.innerHTML = '';
+      texts.forEach(function (t) { var d = document.createElement('div'); d.textContent = t; band.appendChild(d); });
+      band.classList.toggle('sal-credit-many', texts.length > 3);
+      band.style.display = texts.length ? 'block' : 'none';
+    };
+    var on = function (type, fn) {
+      vid.addEventListener(type, fn);
+      S.off.push(function () { vid.removeEventListener(type, fn); });
+    };
+    on('ended', function () { S.ended = true; show(c.all); });
+    on('play', function () { if (!S.holding) S.ended = false; });
+    on('seeking', function () { S.ended = false; });
+    cur = S;
+    // Start hold: the credit first, then the video. Only when the viewer was
+    // going to start it on its own; a ?t= link that waits for Space keeps
+    // waiting, with the credit up until it plays.
+    if (c.start && !seeked) {
+      S.holding = true;
+      show([c.start.text]);
+      if (vid.autoplay) {
+        vid.autoplay = false;
+        try { vid.pause(); } catch (_) {}
+        S.timer = setTimeout(function () {
+          S.holding = false;
+          if (cur !== S || !vid.isConnected) return;
+          var p = vid.play(); if (p && p.catch) p.catch(function () {});
+        }, c.start.hold * 1000);
+      } else {
+        on('play', function () { S.holding = false; });
+      }
+    }
+    var tick = function () {
+      if (cur !== S) return;
+      if (!band.isConnected || !vid.isConnected) { close(); return; }
+      if (S.ended) show(c.all);
+      else if (S.holding) show([c.start.text]);
+      else {
+        var t = vid.currentTime;
+        show(c.timed.filter(function (x) { return t >= x.t0 && t < x.t1; }).map(function (x) { return x.text; }));
+      }
+      S.raf = requestAnimationFrame(tick);
+    };
+    tick();
+    return true;
+  };
 })();
