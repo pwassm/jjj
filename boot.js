@@ -2965,6 +2965,10 @@ async function _showShareableMenu() {
     // never behind the tabs. Each clip fills its slot, capped at the page height
     // by the rule above: three portrait clips fill a sideways phone.
     + '#shareableMenu.sm-alt .sm-wpg .smGreeting .te-frame{box-sizing:border-box;width:var(--sm-txr);margin-left:0;margin-right:0;}'
+    // (dev1276) A frame given a width in Xe (80/60/40%) carries --fw, the
+    // same as a fraction: here it is that share of the text column, centred
+    // in it, so it still never reaches under the tabs.
+    + '#shareableMenu.sm-alt .sm-wpg .smGreeting .te-frame[style*="--fw"]{width:calc(var(--sm-txr) * var(--fw)) !important;margin-left:calc(var(--sm-txr) * (1 - var(--fw)) / 2) !important;margin-right:0 !important;}'
     // (dev1011) Holding a finger on Welcome means "options" now, so the phone's
     // own word-select and save-image sheets stay out of the way there.
     + 'html.is-mobile #shareableMenu #smPage' + _pgOf('intro') + '{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;}'

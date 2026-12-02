@@ -2386,13 +2386,65 @@
   // is its own te-frame, so the slot keeper and every render context treat it
   // exactly like the old single row. Landscape slots carry aspect-ratio:16/9
   // so an empty one already has the clip's shape.
-  function insertSlotFrame(editor, n, rows, shape) {
+  // (dev1276) FRAME WIDTH, as % of the line, centred. `--fw` (the same as a
+  // fraction) is for the New wide page, where boot.js sizes a frame from the
+  // text column (--sm-txr) rather than the whole line. 100 = no width at all,
+  // exactly the dev1044 frame.
+  function _frameCss(css, pct) {
+    css = String(css || SLOTS_ROW_CSS).replace(/(^|;)\s*(width|--fw|margin|margin-left|margin-right)\s*:[^;]*/gi, '$1')
+      .replace(/;{2,}/g, ';').replace(/^;/, '');
+    if (css && !/;\s*$/.test(css)) css += ';';
+    if (!pct || pct >= 100) return css + 'margin:12px 0;';
+    return css + 'width:' + pct + '%;--fw:' + (pct / 100) + ';margin:12px auto;';
+  }
+  function _frameWidthOf(node) {
+    var m = /(?:^|;)\s*width\s*:\s*(\d+(?:\.\d+)?)%/i.exec((node && node.attrs.style) || '');
+    return m ? Math.round(parseFloat(m[1])) : 100;
+  }
+  // The frame the caret is in, and the frames stacked right above and below it
+  // (one ▯▯▯ insert makes one te-frame per row): [{pos, node}].
+  function _frameGroupAtCaret(editor) {
+    var $f = editor.state.selection.$from;
+    for (var d = $f.depth; d >= 1; d--) {
+      if (!_isSlotsRow($f.node(d))) continue;
+      var parent = $f.node(d - 1), idx = $f.index(d - 1), start = $f.start(d - 1);
+      // Same frame = touching rows with the same style and the same slots;
+      // a different frame that happens to sit right against it is left alone.
+      var me = parent.child(idx);
+      var sig = function (n) {
+        return _isSlotsRow(n) ? (n.attrs.style || '') + '|' + n.childCount + '|' + (n.firstChild ? n.firstChild.attrs.style : '') : null;
+      };
+      var key = sig(me), lo = idx, hi = idx;
+      while (lo > 0 && sig(parent.child(lo - 1)) === key) lo--;
+      while (hi < parent.childCount - 1 && sig(parent.child(hi + 1)) === key) hi++;
+      var out = [], p = start;
+      for (var i = 0; i < parent.childCount; i++) {
+        if (i >= lo && i <= hi) out.push({ pos: p, node: parent.child(i) });
+        p += parent.child(i).nodeSize;
+      }
+      return out;
+    }
+    return null;
+  }
+  function setFrameWidth(editor, pct) {
+    var g = _frameGroupAtCaret(editor);
+    if (!g) return false;
+    var tr = editor.state.tr;
+    g.forEach(function (f) {
+      tr.setNodeMarkup(f.pos, undefined, Object.assign({}, f.node.attrs, { style: _frameCss(f.node.attrs.style, pct) }));
+    });
+    editor.view.dispatch(tr);
+    editor.commands.focus();
+    return true;
+  }
+
+  function insertSlotFrame(editor, n, rows, shape, widthPct) {
     rows = Math.max(1, rows || 1);
     var cellCss = SLOT_CELL_CSS + (shape === 'landscape' ? 'aspect-ratio:16/9;' : '');
     var cells = '';
     for (var i = 0; i < n; i++) cells += '<div class="te-fslot" style="' + cellCss + '"><p></p></div>';
-    var html = '';
-    for (var r = 0; r < rows; r++) html += '<div class="te-frame" style="' + SLOTS_ROW_CSS + '">' + cells + '</div>';
+    var html = '', rowCss = _frameCss(SLOTS_ROW_CSS, widthPct);
+    for (var r = 0; r < rows; r++) html += '<div class="te-frame" style="' + rowCss + '">' + cells + '</div>';
     html += '<p></p>';
     // Goes AFTER whatever is selected (a clicked picture is never replaced),
     // and with the caret already in a frame, BELOW that frame, never inside
@@ -2434,8 +2486,35 @@
       'left:' + r.left + 'px;top:' + (r.bottom + 4) + 'px;display:flex;flex-direction:column;gap:6px;' +
       'color:#cde;font:12px sans-serif;';
     // (dev1274) Shape, slots across and rows, remembered for next time.
-    var pick = { shape: 'portrait', across: 3, rows: 1 };
+    var pick = { shape: 'portrait', across: 3, rows: 1, width: 100 };
     try { Object.assign(pick, JSON.parse(localStorage.getItem('xe2SlotPick') || '{}')); } catch (e) {}
+    var WIDTHS = [100, 80, 60, 40];
+    // (dev1276) Caret in a frame: resize THAT frame (all its stacked rows)
+    // first, then the usual "insert a new one" choices below.
+    var grp = _api ? _frameGroupAtCaret(_api.editor) : null;
+    if (grp) {
+      var cur = _frameWidthOf(grp[0].node);
+      var line0 = document.createElement('div');
+      line0.style.cssText = 'display:flex;align-items:center;gap:4px;padding-bottom:6px;border-bottom:1px solid #2a4a6a;';
+      line0.innerHTML = '<span style="width:96px;">This frame\'s width</span>';
+      WIDTHS.forEach(function (v) {
+        var b = document.createElement('button');
+        b.className = 'xe2-btn';
+        b.textContent = v + '%';
+        if (v === cur) { b.style.background = '#0a3052'; b.style.borderColor = '#4af'; }
+        b.onmousedown = function (ev) { ev.preventDefault(); };
+        b.onclick = function () {
+          pop.remove();
+          document.removeEventListener('mousedown', onDoc, true);
+          if (_api) setFrameWidth(_api.editor, v);
+        };
+        line0.appendChild(b);
+      });
+      pop.appendChild(line0);
+      var newHdr = document.createElement('div');
+      newHdr.textContent = 'Or insert a new frame below:';
+      pop.appendChild(newHdr);
+    }
     function choiceRow(label, key, values, names) {
       var line = document.createElement('div');
       line.style.cssText = 'display:flex;align-items:center;gap:4px;';
@@ -2454,6 +2533,7 @@
     choiceRow('Shape', 'shape', ['portrait', 'landscape'], ['▯ Portrait', '▭ Landscape']);
     choiceRow('Across', 'across', [1, 2, 3, 4]);
     choiceRow('Rows', 'rows', [1, 2, 3]);
+    choiceRow('Width', 'width', WIDTHS, WIDTHS.map(function (v) { return v + '%'; }));   // (dev1276)
     var prev = document.createElement('div');
     prev.style.cssText = 'display:flex;flex-direction:column;gap:3px;align-items:center;padding:4px 0;';
     pop.appendChild(prev);
@@ -2465,7 +2545,7 @@
       pop.remove();
       document.removeEventListener('mousedown', onDoc, true);
       try { localStorage.setItem('xe2SlotPick', JSON.stringify(pick)); } catch (e) {}
-      if (_api) insertSlotFrame(_api.editor, pick.across, pick.rows, pick.shape);
+      if (_api) insertSlotFrame(_api.editor, pick.across, pick.rows, pick.shape, pick.width);
     };
     pop.appendChild(go);
     function refresh() {
@@ -2482,7 +2562,8 @@
         html += '</div>';
       }
       prev.innerHTML = html;
-      go.textContent = 'Insert ' + pick.across + ' across × ' + pick.rows + (pick.rows > 1 ? ' rows, ' : ' row, ') + pick.shape;
+      go.textContent = 'Insert ' + pick.across + ' across × ' + pick.rows + (pick.rows > 1 ? ' rows, ' : ' row, ') + pick.shape +
+        ((pick.width || 100) < 100 ? ', ' + pick.width + '% wide' : '');
     }
     refresh();
     function onDoc(e) {
@@ -3119,7 +3200,7 @@
       ['&#128444;', 'Insert image OR direct video file — a .mp4/.webm URL (e.g. your Cloudflare one) is detected automatically and plays inline. Or EDIT the selected image/video (click/double-click it first to change size, alignment or caption).', function (e) { insertImage(e); }],
       ['&#128444;&#215;3', 'Row of up to 3 images side by side (3 = left / center / right) — click into a cell to add text under an image', function (e) { insertImageRow(e); }],
       // (dev1044)
-      ['&#9647;&#9647;&#9647;', 'Frame — EMPTY slots: choose portrait or landscape, how many across (1-4) and how many rows (1-3). Fill a slot: click it and Ctrl+V a UID (the row\'s clip goes in, plays when clicked, UID shown on the slot), or Ctrl+V a clip you cut elsewhere, or use 🖼. Enter after a clip, then type, for a caption. Cutting a clip back out leaves the slot empty, not gone.', function (e, btn) { showSlotPicker(btn); }],
+      ['&#9647;&#9647;&#9647;', 'Frame — EMPTY slots: choose portrait or landscape, how many across (1-4), how many rows (1-3) and the width (100/80/60/40% of the line). With the caret in a frame, the same button resizes that frame. Fill a slot: click it and Ctrl+V a UID (the row\'s clip goes in, plays when clicked, UID shown on the slot), or Ctrl+V a clip you cut elsewhere, or use 🖼. Enter after a clip, then type, for a caption. Cutting a clip back out leaves the slot empty, not gone.', function (e, btn) { showSlotPicker(btn); }],
       ['&#128279;', 'Link selection', function (e) { setLink(e); }],
       // (dev0907) The citation marker. Small and dim on the page, so a fact line
       // can carry one without the prose turning into a bibliography.
@@ -3653,6 +3734,7 @@
     _isMediaUnitSelection: _isMediaUnitSelection,
     // (dev1044) slot frame — for the headless suite
     _insertSlotFrame: insertSlotFrame,
+    _setFrameWidth: setFrameWidth,   // (dev1276)
     _slotCss: _slotCss,
     version: 'xe2-m10',
   };
