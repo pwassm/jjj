@@ -239,9 +239,21 @@
           parseHTML: function (el) { return el.getAttribute('style'); },
           renderHTML: function (attrs) { return attrs.style ? { style: attrs.style } : {}; },
         },
+        uid: _uidAttr(),   // (dev1274)
       });
     },
   });
+
+  // (dev1274) data-uid: the ml.json row a slot's clip/picture was pasted from
+  // (Ctrl+V of a UID in a slot plays the row's link but keeps its UID). Absent
+  // everywhere else, so existing rows serialize exactly as before.
+  function _uidAttr() {
+    return {
+      default: null,
+      parseHTML: function (el) { return el.getAttribute('data-uid'); },
+      renderHTML: function (attrs) { return attrs.uid ? { 'data-uid': attrs.uid } : {}; },
+    };
+  }
 
   // (dev0716) DIRECT-FILE VIDEO (<video src="…mp4">) as a first-class node.
   // The 🖼 modal can now emit one (xe.js buildHtml, kind==='video'). Without a
@@ -281,6 +293,8 @@
         startopen: { default: false,
                      parseHTML: function (el) { return el.hasAttribute('data-startopen'); },
                      renderHTML: function (attrs) { return attrs.startopen ? { 'data-startopen': '1' } : {}; } },
+        // (dev1274) The row a clip came from when a UID was pasted into a slot.
+        uid: _uidAttr(),
       };
     },
     parseHTML: function () { return [{ tag: 'video' }]; },
@@ -438,6 +452,14 @@
           default: false,
           parseHTML: function (el) { return !!(el.classList && el.classList.contains('te-fslot')); },
           renderHTML: function (attrs) { return attrs.slot ? { 'class': 'te-fslot' } : {}; },
+        },
+        // (dev1274) A slot shows the UID of the clip in it (Xe only, via CSS
+        // attr()). Kept in step with the clip by _slotAppend; read only on a
+        // te-fslot, so a pasted page's data-uid divs don't carry one in.
+        uid: {
+          default: null,
+          parseHTML: function (el) { return (el.classList && el.classList.contains('te-fslot')) ? el.getAttribute('data-uid') : null; },
+          renderHTML: function (attrs) { return attrs.uid ? { 'data-uid': attrs.uid } : {}; },
         },
       };
     },
@@ -803,6 +825,47 @@
     return true;
   }
 
+  // (dev1274) Ctrl+V OF A UID INTO AN EMPTY FRAME SLOT. The clipboard is just a
+  // row number and the caret sits in a slot with no clip yet: the row's link
+  // goes in as the clip (it plays when clicked: controls, no autoplay) or the
+  // picture, with the UID kept on it as data-uid. Anywhere else a number pastes
+  // as text, as before.
+  function _handleSlotUidPaste(editor, view, event) {
+    var cd = event && event.clipboardData;
+    if (!cd || !editor) return false;
+    var uid = (cd.getData('text/plain') || '').trim();
+    if (!/^\d+(\.\d+)?$/.test(uid)) return false;
+    var sel = view.state.selection;
+    if (!sel.empty || sel.$from.parent.type.name !== 'paragraph') return false;
+    var $f = sel.$from, cell = null;
+    for (var d = $f.depth; d >= 1; d--) { if (_isSlotCell($f.node(d))) { cell = $f.node(d); break; } }
+    if (!cell) return false;
+    var hasMedia = false;
+    cell.descendants(function (c) { if (/^(image|video|iframe)$/.test(c.type.name)) hasMedia = true; return !hasMedia; });
+    if (hasMedia) return false;
+    event.preventDefault();
+    var rows = (typeof window.teMlRows === 'function') ? window.teMlRows() : [];
+    var row = null;
+    for (var i = 0; i < rows.length; i++) { if (rows[i] && String(rows[i].UID) === uid) { row = rows[i]; break; } }
+    if (!row) { _toast('No row with UID ' + uid + ' in this tab (' + rows.length + ' rows loaded)'); return true; }
+    var link = String(row.link || '').trim();
+    var bare = link.split(/[?#]/)[0];
+    var isVid = (typeof window.teIsVideoUrl === 'function') ? !!window.teIsVideoUrl(link) : /\.(mp4|webm|ogv|mov|m4v)$/i.test(bare);
+    var isImg = /\.(jpe?g|png|gif|webp|avif)$/i.test(bare);
+    if (!isVid && !isImg) {
+      _toast('UID ' + uid + ' is not a video or picture file, so it cannot go in a slot (YouTube/Vimeo pages can\'t play here)');
+      return true;
+    }
+    var q = link.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+    try {
+      editor.chain().focus().insertContent(isVid
+        ? '<video src="' + q + '" data-uid="' + uid + '" style="width:100%;" controls playsinline preload="metadata"></video>'
+        : '<img src="' + q + '" data-uid="' + uid + '" style="width:100%;" alt="">').run();
+    } catch (e) { _toast('Could not paste UID ' + uid); return true; }
+    _toast('UID ' + uid + ' in the slot. Enter after it, then type, for a caption');
+    return true;
+  }
+
   function createEditor(element, raw, opts) {
     opts = opts || {};
     var editor = null;
@@ -814,7 +877,8 @@
       editorProps: Object.assign({
         transformPastedHTML: _transformPastedHTML,
         handlePaste: function (view, event) {
-          return _handleMediaUrlPaste(editor, view, event) || _handlePlainPasteLiteralTags(view, event);
+          return _handleMediaUrlPaste(editor, view, event) || _handleSlotUidPaste(editor, view, event) ||
+            _handlePlainPasteLiteralTags(view, event);
         },
       }, opts.editorProps),
     });
@@ -2271,14 +2335,24 @@
   var SLOT_CELL_CSS = 'flex:1 1 0%;min-width:0;text-align:center;';
   function _isSlotsRow(n) { return !!(n && n.type && n.type.name === 'styledDiv' && n.attrs.slots); }
   function _isSlotCell(n) { return !!(n && n.type && n.type.name === 'styledDiv' && n.attrs.slot); }
-  function _emptySlotCell(schema) {
-    return schema.nodes.styledDiv.create({ style: SLOT_CELL_CSS, slot: true }, schema.nodes.paragraph.create());
+  // (dev1274) `style` = a sibling slot's, so a refilled slot in a landscape
+  // frame keeps its 16:9 shape.
+  function _emptySlotCell(schema, style) {
+    return schema.nodes.styledDiv.create({ style: style || SLOT_CELL_CSS, slot: true }, schema.nodes.paragraph.create());
   }
 
-  function insertSlotFrame(editor, n) {
+  // (dev1274) n across, `rows` frames stacked, portrait or landscape. Each row
+  // is its own te-frame, so the slot keeper and every render context treat it
+  // exactly like the old single row. Landscape slots carry aspect-ratio:16/9
+  // so an empty one already has the clip's shape.
+  function insertSlotFrame(editor, n, rows, shape) {
+    rows = Math.max(1, rows || 1);
+    var cellCss = SLOT_CELL_CSS + (shape === 'landscape' ? 'aspect-ratio:16/9;' : '');
     var cells = '';
-    for (var i = 0; i < n; i++) cells += '<div class="te-fslot" style="' + SLOT_CELL_CSS + '"><p></p></div>';
-    var html = '<div class="te-frame" style="' + SLOTS_ROW_CSS + '">' + cells + '</div><p></p>';
+    for (var i = 0; i < n; i++) cells += '<div class="te-fslot" style="' + cellCss + '"><p></p></div>';
+    var html = '';
+    for (var r = 0; r < rows; r++) html += '<div class="te-frame" style="' + SLOTS_ROW_CSS + '">' + cells + '</div>';
+    html += '<p></p>';
     // Goes AFTER whatever is selected (a clicked picture is never replaced),
     // and with the caret already in a frame, BELOW that frame, never inside
     // one of its slots.
@@ -2306,21 +2380,60 @@
     pop.id = 'xe2SlotPicker';
     pop.style.cssText = 'position:fixed;z-index:36800;background:#0d0d1e;border:1px solid #4af;' +
       'border-radius:8px;padding:6px;box-shadow:0 6px 24px rgba(0,0,0,0.7);' +
-      'left:' + r.left + 'px;top:' + (r.bottom + 4) + 'px;display:flex;flex-direction:column;gap:4px;';
-    [2, 3, 4].forEach(function (n) {
-      var b = document.createElement('button');
-      b.className = 'xe2-btn';
-      b.style.textAlign = 'left';
-      var boxes = '';
-      for (var i = 0; i < n; i++) boxes += '<span style="display:inline-block;width:9px;height:16px;border:1px solid #6af;border-radius:2px;margin-right:2px;vertical-align:middle;"></span>';
-      b.innerHTML = '<span style="display:inline-block;width:52px;">' + boxes + '</span>' + n + ' slots side by side';
-      b.onmousedown = function (ev) { ev.preventDefault(); };
-      b.onclick = function () {
-        pop.remove();
-        if (_api) insertSlotFrame(_api.editor, n);
-      };
-      pop.appendChild(b);
-    });
+      'left:' + r.left + 'px;top:' + (r.bottom + 4) + 'px;display:flex;flex-direction:column;gap:6px;' +
+      'color:#cde;font:12px sans-serif;';
+    // (dev1274) Shape, slots across and rows, remembered for next time.
+    var pick = { shape: 'portrait', across: 3, rows: 1 };
+    try { Object.assign(pick, JSON.parse(localStorage.getItem('xe2SlotPick') || '{}')); } catch (e) {}
+    function choiceRow(label, key, values, names) {
+      var line = document.createElement('div');
+      line.style.cssText = 'display:flex;align-items:center;gap:4px;';
+      line.innerHTML = '<span style="width:52px;">' + label + '</span>';
+      values.forEach(function (v, i) {
+        var b = document.createElement('button');
+        b.className = 'xe2-btn';
+        b.textContent = names ? names[i] : String(v);
+        b.dataset.k = key; b.dataset.v = String(v);
+        b.onmousedown = function (ev) { ev.preventDefault(); };
+        b.onclick = function () { pick[key] = v; refresh(); };
+        line.appendChild(b);
+      });
+      pop.appendChild(line);
+    }
+    choiceRow('Shape', 'shape', ['portrait', 'landscape'], ['▯ Portrait', '▭ Landscape']);
+    choiceRow('Across', 'across', [1, 2, 3, 4]);
+    choiceRow('Rows', 'rows', [1, 2, 3]);
+    var prev = document.createElement('div');
+    prev.style.cssText = 'display:flex;flex-direction:column;gap:3px;align-items:center;padding:4px 0;';
+    pop.appendChild(prev);
+    var go = document.createElement('button');
+    go.className = 'xe2-btn';
+    go.style.cssText = 'border-color:#4af;color:#8ef;';
+    go.onmousedown = function (ev) { ev.preventDefault(); };
+    go.onclick = function () {
+      pop.remove();
+      document.removeEventListener('mousedown', onDoc, true);
+      try { localStorage.setItem('xe2SlotPick', JSON.stringify(pick)); } catch (e) {}
+      if (_api) insertSlotFrame(_api.editor, pick.across, pick.rows, pick.shape);
+    };
+    pop.appendChild(go);
+    function refresh() {
+      var bs = pop.querySelectorAll('button[data-k]');
+      for (var i = 0; i < bs.length; i++) {
+        var on = String(pick[bs[i].dataset.k]) === bs[i].dataset.v;
+        bs[i].style.background = on ? '#0a3052' : '';
+        bs[i].style.borderColor = on ? '#4af' : '';
+      }
+      var land = pick.shape === 'landscape', w = land ? 22 : 9, h = land ? 13 : 16, html = '';
+      for (var r = 0; r < pick.rows; r++) {
+        html += '<div>';
+        for (var c = 0; c < pick.across; c++) html += '<span style="display:inline-block;width:' + w + 'px;height:' + h + 'px;border:1px solid #6af;border-radius:2px;margin:0 1px;"></span>';
+        html += '</div>';
+      }
+      prev.innerHTML = html;
+      go.textContent = 'Insert ' + pick.across + ' across × ' + pick.rows + (pick.rows > 1 ? ' rows, ' : ' row, ') + pick.shape;
+    }
+    refresh();
     function onDoc(e) {
       if (!pop.contains(e.target) && e.target !== anchorBtn) {
         pop.remove();
@@ -2383,12 +2496,24 @@
       var p = na + 1;
       for (var k = 0; k < idx; k++) p += node.child(k).nodeSize;
       var add = [];
-      for (var m = 0; m < missing; m++) add.push(_emptySlotCell(newState.schema));
+      var sib = node.childCount ? node.child(0).attrs.style : null;   // (dev1274)
+      for (var m = 0; m < missing; m++) add.push(_emptySlotCell(newState.schema, sib));
       tr.insert(p, add);
       changed = true;
     }
     tr.doc.descendants(function (n, pos) {
       if (!_isSlotCell(n)) return true;
+      // (dev1274) The slot's UID label follows the clip in it: set when a
+      // UID-pasted clip arrives, cleared when it is cut out or moved.
+      var cu = null;
+      n.descendants(function (c) {
+        if (cu === null && (c.type.name === 'image' || c.type.name === 'video') && c.attrs.uid) cu = c.attrs.uid;
+        return cu === null;
+      });
+      if ((n.attrs.uid || null) !== cu) {
+        tr.setNodeMarkup(pos, undefined, Object.assign({}, n.attrs, { uid: cu }));
+        changed = true;
+      }
       n.descendants(function (c, cpos) {
         var abs = pos + 1 + cpos, ns;
         if (c.type.name === 'styledDiv') {
@@ -2943,7 +3068,7 @@
       ['&#128444;', 'Insert image OR direct video file — a .mp4/.webm URL (e.g. your Cloudflare one) is detected automatically and plays inline. Or EDIT the selected image/video (click/double-click it first to change size, alignment or caption).', function (e) { insertImage(e); }],
       ['&#128444;&#215;3', 'Row of up to 3 images side by side (3 = left / center / right) — click into a cell to add text under an image', function (e) { insertImageRow(e); }],
       // (dev1044)
-      ['&#9647;&#9647;&#9647;', 'Frame — 2, 3 or 4 EMPTY slots side by side, made for portrait clips (three fill a sideways phone). Cut a clip anywhere (click it, Ctrl+X), click a slot, Ctrl+V: it lands in that slot and fills it. Or click a slot and use 🖼. Cutting a clip back out leaves the slot empty, not gone.', function (e, btn) { showSlotPicker(btn); }],
+      ['&#9647;&#9647;&#9647;', 'Frame — EMPTY slots: choose portrait or landscape, how many across (1-4) and how many rows (1-3). Fill a slot: click it and Ctrl+V a UID (the row\'s clip goes in, plays when clicked, UID shown on the slot), or Ctrl+V a clip you cut elsewhere, or use 🖼. Enter after a clip, then type, for a caption. Cutting a clip back out leaves the slot empty, not gone.', function (e, btn) { showSlotPicker(btn); }],
       ['&#128279;', 'Link selection', function (e) { setLink(e); }],
       // (dev0907) The citation marker. Small and dim on the page, so a fact line
       // can carry one without the prose turning into a bibliography.
@@ -3045,7 +3170,12 @@
       // do with it, and a clip in a slot is never taller than most of the window
       // (a portrait clip at a third of this column would otherwise be ~800px).
       '#xe2Editor .te-fslot{border:2px dashed #3a6a9a;border-radius:6px;min-height:140px;padding:4px;box-sizing:border-box;position:relative;}',
-      '#xe2Editor .te-fslot:not(:has(img,video,iframe))::before{content:"empty slot \\2014 click here, then Ctrl+V a clip";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:8px;color:#6a8aaa;font-size:12px;pointer-events:none;}',
+      '#xe2Editor .te-fslot:not(:has(img,video,iframe))::before{content:"empty slot \\2014 click here, then Ctrl+V a UID or a clip";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:8px;color:#6a8aaa;font-size:12px;pointer-events:none;}',
+      // (dev1274) A landscape slot keeps its 16:9 shape: a fixed min-height
+      // would stop it growing to fit a caption under the clip. The UID a
+      // clip was pasted from shows on its slot, top-left (Xe only).
+      '#xe2Editor .te-fslot[style*="aspect-ratio"]{min-height:auto;}',
+      '#xe2Editor .te-fslot[data-uid]::after{content:"UID " attr(data-uid);position:absolute;top:6px;left:6px;background:rgba(10,20,40,0.8);color:#8ef;font-size:11px;padding:1px 5px;border-radius:3px;pointer-events:none;z-index:1;}',
       '#xe2Editor .te-fslot img,#xe2Editor .te-fslot video{max-height:60vh;object-fit:contain;}',
       // (dev0763) The expand/collapse-all icons, shown here the way the slide
       // will show them (index.html owns the shared rule) plus a dotted outline,
