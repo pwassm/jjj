@@ -923,6 +923,9 @@ function gridOpenFullscreen(row, contained) {
       onePlay: _vpOnePlayStored(),
       reverse: !!window._vpReverseOn,
       _rev: null,
+      // (dev1279) backward sound: off until the speaker is clicked while set
+      // to backward; then kept for this page visit.
+      revSound: !!window._vpRevSoundOn,
 
       duration: 0,
       currentTime: 0
@@ -1131,6 +1134,11 @@ function gridOpenFullscreen(row, contained) {
       let mAt = null;   // (dev1087) where the pointer is now — the zoom's fixed point
       let vzDelay = null;
       let hz = null;    // (dev1088) the running _vpHoldZoom, if any
+      // (dev1279) Up / down drag = volume, when the press began at 1× and the
+      // picture hasn't visibly magnified yet (≤1.05×, below the zoom-pauses
+      // latch). Any small zoom this press made is undone. Zoomed in, a drag
+      // still pans as before. mZ0 = the framing at the press; mVol = the drag.
+      let mZ0 = null, mVol = null;
 
       function vzStop() {
         if (vzDelay) { clearTimeout(vzDelay); vzDelay = null; }
@@ -1147,10 +1155,13 @@ function gridOpenFullscreen(row, contained) {
         mStart = { x: p.x, y: p.y, t: Date.now() };
         mAt = p;
         mPanBase = null;
+        mZ0 = { s: _vScale, tx: _vTx, ty: _vTy };   // (dev1279)
+        mVol = null;
         // (dev1088) ⇧ = glide to the middle and grow to 8× by itself; Ctrl = glide
         // to the middle while held; plain = grow from the mouse. See _vpHoldZoom.
         const mode = e.shiftKey ? 'shift' : e.ctrlKey ? 'ctrl' : 'plain';
         // 180 ms settle — quick clicks don't zoom
+        // (dev1279) 300 ms: room to start an up/down volume drag first.
         vzDelay = setTimeout(() => {
           vzDelay = null;
           // host's own rect centre is C + t (the scale is about its centre)
@@ -1162,7 +1173,7 @@ function gridOpenFullscreen(row, contained) {
             set: (s, tx, ty) => { _vScale = s; _vTx = tx; _vTy = ty; _vApply(); },
             alive: () => host.isConnected
           });
-        }, 180);
+        }, 300);
       }, true);
 
       swipeCatcher.addEventListener('pointermove', e => {
@@ -1173,6 +1184,20 @@ function gridOpenFullscreen(row, contained) {
           mDragging = true;
           vzStop();
           mPanBase = { tx: _vTx, ty: _vTy, px: p.x, py: p.y };
+          // (dev1279) Mostly up/down, from 1×, not yet visibly zoomed → volume.
+          const ddx = p.x - mStart.x, ddy = p.y - mStart.y;
+          if (mZ0 && mZ0.s <= 1.02 && _vScale <= 1.05 && Math.abs(ddy) > Math.abs(ddx)) {
+            if (_vScale !== mZ0.s || _vTx !== mZ0.tx || _vTy !== mZ0.ty) {
+              _vScale = mZ0.s; _vTx = mZ0.tx; _vTy = mZ0.ty; _vApply();
+            }
+            mVol = { y: mStart.y, v0: _vpVolNow() };
+            swipeCatcher.style.cursor = 'ns-resize';
+          }
+        }
+        if (mVol) {
+          // 2 px = 1%; up = louder.
+          _vpSetVolume(mVol.v0 + (mVol.y - p.y) / 200, true, p.y < mVol.y);
+          return;
         }
         if (mDragging && _vScale > 1.05) {
           _vTx = mPanBase.tx + (p.x - mPanBase.px);
@@ -1191,6 +1216,11 @@ function gridOpenFullscreen(row, contained) {
         const p = _vpxy(e);
         const wasDragging = mDragging;
         mDown = false; mDragging = false;
+        if (mVol) {   // (dev1279) a volume drag: say where it ended
+          mVol = null; mStart = null; mPanBase = null; _vApply();
+          if (typeof toast === 'function') toast('Volume ' + Math.round(_vpVolNow() * 100) + '%', 800);
+          return;
+        }
         if (wasDragging && _vScale < 1.1 && mStart) {
           const dx = p.x - mStart.x, dy = p.y - mStart.y;
           const horiz = Math.abs(dx) > 60 && Math.abs(dy) < Math.abs(dx) &&
@@ -1208,7 +1238,7 @@ function gridOpenFullscreen(row, contained) {
       swipeCatcher.addEventListener('pointercancel', e => {
         if (e.pointerType !== 'mouse') return;
         vzStop(); mDown = false; mDragging = false;
-        mStart = null; mPanBase = null;
+        mStart = null; mPanBase = null; mVol = null;
       }, true);
 
       swipeCatcher.addEventListener('dblclick', () => {
@@ -1947,7 +1977,18 @@ function gridOpenFullscreen(row, contained) {
     // (zip0148) Slightly wider/taller to occupy the freed time-display
     // real estate and give Opera Mini a generous tap target.
     muteBtn.style.cssText += 'min-width:80px;padding:4px 12px;';
-    
+
+    // (dev1279) Volume % box beside the speaker. Wheel over it = ±5%; ↑/↓ and
+    // an up/down drag on the picture change it too (_vpSetVolume repaints it).
+    const volBox = document.createElement('span');
+    volBox.id = 'vp-vol';
+    volBox.title = 'Volume: mouse wheel over this box, ↑ / ↓, or drag up / down on the picture';
+    volBox.style.cssText = 'display:inline-flex;align-items:center;justify-content:center;'
+      + 'min-width:44px;height:28px;padding:0 6px;box-sizing:border-box;border:1px solid #06f;'
+      + 'border-radius:4px;background:#113;color:#8cf;font:12px monospace;cursor:ns-resize;'
+      + 'user-select:none;flex:0 0 auto;';
+    volBox.textContent = '100%';
+
     // Speed control
     const speedWrap = document.createElement('div');
     // (dev0741) flex:0 0 auto — in a wrapping row a shrinkable group squeezes
@@ -2104,6 +2145,7 @@ function gridOpenFullscreen(row, contained) {
     // (zip0148) muteBtn now occupies the slot that used to hold the
     // numeric time display.
     ctrlRow.appendChild(muteBtn);
+    ctrlRow.appendChild(volBox);   // (dev1279)
     ctrlRow.appendChild(speedWrap);
     ctrlRow.appendChild(toggleBtn);
     ctrlRow.appendChild(ccBtn);
@@ -4124,10 +4166,11 @@ function _vpPaintPlayModeBtns() {
   const db = document.getElementById('vp-dir');
   if (lb) {
     const once = !!(st && st.onePlay);
-    lb.innerHTML = once ? '1×' : '🔁';
+    lb.innerHTML = once ? '⇥' : '🔁';   // (dev1279) play once to the end: an arrow to a stop bar
     lb.title = once
       ? 'OnePlay: stops at the end (click for Loop)'
       : 'Loop: goes round again at the end (click for OnePlay)';
+    lb.style.fontSize = once ? '18px' : '';
     lb.style.background = once ? '#330' : '';
     lb.style.borderColor = once ? '#fc0' : '';
     lb.style.color = once ? '#fc0' : '';
@@ -4159,6 +4202,7 @@ function vpToggleDirection() {
   st.reverse = !st.reverse;
   window._vpReverseOn = st.reverse;
   _vpPaintPlayModeBtns();
+  _vpPaintMuteBtn();   // (dev1279) the speaker now speaks for this direction
   // Playing now → carry on playing, the other way.
   const p = st.player;
   if (!p) return;
@@ -4236,6 +4280,7 @@ function _vpRevStart() {
         rv.set = s.lo;
         vid.currentTime = s.lo;
         st._rev = null;
+        _vpRevAudioStop(st);   // (dev1279)
         _vpOnceStop(st, s.lo);
         return;
       } else {
@@ -4246,8 +4291,12 @@ function _vpRevStart() {
       rv.set = rv.t;
       try { vid.currentTime = rv.t; } catch (_) {}
     }
+    _vpRevAudioSync(st, rv.t);   // (dev1279) backward sound, if it's on
     rv.raf = requestAnimationFrame(tick);
   };
+  // (dev1279) A slideshow reuses the state: a buffer from another video is dropped.
+  if (st._revBuf && st._revBufSrc !== (vid.currentSrc || vid.src)) st._revBuf = null;
+  if (st.revSound) _vpRevAudioLoad(st);
   rv.raf = requestAnimationFrame(tick);
   vpUpdatePlayBtn();
 }
@@ -4256,6 +4305,123 @@ function _vpRevStop() {
   if (!st || !st._rev) return;
   try { cancelAnimationFrame(st._rev.raf); } catch (_) {}
   st._rev = null;
+  _vpRevAudioStop(st);   // (dev1279)
+}
+
+// (dev1279) ── BACKWARD SOUND ─────────────────────────────────────────────────
+// A <video> stepped backward plays no audio. For sound, the file's audio track
+// is fetched once, decoded and reversed (Web Audio), then played from the spot
+// matching the picture at the chosen speed (pitch drops / rises with it). Each
+// tick compares where the sound is with where the picture is; a jump (a wrap,
+// the next segment, a scrub, a new speed) restarts the sound at the picture.
+// Videos over VP_REV_AUDIO_MAX_SEC are refused: decoded audio is ~0.4 MB a
+// second. A file whose server doesn't allow the page to read it (no CORS)
+// can't have backward sound; it says so and stays silent.
+const VP_REV_AUDIO_MAX_SEC = 20 * 60;
+const _vpRevBufCache = {};   // src → Promise<AudioBuffer> (reversed)
+let _vpAudioCtx = null;
+function _vpGetAudioCtx() {
+  if (!_vpAudioCtx) {
+    const C = window.AudioContext || window.webkitAudioContext;
+    if (!C) return null;
+    _vpAudioCtx = new C();
+  }
+  if (_vpAudioCtx.state === 'suspended') { try { _vpAudioCtx.resume(); } catch (_) {} }
+  return _vpAudioCtx;
+}
+function _vpRevAudioBuf(vid) {
+  const src = vid.currentSrc || vid.src;
+  if (!src) return Promise.reject(new Error('no source'));
+  if (_vpRevBufCache[src]) return _vpRevBufCache[src];
+  const ctx = _vpGetAudioCtx();
+  if (!ctx) return Promise.reject(new Error('no Web Audio'));
+  const pr = fetch(src)
+    .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); })
+    .then(ab => new Promise((res, rej) => ctx.decodeAudioData(ab, res, rej)))
+    .then(buf => {
+      for (let c = 0; c < buf.numberOfChannels; c++) buf.getChannelData(c).reverse();
+      return buf;
+    });
+  _vpRevBufCache[src] = pr;
+  pr.catch(() => { delete _vpRevBufCache[src]; });
+  return pr;
+}
+function _vpToggleRevSound() {
+  const st = _vpState;
+  if (!st) return;
+  if (!st.revSound) {
+    const vid = st.player && st.player.el;
+    if (!vid || st.isYT) {
+      if (typeof toast === 'function') toast('Backward sound works on disk and direct videos only');
+      return;
+    }
+    if ((vid.duration || 0) > VP_REV_AUDIO_MAX_SEC) {
+      if (typeof toast === 'function') toast('Too long for backward sound (over ' + (VP_REV_AUDIO_MAX_SEC / 60) + ' min)');
+      return;
+    }
+    st.revSound = true;
+    window._vpRevSoundOn = true;
+    _vpGetAudioCtx();          // inside the click, so the browser lets it sound
+    _vpRevAudioLoad(st);
+  } else {
+    st.revSound = false;
+    window._vpRevSoundOn = false;
+    _vpRevAudioStop(st);
+  }
+  _vpPaintMuteBtn();
+}
+function _vpRevAudioLoad(st) {
+  const vid = st.player && st.player.el;
+  if (!vid || st._revBuf || st._revLoading) return;
+  st._revLoading = true;
+  if (typeof toast === 'function') toast('Getting the sound ready to play backward…', 1500);
+  const src = vid.currentSrc || vid.src;
+  _vpRevAudioBuf(vid).then(buf => {
+    st._revLoading = false;
+    st._revBuf = buf;
+    st._revBufSrc = src;
+  }).catch(err => {
+    st._revLoading = false;
+    if (_vpState === st) {
+      st.revSound = false;
+      window._vpRevSoundOn = false;
+      _vpPaintMuteBtn();
+    }
+    if (typeof toast === 'function') toast('No backward sound for this video (' + (err && err.message || 'could not read its audio') + ')', 3000);
+  });
+}
+function _vpRevAudioStop(st) {
+  if (!st || !st._revSrc) return;
+  try { st._revSrc.node.stop(); } catch (_) {}
+  try { st._revSrc.node.disconnect(); } catch (_) {}
+  st._revSrc = null;
+}
+// Called every backward tick with the picture's time t.
+function _vpRevAudioSync(st, t) {
+  if (!st.revSound || !st._revBuf) { _vpRevAudioStop(st); return; }
+  const ctx = _vpGetAudioCtx();
+  if (!ctx) return;
+  const rate = st.speed || 1;
+  const s = st._revSrc;
+  if (s) {
+    const heard = s.t0 - (ctx.currentTime - s.c0) * s.rate;
+    if (s.rate === rate && Math.abs(heard - t) < 0.15) return;
+    _vpRevAudioStop(st);
+  }
+  const buf = st._revBuf;
+  const off = buf.duration - t;              // reversed: video time t sits here
+  if (off < 0 || off >= buf.duration) return;
+  if (!st._revGain) {
+    st._revGain = ctx.createGain();
+    st._revGain.connect(ctx.destination);
+  }
+  st._revGain.gain.value = _vpVolNow();
+  const node = ctx.createBufferSource();
+  node.buffer = buf;
+  node.playbackRate.value = rate;
+  node.connect(st._revGain);
+  try { node.start(0, off); } catch (_) { return; }
+  st._revSrc = { node: node, t0: t, c0: ctx.currentTime, rate: rate };
 }
 
 // (dev1071) ── WHAT PLAY LOOPS OVER ─────────────────────────────────────────
@@ -4373,12 +4539,28 @@ function _vpPlayStepsInV(row) {
 window._vpPlayStepsInV = _vpPlayStepsInV;
 
 // (dev1224) ↑ / ↓ in V: the player's volume in steps of 10%, shown in a toast.
-function _vpNudgeVolume(d) {
+// (dev1279) The wheel on the % box (5%) and an up/down drag on the picture
+// (1%) come through here too, so the rounding is to whole percent.
+function _vpNudgeVolume(d, quiet) {
+  if (!_vpState) return;
+  const v0 = (typeof _vpState.volume === 'number') ? _vpState.volume : 1;
+  _vpSetVolume(v0 + d, quiet, d > 0);
+}
+function _vpVolNow() {
+  return (_vpState && typeof _vpState.volume === 'number') ? _vpState.volume : 1;
+}
+function _vpPaintVolBox() {
+  const b = document.getElementById('vp-vol');
+  if (b) b.textContent = Math.round(_vpVolNow() * 100) + '%';
+}
+function _vpSetVolume(v, quiet, up) {
   if (!_vpState || !_vpState.player) return;
   const p = _vpState.player;
-  let v = (typeof _vpState.volume === 'number') ? _vpState.volume : 1;
-  v = Math.round(Math.max(0, Math.min(1, v + d)) * 10) / 10;
+  const d = up ? 1 : -1;
+  v = Math.round(Math.max(0, Math.min(1, v)) * 100) / 100;
   _vpState.volume = v;
+  _vpPaintVolBox();
+  if (_vpState._revGain) { try { _vpState._revGain.gain.value = v; } catch (_) {} }   // (dev1279)
   // (dev1225) 0% is volume 0, NOT a mute: the direct-video setVolume(0) also
   // muted the element behind _vpState's back, so Up never brought sound back.
   try {
@@ -4386,7 +4568,9 @@ function _vpNudgeVolume(d) {
     else if (p.el) p.el.volume = v;
     else if (p.setVolume) p.setVolume(v);
   } catch (_) {}
-  if (d > 0 && v > 0) {
+  if (d > 0 && v > 0 && _vpState.reverse) {
+    if (!_vpState.revSound) _vpToggleRevSound();   // (dev1279) up = hear it, backward too
+  } else if (d > 0 && v > 0) {
     if (_vpState.muted) vpToggleMute();
     else if (p.el && p.el.muted) p.el.muted = false;
   }
@@ -4396,11 +4580,26 @@ function _vpNudgeVolume(d) {
     if (typeof toast === 'function') toast('Use the phone\'s volume buttons', 1500);
     return;
   }
-  if (typeof toast === 'function') toast('Volume ' + Math.round(v * 100) + '%', 800);
+  if (!quiet && typeof toast === 'function') toast('Volume ' + Math.round(v * 100) + '%', 800);
+}
+
+// (dev1279) The speaker icon: slashed when the sound you'd hear is off. Set
+// to backward, that is the BACKWARD sound (off until you turn it on), since
+// stepping a video backward plays no audio of its own.
+function _vpPaintMuteBtn() {
+  const b = document.getElementById('vp-mute');
+  if (!b || !_vpState) return;
+  const off = _vpState.reverse ? !_vpState.revSound : !!_vpState.muted;
+  b.innerHTML = window.muteIconHTML ? window.muteIconHTML(off) : (off ? '🔇' : '🔊');
+  b.title = _vpState.reverse
+    ? (off ? 'Backward sound is off (click to hear it backward)' : 'Backward sound is on (click to turn it off)')
+    : 'Mute (M)';
 }
 
 function vpToggleMute() {
   if (!_vpState || !_vpState.player) return;
+  // (dev1279) Set to backward, the button is the backward sound's.
+  if (_vpState.reverse) { _vpToggleRevSound(); return; }
   _vpState.muted = !_vpState.muted;
   const p = _vpState.player;
   // (zip0151) Simple API call. The 0150 in-gesture remount-on-unmute
@@ -4740,6 +4939,16 @@ function vpWireControls() {
   // before the buttons are wired up here.
   if (window.muteIconHTML && _vpState) {
     document.getElementById('vp-mute').innerHTML = window.muteIconHTML(!!_vpState.muted);
+  }
+  _vpPaintMuteBtn();   // (dev1279) set to backward → the backward sound's state
+  // (dev1279) The volume % box: wheel up / down = ±5%.
+  const _vol = document.getElementById('vp-vol');
+  if (_vol) {
+    _vpPaintVolBox();
+    _vol.addEventListener('wheel', e => {
+      e.preventDefault(); e.stopPropagation();
+      if (e.deltaY) _vpNudgeVolume(e.deltaY < 0 ? 0.05 : -0.05, true);
+    }, { passive: false });
   }
   document.getElementById('vp-a').onclick = vpToggleA;
   document.getElementById('vp-b').onclick = vpToggleB;
