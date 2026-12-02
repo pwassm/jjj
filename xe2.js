@@ -836,13 +836,27 @@
     var uid = (cd.getData('text/plain') || '').trim();
     if (!/^\d+(\.\d+)?$/.test(uid)) return false;
     var sel = view.state.selection;
-    if (!sel.empty || sel.$from.parent.type.name !== 'paragraph') return false;
-    var $f = sel.$from, cell = null;
-    for (var d = $f.depth; d >= 1; d--) { if (_isSlotCell($f.node(d))) { cell = $f.node(d); break; } }
+    var $f = sel.$from, cell = null, cellPos = null;
+    for (var d = $f.depth; d >= 1; d--) { if (_isSlotCell($f.node(d))) { cell = $f.node(d); cellPos = $f.before(d); break; } }
     if (!cell) return false;
-    var hasMedia = false;
-    cell.descendants(function (c) { if (/^(image|video|iframe)$/.test(c.type.name)) hasMedia = true; return !hasMedia; });
-    if (hasMedia) return false;
+    // (dev1275) A slot that already has a clip: the UID SWAPS it (caret
+    // anywhere in the slot, or the clip clicked). The caption stays.
+    var old = null, oldPos = null;
+    cell.descendants(function (c, p) {
+      if (!old && /^(image|video|iframe)$/.test(c.type.name)) { old = c; oldPos = cellPos + 1 + p; }
+      return !old;
+    });
+    if (!old && (!sel.empty || sel.$from.parent.type.name !== 'paragraph')) return false;
+    if (old) {
+      // Only with the clip clicked, or the caret on the clip's own line or an
+      // empty line. A number pasted into caption words stays text.
+      var par = sel.$from.parent, onClipLine = false;
+      if (sel.empty && par.type.name === 'paragraph') {
+        par.forEach(function (c) { if (c === old) onClipLine = true; });
+        if (!par.content.size) onClipLine = true;
+      }
+      if (!sel.node && !onClipLine) return false;
+    }
     event.preventDefault();
     var rows = (typeof window.teMlRows === 'function') ? window.teMlRows() : [];
     var row = null;
@@ -854,6 +868,19 @@
     var isImg = /\.(jpe?g|png|gif|webp|avif)$/i.test(bare);
     if (!isVid && !isImg) {
       _toast('UID ' + uid + ' is not a video or picture file, so it cannot go in a slot (YouTube/Vimeo pages can\'t play here)');
+      return true;
+    }
+    if (old) {
+      try {
+        var sc = view.state.schema;
+        var nn = isVid
+          ? sc.nodes.video.create({ src: link, uid: uid, style: 'width:100%;', controls: true, playsinline: true, preload: 'metadata' })
+          : sc.nodes.image.create({ src: link, uid: uid, style: 'width:100%;', alt: '' });
+        if (old.type.name === 'iframe' || !old.isInline) { _toast('This slot holds an embed; cut it out first, then paste the UID'); return true; }
+        view.dispatch(view.state.tr.replaceWith(oldPos, oldPos + old.nodeSize, nn).scrollIntoView());
+        editor.commands.focus();
+      } catch (e) { _toast('Could not swap in UID ' + uid); return true; }
+      _toast('Slot now holds UID ' + uid + (old.attrs.uid ? ' (was ' + old.attrs.uid + ')' : ''));
       return true;
     }
     var q = link.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
@@ -2221,7 +2248,20 @@
       } catch (_) {}
       return ctx;
     }
-    if (sel.node && sel.node.type && sel.node.type.name === 'styledDiv') {
+    // (dev1275) A wrapper that holds a slot frame, or more than one picture or
+    // clip, is never "the picture". A 400px te-media wrapper with a whole
+    // 3x2 frame inside it (row 3198) was taken for one clip: double-click any
+    // clip, Replace, and all six were swapped for one.
+    function _holdsMany(n) {
+      var media = 0, frame = false;
+      n.descendants(function (c) {
+        if (c.attrs && (c.attrs.slots || c.attrs.slot)) frame = true;
+        if (c.type.name === 'image' || c.type.name === 'video') media++;
+        return !frame;
+      });
+      return frame || media > 1;
+    }
+    if (sel.node && sel.node.type && sel.node.type.name === 'styledDiv' && !_holdsMany(sel.node)) {
       var selCtx = _wrapperEditCtx(sel.node, sel.from, sel.from + sel.node.nodeSize);
       if (selCtx) return _withCaptionHtml(selCtx);
     }
@@ -2234,7 +2274,8 @@
       // the frame's first clip would be "found" here and 🖼 would REPLACE the
       // whole frame with one picture. Skipped, 🖼 inserts into the slot.
       if (wrapNode.attrs.slots || wrapNode.attrs.slot) continue;
-      var ctx = _wrapperEditCtx(wrapNode, $from.before(d), $from.before(d) + wrapNode.nodeSize);
+      if (_holdsMany(wrapNode)) continue;   // (dev1275)
+      var ctx =_wrapperEditCtx(wrapNode, $from.before(d), $from.before(d) + wrapNode.nodeSize);
       if (ctx) return _withCaptionHtml(ctx);
     }
     // bare selected image/video node
@@ -2359,6 +2400,16 @@
     var sel = editor.state.selection, $from = sel.$from, at = sel.empty ? sel.from : sel.to;
     for (var d = $from.depth; d >= 1; d--) {
       if (_isSlotsRow($from.node(d))) { at = $from.after(d); break; }
+    }
+    // (dev1275) …and never inside a picture's own wrapper (te-media, or a
+    // div that is one picture + caption): the frame went in there in row 3198
+    // and took the wrapper's 400px width. Below the outermost such wrapper.
+    $from = editor.state.doc.resolve(at);
+    for (var d2 = 1; d2 <= $from.depth; d2++) {
+      var an = $from.node(d2);
+      if (an.type.name === 'styledDiv' && !an.attrs.slots && !an.attrs.slot && (an.attrs.media || _isMediaWrapper(an))) {
+        at = $from.after(d2); break;
+      }
     }
     editor.chain().focus().insertContentAt(at, html).run();
     // Caret into the first slot, ready for Ctrl+V. insertContentAt may have
