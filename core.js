@@ -1168,6 +1168,7 @@ function _mlFtextRoute(row, gridUids, plusUids) {
   if (nz(row.ttxt)) return 'single';                               // menu Singles
   if (nz(row.UOD))  return 'uod';                                  // image of the day caption
   if (String(row.UID) === '0') return 'about';                     // (dev1280) UID 0 = the About text
+  if ([].concat(row.tags || []).join(',').split(',').some(x => /^sealifeandmore-?exe$/i.test(x.trim()))) return 'app';   // (dev1281) tagged "sealifeandmore.exe": the desktop program shows the text as notes
   if (nz(row.Direct)) return 'direct';                             // menu opens V on this UID
   // A grid cell renders ftext only when the row is TEXT — a video/image cell
   // uses `link`, and its ftext is just a harvested description.
