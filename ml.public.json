@@ -1,7 +1,7 @@
 [
   {
     "_salMeta": true,
-    "_salPushTime": 1796280192653,
+    "_salPushTime": 1796325965095,
     "_salColWidths": {
       "VidRange": 123,
       "linkpage": 62,
@@ -27,7 +27,7 @@
       "vidLength": 60,
       "VidComment": 203,
       "ftext": 179,
-      "tags": 244,
+      "tags": 495,
       "BA": 45,
       "ltype": 64,
       "show": 60,
@@ -97,7 +97,7 @@
     ],
     "_salHidden": [],
     "_salSort": {
-      "col": "UID",
+      "col": "UOD",
       "dir": "desc"
     },
     "_salGsize": 5,
@@ -620,7 +620,7 @@
       }
     },
     "_salActiveView": "lastmodtop2",
-    "_salSavedAt": 1796280192653
+    "_salSavedAt": 1796325965095
   },
   {
     "UID": "1",
@@ -19431,10 +19431,11 @@
     "link": "https://media.sealifeandmore.com/20260511_TaylorSeaHare2_1080p_s_C.mp4",
     "show": "1",
     "DateAdded": "2026-05-20 14:30:12",
-    "DateModified": "2026-08-07 23:06:03",
+    "DateModified": "2026-12-03 07:03:52",
     "tags": [
       "phyllaplysia-taylori",
-      "myvideo"
+      "myvideo",
+      "slamexe"
     ],
     "Mute": "0",
     "MPix": "V",
@@ -19442,7 +19443,7 @@
     "cell": "",
     "VidRange": "0 4.1, 26.7 10.1",
     "VidComment": "Starting Quest, ",
-    "ftextSize": "0",
+    "ftextSize": "495",
     "FtextJunk": "0",
     "VQ": "",
     "BQ": "8",
@@ -19451,18 +19452,20 @@
     "ttxt": "",
     "steps": "0.15,824,11",
     "Mode": "L",
-    "UOD": "11",
-    "DictSize": "401"
+    "UOD": "",
+    "DictSize": "401",
+    "ftext": ""
   },
   {
     "UID": "2008",
     "link": "https://media.sealifeandmore.com/20260511_TaylorSeaHare2_1080p_s_C.mp4",
     "show": "1",
     "DateAdded": "2026-08-09 04:39:55",
-    "DateModified": "2026-12-03 06:39:33",
+    "DateModified": "2026-12-03 07:03:52",
     "tags": [
       "phyllaplysia-taylori",
-      "myvideo"
+      "myvideo",
+      "slamexe"
     ],
     "Mute": "0",
     "MPix": "V",
@@ -19484,11 +19487,11 @@
     "ftext": ""
   },
   {
-    "UID": "2008_d",
+    "UID": "3200",
     "link": "https://media.sealifeandmore.com/20260511_TaylorSeaHare2_1080p_s_C.mp4",
     "show": "1",
     "DateAdded": "2026-12-03 06:41:02",
-    "DateModified": "2026-12-03 06:41:02",
+    "DateModified": "2026-12-03 19:24:38",
     "tags": [
       "phyllaplysia-taylori",
       "myvideo"
@@ -19499,7 +19502,7 @@
     "cell": "",
     "VidRange": "0 4.1",
     "VidComment": "Starting Quest, ",
-    "ftextSize": "0",
+    "ftextSize": "905",
     "FtextJunk": "0",
     "VQ": "",
     "BQ": "8",
@@ -19510,7 +19513,7 @@
     "Mode": "L",
     "UOD": "9",
     "DictSize": "401",
-    "ftext": ""
+    "ftext": "<p><strong>Taylor's sea hare</strong> (<em>Phyllaplysia taylori</em>) is <strong>not</strong> a nudibranch.</p><p>It is a sea hare—a different type of sea slug in the order Aplysiida</p><p>Its gill sits tucked inside a small flap or slit on the back</p><p>A nudibranch has \"naked gills\" which give it its name</p><p>Sea hares have a tiny, flat, flexible internal shell or shell remnant</p><p>Nudibranchs lose their shells completely after the larval stage</p><p>3201</p><p>This sea hare lives almost entirely on eelgrass, from British Columbia to San Diego, and grazes the film of diatoms off the blades. In Elkhorn Slough, sea otters eat the crabs that eat grazers like this one. More grazers mean cleaner, healthier eelgrass.</p><p><a target=\"_blank\" rel=\"noopener noreferrer nofollow\" href=\"https://news.ucsc.edu/2013/08/sea-otters-seagrass/\">How sea otters help eelgrass (UC Santa Cruz)</a></p><p></p>"
   },
   {
     "UID": "727",
@@ -20275,16 +20278,17 @@
     "link": "https://media.sealifeandmore.com/RedCtenophore2.mp4",
     "show": "1",
     "DateAdded": "2026-05-26 02:19:33",
-    "DateModified": "2026-08-13 04:39:24",
+    "DateModified": "2026-12-03 07:03:52",
     "tags": [
       "aulacoctena-acuminata",
-      "myvideo"
+      "myvideo",
+      "slamexe"
     ],
     "Mute": "0",
     "MPix": "V",
     "vidLength": "0:35",
     "cell": "",
-    "ftextSize": "0",
+    "ftextSize": "422",
     "FtextJunk": "0",
     "VQ": "9",
     "BQ": "",
@@ -20293,7 +20297,8 @@
     "ttxt": "",
     "Mode": "L",
     "UOD": "15",
-    "DictSize": "140"
+    "DictSize": "140",
+    "ftext": ""
   },
   {
     "UID": "755_d",
@@ -45592,40 +45597,44 @@
     "link": "https://media.sealifeandmore.com/Skeleton%20shrimp%20rave_37seconds_m.mp4",
     "show": "1",
     "DateAdded": "2026-08-08 05:36:21",
-    "DateModified": "2026-08-10 00:26:46",
+    "DateModified": "2026-12-03 07:03:52",
     "tags": [
       "myvideo",
-      "2id-skeleton-shrimp"
+      "2id-skeleton-shrimp",
+      "slamexe"
     ],
     "Mute": "0",
-    "ftextSize": "0",
+    "ftextSize": "362",
     "FtextJunk": "0",
     "MPix": "V",
     "vidLength": "1:39",
     "Mode": "L",
     "UOD": "7",
     "cell": "",
-    "DictSize": "365"
+    "DictSize": "365",
+    "ftext": ""
   },
   {
     "UID": "1995",
     "link": "https://media.sealifeandmore.com/Skeleton%20shrimp%20rave_37seconds.mp4",
     "show": "1",
     "DateAdded": "2026-08-08 05:36:21",
-    "DateModified": "2026-08-10 00:26:59",
+    "DateModified": "2026-12-03 07:03:52",
     "tags": [
       "myvideo",
-      "2id-skeleton-shrimp"
+      "2id-skeleton-shrimp",
+      "slamexe"
     ],
     "Mute": "0",
-    "ftextSize": "0",
+    "ftextSize": "339",
     "FtextJunk": "0",
     "MPix": "V",
     "vidLength": "0:42",
     "Mode": "L",
     "UOD": "6",
     "cell": "",
-    "DictSize": "365"
+    "DictSize": "365",
+    "ftext": ""
   },
   {
     "UID": "1996",
@@ -46330,10 +46339,11 @@
     "link": "https://media.sealifeandmore.com/RadulaAbalone.mp4",
     "show": "1",
     "DateAdded": "2026-08-10 15:10:54",
-    "DateModified": "2026-08-10 15:31:44",
+    "DateModified": "2026-12-03 07:03:52",
     "tags": [
       "radula",
-      "myvideo"
+      "myvideo",
+      "slamexe"
     ],
     "Mute": "0",
     "ftextSize": "148",
@@ -47580,20 +47590,22 @@
     "link": "https://media.sealifeandmore.com/from%20Seattle%20Aquarium/BowmouthGuitarfish1.mp4",
     "show": "1",
     "DateAdded": "2026-08-22 16:31:18",
-    "DateModified": "2026-08-24 14:01:21",
+    "DateModified": "2026-12-03 07:03:52",
     "tags": [
       "rhina-ancylostomus",
-      "myvideo"
+      "myvideo",
+      "slamexe"
     ],
     "Mute": "0",
-    "ftextSize": "0",
+    "ftextSize": "428",
     "FtextJunk": "0",
     "MPix": "V",
     "vidLength": "0:14",
     "Mode": "L",
     "cell": "",
     "DictSize": "242",
-    "UOD": "17"
+    "UOD": "17",
+    "ftext": ""
   },
   {
     "UID": "2102",
@@ -47617,20 +47629,22 @@
     "link": "https://media.sealifeandmore.com/MelibeNudibranc1.mp4",
     "show": "1",
     "DateAdded": "2026-08-22 16:31:18",
-    "DateModified": "2026-08-25 02:57:53",
+    "DateModified": "2026-12-03 07:03:52",
     "tags": [
       "melibe-leonina",
-      "myvideo"
+      "myvideo",
+      "slamexe"
     ],
     "Mute": "0",
-    "ftextSize": "0",
+    "ftextSize": "414",
     "FtextJunk": "0",
     "MPix": "V",
     "vidLength": "0:06",
     "Mode": "S",
     "cell": "",
     "DictSize": "169",
-    "UOD": "18"
+    "UOD": "18",
+    "ftext": ""
   },
   {
     "UID": "2104",
@@ -48698,20 +48712,22 @@
     "link": "https://media.sealifeandmore.com/Sardine%20Burst%20100.00.10.403.mp4",
     "show": "1",
     "DateAdded": "2026-08-31 15:23:05",
-    "DateModified": "2026-08-31 15:23:49",
+    "DateModified": "2026-12-03 07:03:52",
     "tags": [
       "sardines",
-      "myvideo"
+      "myvideo",
+      "slamexe"
     ],
     "Mute": "0",
-    "ftextSize": "0",
+    "ftextSize": "364",
     "FtextJunk": "0",
     "MPix": "V",
     "vidLength": "0:11",
     "Mode": "L",
     "DictSize": "0",
     "cell": "",
-    "UOD": "19"
+    "UOD": "19",
+    "ftext": ""
   },
   {
     "UID": "2166",
@@ -55294,20 +55310,22 @@
     "link": "https://media.sealifeandmore.com/pelagicRedCrabsZoom1%201080_VID_20261003_142458_crop.mp4",
     "show": "1",
     "DateAdded": "2026-10-05 15:17:12",
-    "DateModified": "2026-10-25 22:57:49",
+    "DateModified": "2026-12-03 07:03:52",
     "tags": [
       "grimothea-planipes",
-      "myvideo"
+      "myvideo",
+      "slamexe"
     ],
     "Mute": "0",
-    "ftextSize": "0",
+    "ftextSize": "392",
     "FtextJunk": "0",
     "MPix": "V",
     "vidLength": "0:13",
     "Mode": "L",
     "DictSize": "623",
     "UOD": "1",
-    "cell": ""
+    "cell": "",
+    "ftext": ""
   },
   {
     "UID": "2517",
@@ -55334,10 +55352,11 @@
     "link": "https://media.sealifeandmore.com/ShadowOfFish720p_20261002_161005_crop.mp4",
     "show": "1",
     "DateAdded": "2026-10-05 15:17:12",
-    "DateModified": "2026-10-06 19:28:52",
+    "DateModified": "2026-12-03 07:03:52",
     "tags": [
       "kathetostoma-averruncus",
-      "myvideo"
+      "myvideo",
+      "slamexe"
     ],
     "Mute": "0",
     "ftextSize": "247",
@@ -55355,20 +55374,22 @@
     "link": "https://media.sealifeandmore.com/StargazerTryKBurns2shakeMed_20261002_161056_crop.mp4",
     "show": "1",
     "DateAdded": "2026-10-05 15:17:12",
-    "DateModified": "2026-10-06 19:25:53",
+    "DateModified": "2026-12-03 07:03:52",
     "tags": [
       "kathetostoma-averruncus",
-      "myvideo"
+      "myvideo",
+      "slamexe"
     ],
     "Mute": "0",
-    "ftextSize": "0",
+    "ftextSize": "425",
     "FtextJunk": "0",
     "MPix": "V",
     "vidLength": "0:25",
     "Mode": "L",
     "DictSize": "437",
     "UOD": "1",
-    "cell": ""
+    "cell": "",
+    "ftext": ""
   },
   {
     "UID": "2520",
@@ -61766,12 +61787,13 @@
     "link": "https://media.sealifeandmore.com/TangoShowingSpeedChange_HermitCrabTangoMedley_00.00.52.358_crop_2.mp4",
     "show": "1",
     "DateAdded": "2026-11-23 03:37:47",
-    "DateModified": "2026-11-23 03:37:47",
+    "DateModified": "2026-12-03 07:03:52",
     "tags": [
-      "myvideo"
+      "myvideo",
+      "slamexe"
     ],
     "Mute": "0",
-    "ftextSize": "131",
+    "ftextSize": "483",
     "FtextJunk": "0",
     "MPix": "V",
     "vidLength": "0:26",
@@ -67568,5 +67590,22 @@
     "Mode": "L",
     "ftext": "",
     "vidLength": "14:35"
+  },
+  {
+    "UID": "3201",
+    "link": "https://youtu.be/OQAqiRuFWJ0",
+    "show": "1",
+    "DateAdded": "2026-12-03 19:17:10",
+    "DateModified": "2026-12-03 19:17:14",
+    "tags": [],
+    "Mute": "0",
+    "Mode": "P",
+    "ftextSize": "829",
+    "FtextJunk": "9",
+    "DictSize": "0",
+    "VidTitle": "Watch This Sea Hare Slurp Up Algae From the Eelgrass | #DeepLook #Shorts",
+    "VidAuthor": "@KQEDDeepLook",
+    "ftext": "",
+    "vidLength": "1:07"
   }
 ]
