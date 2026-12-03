@@ -1,7 +1,7 @@
 [
   {
     "_salMeta": true,
-    "_salPushTime": 1796275894469,
+    "_salPushTime": 1796280192653,
     "_salColWidths": {
       "VidRange": 123,
       "linkpage": 62,
@@ -27,7 +27,7 @@
       "vidLength": 60,
       "VidComment": 203,
       "ftext": 179,
-      "tags": 342,
+      "tags": 244,
       "BA": 45,
       "ltype": 64,
       "show": 60,
@@ -98,7 +98,7 @@
     "_salHidden": [],
     "_salSort": {
       "col": "UID",
-      "dir": "asc"
+      "dir": "desc"
     },
     "_salGsize": 5,
     "_salViews": {
@@ -620,7 +620,7 @@
       }
     },
     "_salActiveView": "lastmodtop2",
-    "_salSavedAt": 1796275894469
+    "_salSavedAt": 1796280192653
   },
   {
     "UID": "1",
@@ -19459,7 +19459,7 @@
     "link": "https://media.sealifeandmore.com/20260511_TaylorSeaHare2_1080p_s_C.mp4",
     "show": "1",
     "DateAdded": "2026-08-09 04:39:55",
-    "DateModified": "2026-08-10 00:12:01",
+    "DateModified": "2026-12-03 06:39:33",
     "tags": [
       "phyllaplysia-taylori",
       "myvideo"
@@ -19470,7 +19470,7 @@
     "cell": "",
     "VidRange": "0 4.1",
     "VidComment": "Starting Quest, ",
-    "ftextSize": "142",
+    "ftextSize": "0",
     "FtextJunk": "0",
     "VQ": "",
     "BQ": "8",
@@ -19481,7 +19481,36 @@
     "Mode": "L",
     "UOD": "9",
     "DictSize": "401",
-    "ftext": "<p>This is the title!</p><p>This is the caption! <a target=\"_blank\" rel=\"noopener noreferrer nofollow\" href=\"?i=1992\">Juvenile lobster</a></p>"
+    "ftext": ""
+  },
+  {
+    "UID": "2008_d",
+    "link": "https://media.sealifeandmore.com/20260511_TaylorSeaHare2_1080p_s_C.mp4",
+    "show": "1",
+    "DateAdded": "2026-12-03 06:41:02",
+    "DateModified": "2026-12-03 06:41:02",
+    "tags": [
+      "phyllaplysia-taylori",
+      "myvideo"
+    ],
+    "Mute": "0",
+    "MPix": "V",
+    "vidLength": "0:42",
+    "cell": "",
+    "VidRange": "0 4.1",
+    "VidComment": "Starting Quest, ",
+    "ftextSize": "0",
+    "FtextJunk": "0",
+    "VQ": "",
+    "BQ": "8",
+    "COI": "",
+    "segLength": "0:14",
+    "ttxt": "",
+    "steps": "0.15,824,11",
+    "Mode": "L",
+    "UOD": "9",
+    "DictSize": "401",
+    "ftext": ""
   },
   {
     "UID": "727",

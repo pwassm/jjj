@@ -1161,6 +1161,7 @@ function _mlFtextRoute(row, gridUids, plusUids) {
   if (!row || row._salMeta) return '';
   const ft = typeof row.ftext === 'string' ? row.ftext : '';
   if (!ft) return '';
+  if (/(^|>)\s*DRAFT\b/.test(ft)) return '';                        // (dev1282) a line that starts with DRAFT: not published until it is deleted
   const nz = v => !!(v && String(v).trim());
   const t = ft.trim();
   if (t.startsWith('[') || t.startsWith('{')) return 'quiz';       // ftext IS the quiz
@@ -1168,7 +1169,7 @@ function _mlFtextRoute(row, gridUids, plusUids) {
   if (nz(row.ttxt)) return 'single';                               // menu Singles
   if (nz(row.UOD))  return 'uod';                                  // image of the day caption
   if (String(row.UID) === '0') return 'about';                     // (dev1280) UID 0 = the About text
-  if ([].concat(row.tags || []).join(',').split(',').some(x => /^sealifeandmore-?exe$/i.test(x.trim()))) return 'app';   // (dev1281) tagged "sealifeandmore.exe": the desktop program shows the text as notes
+  if ([].concat(row.tags || []).join(',').split(',').some(x => x.trim() === 'slamexe')) return 'app';   // (dev1282) tag slamexe = in sealifeandmore.exe, which shows the text as notes
   if (nz(row.Direct)) return 'direct';                             // menu opens V on this UID
   // A grid cell renders ftext only when the row is TEXT — a video/image cell
   // uses `link`, and its ftext is just a harvested description.
@@ -3631,7 +3632,12 @@ function _flashRung(bucket) {
 }
 window._flashRung = _flashRung;
 
+// (dev1282) A row just duplicated shows although the filter would hide it (the UID box
+// is exact: "2008" hides 2008_d), until the filter is changed.
+let _dupShown = new Set(), _dupShownFor = null, _dupShownKind = '';
 function rowMatchesFilter(row) {
+  if (_dupShown.size && rowFilter === _dupShownFor && _kindFilter === _dupShownKind
+      && row && _dupShown.has(String(row.UID))) return true;
   // (dev0538) Top-of-T kind dropdown — an independent gate AND'd with f/F below.
   if (_kindFilter && rowKindFilter(row) !== _kindFilter) return false;
   if (!rowFilter) return true;
@@ -5581,12 +5587,18 @@ document.getElementById('dupRowBtn')?.addEventListener('click', () => {
   }
 
   data.splice(di + 1, 0, ...newRows);
+  // (dev1282) The copy always shows at once: past the filter, and scrolled to (a date
+  // sort can put it far from its original).
+  if (rowFilter !== _dupShownFor || _kindFilter !== _dupShownKind) _dupShown = new Set();
+  _dupShownFor = rowFilter; _dupShownKind = _kindFilter;
+  newRows.forEach(r => _dupShown.add(String(r.UID)));
   save(); buildSort(); render();
   const newDi = data.indexOf(newRows[0]);
   if (newDi >= 0) {
     const newVi = sortedIdx ? sortedIdx.indexOf(newDi) : newDi;
     focus = { r: newVi, c: focus.c || 0 };
     render();
+    if (newVi >= 0) _tScrollRowIntoView(newVi);
   }
   if (newRows.length > 1) {
     toast('✓ Split ' + base + ' into ' + newRows.length + ' segment rows: '
