@@ -1,7 +1,7 @@
 [
   {
     "_salMeta": true,
-    "_salPushTime": 1796269874787,
+    "_salPushTime": 1796275894469,
     "_salColWidths": {
       "VidRange": 123,
       "linkpage": 62,
@@ -620,7 +620,7 @@
       }
     },
     "_salActiveView": "lastmodtop2",
-    "_salSavedAt": 1796269874787
+    "_salSavedAt": 1796275894469
   },
   {
     "UID": "1",
@@ -857,19 +857,19 @@
     "comment": "",
     "VidComment": "",
     "DateAdded": "",
-    "DateModified": "2026-12-03 03:51:14",
+    "DateModified": "2026-12-03 05:31:34",
     "Mute": "",
     "MPix": "",
     "n1": "",
     "n2": "",
     "vidLength": "",
     "segLength": "",
-    "ftext": "<p>This is a very simplified version of my web site, sealifeandmore.com</p><p>The desktop program has selected links to some of my videos.</p><p>The web page has much more information and links to the best videos </p><p>and pictures I can find across the web.</p>",
+    "ftext": "<p>sealifeandmore (the program) is a very simplified version of my web site, sealifeandmore.com</p><p>This program shows selected links to some of my videos</p><p>Navigation through mouse swipes, holds, and double clicks is similar to the site, </p><p>  but the web site is more complex to navigate</p><p>The web page has many more of my videos and pictures</p><p>It also has links to the best videos and pictures I can find on the web, </p><p>  as a work in progress</p><p>My sincere thanks to my teachers and fellow volunteers at the Monterey Bay Aquarium,</p><p>  site of the dancing hermit crab and much much more!</p><p></p>",
     "tags": "",
     "BA": "",
     "ltype": "",
     "FTLsaved": "",
-    "ftextSize": "263",
+    "ftextSize": "629",
     "FtextJunk": "0",
     "VQ": "",
     "BQ": "",
