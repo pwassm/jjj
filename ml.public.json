@@ -1,7 +1,7 @@
 [
   {
     "_salMeta": true,
-    "_salPushTime": 1796189858958,
+    "_salPushTime": 1796269874787,
     "_salColWidths": {
       "VidRange": 123,
       "linkpage": 62,
@@ -97,8 +97,8 @@
     ],
     "_salHidden": [],
     "_salSort": {
-      "col": "DateAdded",
-      "dir": "desc"
+      "col": "UID",
+      "dir": "asc"
     },
     "_salGsize": 5,
     "_salViews": {
@@ -620,7 +620,7 @@
       }
     },
     "_salActiveView": "lastmodtop2",
-    "_salSavedAt": 1796189858958
+    "_salSavedAt": 1796269874787
   },
   {
     "UID": "1",
@@ -841,6 +841,41 @@
     "COI": "",
     "ttxt": "",
     "Mode": "L",
+    "UOD": "",
+    "DictSize": "0"
+  },
+  {
+    "UID": "0",
+    "show": "1",
+    "VidRange": "text",
+    "cell": "",
+    "fit": "",
+    "link": "",
+    "linkpage": "",
+    "VidTitle": "",
+    "VidAuthor": "",
+    "comment": "",
+    "VidComment": "",
+    "DateAdded": "",
+    "DateModified": "2026-12-03 03:51:14",
+    "Mute": "",
+    "MPix": "",
+    "n1": "",
+    "n2": "",
+    "vidLength": "",
+    "segLength": "",
+    "ftext": "",
+    "tags": "",
+    "BA": "",
+    "ltype": "",
+    "FTLsaved": "",
+    "ftextSize": "263",
+    "FtextJunk": "0",
+    "VQ": "",
+    "BQ": "",
+    "COI": "",
+    "ttxt": "",
+    "Mode": "",
     "UOD": "",
     "DictSize": "0"
   },
@@ -58205,7 +58240,7 @@
       "calypso"
     ],
     "Mute": "0",
-    "ftextSize": "29",
+    "ftextSize": "139",
     "FtextJunk": "0",
     "MPix": "V",
     "vidLength": "0:11",
@@ -61775,7 +61810,7 @@
       "myvideo"
     ],
     "Mute": "0",
-    "ftextSize": "99",
+    "ftextSize": "789",
     "FtextJunk": "0",
     "MPix": "V",
     "vidLength": "3:29",
@@ -61817,7 +61852,7 @@
       "myvideo"
     ],
     "Mute": "0",
-    "ftextSize": "296",
+    "ftextSize": "986",
     "FtextJunk": "0",
     "MPix": "V",
     "vidLength": "3:29",
@@ -61825,7 +61860,7 @@
     "DictSize": "0",
     "ttxt": "Calypso2",
     "cell": "",
-    "ftext": "<p>credit 203.1-: Dances: Paso Doble - Dancing with Fire | Tech_Oasis | Pixabay</p><p>credit 203.1-: Toreador Song (Bizet), arr. Natsuko Nishioka | Papalin | IMSLP, CC BY 3.0</p><p>credit 203.1-: Tea for Two medley | Nesrality | Pixabay</p><p>credit 203.1-: Mahler, Symphony No. 1, II | DuPage Symphony Orchestra | IMSLP, CC BY-NC 3.0</p><p>credit 203.1-: Tango medley | White_Records, Sonican, faespencer | Pixabay</p><p>credit 203.1-: Zoea video | @PacificPlankton | YouTube</p><p>credit 203.1-: Megalopa photo | vichighmarine.ca</p><p>credit 203.1-: Applause | Wikimedia Commons, public domain</p><p>credit 203.1-: Voices: Kokoro and Chatterbox (text to speech) | rooms: FLUX.2 klein</p><p>(2842 1a- double 32.6-45 muted noloop)</p><p>(2870 1d- double 33.1-47)</p><p>(2873 1a- 53.9-60.4)</p><p>(2873 1e- 53.9-60.4)</p><p>(2873 4a- 53.9-60.4)</p><p>(2873 4e- 53.9-60.4)</p><p>(OverlayAtEnd: xxxx, n.n {seconds from end})</p><p>(OptionsAtEnd: Repeat,End,Explain 3183)</p><p></p><p></p>"
+    "ftext": "<p>(2842 1a- double 32.6-45 muted noloop)</p><p>(2870 1d- double 33.1-47)</p><p>(2873 1a- 53.9-60.4)</p><p>(2873 1e- 53.9-60.4)</p><p>(2873 4a- 53.9-60.4)</p><p>(2873 4e- 53.9-60.4)</p><p>(OverlayAtEnd: xxxx, n.n {seconds from end})</p><p>(OptionsAtEnd: Repeat,End,Explain 3183)</p><p></p><p></p><p>credit 203.1-: Dances: Paso Doble - Dancing with Fire | Tech_Oasis | Pixabay</p><p>credit 203.1-: Toreador Song (Bizet), arr. Natsuko Nishioka | Papalin | IMSLP, CC BY 3.0</p><p>credit 203.1-: Tea for Two medley | Nesrality | Pixabay</p><p>credit 203.1-: Mahler, Symphony No. 1, II | DuPage Symphony Orchestra | IMSLP, CC BY-NC 3.0</p><p>credit 203.1-: Tango medley | White_Records, Sonican, faespencer | Pixabay</p><p>credit 203.1-: Zoea video | @PacificPlankton | YouTube</p><p>credit 203.1-: Megalopa photo | vichighmarine.ca</p><p>credit 203.1-: Applause | Wikimedia Commons, public domain</p><p>credit 203.1-: Voices: Kokoro and Chatterbox (text to speech) | rooms: FLUX.2 klein</p>"
   },
   {
     "UID": "2883",
@@ -67217,7 +67252,7 @@
       "myvideo"
     ],
     "Mute": "0",
-    "ftextSize": "22",
+    "ftextSize": "95",
     "FtextJunk": "0",
     "MPix": "V",
     "vidLength": "0:14",
