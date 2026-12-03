@@ -2475,6 +2475,8 @@ function gridOpenFullscreen(row, contained) {
           // Without this they are inert on a full-window slide: the srcdoc is a
           // separate document, so the main page's handler never sees the click.
           if (typeof window._salWireLinks === 'function') window._salWireLinks(iframe.contentDocument);
+          // (dev1283) ...and UIDnnnn: the mouse on it pops up that row (core.js _salWireUidHover).
+          if (typeof window._salWireUidHover === 'function') window._salWireUidHover(iframe.contentDocument, iframe);
         } catch (_) {}
       };
       iframe.srcdoc = html;

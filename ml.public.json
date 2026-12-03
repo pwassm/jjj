@@ -1,7 +1,7 @@
 [
   {
     "_salMeta": true,
-    "_salPushTime": 1796325965095,
+    "_salPushTime": 1796331183546,
     "_salColWidths": {
       "VidRange": 123,
       "linkpage": 62,
@@ -97,7 +97,7 @@
     ],
     "_salHidden": [],
     "_salSort": {
-      "col": "UOD",
+      "col": "DateAdded",
       "dir": "desc"
     },
     "_salGsize": 5,
@@ -620,7 +620,7 @@
       }
     },
     "_salActiveView": "lastmodtop2",
-    "_salSavedAt": 1796325965095
+    "_salSavedAt": 1796331183546
   },
   {
     "UID": "1",
@@ -19491,7 +19491,7 @@
     "link": "https://media.sealifeandmore.com/20260511_TaylorSeaHare2_1080p_s_C.mp4",
     "show": "1",
     "DateAdded": "2026-12-03 06:41:02",
-    "DateModified": "2026-12-03 19:24:38",
+    "DateModified": "2026-12-03 20:53:03",
     "tags": [
       "phyllaplysia-taylori",
       "myvideo"
@@ -19502,7 +19502,7 @@
     "cell": "",
     "VidRange": "0 4.1",
     "VidComment": "Starting Quest, ",
-    "ftextSize": "905",
+    "ftextSize": "908",
     "FtextJunk": "0",
     "VQ": "",
     "BQ": "8",
@@ -19513,7 +19513,7 @@
     "Mode": "L",
     "UOD": "9",
     "DictSize": "401",
-    "ftext": "<p><strong>Taylor's sea hare</strong> (<em>Phyllaplysia taylori</em>) is <strong>not</strong> a nudibranch.</p><p>It is a sea hare—a different type of sea slug in the order Aplysiida</p><p>Its gill sits tucked inside a small flap or slit on the back</p><p>A nudibranch has \"naked gills\" which give it its name</p><p>Sea hares have a tiny, flat, flexible internal shell or shell remnant</p><p>Nudibranchs lose their shells completely after the larval stage</p><p>3201</p><p>This sea hare lives almost entirely on eelgrass, from British Columbia to San Diego, and grazes the film of diatoms off the blades. In Elkhorn Slough, sea otters eat the crabs that eat grazers like this one. More grazers mean cleaner, healthier eelgrass.</p><p><a target=\"_blank\" rel=\"noopener noreferrer nofollow\" href=\"https://news.ucsc.edu/2013/08/sea-otters-seagrass/\">How sea otters help eelgrass (UC Santa Cruz)</a></p><p></p>"
+    "ftext": "<p><strong>Taylor's sea hare</strong> (<em>Phyllaplysia taylori</em>) is <strong>not</strong> a nudibranch.</p><p>It is a sea hare—a different type of sea slug in the order Aplysiida</p><p>Its gill sits tucked inside a small flap or slit on the back</p><p>A nudibranch has \"naked gills\" which give it its name</p><p>Sea hares have a tiny, flat, flexible internal shell or shell remnant</p><p>Nudibranchs lose their shells completely after the larval stage</p><p>UID3201</p><p>This sea hare lives almost entirely on eelgrass, from British Columbia to San Diego, and grazes the film of diatoms off the blades. In Elkhorn Slough, sea otters eat the crabs that eat grazers like this one. More grazers mean cleaner, healthier eelgrass.</p><p><a target=\"_blank\" rel=\"noopener noreferrer nofollow\" href=\"https://news.ucsc.edu/2013/08/sea-otters-seagrass/\">How sea otters help eelgrass (UC Santa Cruz)</a></p><p></p>"
   },
   {
     "UID": "727",
@@ -67607,5 +67607,52 @@
     "VidAuthor": "@KQEDDeepLook",
     "ftext": "",
     "vidLength": "1:07"
+  },
+  {
+    "UID": "3202",
+    "link": "https://davisinvertebrates.wordpress.com/2016/03/07/isopod-camouflage-many-paths-to-the-same-goal-by-michael-sweet/",
+    "show": "1",
+    "DateAdded": "2026-12-03 20:39:58",
+    "DateModified": "2026-12-03 20:42:29",
+    "tags": [
+      "pentidotea-resecata"
+    ],
+    "ltype": "w",
+    "ftextSize": "5782",
+    "FtextJunk": "0",
+    "DictSize": "1506",
+    "ftext": ""
+  },
+  {
+    "UID": "3203",
+    "link": "http://diver.net/californiadiveboats.com/Peace/2009.09.11-12/P9115541X3lr.jpg",
+    "show": "1",
+    "DateAdded": "2026-12-03 20:45:17",
+    "DateModified": "2026-12-03 20:49:18",
+    "tags": [
+      "pentidotea-resecata"
+    ],
+    "VidRange": "i",
+    "ftextSize": "7640",
+    "FtextJunk": "0",
+    "DictSize": "1506",
+    "MPix": "0.8",
+    "Mode": "L",
+    "ftext": ""
+  },
+  {
+    "UID": "3204",
+    "link": "http://diver.net/bbs/posts002/79942.shtml",
+    "show": "1",
+    "DateAdded": "2026-12-03 20:45:53",
+    "DateModified": "2026-12-03 20:49:21",
+    "tags": [
+      "pentidotea-resecata"
+    ],
+    "ltype": "w",
+    "ftextSize": "1959",
+    "FtextJunk": "0",
+    "DictSize": "1506",
+    "ftext": ""
   }
 ]

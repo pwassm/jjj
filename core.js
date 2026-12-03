@@ -9754,6 +9754,144 @@ function _salWireLinks(doc) {
 window._salWireLinks = _salWireLinks;
 _salWireLinks(document);
 
+// (dev1283) "UIDnnnn" written in a row's ftext names another row. Rest the mouse on the word wherever the text
+// is shown (the Xe editor, Xs, V's text reader, T's row preview, slideshows, T's ftext column) and that row's
+// video, picture or text pops up beside it; the mouse off the word and off the box = it goes. Nothing in the
+// ftext changes: the word is found under the mouse (caretRangeFromPoint), so xe2's schema never sees a new tag
+// and the text reads the same everywhere else. sealifeandmore.exe shows the same word as the row's title (v16).
+//
+// The box lives in the top document at z-index 40000, over V (28500), Xe (35000) and Xs (36000). A word inside
+// V's srcdoc iframe reports in that frame's coordinates, so the frame's own box is added. Each document is wired
+// once (d._salUidWired), the way _salWireLinks is; vp.js wires every reader page. Rows come from teMlRows(), not
+// `data`, which holds c.json's rows on the C screen. A UID no row has: nothing pops up.
+const _salUidPop = { uid: null, el: null, frame: null, showT: 0, hideT: 0, watch: 0 };
+
+function _salUidAt(doc, x, y) {
+  let node = null, off = 0;
+  if (doc.caretRangeFromPoint) { const r = doc.caretRangeFromPoint(x, y); if (r) { node = r.startContainer; off = r.startOffset; } }
+  else if (doc.caretPositionFromPoint) { const p = doc.caretPositionFromPoint(x, y); if (p) { node = p.offsetNode; off = p.offset; } }
+  if (!node || node.nodeType !== 3 || node.data.indexOf('UID') < 0) return null;
+  const re = /\bUID(\d+)\b/g;
+  let m;
+  while ((m = re.exec(node.data))) {
+    if (off < m.index || off > m.index + m[0].length) continue;
+    const rg = doc.createRange();
+    rg.setStart(node, m.index); rg.setEnd(node, m.index + m[0].length);
+    for (const b of rg.getClientRects()) if (x >= b.left - 1 && x <= b.right + 1 && y >= b.top - 1 && y <= b.bottom + 1) return { uid: m[1], rect: rg.getBoundingClientRect() };
+    return null;                                     // the caret is near the word, the mouse is not on it
+  }
+  return null;
+}
+
+function _salUidRow(uid) {
+  const rows = (typeof window.teMlRows === 'function' ? window.teMlRows() : null) || window.data || [];
+  return rows.find(r => r && String(r.UID) === String(uid)) || null;
+}
+
+function _salUidHide(now) {
+  clearTimeout(_salUidPop.showT); _salUidPop.showT = 0;
+  clearTimeout(_salUidPop.hideT); _salUidPop.hideT = 0;
+  if (!now) { _salUidPop.hideT = setTimeout(() => _salUidHide(true), 350); return; }
+  clearInterval(_salUidPop.watch); _salUidPop.watch = 0;
+  if (_salUidPop.el) {
+    try { if (typeof window.stopCellVideoLoop === 'function') window.stopCellVideoLoop('salUidPopVid'); } catch (_) {}
+    _salUidPop.el.remove();
+  }
+  _salUidPop.el = null; _salUidPop.uid = null; _salUidPop.frame = null;
+}
+
+function _salUidShow(uid, rect, frame) {
+  const row = _salUidRow(uid);
+  _salUidHide(true);
+  if (!row) return;
+  // The word's box in the top document.
+  let L = rect.left, T = rect.top, B = rect.bottom;
+  if (frame) { const f = frame.getBoundingClientRect(); L += f.left; T += f.top; B += f.top; }
+  const vw = window.innerWidth, vh = window.innerHeight;
+  const w = Math.max(320, Math.min(640, Math.round(vw * 0.6))), mh = Math.round(w * 9 / 16);
+  const el = document.createElement('div');
+  el.id = 'salUidPop';
+  el.style.cssText = 'position:fixed;z-index:40000;width:' + w + 'px;background:#0b0f14;color:#e8e8e8;border:1px solid #4a6074;'
+    + 'border-radius:6px;box-shadow:0 6px 24px rgba(0,0,0,.6);overflow:hidden;font:13px "Segoe UI",Arial,sans-serif;';
+  const head = document.createElement('div');
+  head.style.cssText = 'padding:5px 9px;background:#14202b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;';
+  const words = String(row.ftext || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+  const title = row.VidTitle || words.slice(0, 90) || String(row.link || '').split('/').pop() || '';
+  head.innerHTML = '<b style="color:#8ec8ff">UID ' + uid + '</b>';
+  if (title) head.appendChild(document.createTextNode('  ·  ' + title));
+  el.appendChild(head);
+  const link = String(row.link || '');
+  const kind = (typeof isVideoRow === 'function' && link && isVideoRow(row)) ? 'video'
+    : (typeof rowMediaKind === 'function' && rowMediaKind(row) === 'image') ? 'image'
+    : words ? 'text' : 'other';
+  if (kind === 'video') {
+    const box = document.createElement('div');
+    box.id = 'salUidPopVid';
+    box.style.cssText = 'position:relative;width:100%;height:' + mh + 'px;background:#000;overflow:hidden;';
+    el.appendChild(box);
+    document.body.appendChild(el);
+    const segs = (window.parseVideoAsset && window.parseVideoAsset(row.VidRange)) || [{ start: 0, dur: 99999 }];
+    try {
+      if (window.isYouTubeLink && window.isYouTubeLink(link) && window.mountYouTubeClip) window.mountYouTubeClip(box, link, segs[0].start, segs[0].dur, true, undefined, segs);
+      else if (window.isVimeoLink && window.isVimeoLink(link) && window.mountVimeoClip) window.mountVimeoClip(box, link, segs[0].start, segs[0].dur, true, undefined, segs);
+      else if (window.isDirectVideoLink && window.isDirectVideoLink(link) && window.mountDirectVideoClip) window.mountDirectVideoClip(box, link, segs[0].start, segs[0].dur, true, undefined, segs);
+      else if (typeof _gridMountVideo === 'function') _gridMountVideo(box, row, segs, true);
+    } catch (_) {}
+  } else if (kind === 'image') {
+    const img = document.createElement('img');
+    img.src = link;
+    img.style.cssText = 'display:block;width:100%;max-height:' + Math.round(vh * 0.6) + 'px;object-fit:contain;background:#000;';
+    el.appendChild(img);
+    document.body.appendChild(el);
+  } else {
+    const box = document.createElement('div');
+    box.style.cssText = 'padding:8px 12px;max-height:' + mh + 'px;overflow:auto;line-height:1.4;';
+    if (kind === 'text') box.innerHTML = typeof renderFtext === 'function' ? renderFtext(row.ftext) : row.ftext;
+    else box.textContent = link || '(nothing to show)';
+    el.appendChild(box);
+    document.body.appendChild(el);
+  }
+  // Above the word if it fits, else below; never off the window.
+  const h = el.offsetHeight, gap = 6;
+  const top = T - gap - h >= 4 ? T - gap - h : Math.min(B + gap, vh - h - 4);
+  el.style.left = Math.max(4, Math.min(vw - w - 4, L)) + 'px';
+  el.style.top = Math.max(4, top) + 'px';
+  el.addEventListener('mouseenter', () => { clearTimeout(_salUidPop.hideT); _salUidPop.hideT = 0; });
+  el.addEventListener('mouseleave', () => _salUidHide(false));
+  _salUidPop.el = el; _salUidPop.uid = uid; _salUidPop.frame = frame || null;
+  // The page the word was on went away (V closed, Xe closed): so does the box.
+  _salUidPop.watch = setInterval(() => { if (_salUidPop.frame && !_salUidPop.frame.isConnected) _salUidHide(true); }, 500);
+}
+
+function _salWireUidHover(doc, frame) {
+  const d = doc || document;
+  if (!d || d._salUidWired) return;
+  d._salUidWired = true;
+  let pend = null, raf = 0;
+  const look = () => {
+    raf = 0;
+    const e = pend; pend = null;
+    if (!e) return;
+    if (_salUidPop.el && d === document && _salUidPop.el.contains(e.target)) return;      // on the box itself
+    const hit = _salUidAt(d, e.clientX, e.clientY);
+    if (hit) {
+      clearTimeout(_salUidPop.hideT); _salUidPop.hideT = 0;
+      if (hit.uid === _salUidPop.uid && _salUidPop.el) return;
+      clearTimeout(_salUidPop.showT);
+      _salUidPop.showT = setTimeout(() => { _salUidPop.showT = 0; _salUidShow(hit.uid, hit.rect, frame); }, 300);
+    } else {
+      clearTimeout(_salUidPop.showT); _salUidPop.showT = 0;
+      if (_salUidPop.el && !_salUidPop.hideT) _salUidHide(false);
+    }
+  };
+  d.addEventListener('mousemove', e => { pend = { clientX: e.clientX, clientY: e.clientY, target: e.target }; if (!raf) raf = requestAnimationFrame(look); }, true);
+  d.addEventListener('mouseleave', () => { clearTimeout(_salUidPop.showT); _salUidPop.showT = 0; }, true);
+  d.addEventListener('mousedown', e => { if (_salUidPop.el && !(d === document && _salUidPop.el.contains(e.target))) _salUidHide(true); }, true);
+  d.addEventListener('keydown', e => { if (e.key === 'Escape' && _salUidPop.el) _salUidHide(true); }, true);
+}
+window._salWireUidHover = _salWireUidHover;
+_salWireUidHover(document);
+
 
 // NOTE: renderFtext is the DISPLAY path (Xs, G thumbs/cells, V fullscreen).
 // Never use it to fill an editor — the cut above would delete the author's

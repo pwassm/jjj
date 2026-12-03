@@ -9582,5 +9582,46 @@
     "kind": "topic",
     "parents": [],
     "aliases": []
+  },
+  {
+    "id": "idoteidae",
+    "label": "Idoteidae",
+    "kind": "taxon",
+    "parents": [
+      "isopoda"
+    ],
+    "aliases": [],
+    "rank": "family"
+  },
+  {
+    "id": "pentidotea",
+    "label": "Pentidotea",
+    "kind": "taxon",
+    "parents": [
+      "idoteidae"
+    ],
+    "aliases": [],
+    "rank": "genus"
+  },
+  {
+    "id": "pentidotea-resecata",
+    "label": "Pentidotea resecata",
+    "kind": "taxon",
+    "parents": [
+      "pentidotea"
+    ],
+    "aliases": [],
+    "rank": "species",
+    "authority": "(Stimpson, 1857)",
+    "formerly": [
+      "Idotea resecata"
+    ],
+    "NameOrigin": "First described as Idotea resecata.",
+    "NameOriginSrc": [
+      {
+        "name": "WoRMS",
+        "url": "https://www.marinespecies.org/aphia.php?p=taxdetails&id=261978"
+      }
+    ]
   }
 ]
