@@ -1167,6 +1167,7 @@ function _mlFtextRoute(row, gridUids, plusUids) {
   if (String(row.Direct || '') === 'Greeting') return 'greeting';  // boot.js greeting block
   if (nz(row.ttxt)) return 'single';                               // menu Singles
   if (nz(row.UOD))  return 'uod';                                  // image of the day caption
+  if (String(row.UID) === '0') return 'about';                     // (dev1280) UID 0 = the About text
   if (nz(row.Direct)) return 'direct';                             // menu opens V on this UID
   // A grid cell renders ftext only when the row is TEXT — a video/image cell
   // uses `link`, and its ftext is just a harvested description.
