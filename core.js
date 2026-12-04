@@ -386,8 +386,11 @@ window.addEventListener('keydown', function(e) {
   // the Source/Query bulk dialog). Bail WITHOUT preventDefault so x.js's own capture
   // handler — registered after this one — receives them. Other nav keys (t/g/x/…)
   // still fall through so they close X / switch screens as before.
+  // (dev1285) X also owns x (delete the focused row: leave X with Esc or t) and r
+  // (show the newest search only, highest resolution first).
   if (typeof window.isXScreenOpen === 'function' && window.isXScreenOpen()
-      && (k === 'w' || k === 'f' || k === 'a' || k === 'd' || k === 'e' || k === 'c')) {
+      && (k === 'w' || k === 'f' || k === 'a' || k === 'd' || k === 'e' || k === 'c'
+          || k === 'x' || k === 'r')) {
     return;
   }
 

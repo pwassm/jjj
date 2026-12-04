@@ -27,6 +27,9 @@
 //   ↑/↓ → move the focused (previewed) row · Delete/d → delete focused · a → add→ml.json
 //   e → fill Res/Size/Len · c → set Source/Query on checked rows · Ctrl+I → toggle preview
 //   Esc → leave the search box (filter stays), else leave the screen (→ T)
+//   (dev1285) x → delete focused (same as d; leave X with Esc or t) · r → the newest
+//   search only, highest resolution first · Enter / double-click the ftext cell → edit
+//   the row's ftext in Xe (saved to x.json, carried into ml.json on promote)
 //
 // Globals borrowed from core.js (same realm — classic <script> tags share scope):
 //   toast, isoNow, nextUID, data, save, _isUserMode, HELP_VERSION_STR
@@ -167,6 +170,30 @@
     if (v) return /^https?:\/\//i.test(v) ? prettyUrl(v) : v;
     const p = sourcePageUrl(r);
     return p ? prettyUrl(p) : '';
+  }
+
+  // (dev1285) ftext on X rows — text found on the source page, for quizzes and
+  // flashcards, staged here beside the picture and carried into ml.json on promote.
+  // FtextSize is the same number T shows (characters of ftext HTML, core.js
+  // ftextStats), recomputed on load and on every Xe save so it can never go stale.
+  function ftextPlain(html) {
+    return String(html || '').replace(/<[^>]*>/g, ' ').replace(/&nbsp;/gi, ' ')
+      .replace(/&amp;/gi, '&').replace(/&lt;/gi, '<').replace(/&gt;/gi, '>')
+      .replace(/&[a-z#0-9]+;/gi, ' ').replace(/\s+/g, ' ').trim();
+  }
+  function ftextIsBlank(html) {
+    const s = String(html || '');
+    return !ftextPlain(s) && !/<(img|video|iframe|audio)\b/i.test(s);
+  }
+  function setFtextSize(r) {
+    const f = typeof r.ftext === 'string' ? r.ftext : '';
+    if (f) r.FtextSize = String(f.length);
+    else if (r.FtextSize != null) r.FtextSize = '';
+  }
+  function fmtFtextSize(v) {
+    const n = parseInt(v, 10);
+    if (!Number.isFinite(n) || n <= 0) return '';
+    return n < 1000 ? String(n) : (n < 10000 ? (n / 1000).toFixed(1) : Math.round(n / 1000)) + 'k';
   }
 
   // ── Finder search (dev0523) — run imagefinder.py / videofinder.py headless via the
@@ -464,6 +491,7 @@
 #xTable .tabulator-row.x-focus .tabulator-cell{background:transparent !important}
 #xTable .x-attr-go{color:#7fd0ee;text-decoration:none;font-weight:700;margin-right:3px}
 #xTable .x-attr-go:hover{text-decoration:underline}
+#xTable .x-ft-none{color:#3a4a5c}
 #xPreview{position:fixed;width:640px;height:460px;z-index:30200;
   background:#000;border:1px solid #4df;border-radius:8px;overflow:hidden;display:none;
   flex-direction:column;box-shadow:0 12px 40px rgba(0,0,0,.72);
@@ -719,8 +747,22 @@
       // (dev0535) Compact: the cell is just a ↗ link (full page in the tooltip) so the
       // column can be a few characters wide — the freed width went to the new Date column.
       // Click still opens the source page in a new tab AND focuses the row.
-      if (page) return `<a class="x-attr-go" href="${esc(page)}" target="_blank" rel="noopener" title="Open where it's shown → ${esc(page)}">↗</a>`;
-      return `<span title="${esc(label)}">${esc(label.slice(0, 6))}</span>`;
+      // (dev1285) Widened again into "Source page": the page itself is shown, since
+      // its text is what goes into ftext for quizzes and flashcards.
+      if (page) return `<a href="${esc(page)}" target="_blank" rel="noopener" title="Open where it's posted → ${esc(page)}">${esc(prettyUrl(page))}</a>`;
+      return `<span title="${esc(label)}">${esc(label)}</span>`;
+    };
+    // (dev1285) ftext: the start of the text; the tooltip holds more. Enter or a
+    // double-click opens it in Xe.
+    const ftextCell = c => {
+      const t = ftextPlain(c.getValue());
+      if (!t) return '<span class="x-ft-none">·</span>';
+      return `<span title="${esc(t.slice(0, 600))}${t.length > 600 ? '…' : ''}">${esc(t.slice(0, 160))}</span>`;
+    };
+    const ftextSizeCell = c => {
+      const v = c.getValue();
+      const s = fmtFtextSize(v);
+      return s ? `<span title="${esc(v)} characters of ftext (HTML), same count as T's FtextSize">${s}</span>` : '';
     };
     const statusCell = c => {
       const s = c.getValue() || 'new';
@@ -739,8 +781,14 @@
       { title: 'Link', field: 'link', widthGrow: 3, formatter: linkCell, headerFilter: 'input' },
       { title: 'Title', field: 'VidTitle', widthGrow: 2, editor: 'input', headerFilter: 'input' },
       { title: 'Author', field: 'VidAuthor', width: 120, editor: 'input', headerFilter: 'input' },
-      { title: '↗', field: 'attribution', width: 44, formatter: attrCell, headerSort: false,
-        headerTooltip: 'Attribution — click ↗ to open where the media is shown (Flickr photo page / Wikimedia file page / channel). Compacted (dev0535) to make room for Date.' },
+      { title: 'Source page', field: 'attribution', widthGrow: 1, minWidth: 110, formatter: attrCell, headerFilter: 'input',
+        headerTooltip: 'Where the picture is posted (the web page the search found it on; Flickr photo page / Wikimedia file page / channel). Click to open it. Promote puts it in ml.json linkpage.' },
+      { title: 'ftext', field: 'ftext', widthGrow: 2, minWidth: 110, formatter: ftextCell, headerFilter: 'input',
+        headerFilterFunc: (term, v) => ftextPlain(v).toLowerCase().includes(String(term || '').toLowerCase()),
+        headerTooltip: 'Text for this row (quiz / flashcard material from the source page). Enter or double-click = edit in Xe. Saved to x.json; promote carries it into ml.json ftext.' },
+      { title: 'FtextSize', field: 'FtextSize', width: 66, formatter: ftextSizeCell, hozAlign: 'right',
+        sorter: (a, b) => (parseInt(a, 10) || 0) - (parseInt(b, 10) || 0),
+        headerTooltip: 'How big the ftext is: characters of HTML, the same count T shows in FtextSize (k = thousands).' },
       { title: 'Date', field: 'VidDate', width: 100, editor: 'input', hozAlign: 'right',
         headerTooltip: 'Video upload/publish date (YYYY-MM-DD) — filled by 📐 Fill meta (yt-dlp) for YouTube/Vimeo · carried into ml.json on promote.' },
       { title: 'Len', field: 'vidLength', width: 58, editor: 'input', hozAlign: 'right',
@@ -795,6 +843,13 @@
     });
     table.on('rowSelectionChanged', () => updateCount());
     table.on('rowClick', (e, row) => setFocus(row.getData().id, { scroll: false }));
+    // (dev1285) Double-click the ftext cell = edit it in Xe.
+    table.on('cellDblClick', (e, cell) => {
+      if (cell.getField() !== 'ftext') return;
+      const id = cell.getRow().getData().id;
+      setFocus(id, { scroll: false });
+      editFtext(id);
+    });
     table.on('tableBuilt', () => { applyFilters(); updateCount(); reconcileFocus(); wireRangeSelect(); });
   }
 
@@ -1267,6 +1322,67 @@
     xToast(`📐 Filled meta on ${filled} of ${targets.length} row(s).`, 3000);
   }
 
+  // ── (dev1285) ftext in Xe ─────────────────────────────────────────────────────
+  // Xe v2 opens the X row with an outside owner (the same hook D's Facts 1-3 use):
+  // Xe hands the HTML to onSave on its 1 s autosave and on ✓ Save, and never
+  // writes ml.json for it. The row is looked up by id on every save, so a reload
+  // of x.json while Xe is open still saves into the live row.
+  const xeIsOpen = () => !!(document.getElementById('xe2Overlay') || document.getElementById('textEditorOverlay'));
+  function editFtext(id) {
+    id = id || focusId;
+    const row = id ? rows.find(r => r.id === id) : null;
+    if (!row) { xToast('No focused row — click a row or use ↑/↓ first.', 1800); return; }
+    if (!window.XE2 || typeof window.XE2.open !== 'function') { xToast('Xe v2 is not loaded — reload the page (Ctrl+R).', 3000); return; }
+    const label = String(row.VidTitle || prettyUrl(sourcePageUrl(row)) || prettyUrl(row.link) || 'X row').slice(0, 80);
+    const ok = window.XE2.open('X ftext', row, {
+      field: 'ftext',
+      title: 'X ftext · ' + label,
+      onSave: html => {
+        const cur = rows.find(r => r.id === id);
+        if (!cur) return false;
+        const v = ftextIsBlank(html) ? '' : html;
+        if (v === (cur.ftext || '')) return true;
+        cur.ftext = v;
+        setFtextSize(cur);
+        if (table) { try { table.updateData([{ id: id, ftext: v, FtextSize: cur.FtextSize || '' }]); } catch (_) {} }
+        markDirty(); scheduleSave();
+        return true;
+      },
+      onClose: () => {
+        if (dirty) persist(false);
+        if (table) { const r = table.getRow(id); if (r) { try { r.reformat(); } catch (_) {} } }
+      }
+    });
+    if (ok === false) xToast('Xe could not open this row.', 2400);
+  }
+
+  // ── (dev1285) r: the newest search only, highest resolution on top ───────────
+  // "Newest" = the Query of the row that arrived last, so a harvester run counts
+  // as much as a search typed in the Finder bar. Clears the Source filter and the
+  // search box so nothing else hides rows; Kind and Status are left as set.
+  function showLatestQueryBySize() {
+    if (!table) return;
+    let best = null;
+    for (const r of rows) {
+      if (!String(r.query || '').trim()) continue;
+      if (!best || String(r.DateAdded || '') > String(best.DateAdded || '')) best = r;
+    }
+    const q = best ? String(best.query).trim() : (queryMru[0] || '');
+    if (!q) { xToast('No row has a Query yet.', 2200); return; }
+    sourceFilter = 'all'; queryFilter = q;
+    searchText = '';
+    const s = document.getElementById('xSearch'); if (s) s.value = '';
+    refreshFacetOptions();
+    const qf = document.getElementById('xQuery'); if (qf) qf.value = q;
+    try { table.setSort('resolution', 'desc'); } catch (_) {}
+    applyFilters();
+    const act = activeRowComps();
+    if (act.length) setFocus(act[0].getData().id);
+    const noRes = act.filter(r => !resPixels(r.getData().resolution)).length;
+    xToast(`r · “${q}” · ${act.length} row(s), highest resolution first`
+      + (noRes ? `\n(${noRes} with no resolution yet are at the bottom: e fills them)` : ''), 3000);
+  }
+
   // ── Focused-row actions (Delete / Add), reversible via Ctrl+Z ─────────────────
   // Build the ml.json row a search row promotes to (shared by `a` and Promote sel).
   // Source → L1 and Query → L2 (ml.json already carries L1/L2 from the St pipeline),
@@ -1324,8 +1440,12 @@
     if (ip) page = 'https://www.inaturalist.org/photos/' + ip;
     else if (img || RAW_VID_RE.test(pathOf(link))) page = sourcePageUrl(Object.assign({}, r, { link: link }));
     if (page && page !== link) row.linkpage = page;
+    // (dev1285) X rows now carry their own ftext (edited in Xe); an old X comment
+    // still follows it.
+    const ft = ftextIsBlank(r.ftext) ? '' : String(r.ftext).trim();
     const note = String(r.comment || '').trim();
-    if (note && typeof textToFtext === 'function') row.ftext = textToFtext(note);
+    const noteHtml = (note && typeof textToFtext === 'function') ? textToFtext(note) : '';
+    if (ft || noteHtml) row.ftext = ft + noteHtml;
     put('L1', r.source); put('L2', r.query);
     row.BA = '1';
     row.xSource = r.id;
@@ -1484,7 +1604,7 @@
       if (searchText) {
         const hay = (row.link + ' ' + (row.VidTitle || '') + ' ' + (row.VidAuthor || '')
           + ' ' + (row.attribution || '') + ' ' + (row.query || '') + ' ' + (row.source || '')
-          + ' ' + ((row.tags || []).join(' '))).toLowerCase();
+          + ' ' + ((row.tags || []).join(' ')) + ' ' + ftextPlain(row.ftext)).toLowerCase();
         if (!hay.includes(searchText)) return false;
       }
       return true;
@@ -1891,7 +2011,7 @@
       if (key.indexOf('yt:') === 0 || key.indexOf('vimeo:') === 0) {
         const k = seen.get(key);
         if (k) {
-          ['VidTitle', 'VidAuthor', 'attribution', 'vidLength', 'resolution', 'size', 'query'].forEach(f => {
+          ['VidTitle', 'VidAuthor', 'attribution', 'vidLength', 'resolution', 'size', 'query', 'ftext', 'FtextSize'].forEach(f => {
             if (!String(k[f] || '').trim() && String(r[f] || '').trim()) k[f] = r[f];
           });
           dropped++;
@@ -1927,6 +2047,7 @@
       // Compose a resolution string from width/height if the finder sent dims but no string.
       if (!r.resolution && r.width && r.height) r.resolution = r.width + '×' + r.height;
       r.aspect = aspectOf(r.resolution);
+      setFtextSize(r);   // (dev1285)
     });
     const relabeled = relabelDdgSources();
     const merged = collapseVideoDupes();
@@ -1974,6 +2095,10 @@
   // entirely while X is open.
   window.addEventListener('keydown', e => {
     if (!isXScreenOpen()) return;
+    // (dev1285) Xe open over X (editing a row's ftext): every key is Xe's. This
+    // window-capture handler runs before Xe's, so without this Esc would close X
+    // under the editor, and d / x / Delete would delete X rows while you edit.
+    if (xeIsOpen()) return;
     const ae = document.activeElement;
     const typing = ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.isContentEditable);
 
@@ -2027,9 +2152,21 @@
       seekPreview(e.key === 'ArrowRight' ? SEEK_STEP : -SEEK_STEP);
       return;
     }
-    if (e.key === 'Delete' || e.key === 'd') {
+    // (dev1285) x deletes too while X is open (core.js no longer lets x close X;
+    // leave with Esc or t).
+    if (e.key === 'Delete' || e.key === 'd' || e.key === 'x') {
       e.stopPropagation(); e.preventDefault();
       deleteFocused();
+      return;
+    }
+    if (e.key === 'r') {
+      e.stopPropagation(); e.preventDefault();
+      showLatestQueryBySize();
+      return;
+    }
+    if (e.key === 'Enter') {
+      e.stopPropagation(); e.preventDefault();
+      editFtext(focusId);
       return;
     }
     if (e.key === 'a') {

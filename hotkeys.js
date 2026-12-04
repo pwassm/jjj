@@ -140,7 +140,7 @@ window.HOTKEYS = [
     fn(ctx) { /* handled via HK_STAGING in the dispatcher */ } },
 
   { key: 'x', label: 'X', group: 'Screens', scope: 'global',
-    desc: 'Toggle the X (search-results) screen — finder hits in x.json',
+    desc: 'Open the X (search-results) screen — finder hits in x.json. (dev1285) Inside X, x deletes the focused row instead; leave X with Esc or t.',
     fn(ctx) { /* handled via HK_STAGING in the dispatcher */ } },
 
   { key: 't', label: 'T', group: 'Screens', scope: 'global',
@@ -560,6 +560,18 @@ window.HOTKEYS = [
   { label: 'Ctrl+V', group: 'Table', scope: 'T', dev: true,
     impl: 'core.js document paste listener (dev1243)',
     desc: 'On a highlighted (single-clicked) ftext cell: paste the clipboard straight into that row’s ftext — no double-click, no editor opens. Copied web text keeps its paragraphs and links (cleaned the same way as a paste inside Xe); plain text becomes one paragraph per line. An empty ftext is filled; a filled one gets the paste added at the end, so nothing already there is lost. A cell open for typing keeps its normal paste.' },
+
+  { label: 'x', group: 'X screen', scope: 'X', dev: true,
+    impl: 'x.js window-capture + core.js X bail (dev1285)',
+    desc: 'Delete the focused row (archived to xdeleted.json, Ctrl+Z undoes), same as d. Leave X with Esc or t.' },
+
+  { label: 'r', group: 'X screen', scope: 'X', dev: true,
+    impl: 'x.js showLatestQueryBySize (dev1285)',
+    desc: 'Show only the newest search (the Query of the rows that arrived last), highest resolution at the top. Clears the Source filter and the search box.' },
+
+  { label: 'Enter', group: 'X screen', scope: 'X', dev: true,
+    impl: 'x.js editFtext (dev1285)',
+    desc: 'Edit the focused row’s ftext in Xe (double-clicking the ftext cell does the same). Saved to x.json; promote carries it into ml.json.' },
 
   { label: 'Alt+-', group: 'Xe editor', scope: 'Xe', dev: true,
     impl: 'xe2.js _onKeydown (dev1244)',

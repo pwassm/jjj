@@ -610,13 +610,15 @@ var HP_EXTRA = {
       { k: '← / →',      d: 'Seek the preview back / forward' },
       { k: 'w',          d: 'Import results from the clipboard' },
       { k: 'a',          d: 'Add the focused row to ml.json (promote)' },
-      { k: 'd / Delete', d: 'Delete the focused row (archived to xdeleted.json)' },
+      { k: 'd / x / Delete', d: 'Delete the focused row (archived to xdeleted.json)' },
+      { k: 'r',          d: 'Newest search only, highest resolution at the top' },
+      { k: 'Enter',      d: 'Edit the focused row’s ftext in Xe (or double-click the ftext cell)' },
       { k: 'e',          d: 'Fill Res / Size / Len metadata' },
       { k: 'c',          d: 'Open the Source / Query bulk dialog' },
       { k: 'f',          d: 'Focus the search box  ·  ⇧F clears the filters' },
       { k: 'Ctrl+↓',     d: 'PERMANENT delete → xdeleted.json (it will not come back on a re-run)' },
       { k: 'Ctrl+Z',     d: 'Undo the last Delete / Add' },
-      { k: 'Esc / t',    d: 'Leave — back to the Table' }
+      { k: 'Esc / t',    d: 'Leave — back to the Table (x no longer closes X)' }
     ] },
   // (dev0703) Space became pause/resume and the swipes now follow the app-wide
   // back rule — see _slideshowHorizSwipe. The ◆ swipe rows above cover gestures.
