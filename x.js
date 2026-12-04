@@ -10,7 +10,8 @@
 //
 // Image and video results co-live in ONE store with a `kind` marker (image|video)
 // so the table can be sorted / faceted by kind; a finer `type` (jpg/yt/vimeo/video)
-// rides along for the grid/V dispatcher and the Promote → ml.json copy.
+// rides along for the preview. (dev1284) Promote no longer copies `type` into ml.json:
+// it builds the row the way T's `w` paste does (see toMlRow).
 //
 // Data flow: each finder AUTO-POSTs its results to the proxy (POST /x/import) after a
 // search; this screen reads x.json (GET) and writes edits back (POST /x/save). The
@@ -1270,17 +1271,115 @@
   // Build the ml.json row a search row promotes to (shared by `a` and Promote sel).
   // Source → L1 and Query → L2 (ml.json already carries L1/L2 from the St pipeline),
   // so the search provenance survives the promote.
+  //
+  // (dev1284) The row is now built the way T's `w` paste builds one (core.js
+  // _importBareLinks makeRow), so a promoted row is an ordinary ml.json row. Until
+  // dev1283 it kept X's own shape: ltype 'jpg'/'yt'/'vimeo' (nothing reads those; T
+  // showed them as filter pills), `resolution` (ml.json uses MPix), and the page the
+  // media was found on in `attribution`, a field ml.json dropped at dev0547. G's `g`
+  // reads linkpage, never saw the page, and went to Google Lens instead.
+  //   link      core.js _normalizeLink: canonical YouTube/Vimeo, utm_* and other
+  //             tracking params off (canonUrl if core.js is missing)
+  //   image     VidRange 'i' + MPix and Mode from X's W x H (blank = fetched after)
+  //   video     Mute '0', as T sets it
+  //   linkpage  the page the finder found it on (X's arrow column), for a raw file
+  //             only: a YouTube/Vimeo link is its own page. An iNaturalist file
+  //             gets the photo's own page, as T gives it.
+  //   comment   retired at dev1247, so an X comment goes into ftext
+  // Empty fields are left off, as T leaves them off.
+  const RAW_VID_RE = /\.(mp4|mov|webm|ogv|ogg|avi|mkv|m4v)$/i;
+  const RAW_IMG_RE = /\.(jpe?g|png|gif|webp|avif|bmp|svg|tiff?)$/i;
+  const pathOf = u => String(u || '').split(/[?#]/)[0];
+  function mlLink(link) {
+    const s = String(link || '').trim();
+    return (typeof _normalizeLink === 'function') ? _normalizeLink(s) : canonUrl(s);
+  }
+  function mpixFromRes(res) {
+    const m = String(res || '').match(/(\d+)\s*[×x*]\s*(\d+)/);
+    if (!m || !+m[1] || !+m[2]) return '';
+    const mp = (+m[1] * +m[2]) / 1e6;
+    return mp >= 0.1 ? mp.toFixed(1) : mp.toFixed(2);
+  }
+  function isImageHit(r) {
+    if (r.kind === 'image') return true;
+    if (r.kind === 'video') return false;
+    return RAW_IMG_RE.test(pathOf(r.link));
+  }
   function toMlRow(r, stamp) {
-    return {
-      UID: nextUID(),
-      link: canonUrl(r.link), VidTitle: r.VidTitle || '', VidAuthor: r.VidAuthor || '',
-      attribution: r.attribution || '', vidLength: r.vidLength || '',
-      comment: r.comment || '', resolution: r.resolution || '',
-      Mode: modeForRow(r), VidDate: r.VidDate || '',
-      tags: Array.isArray(r.tags) ? r.tags : [], ltype: r.type || '',
-      L1: r.source || '', L2: r.query || '',
-      BA: '1', show: '1', DateAdded: stamp, DateModified: stamp, xSource: r.id
-    };
+    const link = mlLink(r.link);
+    const img = isImageHit(r);
+    const row = { UID: nextUID(), link: link, show: '1', DateAdded: stamp, DateModified: stamp, tags: Array.isArray(r.tags) ? r.tags.slice() : [] };
+    const put = (k, v) => { if (v != null && String(v).trim() !== '') row[k] = String(v); };
+    if (img) {
+      row.VidRange = 'i';
+      put('MPix', mpixFromRes(r.resolution));
+    } else {
+      row.Mute = '0';
+    }
+    put('Mode', modeForRow(r));
+    put('VidTitle', r.VidTitle); put('VidAuthor', r.VidAuthor);
+    put('VidDate', r.VidDate); put('vidLength', r.vidLength);
+    let page = '';
+    const ip = (typeof _inatPhotoId === 'function') ? _inatPhotoId(link) : null;
+    if (ip) page = 'https://www.inaturalist.org/photos/' + ip;
+    else if (img || RAW_VID_RE.test(pathOf(link))) page = sourcePageUrl(Object.assign({}, r, { link: link }));
+    if (page && page !== link) row.linkpage = page;
+    const note = String(r.comment || '').trim();
+    if (note && typeof textToFtext === 'function') row.ftext = textToFtext(note);
+    put('L1', r.source); put('L2', r.query);
+    row.BA = '1';
+    row.xSource = r.id;
+    return row;
+  }
+
+  // (dev1284) Already in ml.json? The keys T's paste checks: the link as stored, the
+  // YouTube id, the Flickr and iNaturalist photo ids (also read from linkpage).
+  function idKeys(u, withYt) {
+    const out = [];
+    if (!u) return out;
+    const y = withYt && window.getYouTubeId ? window.getYouTubeId(u) : null; if (y) out.push('yt:' + y);
+    const f = (typeof _flickrPhotoId === 'function') ? _flickrPhotoId(u) : null; if (f) out.push('fl:' + f);
+    const i = (typeof _inatPhotoId === 'function') ? _inatPhotoId(u) : null; if (i) out.push('in:' + i);
+    return out;
+  }
+  function mlDupIndex() {
+    const idx = new Map();
+    const put = (k, r) => { if (k && !idx.has(k)) idx.set(k, r); };
+    for (const r of data) {
+      if (!r || !r.link) continue;
+      put('l:' + String(r.link).trim(), r);
+      idKeys(r.link, true).forEach(k => put(k, r));
+      idKeys(r.linkpage, false).forEach(k => put(k, r));
+    }
+    return idx;
+  }
+  function findInMl(idx, link) {
+    for (const k of ['l:' + link, ...idKeys(link, true)]) if (idx.has(k)) return idx.get(k);
+    return null;
+  }
+  function addToDupIndex(idx, row) {
+    idx.set('l:' + row.link, row);
+    idKeys(row.link, true).forEach(k => idx.set(k, row));
+  }
+
+  // (dev1284) After the save, the same fetches T's paste starts (core.js
+  // _importBareLinks): Flickr = the resolver (largest size, photo page, author, date,
+  // description); anything still missing MPix/Mode, or a YouTube/Vimeo row's title,
+  // = the generic probe; a yt-dlp-supported video = its caption into ftext. All
+  // optional: a missing function or a stopped proxy leaves the row as promoted.
+  function enrichLikeT(newRows) {
+    if (!newRows.length) return;
+    const isFlickr = r => typeof _flickrPhotoId === 'function' && !!_flickrPhotoId(r.link);
+    const flickr = newRows.filter(isFlickr);
+    const rest = newRows.filter(r => !isFlickr(r) && (r.VidRange !== 'i' || !r.MPix || !r.Mode));
+    try { if (flickr.length && typeof _fetchFlickrForNewRows === 'function') _fetchFlickrForNewRows(flickr); } catch (_) {}
+    try { if (rest.length && typeof _fetchMetaForNewRows === 'function') _fetchMetaForNewRows(rest); } catch (_) {}
+    try {
+      if (typeof _ytdlpSupports === 'function' && typeof _fetchYtdlpMetaForNewRows === 'function') {
+        const yt = newRows.filter(r => r.VidRange !== 'i' && _ytdlpSupports(r.link));
+        if (yt.length) _fetchYtdlpMetaForNewRows(yt);
+      }
+    } catch (_) {}
   }
 
   function archiveDeleted(removed) {
@@ -1328,9 +1427,14 @@
     const idx = rows.findIndex(r => r.id === id);
     if (idx < 0) return;
     const r = rows[idx];
+    // (dev1284) Same "already there" question T's paste asks.
+    const hit = findInMl(mlDupIndex(), mlLink(r.link));
+    if (hit && !confirm('Already in ml.json as UID ' + hit.UID + (hit.VidTitle ? ' (' + hit.VidTitle + ')' : '')
+        + '.\n\nOK = add it again as a new row\nCancel = leave it here in X')) return;
     const mlRow = toMlRow(r, now());
     data.push(mlRow);
     save();
+    enrichLikeT([mlRow]);
     const nextId = focusNeighborId();
     rows.splice(idx, 1);
     if (table) { try { table.deleteRow(id); } catch (_) {} }
@@ -1542,11 +1646,32 @@
     if (typeof data === 'undefined' || typeof nextUID !== 'function' || typeof save !== 'function') {
       xToast('ml.json not loaded — open the T screen once first, then promote.', 3200); return;
     }
-    if (!confirm(`Promote ${sel.length} row(s) into ml.json?\nThey become real T/G rows, stamped BA="1" (bulk-added).`)) return;
+    // (dev1284) Same "already there" check T's paste makes (link, YouTube id, Flickr and
+    // iNaturalist photo ids), also between the picked rows themselves.
+    const idx = mlDupIndex();
+    const dups = [];
+    for (const r of sel) {
+      const hit = findInMl(idx, mlLink(r.link));
+      if (hit) dups.push({ r: r, hit: hit });
+    }
+    let pick = sel;
+    if (dups.length) {
+      const list = dups.slice(0, 12).map(d => '• UID ' + d.hit.UID + '  ' + String(d.hit.VidTitle || d.hit.link || '').slice(0, 70)).join('\n')
+        + (dups.length > 12 ? '\n…and ' + (dups.length - 12) + ' more' : '');
+      const again = confirm(`Already there: ${dups.length} of the ${sel.length} picked row(s) are already in ml.json:\n\n${list}\n\nOK = add them again as new rows\nCancel = leave them here in X`);
+      if (!again) { const skip = new Set(dups.map(d => d.r)); pick = sel.filter(r => !skip.has(r)); }
+      if (!pick.length) { xToast('Nothing promoted: all picked rows are already in ml.json.', 2800); return; }
+    }
+    if (!confirm(`Promote ${pick.length} row(s) into ml.json?\nThey become real T/G rows, stamped BA="1" (bulk-added).`)) return;
     const stamp = now();
     let ok = 0;
-    for (const r of sel) {
+    const added = [];
+    const seen = new Map();   // within this batch: the same picture picked twice → one row
+    for (const r of pick) {
+      if (findInMl(seen, mlLink(r.link))) continue;
       const mlRow = toMlRow(r, stamp);
+      addToDupIndex(seen, mlRow);
+      added.push(mlRow);
       data.push(mlRow);
       r.status = 'promoted';
       r.mlUID = mlRow.UID;
@@ -1556,9 +1681,11 @@
       ok++;
     }
     save();
+    enrichLikeT(added);
     markDirty(); persist(false);
     applyFilters();
-    xToast(`➕ Promoted ${ok} row(s) → ml.json (BA="1")`, 2800);
+    const left = sel.length - ok;
+    xToast(`➕ Promoted ${ok} row(s) → ml.json (BA="1")` + (left ? ` · ${left} left in X (already in ml.json)` : ''), 3200);
   }
 
   function deleteSelected(archive) {
