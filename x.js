@@ -30,6 +30,9 @@
 //   (dev1285) x → delete focused (same as d; leave X with Esc or t) · r → the newest
 //   search only, highest resolution first · Enter / double-click the ftext cell → edit
 //   the row's ftext in Xe (saved to x.json, carried into ml.json on promote)
+//   (dev1286) a / Promote sel: a promoted row with no ftext gets its source page's
+//   readable text (proxy POST /x/pagetext), under a DRAFT line. Only on promote,
+//   never across all of X: most hits are never promoted.
 //
 // Globals borrowed from core.js (same realm — classic <script> tags share scope):
 //   toast, isoNow, nextUID, data, save, _isUserMode, HELP_VERSION_STR
@@ -580,7 +583,7 @@
         <button id="xImport" class="primary" title="Import links from the clipboard (hotkey w) — finders also auto-send via /x/import">📋 Import clipboard</button>
         <button id="xCat" title="Set Source / Query on the CHECKED rows in bulk.&#10;Hotkey c.">🏷 Source/Query</button>
         <button id="xFillMeta" title="Fill Res / Size / Len / Date on the CHECKED rows (or the focused row if none checked).&#10;Images &amp; direct videos are probed in-browser; YouTube/Vimeo use yt-dlp (dims + upload Date) via the proxy.&#10;Hotkey e.">📐 Fill meta</button>
-        <button id="xPromote" title="Copy CHECKED rows into ml.json, keep them here as 'promoted' (stamped BA=1).&#10;Hotkey a = add the FOCUSED row to ml.json AND remove it from staging (Ctrl+Z undo).">➕ Promote sel</button>
+        <button id="xPromote" title="Copy CHECKED rows into ml.json, keep them here as 'promoted' (stamped BA=1).&#10;Hotkey a = add the FOCUSED row to ml.json AND remove it from staging (Ctrl+Z undo).&#10;(dev1286) A promoted row with no ftext gets its source page's text, under a DRAFT line (needs proxy.js dev1286).">➕ Promote sel</button>
         <button id="xDelete" class="danger" title="Remove CHECKED rows from the search store → xdeleted.json (won't re-import).&#10;Hotkey Delete or d = remove the FOCUSED row (Ctrl+Z undo).">🗑 Delete sel</button>
         <button id="xDeleteNoArc" class="danger" title="Remove CHECKED rows WITHOUT archiving to xdeleted.json — they are NOT remembered, so a re-run search CAN re-stage them.">🗑 Delete ¬xDel</button>
         <button id="xDelInMl" class="danger" title="Delete every staged row whose media is ALREADY in ml.json — matched by CANONICAL link, so a non-canonical x.json link still matches ml.json's youtu.be form.&#10;ml.json is NOT touched; the removed rows move to xdeleted.json so they won't re-import.">🗑 Del in ml</button>
@@ -1356,6 +1359,234 @@
     if (ok === false) xToast('Xe could not open this row.', 2400);
   }
 
+  // ── (dev1286) On promote: the source page's readable text → the new row's ftext ──
+  // The proxy fetches the page (POST /x/pagetext, it is another site so the browser
+  // may not); here DOMParser (inert: it loads no pictures or scripts) picks out the
+  // article: Wikipedia's content box, else <article>/<main>/…, else the element
+  // holding the most paragraph text. Kept: headings, paragraphs, lists, bold and
+  // italic. Dropped: menus, footers, side bars, share/comment/cookie boxes,
+  // pictures, links (their words stay), [1] citation marks, and everything from a
+  // References / External links / See also heading on. A data table (an infobox
+  // or taxobox) becomes one line per row; a layout table is read as plain blocks.
+  // The text starts with a DRAFT line naming the page, so a promoted row publishes
+  // none of it (core.js _mlFtextRoute) until that line is deleted in Xe.
+  const PAGE_TEXT_CAP = 30000;   // characters of text kept from one page
+  // >>> pageToFtext (self-contained: tested in Node with jsdom)
+  function pageToFtext(html, pageUrl, DP) {
+    const escH = s => String(s == null ? '' : s).replace(/[<>&"]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
+    const doc = new (DP || DOMParser)().parseFromString(String(html || ''), 'text/html');
+    const JUNK_SEL = 'script,style,noscript,template,svg,canvas,iframe,object,embed,video,audio,picture,img,map,form,button,input,select,textarea,label,nav,aside,dialog,menu,[hidden],[aria-hidden="true"],[role="navigation"],[role="banner"],[role="contentinfo"],[role="complementary"],[role="search"],[role="dialog"],.mw-editsection,.reference,#toc,.toc';
+    const JUNK_NAME = /(^|[\s_-])(nav|navbar|navigation|menu|breadcrumbs?|sidebar|footer|cookies?|consent|banner|adverts?|advertisement|ads|promo|share|sharing|social|related|comments?|subscribe|newsletter|popup|modal|navbox|vertical-navbox|reflist|references|mw-references-wrap|hatnote|catlinks|printfooter|noprint|mw-jump-link|skip-link|metadata|ambox|authority-control|sistersitebox|mbox-small)([\s_-]|$)/i;
+    const STOP_HEAD = /^(references|external links|see also|further reading|notes|bibliography|sources|citations|footnotes|literature cited|cited literature)$/i;
+    const BLOCKISH = new Set(['ADDRESS', 'ARTICLE', 'ASIDE', 'BLOCKQUOTE', 'CENTER', 'DD', 'DETAILS', 'DIV', 'DL', 'DT', 'FIELDSET', 'FIGCAPTION', 'FIGURE', 'FOOTER', 'FORM', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'HEADER', 'HR', 'LI', 'MAIN', 'OL', 'P', 'PRE', 'SECTION', 'SUMMARY', 'TABLE', 'TBODY', 'TD', 'TFOOT', 'TH', 'THEAD', 'TR', 'UL', 'CAPTION']);
+    const LEAF = new Set(['P', 'PRE', 'DT', 'CAPTION', 'SUMMARY', 'ADDRESS']);
+    const isJunk = el => {
+      try { if (el.matches(JUNK_SEL)) return true; } catch (_) {}
+      const cls = (typeof el.className === 'string') ? el.className : (el.getAttribute('class') || '');
+      if (JUNK_NAME.test(cls + ' ' + (el.id || ''))) return true;
+      return /display\s*:\s*none|visibility\s*:\s*hidden/i.test(el.getAttribute('style') || '');
+    };
+    const textLen = el => String((el && el.textContent) || '').replace(/\s+/g, ' ').trim().length;
+
+    // Pick the part of the page that is the article.
+    let root = null;
+    for (const sel of ['#mw-content-text .mw-parser-output', 'article', 'main', '[role="main"]', '#content', '.entry-content', '.post-content', '.article-body', '.article-content', '#main']) {
+      const el = doc.querySelector(sel);
+      if (el && textLen(el) > 400) { root = el; break; }
+    }
+    if (!root) {
+      const score = new Map();
+      let best = null, bestN = 0;
+      doc.querySelectorAll('p').forEach(p => {
+        const par = p.parentElement;
+        if (!par) return;
+        const n = (score.get(par) || 0) + textLen(p);
+        score.set(par, n);
+        if (n > bestN) { bestN = n; best = par; }
+      });
+      root = (best && bestN >= 300) ? best : doc.body;
+    }
+    if (!root) return { html: '', chars: 0, cut: false, title: '' };
+    if (root === doc.body) doc.querySelectorAll('header,footer,[role="banner"]').forEach(n => n.remove());
+
+    // Inline content of an element → HTML with only <b>, <i>, <br>.
+    const inline = node => {
+      let s = '';
+      node.childNodes.forEach(c => {
+        if (c.nodeType === 3) { s += escH(c.nodeValue.replace(/\s+/g, ' ')); return; }
+        if (c.nodeType !== 1 || isJunk(c)) return;
+        const tg = c.tagName;
+        if (tg === 'BR') { s += '<br>'; return; }
+        if (tg === 'UL' || tg === 'OL') return;   // nested lists are walked as blocks
+        if (tg === 'SUP' && /^\s*\[[^\]]*\]\s*$/.test(c.textContent || '')) return;
+        const inner = inline(c);
+        if (tg === 'B' || tg === 'STRONG') s += inner.trim() ? '<b>' + inner + '</b>' : inner;
+        else if (tg === 'I' || tg === 'EM') s += inner.trim() ? '<i>' + inner + '</i>' : inner;
+        else if (BLOCKISH.has(tg)) s += ' ' + inner + ' ';
+        else s += inner;
+      });
+      return s;
+    };
+    const tidy = h => h.replace(/\s+/g, ' ').replace(/\s*<br>\s*/g, '<br>').replace(/^(<br>)+|(<br>)+$/g, '')
+      .replace(/<(b|i)>\s*<\/\1>/g, '').trim();
+    const plain = h => h.replace(/<[^>]*>/g, ' ').replace(/&[a-z#0-9]+;/gi, 'x').replace(/\s+/g, ' ').trim();
+
+    const blocks = [];
+    let buf = '';
+    const push = (t, h) => { h = tidy(h); if (plain(h)) blocks.push({ t, h }); };
+    const flush = () => { if (buf) { push('p', buf); buf = ''; } };
+    const isDataTable = tb => !tb.querySelector('table') && ![...tb.querySelectorAll('td,th')].some(td => textLen(td) > 300);
+    const walk = node => {
+      node.childNodes.forEach(c => {
+        if (c.nodeType === 3) { if (c.nodeValue.trim()) buf += escH(c.nodeValue.replace(/\s+/g, ' ')); return; }
+        if (c.nodeType !== 1 || isJunk(c)) return;
+        const tg = c.tagName;
+        const hm = /^H([1-6])$/.exec(tg);
+        if (hm) { flush(); push('h' + Math.min(4, Math.max(2, +hm[1])), inline(c)); return; }
+        if (LEAF.has(tg)) { flush(); push('p', inline(c)); return; }
+        if (tg === 'LI') { flush(); push('li', inline(c)); c.querySelectorAll(':scope > ul, :scope > ol').forEach(walk); return; }
+        if (tg === 'TABLE') {
+          flush();
+          if (!isDataTable(c)) { walk(c); flush(); return; }
+          c.querySelectorAll('tr').forEach(tr => {
+            const cells = [...tr.children].filter(td => (td.tagName === 'TD' || td.tagName === 'TH') && !isJunk(td))
+              .map(td => tidy(inline(td))).filter(h => plain(h));
+            if (!cells.length) return;
+            let line = cells[0];
+            for (let i = 1; i < cells.length; i++) line += (/:\s*$/.test(plain(cells[i - 1])) ? ' ' : ' · ') + cells[i];
+            push('p', line);
+          });
+          return;
+        }
+        if (tg === 'HR') { flush(); return; }
+        if (BLOCKISH.has(tg)) { flush(); walk(c); flush(); return; }
+        // An inline element (a, span, b, i, br …): its words join the running
+        // paragraph, unless it wraps blocks (a <span> or <font> around paragraphs).
+        if (c.querySelector('p,div,li,table,h1,h2,h3,h4,h5,h6')) { flush(); walk(c); flush(); return; }
+        buf += inline({ childNodes: [c] });
+      });
+    };
+    walk(root);
+    flush();
+
+    // Stop at References / External links / See also; drop headings with nothing
+    // under them; drop a block repeated straight after itself; keep to the cap.
+    let stopAt = blocks.length;
+    for (let i = 3; i < blocks.length; i++) {
+      if (blocks[i].t[0] === 'h' && STOP_HEAD.test(plain(blocks[i].h).replace(/[\s:]+$/, ''))) { stopAt = i; break; }
+    }
+    const kept = [];
+    let chars = 0, cut = false;
+    for (let i = 0; i < stopAt; i++) {
+      const b = blocks[i];
+      if (b.t[0] === 'h') {
+        const nx = blocks[i + 1];
+        if (i + 1 >= stopAt || (nx.t[0] === 'h' && +nx.t[1] <= +b.t[1])) continue;
+      }
+      const prev = kept[kept.length - 1];
+      if (prev && prev.t === b.t && prev.h === b.h) continue;
+      if (/^(back|top|back to top|home|next|previous|prev|more|read more|share|print|menu|skip to (main )?content|main content start)$/i.test(plain(b.h))) continue;
+      const n = plain(b.h).length;
+      if (chars + n > PAGE_TEXT_CAP && chars > 0) { cut = true; break; }
+      chars += n;
+      kept.push(b);
+    }
+    let out = '';
+    for (let i = 0; i < kept.length; i++) {
+      const b = kept[i];
+      if (b.t === 'li') {
+        if (!kept[i - 1] || kept[i - 1].t !== 'li') out += '<ul>';
+        out += '<li>' + b.h + '</li>';
+        if (!kept[i + 1] || kept[i + 1].t !== 'li') out += '</ul>';
+      } else out += '<' + b.t + '>' + b.h + '</' + b.t + '>';
+    }
+    const title = String((doc.querySelector('title') || {}).textContent || '').replace(/\s+/g, ' ').trim();
+    if (!out) return { html: '', chars: 0, cut: false, title };
+    const label = String(pageUrl || '').replace(/^https?:\/\/(www\.)?/i, '').replace(/\/+$/, '');
+    const head = '<p>DRAFT · page text from <a href="' + escH(pageUrl) + '">' + escH(label) + '</a>'
+      + (cut ? ' (first ' + PAGE_TEXT_CAP.toLocaleString('en-US') + ' characters)' : '') + '</p>';
+    return { html: head + out, chars, cut, title };
+  }
+  // <<< pageToFtext
+
+  // The page a PROMOTED row's text is read from: its linkpage, the page the picture
+  // was found on. Skipped: YouTube / Vimeo (no article), Flickr (the resolver
+  // already brings the photo's own description), iNaturalist (its pages are
+  // walled), and a "page" that is itself a picture file.
+  function textPageOf(mlRow) {
+    const p = String((mlRow && mlRow.linkpage) || '').trim();
+    if (!/^https?:\/\//i.test(p)) return '';
+    if (/youtube\.com|youtu\.be|vimeo\.com|inaturalist\.org/i.test(p)) return '';
+    if (typeof _flickrPhotoId === 'function' && (_flickrPhotoId(mlRow.link) || _flickrPhotoId(p))) return '';
+    if (RAW_IMG_RE.test(pathOf(p))) return '';
+    return p;
+  }
+
+  // (dev1286) After a promote (a, or ➕ Promote sel), each new ml.json row whose
+  // ftext is still empty gets its source page's text. Done HERE and not across X,
+  // because most search hits are never promoted: reading 50-150 pages to keep a
+  // handful is wasted (Phil, 2026-12-04). One page per row, read once when several
+  // promoted pictures share it. Written only if the row is still in ml.json (Ctrl+Z
+  // can take it back out meanwhile) and its ftext is still empty.
+  async function readPageTextForPromoted(newRows) {
+    const todo = (newRows || []).filter(r => ftextIsBlank(r.ftext) && textPageOf(r));
+    if (!todo.length) return;
+    const say = (m, ms) => {
+      if (isXScreenOpen()) xToast(m, ms);
+      else if (typeof toast === 'function') toast(m, ms);
+    };
+    const pages = [...new Set(todo.map(textPageOf))];
+    const got = new Map();
+    let failed = 0, empty = 0, lastErr = '', n = 0;
+    for (const page of pages) {
+      if (pages.length > 1) say(`📄 Reading source page ${++n}/${pages.length} into ftext…`, 60000);
+      try {
+        const res = await fetch(PROXY + '/x/pagetext', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url: page })
+        });
+        const j = await res.json().catch(() => null);
+        if (!j || !j.ok) {
+          const msg = (j && j.error) || ('HTTP ' + res.status);
+          throw new Error(/unknown x action/i.test(msg) ? 'restart proxy.js (it needs dev1286)' : msg);
+        }
+        const out = pageToFtext(j.html, page);
+        if (!out.html) empty++;
+        got.set(page, out);
+      } catch (e) {
+        failed++;
+        lastErr = (e && e.message) || String(e);
+        if (/Failed to fetch|NetworkError/i.test(lastErr)) lastErr = 'proxy.js is not running';
+        if (/proxy\.js/.test(lastErr)) break;   // every other page would fail the same way
+      }
+    }
+    const mlRows = (typeof window.teMlRows === 'function') ? window.teMlRows() : data;
+    let filled = 0;
+    for (const r of todo) {
+      const out = got.get(textPageOf(r));
+      if (!out || !out.html) continue;
+      if (!ftextIsBlank(r.ftext)) continue;               // something else wrote it meanwhile
+      if (!mlRows.includes(r)) continue;                  // the promote was undone
+      r.ftext = out.html;
+      r.DateModified = now();
+      filled++;
+    }
+    let held = false;
+    if (filled) {
+      // save() writes `data`; on the C screen `data` is c.json's table, so only
+      // save when the rows are in it (else the next ml.json save carries them).
+      if (typeof data !== 'undefined' && Array.isArray(data) && todo.some(r => data.includes(r)) && typeof save === 'function') {
+        save();
+        if (typeof render === 'function') { try { render(); } catch (_) {} }
+      } else held = true;
+    }
+    const bits = [];
+    if (filled) bits.push(`📄 Source-page text → ftext on ${filled} promoted row(s)\n(it starts with a DRAFT line: delete that line once edited)`);
+    if (held) bits.push('Saved with the next ml.json save (you are on the C screen)');
+    if (empty) bits.push(`${empty} page(s) had no readable text`);
+    if (failed) bits.push(`${failed} page(s) could not be read: ${lastErr}`);
+    if (bits.length) say(bits.join('\n'), failed ? 6000 : 3800);
+  }
+
   // ── (dev1285) r: the newest search only, highest resolution on top ───────────
   // "Newest" = the Query of the row that arrived last, so a harvester run counts
   // as much as a search typed in the Finder bar. Clears the Source filter and the
@@ -1555,6 +1786,7 @@
     data.push(mlRow);
     save();
     enrichLikeT([mlRow]);
+    readPageTextForPromoted([mlRow]);   // (dev1286)
     const nextId = focusNeighborId();
     rows.splice(idx, 1);
     if (table) { try { table.deleteRow(id); } catch (_) {} }
@@ -1802,6 +2034,7 @@
     }
     save();
     enrichLikeT(added);
+    readPageTextForPromoted(added);   // (dev1286)
     markDirty(); persist(false);
     applyFilters();
     const left = sel.length - ok;

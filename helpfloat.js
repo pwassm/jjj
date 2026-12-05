@@ -609,7 +609,7 @@ var HP_EXTRA = {
       { k: '↑ / ↓',      d: 'Move the focused row' },
       { k: '← / →',      d: 'Seek the preview back / forward' },
       { k: 'w',          d: 'Import results from the clipboard' },
-      { k: 'a',          d: 'Add the focused row to ml.json (promote)' },
+      { k: 'a',          d: 'Add the focused row to ml.json (promote). Its source page’s text goes into ftext, under a DRAFT line' },
       { k: 'd / x / Delete', d: 'Delete the focused row (archived to xdeleted.json)' },
       { k: 'r',          d: 'Newest search only, highest resolution at the top' },
       { k: 'Enter',      d: 'Edit the focused row’s ftext in Xe (or double-click the ftext cell)' },
