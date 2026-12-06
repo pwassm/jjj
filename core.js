@@ -1406,7 +1406,7 @@ async function _appendTextFileToDisk(name, text) {
 }
 
 // Append a deleted row to deleted.json in the project folder.
-async function _saveToDeletedJson(row) {
+async function _saveToDeletedJson(row, stamp) {
   const dir = await _getDir();
   if (!dir) return false;
   try {
@@ -1414,7 +1414,8 @@ async function _saveToDeletedJson(row) {
     try { const fh = await dir.getFileHandle('deleted.json'); arr = JSON.parse(await (await fh.getFile()).text()); if (!Array.isArray(arr)) arr = []; } catch(_) {}
     // (dev0351) Accept a single row OR an array (batch delete) so one read/write
     // covers a multi-row delete — concurrent per-row appends would race the file.
-    const _delNow = new Date().toISOString();
+    // (dev1291) `stamp` lets Ctrl+Z find exactly these entries again.
+    const _delNow = stamp || new Date().toISOString();
     (Array.isArray(row) ? row : [row]).forEach(r => arr.push(Object.assign({}, r, { _deletedAt: _delNow })));
     const fh = await dir.getFileHandle('deleted.json', { create: true });
     const w  = await fh.createWritable();
@@ -1422,6 +1423,74 @@ async function _saveToDeletedJson(row) {
     await w.close();
     return true;
   } catch(e) { return false; }
+}
+
+// (dev1291) Ctrl+Z took a delete back: drop its entries from deleted.json, so
+// the archive only holds rows that are really gone. Matches the stamp AND UID.
+async function _removeFromDeletedJson(stamp, uids) {
+  const dir = await _getDir();
+  if (!dir || !stamp) return false;
+  try {
+    const fh = await dir.getFileHandle('deleted.json');
+    const arr = JSON.parse(await (await fh.getFile()).text());
+    if (!Array.isArray(arr)) return false;
+    const keep = arr.filter(r => !(r && r._deletedAt === stamp && uids.has(String(r.UID))));
+    if (keep.length === arr.length) return true;
+    const w = await fh.createWritable();
+    await w.write(JSON.stringify(keep, null, 2));
+    await w.close();
+    return true;
+  } catch(e) { return false; }
+}
+
+// (dev1291) EVERY T row delete goes through here (Delete key, the row menu's
+// "Delete this row", delete checked rows): no confirm, the row(s) archived to
+// deleted.json, a toast naming what went, and Ctrl+Z on T puts them back.
+const _delUndo = [];
+function _delFirstLine(ft) {
+  const s = String(ft || '')
+    .replace(/<br\s*\/?>|<\/(p|div|li|h\d|summary|tr)>/gi, '\n')
+    .replace(/<[^>]*>/g, '')
+    .replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&amp;/g, '&');
+  const line = s.split('\n').map(x => x.trim()).find(Boolean) || '';
+  return line.length > 80 ? line.slice(0, 79) + '…' : line;
+}
+function _delRowLines(r) {
+  const tags = Array.isArray(r.tags) ? r.tags.join(', ') : String(r.tags || '');
+  const link = String(r.link || '');
+  const ft = _delFirstLine(r.ftext);
+  return ['UID ' + r.UID + (ft ? ' · ' + ft : ''),
+          'tags: ' + (tags || '(none)'),
+          link.length > 90 ? link.slice(0, 89) + '…' : (link || '(no link)')];
+}
+function _salDeleteRows(dis) {
+  dis = [...new Set(dis)].filter(di => di >= 0 && di < data.length && data[di]).sort((a, b) => b - a);
+  if (!dis.length) return;
+  const stamp = new Date().toISOString();
+  const items = dis.map(di => ({ di: di, row: data[di] })).reverse();   // ascending, for undo
+  _saveToDeletedJson(items.map(x => x.row), stamp);                     // async, fire-and-forget
+  dis.forEach(di => data.splice(di, 1));
+  const gone = new Set(dis), nc = new Set();
+  checkedRows.forEach(i => { if (gone.has(i)) return; let s = 0; for (const d of dis) if (d < i) s++; nc.add(i - s); });
+  checkedRows = nc;
+  _delUndo.push({ items: items, stamp: stamp });
+  if (_delUndo.length > 50) _delUndo.shift();
+  save(); buildSort(); render();
+  const head = items.length === 1 ? '🗑 Deleted' : '🗑 Deleted ' + items.length + ' rows';
+  const body = items.length === 1 ? _delRowLines(items[0].row)
+    : ['UIDs ' + items.slice(0, 12).map(x => x.row.UID).join(', ') + (items.length > 12 ? ' …' : ''),
+       'first: ' + _delRowLines(items[0].row).join('\n')];
+  toast(head + '\n' + body.join('\n') + '\nCtrl+Z to undelete', 5000);
+}
+function _salUndoDelete() {
+  const u = _delUndo.pop();
+  if (!u) return false;
+  u.items.forEach(x => data.splice(Math.min(x.di, data.length), 0, x.row));
+  save(); buildSort(); render();
+  _removeFromDeletedJson(u.stamp, new Set(u.items.map(x => String(x.row.UID))));
+  toast('↩ Undeleted ' + (u.items.length === 1 ? _delRowLines(u.items[0].row)[0]
+                                               : u.items.length + ' rows'), 2500);
+  return true;
 }
 
 // (zip0251) `warn` flag adds the red-pulse class — used when FSA permission
@@ -3713,6 +3782,13 @@ function rowMatchesFilter(row) {
     // marker (linkpage == "noLinkpageYet").
     const source = rowFilter.source || [];
     if (source.includes('needs') && row.linkpage !== 'noLinkpageYet') return false;
+    // (dev1291) The /play (= /simple) list in one click: 'ttxt' = the row has a
+    // ttxt name; 'ss' = the row sits in a c.json grid that has an ss name. OR'd.
+    if (source.includes('ttxt') || source.includes('ss')) {
+      const ok = (source.includes('ttxt') && String(row.ttxt == null ? '' : row.ttxt).trim() !== '')
+              || (source.includes('ss') && _ssUidSet().has(String(row.UID)));
+      if (!ok) return false;
+    }
     // (dev0585) ltype toggles — OR within the chosen set; 'none' matches rows
     // with a blank/absent ltype.
     const lts = rowFilter.ltype || [];
@@ -3738,6 +3814,25 @@ function rowMatchesFilter(row) {
   return String(row[rowFilter.col] || '') === rowFilter.val;
 }
 window.rowMatchesFilter = rowMatchesFilter;
+// (dev1291) UIDs placed in any c.json grid that has an ss (slideshow) name.
+// Rebuilt at most once a second so a filter pass over every row reads it cheaply.
+let _ssUidCache = null, _ssUidAt = 0;
+function _ssUidSet() {
+  const now = Date.now();
+  if (_ssUidCache && now - _ssUidAt < 1000) return _ssUidCache;
+  const set = new Set();
+  const cd = (typeof _cData !== 'undefined' && Array.isArray(_cData)) ? _cData : [];
+  cd.forEach(g => {
+    if (!g || g._salMeta || g.ss == null || !String(g.ss).trim()) return;
+    Object.keys(g).forEach(k => {
+      if (!/^\d+[A-Za-z]$/.test(k)) return;
+      const u = String(g[k] == null ? '' : g[k]).trim().replace(/^\*/, '').split(/@@|\/|\s/)[0];
+      if (u) set.add(u);
+    });
+  });
+  _ssUidCache = set; _ssUidAt = now;
+  return set;
+}
 
 // Set or clear the row filter from outside scripts (e.g. tags.js Dictionary).
 // Pass null to clear. Also calls render() and (when a filter is applied)
@@ -3917,15 +4012,7 @@ document.addEventListener('keydown', e => {
     const di = vr(focus.r);
     if (di >= 0 && di < data.length) {
       e.preventDefault();
-      const row = data[di];
-      _saveToDeletedJson(row); // async, fire-and-forget
-      data.splice(di, 1);
-      // Fix up checkedRows indices
-      const nc = new Set();
-      checkedRows.forEach(i => { if (i < di) nc.add(i); else if (i > di) nc.add(i - 1); });
-      checkedRows = nc;
-      save(); buildSort(); render();
-      toast('Row deleted → deleted.json', 1500);
+      _salDeleteRows([di]);   // (dev1291) archive + toast + Ctrl+Z
     }
     return;
   }
@@ -3935,6 +4022,24 @@ document.addEventListener('keydown', e => {
       focus = null; pending = null; render();
     }
   }
+});
+
+// (dev1291) Ctrl+Z on T undeletes the last deleted row(s). Only while there is a
+// delete to take back, never while typing (text fields keep their own undo), and
+// not over the screens that own Ctrl+Z themselves.
+document.addEventListener('keydown', e => {
+  if (!e.ctrlKey || e.altKey || e.metaKey || e.shiftKey || (e.key !== 'z' && e.key !== 'Z')) return;
+  if (!_delUndo.length) return;
+  const ae = document.activeElement, tag = ae && ae.tagName;
+  if (tag === 'INPUT' || tag === 'TEXTAREA' || (ae && ae.isContentEditable)) return;
+  if (document.getElementById('overlay')?.classList.contains('open')) return;
+  if (document.getElementById('gridOverlay')?.style.display === 'flex') return;
+  if (document.getElementById('video-editor-overlay')) return;
+  if (document.getElementById('textEditorOverlay')) return;
+  for (const f of ['isStScreenOpen', 'isOScreenOpen', 'isIgScreenOpen', 'isXScreenOpen'])
+    if (typeof window[f] === 'function' && window[f]()) return;
+  e.preventDefault();
+  _salUndoDelete();
 });
 
 // (dev1243) Ctrl+V on a highlighted (single-clicked) ftext cell in T pastes the
@@ -4506,8 +4611,9 @@ function insertCol(col, where) { const nk=prompt('New column name:'); if(!nk||!n
 function moveCol(col, dir) { const vc=visCols(),vi=vc.indexOf(col),ni=vi+dir; if(ni<0||ni>=vc.length)return; const ci=cols.indexOf(col),ci2=cols.indexOf(vc[ni]); [cols[ci],cols[ci2]]=[cols[ci2],cols[ci]]; save();render(); }
 function deleteCol(col) { if(!confirm('Delete "'+col+'" from ALL rows?'))return; cols=cols.filter(c=>c!==col); hidden.delete(col); data.forEach(r=>delete r[col]); save();render(); }
 function insertRow(at) { const r={}; cols.forEach(k=>r[k]=''); let mx=0; data.forEach(rr=>{const n=parseInt(rr.UID||'0',10);if(n>mx)mx=n;}); r.UID=String(mx+1); const now=isoNow(); r.DateAdded=now; r.DateModified=now; data.splice(at,0,r); save();buildSort();render(); }
-function deleteRow(di) { if(!confirm('Delete row '+(di+1)+'?'))return; if(data[di])_saveToDeletedJson(data[di]); data.splice(di,1); checkedRows.delete(di); const nc=new Set(); checkedRows.forEach(i=>{if(i<di)nc.add(i);else if(i>di)nc.add(i-1);}); checkedRows=nc; save();buildSort();render(); }
-function deleteChecked() { if(!confirm('Delete '+checkedRows.size+' row(s)?'))return; const idxs=[...checkedRows].sort((a,b)=>b-a); const dead=idxs.map(di=>data[di]).filter(Boolean); if(dead.length)_saveToDeletedJson(dead); idxs.forEach(di=>data.splice(di,1)); checkedRows.clear(); save();buildSort();render(); }
+// (dev1291) No confirm: deleted.json keeps the row and Ctrl+Z on T puts it back.
+function deleteRow(di) { _salDeleteRows([di]); }
+function deleteChecked() { _salDeleteRows([...checkedRows]); }
 
 // (dev1020) The T-row "Download -> <folder>" handler moved to d_yt.js, a
 // dev-only file that is not part of the published site and is not in this repo.
