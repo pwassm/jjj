@@ -147,7 +147,8 @@
     // the shared items (a row with a ttxt name, e.g. /calypso) and the
     // slideshows (a c.json grid with an ss name, e.g. /DancingHC). Built from
     // the live data each time, so a new name shows up here by itself.
-    if (slug === 'play') { showPlayList(ml, cj); return; }
+    // (dev1290) /simple is the same page: sealamore.com redirects there.
+    if (slug === 'play' || slug === 'simple') { showPlayList(ml, cj); return; }
 
     if (Array.isArray(ml)) {
       for (var i = 0; i < ml.length; i++) {
