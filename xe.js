@@ -2733,6 +2733,29 @@ function textEditorPreviewSlide(htmlOverride, xsOpts) {
     _cellMode = null;
     _unhideEditorOverlay();
     ov.style.display = 'flex';
+    // (dev1293) Back from a popup line's UIDnnnn row: "continue" turns the page.
+    if (_popRet) {
+      const c = _popRet.cont;
+      _popRet = null;
+      if (c) setTimeout(() => _page(1), 0);
+    }
+  }
+  // (dev1293) [popup ...] lines on the page showing (vp.js _salSlidePopups).
+  let _popRet = null;      // { cont } while a popup's UIDnnnn row is up
+  let _popCtl = null;
+  const _popDone = {};
+  function _wirePopups() {
+    if (_popCtl) { _popCtl.destroy(); _popCtl = null; }
+    if (typeof window._salSlidePopups !== 'function') return;
+    _popCtl = window._salSlidePopups(_content, {
+      key: String(_sIdx), done: _popDone,
+      next: () => _page(1),
+      openUid: (uid, cont) => {
+        const r = (typeof _salUidRow === 'function') ? _salUidRow(uid) : null;
+        if (!r) { if (typeof toast === 'function') toast('No row UID' + uid, 1400); return; }
+        if (_enterCellMode(null, r)) _popRet = { cont: cont };
+      }
+    });
   }
   // If the viewer/grid is dismissed by its own UI (swipe-close, ✕), un-hide Xs
   // so the user isn't left staring at a blank screen with no overlay.
@@ -2743,8 +2766,8 @@ function textEditorPreviewSlide(htmlOverride, xsOpts) {
     });
     _cellObserver.observe(el, { attributes: true, attributeFilter: ['style'] });
   }
-  function _enterCellMode(spec) {
-    if (spec === 'G') {
+  function _enterCellMode(spec, rowIn) {
+    if (spec === 'G' && !rowIn) {
       if (typeof gridShow !== 'function') return false;
       ov.style.display = 'none';
       _hideEditorOverlay();
@@ -2757,7 +2780,7 @@ function textEditorPreviewSlide(htmlOverride, xsOpts) {
       _watchExternalClose(go, 'grid');
       return true;
     }
-    const row = (typeof getRowByCellForGrid === 'function') ? getRowByCellForGrid(spec) : null;
+    const row = rowIn || ((typeof getRowByCellForGrid === 'function') ? getRowByCellForGrid(spec) : null);
     if (!row) {
       if (typeof toast === 'function') toast('No row in cell ' + spec, 1400);
       return false;
@@ -2775,6 +2798,7 @@ function textEditorPreviewSlide(htmlOverride, xsOpts) {
     return true;
   }
   function _showSect() {
+    _popRet = null;   // (dev1293) paging away: no "continue" on the way out
     _leaveCellMode();
     // (dev0636) Canonical matcher now lives in grid.js (window._salSectCellSpec)
     // so vp.js applies the identical rule in Gu; local fn kept as fallback.
@@ -2783,6 +2807,7 @@ function textEditorPreviewSlide(htmlOverride, xsOpts) {
     if (spec && _enterCellMode(spec)) return;
     _content.innerHTML = _sects[_sIdx] || '';
     _content.scrollTop = 0;
+    _wirePopups();   // (dev1293)
     if (_media) _media.startOnOpen();   // (dev1267) Start-on-open videos, zoom back to 1x
     if (_hint && _sects.length > 1) {
       _hint.textContent = 'Page ' + (_sIdx + 1) + '/' + _sects.length
@@ -2791,6 +2816,8 @@ function textEditorPreviewSlide(htmlOverride, xsOpts) {
   }
 
   function close() {
+    _popRet = null;   // (dev1293)
+    if (_popCtl) { _popCtl.destroy(); _popCtl = null; }
     _leaveCellMode();   // (dev0624) tear down a designation-cell viewer / grid too
     if (_media) { _media.destroy(); _media = null; }   // (dev1267)
     document.removeEventListener('keydown', onKey, true);
@@ -2810,7 +2837,9 @@ function textEditorPreviewSlide(htmlOverride, xsOpts) {
   function onKey(e) {
     if (e.key === 'Escape') {
       e.preventDefault(); e.stopImmediatePropagation();
-      close();
+      // (dev1293) Esc on a popup line's row goes back to the slide, not out of Xs.
+      if (_popRet && _cellMode) _leaveCellMode();
+      else close();
       return;
     }
     // (dev0626) Space = next slide (like →). Intercepted even over a
@@ -2830,6 +2859,11 @@ function textEditorPreviewSlide(htmlOverride, xsOpts) {
   // (dev0638) Shared pager — used by onKey above and the floating ‹ › buttons.
   function _page(dir) {
     if (_sects.length < 2) return;
+    // (dev1293) a page with an unclicked action popup holds forward paging
+    if (dir > 0 && !_cellMode && _popCtl && _popCtl.blocks()) {
+      if (typeof window._salPopBlockedToast === 'function') window._salPopBlockedToast();
+      return;
+    }
     const ni = _sIdx + dir;
     if (ni < 0 || ni >= _sects.length) {
       if (typeof toast === 'function') toast(dir > 0 ? 'Last page' : 'First page', 900);

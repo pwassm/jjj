@@ -2447,8 +2447,10 @@ function gridOpenFullscreen(row, contained) {
       }, { passive: false });
     }
 
-    const loadIframe = (html) => {
+    const loadIframe = (html, after) => {
       iframe.onload = function () {
+        // (dev1293) per-page hook (popup lines), run first so timers start at open
+        if (typeof after === 'function') { try { after(iframe.contentDocument); } catch (_) {} }
         try {
           _vpWireReaderGestures(iframe.contentDocument);
         } catch (_) {}
@@ -2815,9 +2817,27 @@ function gridOpenFullscreen(row, contained) {
                   + '<span class="te-xall" data-xall="open" title="Reveal every line">\u25BC\u25BC</span>'
                   + '<span class="te-xall" data-xall="close" title="Hide every line">\u25B6\u25B6</span></div>'
                 : '';
+              if (window._vpPopCtl) { window._vpPopCtl.destroy(); window._vpPopCtl = null; }
+              const _pIdx = sIdx;
               loadIframe('<!DOCTYPE html><html><head><meta charset="UTF-8">'
                 + '<style>' + _bodyCss + _ftStyles + '</style></head>'
-                + '<body>' + _xbar + sects[sIdx] + '</body></html>');
+                + '<body>' + _xbar + sects[sIdx] + '</body></html>', (idoc) => {
+                  // (dev1293) [popup ...] lines (_salSlidePopups above).
+                  if (!idoc || !idoc.body || typeof window._salSlidePopups !== 'function') return;
+                  window._salPopDoneV = window._salPopDoneV || {};
+                  window._vpPopCtl = window._salSlidePopups(idoc.body, {
+                    key: row.UID + ':' + _pIdx, done: window._salPopDoneV,
+                    next: () => { if (typeof window._vpSectNav === 'function') window._vpSectNav(1); },
+                    openUid: (uid, cont) => {
+                      const t = (typeof _salUidRow === 'function') ? _salUidRow(uid) : null;
+                      if (!t) { if (typeof toast === 'function') toast('No row UID' + uid, 1400); return; }
+                      if (window._vpPopCtl) { window._vpPopCtl.destroy(); window._vpPopCtl = null; }
+                      _desigCleanup();
+                      window._vpReturnTo = { row: row, sIdx: cont ? Math.min(_pIdx + 1, sects.length - 1) : _pIdx };
+                      gridOpenFullscreen(t);
+                    }
+                  });
+                });
             }
             if (hintEl && sects.length > 1) {
               // (dev0933) Three separate keys, not one sentence: the arrows and
@@ -2832,6 +2852,8 @@ function gridOpenFullscreen(row, contained) {
           };
           if (sects.length > 1) {
             window._vpSectNav = (dir) => {
+              // (dev1293) a page with an unclicked action popup holds forward paging
+              if (dir > 0 && window._vpPopCtl && window._vpPopCtl.blocks()) { _salPopBlockedToast(); return; }
               const ni = sIdx + dir;
               if (ni < 0 || ni >= sects.length) {
                 if (typeof toast === 'function') toast(dir > 0 ? 'Last page' : 'First page', 900);
@@ -3143,7 +3165,104 @@ window._salHomeUrl = _salHomeUrl;
 // refuses on purpose, so the ✕ did nothing: there it closes the browser tab
 // instead. A browser only lets a page close a tab a script opened, so when the
 // tab is still there a moment later it says how to close it.
+// (dev1293) POPUP LINES in a text slide (Xs preview and the V reader). A line of
+// ftext that is only  [popup delay 5 stay 2 "words" UID3169 continue]  is not
+// shown as typed: its place on the page holds the words as a popup.
+//   delay N   = appears N s after the page opens (default 0)
+//   stay N    = an ordinary popup vanishes N s after appearing (default: stays)
+//   UIDnnnn   = ACTION: a click opens that row; closing it comes back here
+//   continue  = ACTION: a click goes to the next page (with UIDnnnn: after the
+//               row is closed)
+// A page with an action popup will not turn forward (→, swipe, ›) until one is
+// clicked; once clicked it stays open for this visit (opts.done). Font: an
+// ordinary popup copies the line above, an action popup the line below.
+// "popus" etc. also count (any word starting "pop"), and the words need quotes.
+const _SAL_POP_RE = /^\[\s*pop[a-z]*\b([\s\S]*)\]$/i;
+function _salPopLineText(el) {
+  return (el.textContent || '').replace(/ /g, ' ').trim();
+}
+function _salPopNeighbour(el, dir) {
+  let n = el[dir];
+  while (n) {
+    const t = _salPopLineText(n);
+    if ((t && !_SAL_POP_RE.test(t)) || n.querySelector('img,video,iframe')) return n;
+    n = n[dir];
+  }
+  return null;
+}
+function _salSlidePopups(root, opts) {
+  opts = opts || {};
+  const done = opts.done || {};
+  const key = opts.key || '';
+  const win = (root.ownerDocument && root.ownerDocument.defaultView) || window;
+  const timers = [];
+  let nAction = 0;
+  let unlocked = !!(key && done[key]);
+  const lines = [...root.querySelectorAll('p,h1,h2,h3,h4,h5,h6,li,div')]
+    .filter(el => !el.querySelector('p,h1,h2,h3,h4,h5,h6,li,div,img,video,iframe'));
+  for (const el of lines) {
+    const m = _SAL_POP_RE.exec(_salPopLineText(el));
+    if (!m) continue;
+    const q = /["“”]([^"“”]*)["“”]/.exec(m[1]);
+    if (!q) continue;
+    const words = q[1].trim();
+    const rest = m[1].slice(0, q.index) + ' ' + m[1].slice(q.index + q[0].length);
+    const num = (w) => { const r = new RegExp('\\b' + w + '\\s*(\\d+(?:\\.\\d+)?)', 'i').exec(rest); return r ? parseFloat(r[1]) : null; };
+    const delay = num('delay') || 0, stay = num('stay');
+    const um = /\bUID\s*(\d+)/i.exec(rest);
+    const cont = /\bcontinue\b/i.test(rest);
+    const isAct = !!um || cont;
+    if (isAct) nAction++;
+    const nb = _salPopNeighbour(el, isAct ? 'nextElementSibling' : 'previousElementSibling');
+    const span = el.ownerDocument.createElement('span');
+    span.className = 'sal-pop' + (isAct ? ' sal-pop-act' : '');
+    span.textContent = words;
+    span.style.cssText = 'display:inline-block;padding:0.12em 0.65em;border-radius:6px;'
+      + 'box-shadow:0 2px 8px rgba(0,0,0,0.45);visibility:hidden;opacity:0;transition:opacity 0.35s;'
+      + (isAct ? 'background:#2563eb;color:#fff;border:1px solid #93c5fd;cursor:pointer;'
+               : 'background:#fff7c2;color:#222;border:1px solid #d4b200;');
+    if (nb) {
+      try {
+        const cs = win.getComputedStyle(nb);
+        span.style.fontFamily = cs.fontFamily; span.style.fontSize = cs.fontSize;
+        span.style.fontWeight = cs.fontWeight; span.style.fontStyle = cs.fontStyle;
+        el.style.textAlign = cs.textAlign;
+      } catch (_) {}
+    }
+    el.textContent = '';
+    el.classList.add('sal-pop-slot');
+    el.appendChild(span);
+    timers.push(setTimeout(() => { span.style.visibility = 'visible'; span.style.opacity = '1'; }, delay * 1000));
+    if (!isAct && stay != null) {
+      timers.push(setTimeout(() => {
+        span.style.opacity = '0';
+        timers.push(setTimeout(() => { span.style.visibility = 'hidden'; }, 400));
+      }, (delay + stay) * 1000));
+    }
+    if (isAct) {
+      span.addEventListener('pointerdown', e => e.stopPropagation(), true);
+      span.addEventListener('click', e => {
+        e.preventDefault(); e.stopPropagation();
+        unlocked = true;
+        if (key) done[key] = 1;
+        if (um) { if (typeof opts.openUid === 'function') opts.openUid(um[1], cont); }
+        else if (typeof opts.next === 'function') opts.next();
+      });
+    }
+  }
+  return {
+    blocks: () => nAction > 0 && !unlocked,
+    destroy: () => { timers.forEach(clearTimeout); timers.length = 0; }
+  };
+}
+window._salSlidePopups = _salSlidePopups;
+function _salPopBlockedToast() {
+  if (typeof toast === 'function') toast('Click the blue line to continue', 1400);
+}
+window._salPopBlockedToast = _salPopBlockedToast;
+
 function vpCloseX() {
+  if (window._vpReturnTo) { vpClose(); return; }   // (dev1293) back to the slide that opened this row
   if (!window._lockedUid) { vpClose(); return; }
   // (dev1258) Opened from slam.com/play: go back to that list instead.
   if (typeof window._salBackToPlay === 'function' && window._salBackToPlay()) return;
@@ -3174,6 +3293,24 @@ function vpClose() {
   _vpSlimUndo = null;   // (dev0970) its closures hold the torn-down toolbar
   window._vpSetFraming = null;
   _vpSetPeekCaption('');
+  // (dev1293) A popup line's UIDnnnn opened this row from a reader page:
+  // closing it goes back to that page instead of out of V.
+  const _ret = window._vpReturnTo;
+  if (_ret) {
+    window._vpReturnTo = null;
+    if (_vpState && _vpState.interval) clearInterval(_vpState.interval);
+    if (_vpState && _vpState.player) {
+      try {
+        if (_vpState.isYT) { _vpState.player.stopVideo(); _vpState.player.destroy(); }
+        else if (typeof _vpState.player.destroy === 'function') _vpState.player.destroy();
+      } catch (_) {}
+    }
+    if (window.stopCellVideoLoop) window.stopCellVideoLoop('grid-fs-video');
+    if (typeof window.salOvClose === 'function') { try { window.salOvClose(); } catch (_) {} }
+    window._vpSectStart = _ret.sIdx;
+    gridOpenFullscreen(_ret.row);
+    return;
+  }
   // (dev0902) The reader owned the tick write-back while it was up; anything
   // opened after it must not inherit a closure over this row. UNLESS Xs is on
   // top: a designation page tears this viewer down mid-preview, and Xs owns the
@@ -3220,6 +3357,7 @@ function vpClose() {
 
   window._vpCurrentRow = null; // (zip0178) clear tracked row
   window._vpSectNav = null;    // (dev0617) drop the text-slide section pager
+  if (window._vpPopCtl) { window._vpPopCtl.destroy(); window._vpPopCtl = null; }   // (dev1293)
   window._vpReaderMedia = null; // (dev1267)
   window._vpTextReader = false; // (dev0644) leaving the reader (if we were in it)
   
