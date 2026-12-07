@@ -2811,6 +2811,7 @@ function textEditorPreviewSlide(htmlOverride, xsOpts) {
     if (spec && _enterCellMode(spec)) return;
     _content.innerHTML = _sects[_sIdx] || '';
     _content.scrollTop = 0;
+    if (typeof window._salDetailThumbs === 'function') { try { window._salDetailThumbs(_content); } catch (_) {} }   // (dev1297)
     _wirePopups();   // (dev1293)
     // (dev1294) the whole page in view unless it says [mayscroll] (vp.js _salSlideFit)
     if (_fitCtl) { _fitCtl.destroy(); _fitCtl = null; }

@@ -2825,6 +2825,7 @@ function gridOpenFullscreen(row, contained) {
                 + '<body>' + _xbar + sects[sIdx] + '</body></html>', (idoc) => {
                   // (dev1293) [popup ...] lines (_salSlidePopups above).
                   if (!idoc || !idoc.body) return;
+                  try { _salDetailThumbs(idoc.body); } catch (_) {}   // (dev1297)
                   // (dev1294) the whole page in view unless it says [mayscroll]
                   window._vpFitCtl = _salSlideFit(idoc.body, () => {
                     const cs = idoc.defaultView.getComputedStyle(idoc.body);
@@ -3303,7 +3304,55 @@ window._salSlidePopups = _salSlidePopups;
 // height: a collapsible opened, a picture or video loaded, the window resized.
 // A line that is only [mayscroll] (hidden) leaves THAT page at full size,
 // scrolling as before. availFn() = the height the page may use, in px.
-const _SAL_MAYSCROLL_RE = /^\[\s*may\s*scroll\s*\]$/i;
+// (dev1297) [scroll] and [scrollallowed] do the same as [mayscroll].
+const _SAL_MAYSCROLL_RE = /^\[\s*(?:may\s*)?scroll(?:\s*allowed)?\s*\]$/i;
+// (dev1297) THUMBNAILS ON A DETAILS LINE (Xs preview and the V reader). A
+// collapsed <details> whose hidden part holds pictures (an <img>, a link to a
+// .jpg/.png/.gif/.webp, or a UIDnnnn of a picture row) shows small copies of
+// them side by side at the end of its summary line. They hide while it is open.
+const _SAL_IMG_URL_RE = /^https?:\/\/[^\s"'<>]+\.(?:jpe?g|png|gif|webp|avif)(?:[?#][^\s"'<>]*)?$/i;
+function _salDetailThumbs(root) {
+  const doc = root.ownerDocument || document;
+  [...root.querySelectorAll('details')].forEach(det => {
+    const sum = [...det.children].find(c => c.tagName === 'SUMMARY');
+    if (!sum || sum.querySelector('.sal-dthumbs')) return;
+    const urls = [];
+    const add = (u) => { if (u && urls.indexOf(u) < 0) urls.push(u); };
+    const inBody = (n) => !sum.contains(n);
+    det.querySelectorAll('img[src]').forEach(im => { if (inBody(im)) add(im.getAttribute('src')); });
+    det.querySelectorAll('a[href]').forEach(a => {
+      const h = a.getAttribute('href') || '';
+      if (inBody(a) && _SAL_IMG_URL_RE.test(h)) add(h);
+    });
+    let body = '';
+    [...det.childNodes].forEach(n => { if (n !== sum) body += ' ' + (n.textContent || ''); });
+    (body.match(/https?:\/\/[^\s"'<>]+/g) || []).forEach(u => { if (_SAL_IMG_URL_RE.test(u)) add(u); });
+    if (typeof _salUidRow === 'function') {
+      (body.match(/\bUID\s*\d+/gi) || []).forEach(t => {
+        const r = _salUidRow(t.replace(/\D/g, ''));
+        const l = r && (r.link || '');
+        if (l && _SAL_IMG_URL_RE.test(l)) add(l);
+      });
+    }
+    if (!urls.length) return;
+    const box = doc.createElement('span');
+    box.className = 'sal-dthumbs';
+    box.style.cssText = 'display:inline-flex;gap:4px;vertical-align:middle;margin-left:0.6em;flex-wrap:wrap;';
+    urls.slice(0, 8).forEach(u => {
+      const im = doc.createElement('img');
+      im.src = u; im.alt = ''; im.loading = 'lazy';
+      im.style.cssText = 'height:56px;width:auto;max-width:110px;object-fit:cover;border-radius:4px;'
+        + 'float:none;margin:0;box-shadow:0 1px 4px rgba(0,0,0,0.4);';
+      im.onerror = () => im.remove();
+      box.appendChild(im);
+    });
+    sum.appendChild(box);
+    const sync = () => { box.style.display = det.open ? 'none' : 'inline-flex'; };
+    det.addEventListener('toggle', sync);
+    sync();
+  });
+}
+window._salDetailThumbs = _salDetailThumbs;
 function _salSlideFit(root, availFn) {
   const doc = root.ownerDocument || document;
   const win = doc.defaultView || window;
