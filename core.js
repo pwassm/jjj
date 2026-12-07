@@ -2176,7 +2176,21 @@ function buildCols() {
 }
 
 // Sort
+// (dev1292) A row just duplicated sits at the TOP of T, whatever the sort, until
+// the filter changes (the same window _dupShown lets it past the filter). Not in C.
 function buildSort() {
+  _buildSortBase();
+  try {
+    if (_cMode || !_dupShown.size || rowFilter !== _dupShownFor) return;
+    const pin = [];
+    data.forEach((r, i) => { if (r && _dupShown.has(String(r.UID))) pin.push(i); });
+    if (!pin.length) return;
+    const pinSet = new Set(pin);
+    const rest = (sortedIdx || data.map((_, i) => i)).filter(i => !pinSet.has(i));
+    sortedIdx = pin.concat(rest);
+  } catch (_) {}   // _dupShown not defined yet during the first load
+}
+function _buildSortBase() {
   const idxs = data.map((_,i) => i);
   // Apply gname substring filter when in C-mode
   // (dev0931) …and the ctype letter filter (g/f/q/t/o), which stacks with it.
@@ -5692,7 +5706,11 @@ document.getElementById('dupRowBtn')?.addEventListener('click', () => {
       return c;
     });
   } else {
-    newRows = [mkCopy(nextDupUID())];
+    // (dev1292) A plain duplicate gets a NEW UID: the next number after the
+    // highest one in T (no more 904_d). Segment splits above keep UID_1..UID_N.
+    let mx = 0;
+    data.forEach(rr => { const n = parseInt(rr && rr.UID, 10); if (n > mx) mx = n; });
+    newRows = [mkCopy(String(mx + 1))];
   }
 
   data.splice(di + 1, 0, ...newRows);
@@ -5700,6 +5718,7 @@ document.getElementById('dupRowBtn')?.addEventListener('click', () => {
   // sort can put it far from its original).
   if (rowFilter !== _dupShownFor || _kindFilter !== _dupShownKind) _dupShown = new Set();
   _dupShownFor = rowFilter; _dupShownKind = _kindFilter;
+  _dupShown = new Set();   // (dev1292) only the newest copy is pinned on top
   newRows.forEach(r => _dupShown.add(String(r.UID)));
   save(); buildSort(); render();
   const newDi = data.indexOf(newRows[0]);
@@ -5713,7 +5732,7 @@ document.getElementById('dupRowBtn')?.addEventListener('click', () => {
     toast('✓ Split ' + base + ' into ' + newRows.length + ' segment rows: '
       + newRows[0].UID + ' … ' + newRows[newRows.length - 1].UID, 2400);
   } else {
-    toast('✓ Duplicated row — UID ' + newRows[0].UID, 1400);
+    toast('✓ Duplicated UID ' + uid + ' → new UID ' + newRows[0].UID + ' (top of T)', 2000);
   }
 });
 
