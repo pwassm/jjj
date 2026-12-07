@@ -2875,6 +2875,8 @@ function textEditorPreviewSlide(htmlOverride, xsOpts) {
       if (typeof window._salPopBlockedToast === 'function') window._salPopBlockedToast();
       return;
     }
+    // (dev1296) [popup end ...] lines show for their stay, then the page turns
+    if (dir > 0 && !_cellMode && _popCtl && _popCtl.atEnd && _popCtl.atEnd(() => _page(1))) return;
     const ni = _sIdx + dir;
     if (ni < 0 || ni >= _sects.length) {
       if (typeof toast === 'function') toast(dir > 0 ? 'Last page' : 'First page', 900);

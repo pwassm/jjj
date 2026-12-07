@@ -2861,6 +2861,8 @@ function gridOpenFullscreen(row, contained) {
             window._vpSectNav = (dir) => {
               // (dev1293) a page with an unclicked action popup holds forward paging
               if (dir > 0 && window._vpPopCtl && window._vpPopCtl.blocks()) { _salPopBlockedToast(); return; }
+              // (dev1296) [popup end ...] lines show for their stay, then the page turns
+              if (dir > 0 && window._vpPopCtl && window._vpPopCtl.atEnd(() => window._vpSectNav(1))) return;
               const ni = sIdx + dir;
               if (ni < 0 || ni >= sects.length) {
                 if (typeof toast === 'function') toast(dir > 0 ? 'Last page' : 'First page', 900);
@@ -3184,6 +3186,13 @@ window._salHomeUrl = _salHomeUrl;
 // clicked; once clicked it stays open for this visit (opts.done). Font: an
 // ordinary popup copies the line above, an action popup the line below.
 // "popus" etc. also count (any word starting "pop"), and the words need quotes.
+// (dev1296) end      = instead of delay: shown when the page is about to turn
+//               forward (→, Space, swipe, ›, a continue click); it shows for
+//               its stay (default 2 s), then the page turns. Pressing forward
+//               again while it shows turns at once.
+// (dev1296) A command line starting with ;  e.g.  ;[popup ...]  is switched
+//               off: it does nothing and does not show.
+const _SAL_POP_OFF_RE = /^;\s*\[/;
 const _SAL_POP_RE = /^\[\s*pop[a-z]*\b([\s\S]*)\]$/i;
 function _salPopLineText(el) {
   return (el.textContent || '').replace(/ /g, ' ').trim();
@@ -3207,7 +3216,10 @@ function _salSlidePopups(root, opts) {
   let unlocked = !!(key && done[key]);
   const lines = [...root.querySelectorAll('p,h1,h2,h3,h4,h5,h6,li,div')]
     .filter(el => !el.querySelector('p,h1,h2,h3,h4,h5,h6,li,div,img,video,iframe'));
+  const ends = [];   // (dev1296) { span, stay } of the page's end popups
+  let endState = 0;  // 0 not shown, 1 showing, 2 done
   for (const el of lines) {
+    if (_SAL_POP_OFF_RE.test(_salPopLineText(el))) { el.remove(); continue; }   // (dev1296)
     const m = _SAL_POP_RE.exec(_salPopLineText(el));
     if (!m) continue;
     const q = /["“”]([^"“”]*)["“”]/.exec(m[1]);
@@ -3239,6 +3251,10 @@ function _salSlidePopups(root, opts) {
     el.textContent = '';
     el.classList.add('sal-pop-slot');
     el.appendChild(span);
+    if (!isAct && /\bend\b/i.test(rest)) {   // (dev1296) waits for the page turn
+      ends.push({ span: span, stay: stay != null ? stay : 2 });
+      continue;
+    }
     timers.push(setTimeout(() => { span.style.visibility = 'visible'; span.style.opacity = '1'; }, delay * 1000));
     if (!isAct && stay != null) {
       timers.push(setTimeout(() => {
@@ -3259,6 +3275,24 @@ function _salSlidePopups(root, opts) {
   }
   return {
     blocks: () => nAction > 0 && !unlocked,
+    // (dev1296) Called before a forward page turn. true = the end popups are
+    // showing and go() will turn the page after their stay; false = turn now.
+    atEnd: (go) => {
+      if (!ends.length || endState === 2) return false;
+      if (endState === 1) { endState = 2; return false; }   // forward again = skip the wait
+      endState = 1;
+      let longest = 0;
+      ends.forEach(e => {
+        e.span.style.visibility = 'visible'; e.span.style.opacity = '1';
+        longest = Math.max(longest, e.stay);
+      });
+      timers.push(setTimeout(() => {
+        if (endState !== 1) return;
+        endState = 2;
+        if (typeof go === 'function') go();
+      }, longest * 1000));
+      return true;
+    },
     destroy: () => { timers.forEach(clearTimeout); timers.length = 0; }
   };
 }
