@@ -238,7 +238,9 @@ window.addEventListener('keydown', function(e) {
   // owns the keyboard — elsewhere the browser default is left intact.
   //   Ctrl/⌘+D = duplicate the focused row (overrides Chrome "bookmark page")
   //   Alt+R    = re-sort T by DateModified (newest first) + refresh focus/scroll
-  if (_tScreenActive()) {
+  // (dev1299) Not while the I screen is open: there Ctrl+D is d_ig.js's Download press,
+  // and this listener runs first, so it also duplicated the focused T row behind I.
+  if (_tScreenActive() && !(typeof window.isIgScreenOpen === 'function' && window.isIgScreenOpen())) {
     if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey
         && (e.key === 'd' || e.key === 'D' || e.code === 'KeyD')) {
       e.preventDefault(); e.stopPropagation();
