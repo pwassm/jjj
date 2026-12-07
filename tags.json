@@ -564,11 +564,15 @@
       "isopod crustacean"
     ],
     "authority": "Latreille, 1816",
-    "NameOrigin": "Isopoda: iso- + -poda, New Latin, from Ancient Greek isos (“equal”) and pous (“foot”).\nThe name Isopoda is derived from the Greek roots iso- (from ísos, meaning \"equal\") and -pod (from pod-, the stem of poús, genitive podós, meaning \"foot\"). This refers to the fact that they have seven pairs of similarly shaped legs.",
+    "NameOrigin": "Isopoda: iso- + -poda, New Latin, from Ancient Greek isos (“equal”) and pous (“foot”).\nThe name Isopoda is derived from the Greek roots iso- (from ísos, meaning \"equal\") and -pod (from pod-, the stem of poús, genitive podós, meaning \"foot\"). This refers to the fact that they usually have seven pairs of similarly shaped legs, although some isopods have differentiated legs such as some asellotes and gnathiids.",
     "NameOriginSrc": [
       {
         "name": "Wikipedia",
         "url": "https://en.wikipedia.org/wiki/Isopoda"
+      },
+      {
+        "name": "Wiktionary",
+        "url": "https://en.wiktionary.org/wiki/Isopoda"
       }
     ]
   },
@@ -2045,7 +2049,16 @@
     ],
     "aliases": [],
     "rank": "species",
-    "common": "ocean sunfish, sunfish"
+    "common": "ocean sunfish, sunfish",
+    "NameSay": "MOH-luh MOH-luh",
+    "authority": "(Linnaeus, 1758)",
+    "NameOrigin": "Mola mola: the genus and the epithet are the same word.\nIts epithet mola is Latin for \"millstone\", which the fish resembles because of its gray color, rough texture, and rounded body.",
+    "NameOriginSrc": [
+      {
+        "name": "Wikipedia",
+        "url": "https://en.wikipedia.org/wiki/Ocean_sunfish"
+      }
+    ]
   },
   {
     "id": "molidae",
@@ -9623,5 +9636,59 @@
         "url": "https://www.marinespecies.org/aphia.php?p=taxdetails&id=261978"
       }
     ]
+  },
+  {
+    "id": "grapsidae",
+    "label": "Grapsidae",
+    "kind": "taxon",
+    "parents": [
+      "decapoda"
+    ],
+    "aliases": [],
+    "rank": "family"
+  },
+  {
+    "id": "grapsus",
+    "label": "Grapsus",
+    "kind": "taxon",
+    "parents": [
+      "grapsidae"
+    ],
+    "aliases": [],
+    "rank": "genus"
+  },
+  {
+    "id": "grapsus-grapsus",
+    "label": "Grapsus grapsus",
+    "kind": "taxon",
+    "parents": [
+      "grapsus"
+    ],
+    "aliases": [],
+    "rank": "species",
+    "authority": "(Linnaeus, 1758)",
+    "common": "Sally lightfoot crab",
+    "NameOrigin": "First described as Cancer grapsus.\nGrapsus grapsus: the genus and the epithet are the same word.\n'Grapsus' is a New Latin modification of Greek 'grapsaios' meaning 'crab'.",
+    "NameOriginSrc": [
+      {
+        "name": "WoRMS",
+        "url": "https://www.marinespecies.org/aphia.php?p=taxdetails&id=422188"
+      },
+      {
+        "name": "Wikidata",
+        "url": "https://www.wikidata.org/wiki/Q181075"
+      },
+      {
+        "name": "Wikipedia",
+        "url": "https://en.wikipedia.org/wiki/Grapsus"
+      }
+    ]
+  },
+  {
+    "id": "tautonym",
+    "label": "Tautonym",
+    "kind": "topic",
+    "parents": [],
+    "aliases": []
   }
 ]
