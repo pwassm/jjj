@@ -1241,13 +1241,30 @@ window.mountVimeoClip = async function(hostEl, url, startSec, dur, isMuted, cust
     loop: false, autopause: false, transparent: false, background: false
   });
 
+  // (dev1298) ONE seek at a time. A Vimeo seek takes a while to land, and until
+  // it does getCurrentTime still answers the OLD time (past the segment end), so
+  // the 100 ms timer used to send a fresh seek + play every tick. Each one
+  // restarted the player's buffering: cells stalled at every loop-around, and a
+  // row with several segments skipped ahead through them. Now the timer waits
+  // for the seek to resolve, and play() is sent once, after it. The 4 s
+  // watchdog is there so a dropped Promise can't wedge the loop.
+  var seekAt = 0;
+  function seekBusy() { return seekAt !== 0 && (Date.now() - seekAt) < 4000; }
+  function jumpTo(t) {
+    seekAt = Date.now();
+    var done = function() {
+      seekAt = 0;
+      if (!player._salPaused && !window.autoPauseGrid) player.play().catch(function(){});
+    };
+    try { player.setCurrentTime(t).then(done, done); } catch (e) { done(); }
+  }
+
   player.ready().then(function() {
     var iframe = div.querySelector('iframe');
     if (iframe) { iframe.style.width = '100%'; iframe.style.height = '100%'; }
     if (isMuted) player.setVolume(0); else player.setVolume(1);
     var seekTo = customSeekTo !== undefined ? Number(customSeekTo) : segs[0].start;
-    player.setCurrentTime(seekTo);
-    player.play();
+    jumpTo(seekTo);
     // (dev0531) Cap an open-ended "0 99999" segment to the REAL duration so a
     // no-VidRange Vimeo LOOPS at its true end — mirrors the YouTube (line ~323)
     // and direct-video (~600) mounts. Without it the segment timer's upper bound
@@ -1271,19 +1288,18 @@ window.mountVimeoClip = async function(hostEl, url, startSec, dur, isMuted, cust
       player.getCurrentTime().then(function(t) {
         var seg = segs[segIdx];
         // UPPER-BOUND ONLY — no lower-bound snap (prevents "goes to beginning" on scrub)
-        if (t >= seg.start + seg.dur - 0.2) {
+        if (!seekBusy() && t >= seg.start + seg.dur - 0.2) {
           segIdx = (segIdx + 1) % segs.length;
-          player.setCurrentTime(segs[segIdx].start);
-          player.play();
+          jumpTo(segs[segIdx].start);
         }
       }).catch(function() {});
     }, 100);
   });
 
   player.on('ended', function() {
+    if (seekBusy()) return;
     segIdx = (segIdx + 1) % segs.length;
-    player.setCurrentTime(segs[segIdx].start);
-    player.play();
+    jumpTo(segs[segIdx].start);
   });
 
   window.seeLearnVideoPlayers[cellId] = player;
