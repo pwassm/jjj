@@ -2818,12 +2818,19 @@ function gridOpenFullscreen(row, contained) {
                   + '<span class="te-xall" data-xall="close" title="Hide every line">\u25B6\u25B6</span></div>'
                 : '';
               if (window._vpPopCtl) { window._vpPopCtl.destroy(); window._vpPopCtl = null; }
+              if (window._vpFitCtl) { window._vpFitCtl.destroy(); window._vpFitCtl = null; }   // (dev1294)
               const _pIdx = sIdx;
               loadIframe('<!DOCTYPE html><html><head><meta charset="UTF-8">'
                 + '<style>' + _bodyCss + _ftStyles + '</style></head>'
                 + '<body>' + _xbar + sects[sIdx] + '</body></html>', (idoc) => {
                   // (dev1293) [popup ...] lines (_salSlidePopups above).
-                  if (!idoc || !idoc.body || typeof window._salSlidePopups !== 'function') return;
+                  if (!idoc || !idoc.body) return;
+                  // (dev1294) the whole page in view unless it says [mayscroll]
+                  window._vpFitCtl = _salSlideFit(idoc.body, () => {
+                    const cs = idoc.defaultView.getComputedStyle(idoc.body);
+                    return idoc.documentElement.clientHeight
+                      - (parseFloat(cs.paddingTop) || 0) - (parseFloat(cs.paddingBottom) || 0);
+                  });
                   window._salPopDoneV = window._salPopDoneV || {};
                   window._vpPopCtl = window._salSlidePopups(idoc.body, {
                     key: row.UID + ':' + _pIdx, done: window._salPopDoneV,
@@ -3256,6 +3263,55 @@ function _salSlidePopups(root, opts) {
   };
 }
 window._salSlidePopups = _salSlidePopups;
+// (dev1294) FIT THE PAGE TO THE WINDOW (Xs preview and the V reader). A page
+// taller than the room it has is shrunk (scaled around its top centre) until it
+// all shows, never below 30% (past that it scrolls). It re-fits when it changes
+// height: a collapsible opened, a picture or video loaded, the window resized.
+// A line that is only [mayscroll] (hidden) leaves THAT page at full size,
+// scrolling as before. availFn() = the height the page may use, in px.
+const _SAL_MAYSCROLL_RE = /^\[\s*may\s*scroll\s*\]$/i;
+function _salSlideFit(root, availFn) {
+  const doc = root.ownerDocument || document;
+  const win = doc.defaultView || window;
+  let may = false;
+  [...root.querySelectorAll('p,h1,h2,h3,h4,h5,h6,li,div')].forEach(el => {
+    if (el.querySelector('p,h1,h2,h3,h4,h5,h6,li,div,img,video,iframe')) return;
+    if (_SAL_MAYSCROLL_RE.test(_salPopLineText(el))) { el.remove(); may = true; }
+  });
+  if (may) return { destroy: () => {} };
+  const wrap = doc.createElement('div');
+  wrap.className = 'sal-fit';
+  wrap.style.cssText = 'display:flow-root;transform-origin:top center;';
+  while (root.firstChild) wrap.appendChild(root.firstChild);
+  root.appendChild(wrap);
+  let raf = 0;
+  const fit = () => {
+    raf = 0;
+    const h = wrap.offsetHeight, a = availFn();
+    const s = (h > 0 && a > 0 && h > a) ? Math.max(0.3, a / h) : 1;
+    wrap.style.transform = s < 1 ? 'scale(' + s.toFixed(4) + ')' : '';
+    wrap.style.marginBottom = s < 1 ? (-(1 - s) * h).toFixed(1) + 'px' : '';
+  };
+  const later = () => { if (!raf) raf = win.requestAnimationFrame(fit); };
+  let ro = null;
+  try { ro = new win.ResizeObserver(later); ro.observe(wrap); } catch (_) {}
+  win.addEventListener('resize', later);
+  fit();
+  return {
+    destroy: () => {
+      if (ro) ro.disconnect();
+      win.removeEventListener('resize', later);
+      if (raf) win.cancelAnimationFrame(raf);
+    }
+  };
+}
+window._salSlideFit = _salSlideFit;
+// (dev1294) V is showing a row a popup line opened (from the V reader:
+// _vpReturnTo; from Xs: _vpEndClose). Its video plays once, and the end closes
+// V, which goes back to the slide instead of looping.
+function _vpPopEndClose() {
+  return !!(window._vpReturnTo || window._vpEndClose) && !window._vpTextReader;
+}
 function _salPopBlockedToast() {
   if (typeof toast === 'function') toast('Click the blue line to continue', 1400);
 }
@@ -3295,6 +3351,7 @@ function vpClose() {
   _vpSetPeekCaption('');
   // (dev1293) A popup line's UIDnnnn opened this row from a reader page:
   // closing it goes back to that page instead of out of V.
+  window._vpEndClose = false;   // (dev1294) set by Xs for a popup line's row
   const _ret = window._vpReturnTo;
   if (_ret) {
     window._vpReturnTo = null;
@@ -3358,6 +3415,7 @@ function vpClose() {
   window._vpCurrentRow = null; // (zip0178) clear tracked row
   window._vpSectNav = null;    // (dev0617) drop the text-slide section pager
   if (window._vpPopCtl) { window._vpPopCtl.destroy(); window._vpPopCtl = null; }   // (dev1293)
+  if (window._vpFitCtl) { window._vpFitCtl.destroy(); window._vpFitCtl = null; }   // (dev1294)
   window._vpReaderMedia = null; // (dev1267)
   window._vpTextReader = false; // (dev0644) leaving the reader (if we were in it)
   
@@ -5873,7 +5931,8 @@ function vpUpdateTimeline() {
         // close V so the slideshow advances to the next slide.
         // (dev0718) …unless a crop holds this video, in which case fall through
         // and loop back to the first segment rather than closing.
-        if (_vpState.slideshowNoLoop && !_vpCropHolding() &&
+        // (dev1294) …and a row opened by a slide's popup line returns to the slide.
+        if ((_vpState.slideshowNoLoop || _vpPopEndClose()) && !_vpCropHolding() &&
             _vpState.segIdx >= _vpState.segs.length - 1) {
           if (typeof vpClose === 'function') vpClose();
           return;
@@ -5904,7 +5963,10 @@ function vpUpdateTimeline() {
     // advances the show), not while a crop holds the last frame, not backward.
     else if (!window._vpFSB && !_vpState._rev && !_vpState.slideshowNoLoop &&
              !_vpCropHolding() && live && dur > 0 && ct >= dur - 0.08) {
-      if (_vpState.onePlay) {
+      if (_vpPopEndClose()) {   // (dev1294) popup line's row: back to the slide
+        if (typeof vpClose === 'function') vpClose();
+        return;
+      } else if (_vpState.onePlay) {
         if (_vpState._onceAt == null) _vpOnceStop(_vpState, ct);
       } else if (_vpState.isYT) {
         _vpState.player.seekTo(0, true);
@@ -14802,7 +14864,7 @@ function vpMountDirectVideo(host, link, seg, muted) {
   // instead of the show marching on to the next file mid-edit.
   vid.addEventListener('ended', () => {
     if (_vpCropHolding()) return;
-    if (_vpState && _vpState.slideshowNoLoop && typeof vpClose === 'function') vpClose();
+    if (_vpState && (_vpState.slideshowNoLoop || _vpPopEndClose()) && typeof vpClose === 'function') vpClose();
   });
   // (dev0281) Apply a carried-over playback speed (e.g. a slideshow session
   // pref set on a previous video) and reflect it in the speed control.

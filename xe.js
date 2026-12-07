@@ -2743,6 +2743,7 @@ function textEditorPreviewSlide(htmlOverride, xsOpts) {
   // (dev1293) [popup ...] lines on the page showing (vp.js _salSlidePopups).
   let _popRet = null;      // { cont } while a popup's UIDnnnn row is up
   let _popCtl = null;
+  let _fitCtl = null;      // (dev1294)
   const _popDone = {};
   function _wirePopups() {
     if (_popCtl) { _popCtl.destroy(); _popCtl = null; }
@@ -2753,7 +2754,10 @@ function textEditorPreviewSlide(htmlOverride, xsOpts) {
       openUid: (uid, cont) => {
         const r = (typeof _salUidRow === 'function') ? _salUidRow(uid) : null;
         if (!r) { if (typeof toast === 'function') toast('No row UID' + uid, 1400); return; }
-        if (_enterCellMode(null, r)) _popRet = { cont: cont };
+        if (_enterCellMode(null, r)) {
+          _popRet = { cont: cont };
+          window._vpEndClose = true;   // (dev1294) the video's end comes back here, no loop
+        }
       }
     });
   }
@@ -2808,6 +2812,12 @@ function textEditorPreviewSlide(htmlOverride, xsOpts) {
     _content.innerHTML = _sects[_sIdx] || '';
     _content.scrollTop = 0;
     _wirePopups();   // (dev1293)
+    // (dev1294) the whole page in view unless it says [mayscroll] (vp.js _salSlideFit)
+    if (_fitCtl) { _fitCtl.destroy(); _fitCtl = null; }
+    if (typeof window._salSlideFit === 'function') {
+      _fitCtl = window._salSlideFit(_content, () =>
+        Math.min(window.innerHeight * 0.9, window.innerHeight - 144) - 80);
+    }
     if (_media) _media.startOnOpen();   // (dev1267) Start-on-open videos, zoom back to 1x
     if (_hint && _sects.length > 1) {
       _hint.textContent = 'Page ' + (_sIdx + 1) + '/' + _sects.length
@@ -2818,6 +2828,7 @@ function textEditorPreviewSlide(htmlOverride, xsOpts) {
   function close() {
     _popRet = null;   // (dev1293)
     if (_popCtl) { _popCtl.destroy(); _popCtl = null; }
+    if (_fitCtl) { _fitCtl.destroy(); _fitCtl = null; }   // (dev1294)
     _leaveCellMode();   // (dev0624) tear down a designation-cell viewer / grid too
     if (_media) { _media.destroy(); _media = null; }   // (dev1267)
     document.removeEventListener('keydown', onKey, true);

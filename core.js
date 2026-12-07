@@ -12972,6 +12972,16 @@ document.addEventListener('keydown', e => {
 });
 function toast(msg, ms, opts) {
   const t=document.getElementById('toast'); if(!t) return;
+  // (dev1294) #toast lives in #rotateWrap, a fixed box = its own stacking layer, so the
+  // body-level overlays (Xe 35000, Xs 36000) covered every toast. While one is up the
+  // toast moves to body (top of everything); otherwise it goes home so it rotates with G.
+  try {
+    const _rw = document.getElementById('rotateWrap');
+    const _ov = [...document.body.children].some(c => c !== _rw && c !== t
+      && getComputedStyle(c).display !== 'none' && (parseInt(getComputedStyle(c).zIndex, 10) || 0) > 1000);
+    if (_ov && t.parentNode !== document.body) document.body.appendChild(t);
+    else if (!_ov && _rw && t.parentNode !== _rw) _rw.appendChild(t);
+  } catch (_) {}
   t.textContent=msg;
   // (dev0351) Optional positioning. Default = the screen-centered CSS. With
   // opts.aboveEl, sit ~30px above that element's TOP edge, horizontally centered
