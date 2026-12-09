@@ -455,7 +455,13 @@
     var hadPathFocus = !!(document.activeElement && document.activeElement.id === 'mcCardPath');
     box.innerHTML =
       '<h2>🃏 MakeCard</h2>' +
-      '<p class="mc-sub">image → R2, then text → a new ml.json slide. Copy each, then click back on this window.</p>' +
+      // (dev1307) New row: the choice at the top. No picture, no card: an empty
+      // row with a new UID, opened in Xe (core.js tNewRowXe; Alt+N on T).
+      '<div class="mc-step" id="mcNewRow" style="cursor:pointer;" title="An empty row with a new UID, opened in the editor to write its ftext. Alt+N on T does the same without opening this window.">' +
+        '<div class="mc-h">➕ New row <span style="font-weight:normal;color:#89a;">— press N here, or Alt+N on T</span></div>' +
+        '<div class="mc-t">An empty row, opened in the editor to write its text. No picture needed.</div>' +
+      '</div>' +
+      '<p class="mc-sub">Or a flash card: image → R2, then text → a new ml.json slide. Copy each, then click back on this window.</p>' +
 
       '<div class="mc-step ' + (imgDone ? 'done' : 'on') + '">' +
         '<div class="mc-h">' + (imgDone ? '✓ 1 · Image' : '1 · Image') + '</div>' +
@@ -496,6 +502,7 @@
       '</div>';
 
     box.querySelector('#mcCardCancel').onclick = makeCardClose;
+    box.querySelector('#mcNewRow').onclick = _mcNewRow;   // (dev1307)
     box.querySelector('#mcCardRead').onclick = function () { _mcPoll(true); };
     // (dev0859) Enter in the path box is the whole gesture — no second button to hit.
     var pathInp = box.querySelector('#mcCardPath');
@@ -758,9 +765,23 @@
 
   function _mcOnFocus() { if (_mcState) setTimeout(function () { _mcPoll(false); }, 120); }
 
+  // (dev1307) The top choice: close this window, add an empty row, open it in Xe.
+  function _mcNewRow() {
+    makeCardClose();
+    if (typeof window.tNewRowXe === 'function') window.tNewRowXe();
+    else _mcToast('New row needs core.js dev1307 — hard-refresh (Ctrl+Shift+R)', 3000);
+  }
+
   function _mcOnKey(e) {
     if (!_mcState) return;
-    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); makeCardClose(); }
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); makeCardClose(); return; }
+    // (dev1307) N (or Alt+N) = New row, unless a box here is being typed in
+    if ((e.key === 'n' || e.key === 'N' || e.code === 'KeyN') && !e.ctrlKey && !e.metaKey) {
+      var tg = e.target && e.target.tagName;
+      if (!e.altKey && (tg === 'INPUT' || tg === 'TEXTAREA')) return;
+      e.preventDefault(); e.stopPropagation();
+      _mcNewRow();
+    }
   }
 
   function makeCardOpen() {

@@ -253,6 +253,14 @@ window.addEventListener('keydown', function(e) {
       _resortByModified();
       return false;
     }
+    // (dev1307) Alt+N = New row: an empty row, opened in Xe to write its ftext
+    // (the same thing as the top choice of the MakeCard window).
+    if (e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey
+        && (e.key === 'n' || e.key === 'N' || e.code === 'KeyN')) {
+      e.preventDefault(); e.stopPropagation();
+      tNewRowXe();
+      return false;
+    }
     // (dev0357→0358) Alt+F was tried as "unfilter" but the browser still opened
     // its native Alt+F menu on some setups — removed per user. Shift+F (handled
     // below in the bare-key dispatcher) remains the clear-all-filters hotkey.
@@ -1235,9 +1243,31 @@ function _mlPublicRows(rows, gridUids, plusUids) {
     if (_mlFtextRoute(r, gridUids, plusUids)) return r;
     const c = Object.assign({}, r);
     // (dev1218) lead directives first: _salFtextLead reads them from the start
-    c.ftext = _mlLeadOnly(r, gridUids) + _mlCreditOnly(r) + _mlOverlayOnly(r);
+    c.ftext = _mlLeadOnly(r, gridUids) + _mlCreditOnly(r) + _mlOverlayOnly(r) + _mlVcOnly(r);
     return c;
   });
+}
+// (dev1307) Same again for the VIDEO COMMANDS (grid.js salVcMount): the
+// opening popup, "[popup center ( ... )]", and "(OptionsAtEnd: ...)", as written.
+function _mlVcOnly(row) {
+  if (typeof window._salVcLines !== 'function') return '';
+  if (!_ML_OVERLAY_VIDEO_RE.test(String(row.link || '').trim())) return '';
+  return window._salVcLines(row.ftext)
+    .map(l => '<p>' + l.replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</p>').join('');
+}
+// (dev1307) The rows those commands' buttons open ("... [3258]", "Explain 3183").
+// A TEXT row among them is reached through that button, so it publishes its
+// ftext the way a grid-placed text row does (writePublicMl adds these to the
+// grid set). A line starting DRAFT still holds a row back (_mlFtextRoute).
+function _mlVcTargets(rows) {
+  const out = [];
+  if (typeof window._salVcTargets !== 'function' || !Array.isArray(rows)) return out;
+  for (const r of rows) {
+    if (!r || r._salMeta || typeof r.ftext !== 'string' || !r.ftext) continue;
+    if (!_ML_OVERLAY_VIDEO_RE.test(String(r.link || '').trim())) continue;
+    window._salVcTargets(r.ftext).forEach(u => out.push(String(u)));
+  }
+  return out;
 }
 
 // Fire-and-forget alongside the ml.json write. Every failure path REFUSES to
@@ -1270,7 +1300,9 @@ async function writePublicMl(allRows) {
       console.warn('writePublicMl: could not read c.json — refusing to publish (grid-placed slides would be stripped).');
       return false;
     }
-    return await writeFileToDisk(ML_PUBLIC, _mlPublicRows(allRows, _mlGridUids(cfg, false, allRows), _mlGridUids(cfg, true)));
+    const _gridSet = _mlGridUids(cfg, false, allRows);
+    _mlVcTargets(allRows).forEach(u => _gridSet.add(u));   // (dev1307) rows a video command's button opens
+    return await writeFileToDisk(ML_PUBLIC, _mlPublicRows(allRows, _gridSet, _mlGridUids(cfg, true)));
   } catch (e) {
     console.warn('writePublicMl failed: ' + (e && e.message ? e.message : e));
     return false;
@@ -6953,7 +6985,8 @@ function housekeepingSampleFlashCard() {
 // start of a slide grid's script (its 1b), or any text written from scratch.
 // It lands at the top of T (DateAdded, newest first) with focus on it, so E
 // opens it in Xe straight away.
-function housekeepingAddBlank() {
+// (dev1307) quiet = no toast (tNewRowXe opens the editor straight away). Returns the row.
+function housekeepingAddBlank(quiet) {
   if (typeof _cMode !== 'undefined' && _cMode) { toast('\u26A0 Not on the C screen \u2014 go back to T first', 3000); return; }
   const now = isoNow();
   const row = { UID: nextUID(), link: '', show: '1', DateAdded: now, DateModified: now, tags: [] };
@@ -6969,8 +7002,18 @@ function housekeepingAddBlank() {
     if (typeof _tScrollRowIntoView === 'function') _tScrollRowIntoView(vi);
   }
   if (typeof window.setLastUID === 'function') window.setLastUID(row.UID);
-  toast('\u2795 Blank row added \u2014 UID ' + row.UID + '\n   E opens it in Xe.', 4000);
+  if (quiet !== true) toast('\u2795 Blank row added \u2014 UID ' + row.UID + '\n   E opens it in Xe.', 4000);
+  return row;
 }
+// (dev1307) New row: AddBlank, then straight into Xe to write its ftext.
+// Alt+N on T, and the top choice of the MakeCard window.
+function tNewRowXe() {
+  const row = housekeepingAddBlank(true);
+  if (!row) return;
+  if (typeof gridOpenTextEditor === 'function') gridOpenTextEditor('', row);
+  else toast('Blank row added - UID ' + row.UID + ' (text editor not available)', 3000);
+}
+window.tNewRowXe = tNewRowXe;
 
 // (dev0877) The stage BEFORE formatting. Same picture, but both back sections
 // carry the research dump verbatim — no headings, no lists, no emphasis. The

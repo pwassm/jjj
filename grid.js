@@ -3831,6 +3831,8 @@ function _salAnnotParts(row) {
   if (typeof window._salOvStrip === 'function') ft = window._salOvStrip(ft);
   // (dev1277) Nor do credit lines: the viewer shows those itself (salCreditMount).
   if (typeof window._salCreditStrip === 'function') ft = window._salCreditStrip(ft);
+  // (dev1307) Nor the opening popup and the end choices (salVcMount).
+  if (typeof window._salVcStrip === 'function') ft = window._salVcStrip(ft);
   var wins = _salCapWindows(ft);
   if (wins && !wins.length) return null;             // markers, but nothing between them
   var bare = ft.replace(_SAL_CAP_MARK_RE, '');
@@ -6242,6 +6244,10 @@ function gridWriteToT() {
       + W + " .ss-rim.ss-free{overflow:visible;z-index:2;background:transparent;box-shadow:none;}"
       + W + " .ss-free video," + W + " .ss-free img," + W + " .ss-free iframe{inset:0 auto auto 0;object-fit:fill;}"
       + W + " .ss-free .ss-tag{display:none;}"
+      // (dev1307) the whole-picture cell of (OverlayAtEnd: UID, 5)
+      + ".sal-ov .ss-full{z-index:3;}"
+      + ".sal-ov .ss-full.ss-on{background:#000;box-shadow:none;}"
+      + ".sal-ov .ss-full video,.sal-ov .ss-full img{object-fit:contain;}"
       + W + " .ss-tag{position:absolute;left:4px;top:3px;z-index:2;font:10px monospace;color:rgba(255,255,255,0.4);pointer-events:none;}"
       + W + " .ss-rim:not(.ss-on) .ss-tag{display:none;}"
       + W + " .ss-note{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;"
@@ -6698,6 +6704,12 @@ function gridWriteToT() {
   var OV_LINE_RE = /\(\s*(\d[\w-]*)\s+([1-9])([a-z])(-?)\s+([^()]*)\)/gi;
   // 32.5-36.6; also 1:02-1:10, "to", and the dashes an editor may put for "-"
   var OV_TIME_RE = /(?:^|\s)((?:\d+:)?\d+(?:\.\d+)?)\s*(?:-|–|—|to)\s*((?:\d+:)?\d+(?:\.\d+)?)(?=\s|$)/i;
+  // (dev1307) (OverlayAtEnd: 2873, 5) = row 2873 from 5 s before the END of
+  // the video, staying up until it plays again. With no cell it takes the whole
+  // picture; a cell and the words of an overlay line may follow the row number:
+  // (OverlayAtEnd: 2873 4e- double, 6.5). Words in { } are notes to yourself.
+  // A line whose first word is not a row number (the "xxxx" template) is left alone.
+  var OV_END_RE = /\(\s*overlay\s*at\s*end\s*:\s*([^()]*)\)/gi;
   var ovCache = new Map();
   function ovSecs(s) {
     var p = String(s).split(":");
@@ -6728,14 +6740,39 @@ function gridWriteToT() {
         src: m[0].replace(/\s+/g, " ")
       });
     }
+    // (dev1307) (OverlayAtEnd: UID [cell] [words], seconds): timed from the end
+    OV_END_RE.lastIndex = 0;
+    while ((m = OV_END_RE.exec(txt))) {
+      var tk = m[1].replace(/\{[^{}]*\}/g, " ").split(/[\s,]+/).filter(Boolean);
+      if (!tk.length || !/^\d[\w-]*$/.test(tk[0])) continue;
+      var e = { uid: tk[0], cell: "full", free: false, t0: 0, t1: 0, fromEnd: 5, sound: true, noloop: false,
+        scale: 1, src: m[0].replace(/\s+/g, " ") };
+      for (var i = 1; i < tk.length; i++) {
+        var w = tk[i].toLowerCase(), cm = /^([1-9])([a-z])(-?)$/.exec(w);
+        if (cm && +cm[1] <= OV_N && cm[2].charCodeAt(0) - 96 <= OV_N) { e.cell = cm[1] + cm[2]; e.free = cm[3] === "-"; }
+        else if (/^\d+(\.\d+)?s?$/.test(w)) e.fromEnd = parseFloat(w);
+        else if (/^(muted?|silent)$/.test(w)) e.sound = false;
+        else if (/^(noloop|once)$/.test(w)) e.noloop = true;
+        else if (/^(double|2x)$/.test(w)) e.scale = 2;
+        else if (/^(triple|3x)$/.test(w)) e.scale = 3;
+      }
+      out.push(e);
+    }
     if (ovCache.size > 500) ovCache.clear();
     ovCache.set(src, out);
     return out;
   }
-  function ovEvents(list) {
+  // dur = the video's length, needed by lines timed from its end (fromEnd):
+  // until it is known those lines wait.
+  function ovEvents(list, dur) {
     var by = {};
     list.forEach(function (x) {
-      (by[x.cell] = by[x.cell] || []).push({ t0: x.t0, t1: x.t1, uid: x.uid, sound: x.sound,
+      var t0 = x.t0, t1 = x.t1;
+      if (x.fromEnd != null) {
+        if (!(dur > 0) || !isFinite(dur)) return;
+        t0 = Math.max(0, dur - x.fromEnd); t1 = dur + 86400;   // still up once the video has ended
+      }
+      (by[x.cell] = by[x.cell] || []).push({ t0: t0, t1: t1, uid: x.uid, sound: x.sound,
         noloop: x.noloop, free: x.free, scale: x.scale });
     });
     return noOverlap(by);
@@ -6769,9 +6806,10 @@ function gridWriteToT() {
     layer.className = "sal-ov";
     layer.style.gridTemplateColumns = "repeat(" + OV_N + ",1fr)";
     layer.style.gridTemplateRows = "repeat(" + OV_N + ",1fr)";
+    var hasEnd = list.some(function (x) { return x.fromEnd != null; });
     var S = {
       layer: layer, cells: mkCells(layer, OV_N, false), shown: {}, cur: {}, warm: {},
-      events: ovEvents(list), video: vid, raf: 0, ro: null, off: [],
+      events: ovEvents(list, vid.duration), video: vid, raf: 0, ro: null, off: [],
       muted: function () { return vid.muted; },   // the viewer's own mute silences the cells too
       // (dev1223) YouTube insets: one plain player at the moment, no warm-up
       // (Phil: simple first, to debug place and timing); see fillCell
@@ -6789,9 +6827,25 @@ function gridWriteToT() {
       vid.addEventListener(type, fn);
       S.off.push(function () { vid.removeEventListener(type, fn); });
     };
-    on("loadedmetadata", place);
+    // (dev1307) (OverlayAtEnd: UID, 5) with no cell: one more cell, the size of
+    // the whole layer, over the others. Its picture is fitted, not cropped.
+    if (list.some(function (x) { return x.cell === "full"; })) {
+      var fullEl = document.createElement("div");
+      fullEl.className = "ss-cell ss-rim ss-full";
+      fullEl.style.gridRow = "1 / -1"; fullEl.style.gridColumn = "1 / -1";
+      layer.appendChild(fullEl);
+      S.cells.full = fullEl;
+    }
+    // …and lines timed from the end get their seconds once the length is known
+    var retime = function () { if (hasEnd) S.events = ovEvents(list, vid.duration); };
+    on("loadedmetadata", function () { place(); retime(); });
+    on("durationchange", retime);
     on("play", function () { insetsRun(S, "play", false); });
-    on("pause", function () { insetsRun(S, "pause", false); });   // YouTube cells play on
+    on("pause", function () {                                      // YouTube cells play on
+      // (dev1307) the pause that IS the end of the video leaves the cells running
+      if (hasEnd && (vid.ended || (vid.duration > 0 && vid.currentTime >= vid.duration - 0.3))) return;
+      insetsRun(S, "pause", false);
+    });
     on("volumechange", function () {
       Object.keys(S.cells).forEach(function (k) {
         var rv = S.cells[k].querySelector("video");
@@ -7091,6 +7145,337 @@ function gridWriteToT() {
       else {
         var t = vid.currentTime;
         show(c.timed.filter(function (x) { return t >= x.t0 && t < x.t1; }).map(function (x) { return x.text; }));
+      }
+      S.raf = requestAnimationFrame(tick);
+    };
+    tick();
+    return true;
+  };
+})();
+
+// ── (dev1307) VIDEO COMMANDS: opening popup, choices at the end ─────────────
+// More lines a video FILE row's ftext can carry for the viewer (V, here and on
+// slam.com). Row 3257 is the worked example.
+//
+//   [popup center (
+//   Click here if you know about hermit crabs, video will start
+//   Click here to learn useful facts before the video [3258]
+//
+//   During video:
+//   Spacebar or click or tap pauses )]
+//
+//     The OPENING POPUP. Everything between "[popup center (" and ")]", one
+//     line each, shows in a box over the picture before the video starts, and
+//     the video waits. "top" / "bottom" in place of "center" move the box.
+//       - a line with a row number in [ ] (or UIDnnnn) is a button that opens
+//         that row; closing that row comes back to this popup;
+//       - any other line that starts with Click or Tap is a button that
+//         starts the video;
+//       - the rest are plain words; an empty line is a gap.
+//     Space, or a click / tap on the picture, starts the video too. The popup
+//     takes the place of the three-line hint a ?t= link used to put at the top
+//     of the screen (boot.js _openItemByUid).
+//
+//   (OptionsAtEnd: Repeat, End, Explain 3183)
+//     Buttons shown when the video has played to its end; it stops there
+//     instead of going round again. Repeat = from the start. End = leave the
+//     viewer. Any other words followed by a row number = a button with those
+//     words that opens that row; closing it comes back to these buttons.
+//     "(AtEnd: …)" is read the same way.
+//
+//   (OverlayAtEnd: 2873, 5) is read with the overlay lines (the SHOW section).
+//
+// Words in { } inside a command are notes to yourself. ";" in front of a
+// command switches it off. vp.js vpMountDirectVideo mounts this and hands in
+// the things only the viewer can do (api: play, replay, end, openRow, once,
+// onceAt, setOnceAt, resumeEnd).
+(function () {
+  var HAS_RE = /\[\s*pop|at\s*en[dg]\s*:/i;
+  var OPEN_RE = /^\[\s*pop[a-z]*\b([^("“”\]]*)\((.*)$/i;
+  var CLOSE_RE = /\)\s*\]\s*$/;
+  var ENDOPT_RE = /^\(\s*(?:options?\s*)?at\s*en[dg]\s*:\s*([^()]*)\)$/i;
+  var OVEND_RE = /^\(\s*overlay\s*at\s*end\s*:[^()]*\)$/i;   // read by the SHOW section; here so a caption drops it
+  var BTN_RE = /^(click|tap)\b/i;
+  var UID_RE = /\[\s*(?:UID\s*)?(\d[\w-]*)\s*\]|\bUID\s*(\d[\w-]*)/i;
+  var MAX_BLOCK = 40;   // lines an opening popup may run before its ")]"
+  var cache = new Map();
+
+  // ftext → its lines as plain words, empty lines kept (they are gaps in the popup)
+  function lines(html) {
+    var ta = document.createElement('textarea');
+    ta.innerHTML = String(html)
+      .replace(/<br\s*\/?>/gi, '\n')
+      .replace(/<\/(p|div|h[1-6]|li|blockquote|pre)>/gi, '\n')
+      .replace(/<[^>]+>/g, '');
+    return ta.value.split('\n').map(function (l) { return l.replace(/\s+/g, ' ').trim(); });
+  }
+  function note(t) { return String(t).replace(/\{[^{}]*\}/g, ' ').replace(/\s+/g, ' ').trim(); }
+  // Where the popup that opens on line i closes, or -1 (never closed, or
+  // another one opens first: then it is left alone as ordinary words).
+  function closeAt(L, i) {
+    for (var j = i; j < L.length && j < i + MAX_BLOCK; j++) {
+      if (j > i && OPEN_RE.test(L[j].replace(/^;\s*/, ''))) return -1;
+      if (CLOSE_RE.test(L[j])) return j;
+    }
+    return -1;
+  }
+  function item(raw) {
+    var t = note(raw);
+    if (!t) return { kind: 'gap' };
+    var u = UID_RE.exec(t);
+    if (u) {
+      var uid = u[1] || u[2];
+      return { kind: 'uid', uid: uid, text: t.replace(u[0], ' ').replace(/\s+/g, ' ').trim() || ('UID ' + uid) };
+    }
+    if (BTN_RE.test(t)) return { kind: 'start', text: t };
+    return { kind: 'text', text: t };
+  }
+  // ftext → { open: { pos, items:[{kind:'text'|'gap'|'start'|'uid', text, uid}] } | null,
+  //           end: [{ kind:'repeat'|'end'|'uid', label, uid }], src: [line…], targets: [uid…] } or null
+  function parse(ftext) {
+    var src = typeof ftext === 'string' ? ftext : '';
+    if (!HAS_RE.test(src)) return null;
+    if (cache.has(src)) return cache.get(src);
+    var L = lines(src), out = { open: null, end: [], src: [], targets: [] };
+    for (var i = 0; i < L.length; i++) {
+      var l = L[i];
+      if (!l) continue;
+      if (l.charAt(0) === ';') {                 // switched off: skip it, block and all
+        if (OPEN_RE.test(l.replace(/^;\s*/, ''))) { var z = closeAt(L, i); if (z >= 0) i = z; }
+        continue;
+      }
+      var m = OPEN_RE.exec(l);
+      if (m) {
+        var j = closeAt(L, i);
+        if (j < 0) continue;
+        if (!out.open) {
+          var body = L.slice(i, j + 1);
+          body[0] = m[2];
+          body[body.length - 1] = body[body.length - 1].replace(CLOSE_RE, '');
+          var items = body.map(item);
+          while (items.length && items[0].kind === 'gap') items.shift();
+          while (items.length && items[items.length - 1].kind === 'gap') items.pop();
+          if (items.length) {
+            var pm = /\b(top|bottom)\b/i.exec(m[1]);
+            out.open = { pos: pm ? pm[1].toLowerCase() : 'center', items: items };
+            out.src = out.src.concat(L.slice(i, j + 1));
+            items.forEach(function (it) { if (it.kind === 'uid') out.targets.push(it.uid); });
+          }
+        }
+        i = j;
+        continue;
+      }
+      var e = ENDOPT_RE.exec(l);
+      if (e && !out.end.length) {
+        var opts = [];
+        e[1].split(',').forEach(function (part) {
+          var tk = note(part).split(' ').filter(Boolean);
+          if (!tk.length) return;
+          var last = tk[tk.length - 1];
+          if (/^\d[\w-]*$/.test(last)) {         // words + a row number: a button that opens that row
+            opts.push({ kind: 'uid', uid: last, label: tk.slice(0, -1).join(' ') || ('UID ' + last) });
+            return;
+          }
+          var w = tk.join(' ').toLowerCase();
+          if (/^(repeat|replay|again|play again)$/.test(w)) opts.push({ kind: 'repeat', label: tk.join(' ') });
+          else if (/^(end|close|exit|done|quit|leave)$/.test(w)) opts.push({ kind: 'end', label: tk.join(' ') });
+        });
+        if (opts.length) {
+          out.end = opts;
+          out.src.push(l);
+          opts.forEach(function (o) { if (o.kind === 'uid') out.targets.push(o.uid); });
+        }
+      }
+    }
+    if (!out.open && !out.end.length) out = null;
+    if (cache.size > 500) cache.clear();
+    cache.set(src, out);
+    return out;
+  }
+  // boot.js: this row brings its own opening popup, so no hint at the top.
+  window.salVcHasOpen = function (row) { var c = row ? parse(row.ftext) : null; return !!(c && c.open); };
+  // For core.js _mlPublicRows: the command lines as written (one <p> each there)…
+  window._salVcLines = function (ftext) { var c = parse(ftext); return c ? c.src.slice() : []; };
+  // …and the rows their buttons open, whose text has to be published too.
+  window._salVcTargets = function (ftext) { var c = parse(ftext); return c ? c.targets.slice() : []; };
+  // For a caption made of the same ftext (_salAnnotParts): the HTML without them.
+  window._salVcStrip = function (html) {
+    var src = String(html == null ? '' : html);
+    if (!HAS_RE.test(src)) return src;
+    var tpl = document.createElement('template');
+    tpl.innerHTML = src;
+    var kids = Array.prototype.slice.call(tpl.content.childNodes);
+    var T = kids.map(function (n) { return (n.textContent || '').replace(/\s+/g, ' ').trim(); });
+    for (var i = 0; i < kids.length; i++) {
+      var t = T[i].replace(/^;\s*/, '');
+      if (OPEN_RE.test(t)) {
+        var j = closeAt(T, i);
+        if (j >= 0) {
+          for (var k = i; k <= j; k++) kids[k].parentNode.removeChild(kids[k]);
+          i = j;
+          continue;
+        }
+      }
+      if (ENDOPT_RE.test(t) || OVEND_RE.test(t)) kids[i].parentNode.removeChild(kids[i]);
+    }
+    return tpl.innerHTML;
+  };
+
+  function css() {
+    if (document.getElementById('salVcCss')) return;
+    var s = document.createElement('style');
+    s.id = 'salVcCss';
+    s.textContent =
+      '.sal-vc{position:absolute;inset:0;z-index:60;pointer-events:none;display:flex;flex-direction:column;' +
+      'align-items:center;justify-content:center;padding:3% 4%;box-sizing:border-box;' +
+      'font-family:system-ui,Segoe UI,Arial,sans-serif}' +
+      '.sal-vc.sal-vc-top{justify-content:flex-start}' +
+      '.sal-vc.sal-vc-bottom{justify-content:flex-end}' +
+      '.sal-vc-box{pointer-events:auto;max-width:min(94%,980px);max-height:100%;overflow:auto;box-sizing:border-box;' +
+      'background:rgba(12,14,20,.9);color:#fff;border:1px solid rgba(255,255,255,.28);border-radius:12px;' +
+      'padding:.9em 1.4em;text-align:center;font-size:clamp(13px,2.1vw,24px);line-height:1.45;' +
+      'box-shadow:0 8px 30px rgba(0,0,0,.6)}' +
+      '.sal-vc-gap{height:.8em}' +
+      '.sal-vc-btn{display:block;width:fit-content;max-width:100%;box-sizing:border-box;margin:.4em auto;' +
+      'padding:.3em .9em;border-radius:8px;background:#2563eb;color:#fff;border:1px solid #93c5fd;' +
+      'cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.45);user-select:none}' +
+      '.sal-vc-btn:hover{background:#1d4ed8}' +
+      '.sal-vc-bar{pointer-events:auto;display:none;gap:.8em;flex-wrap:wrap;justify-content:center;' +
+      'margin:16vh auto auto;font-size:clamp(15px,2.4vw,26px)}' +
+      '.sal-vc-bar .sal-vc-btn{margin:0}';
+    document.head.appendChild(s);
+  }
+  function rowOf(uid) {
+    if (typeof window._salUidRow === 'function') return window._salUidRow(uid);
+    if (typeof data === 'undefined' || !Array.isArray(data)) return null;
+    return data.find(function (r) { return r && String(r.UID) === String(uid); }) || null;
+  }
+  // Presses on the popup and the buttons are theirs alone: V's tap (play /
+  // pause), hold (enlarge) and swipe never see them.
+  function shield(el) {
+    ['pointerdown', 'mousedown', 'touchstart', 'dblclick', 'click'].forEach(function (t) {
+      el.addEventListener(t, function (e) { e.stopPropagation(); });
+    });
+  }
+  function mkBtn(text, fn) {
+    var b = document.createElement('div');   // a div, not a <button>: it must never hold the focus Space acts on
+    b.className = 'sal-vc-btn';
+    b.setAttribute('role', 'button');
+    b.textContent = text;
+    b.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); fn(); });
+    return b;
+  }
+
+  var cur = null;
+  function close() {
+    var S = cur;
+    if (!S) return;
+    cur = null;
+    cancelAnimationFrame(S.raf);
+    S.off.forEach(function (f) { try { f(); } catch (_) {} });
+    S.layer.remove();
+  }
+  window.salVcClose = close;
+  // host = the viewer's video box, vid = its <video>. The layer goes beside the
+  // host (not inside it, where V's gesture catcher would cover its buttons).
+  window.salVcMount = function (host, vid, row, api) {
+    close();
+    api = api || {};
+    var c = (host && vid && row) ? parse(row.ftext) : null;
+    if (!c) return false;
+    css();
+    var layer = document.createElement('div');
+    layer.className = 'sal-vc';
+    (host.parentNode || host).appendChild(layer);
+    var S = { layer: layer, off: [], raf: 0, box: null, bar: null, opening: false, barOn: false, resume: false, hb: null };
+    var on = function (type, fn) {
+      vid.addEventListener(type, fn);
+      S.off.push(function () { vid.removeEventListener(type, fn); });
+    };
+    var openUid = function (uid, atEnd) {
+      var t = rowOf(uid);
+      if (!t) { if (typeof toast === 'function') toast('No row UID' + uid, 1400); return; }
+      if (typeof api.openRow === 'function') api.openRow(t, atEnd);
+    };
+    var hideOpen = function () {
+      if (!S.opening) return;
+      S.opening = false;
+      if (S.box) { S.box.remove(); S.box = null; }
+    };
+    var start = function () {
+      hideOpen();
+      if (typeof api.play === 'function') api.play();
+      else { var p = vid.play(); if (p && p.catch) p.catch(function () {}); }
+    };
+    var setBar = function (show) {
+      if (!S.bar || S.barOn === show) return;
+      S.barOn = show;
+      S.bar.style.display = show ? 'flex' : 'none';
+    };
+
+    // The opening popup: up until the video plays, however that is started.
+    if (c.open && !api.resumeEnd) {
+      S.opening = true;
+      layer.classList.add('sal-vc-' + c.open.pos);
+      var box = document.createElement('div');
+      box.className = 'sal-vc-box';
+      shield(box);
+      c.open.items.forEach(function (it) {
+        if (it.kind === 'uid') { box.appendChild(mkBtn(it.text, function () { openUid(it.uid, false); })); return; }
+        if (it.kind === 'start') { box.appendChild(mkBtn(it.text, start)); return; }
+        var d = document.createElement('div');
+        if (it.kind === 'gap') d.className = 'sal-vc-gap'; else d.textContent = it.text;
+        box.appendChild(d);
+      });
+      layer.appendChild(box);
+      S.box = box;
+      vid.autoplay = false;
+      try { vid.pause(); } catch (_) {}
+      on('play', hideOpen);
+    }
+
+    // The choices at the end.
+    if (c.end.length) {
+      var bar = document.createElement('div');
+      bar.className = 'sal-vc-bar';
+      shield(bar);
+      c.end.forEach(function (o) {
+        bar.appendChild(mkBtn(o.label, function () {
+          if (o.kind === 'repeat') { S.resume = false; setBar(false); if (typeof api.replay === 'function') api.replay(); }
+          else if (o.kind === 'end') { if (typeof api.end === 'function') api.end(); }
+          else openUid(o.uid, true);
+        }));
+      });
+      layer.appendChild(bar);
+      S.bar = bar;
+      if (typeof api.once === 'function') api.once();   // the video stops at its end
+      if (api.resumeEnd) {
+        // Back from a row one of these buttons opened: the video waits on its
+        // last frame with the buttons up.
+        S.resume = true;
+        vid.autoplay = false;
+        try { vid.pause(); } catch (_) {}
+        var park = function () {
+          if (!S.resume || !(vid.duration > 0) || !isFinite(vid.duration)) return;
+          var t = Math.max(0, vid.duration - 0.05);
+          try { vid.currentTime = t; } catch (_) {}
+          if (typeof api.setOnceAt === 'function') api.setOnceAt(t);   // the next ▶ / Space starts over
+        };
+        if (vid.readyState >= 1) park(); else on('loadedmetadata', park);
+        on('play', function () { S.resume = false; });
+      }
+    }
+
+    cur = S;
+    var tick = function () {
+      if (cur !== S) return;
+      if (!layer.isConnected || !vid.isConnected) { close(); return; }
+      var hb = host.style.bottom || '0px';   // the room V leaves for its toolbar
+      if (hb !== S.hb) { S.hb = hb; layer.style.bottom = hb; }
+      if (S.bar) {
+        var at = (typeof api.onceAt === 'function') ? api.onceAt() : null;
+        setBar(!S.opening && (vid.ended || (vid.paused
+          && (S.resume || (at != null && Math.abs(vid.currentTime - at) < 0.3)))));
       }
       S.raf = requestAnimationFrame(tick);
     };

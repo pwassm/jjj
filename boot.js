@@ -5066,7 +5066,10 @@ function _openItemByUid(uid, byName) {
       const _hintTxt = (typeof _isMobileDevice === 'function' && _isMobileDevice())
         ? 'Tap here to start\nTap again to pause\nSwipe up or down to adjust volume'
         : 'Press spacebar to play and pause\nPress m to mute and unmute\nArrow down or up to adjust volume';
-      _salDeepHint(_hintTxt, vidRow ? 0 : 1000);   // (dev1226) three lines
+      // (dev1307) A video row that brings its own opening popup (grid.js VIDEO
+      // COMMANDS, "[popup center ( … )]" in its ftext) shows that instead.
+      const _ownPopup = vidRow && typeof window.salVcHasOpen === 'function' && window.salVcHasOpen(row);
+      if (!_ownPopup) _salDeepHint(_hintTxt, vidRow ? 0 : 1000);   // (dev1226) three lines
       window._salDeepPlay = 1;
       setTimeout(() => { if (window._salDeepPlay) { window._salDeepPlay = 0; window._salDeepHintOff(); } }, 15000);
     }

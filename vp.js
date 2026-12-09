@@ -797,6 +797,7 @@ function gridOpenFullscreen(row, contained) {
   // (dev1218) Insets laid over the video that was here (grid.js
   // salOvMount) stop before their host is thrown away.
   if (typeof window.salOvClose === 'function') { try { window.salOvClose(); } catch (_) {} }
+  if (typeof window.salVcClose === 'function') { try { window.salVcClose(); } catch (_) {} }   // (dev1307)
   content.innerHTML = '';
   // (zip0144) Reset content's inline style. The image-fullscreen branch
   // (below) mutates content.style with display:flex centering; without
@@ -3398,6 +3399,39 @@ function _vpPopEndClose() {
 function _salPopBlockedToast() {
   if (typeof toast === 'function') toast('Click the blue line to continue', 1400);
 }
+// (dev1307) VIDEO COMMANDS (grid.js salVcMount). A button of a video row's
+// opening popup, or one of its choices at the end, opens another row. The
+// video on screen is put away the way vpClose's return branch does it, and
+// closing the other row comes back: ret = what _vpReturnTo is to hold,
+// { row, sIdx, vcEnd } (vcEnd = come back to the end choices, not the start).
+function _vpOpenRowAndReturn(target, ret) {
+  if (!target) return;
+  try { _vpRevStop(); } catch (_) {}
+  if (_vpState && _vpState.interval) clearInterval(_vpState.interval);
+  if (_vpState && _vpState.player) {
+    try {
+      if (_vpState.isYT) { _vpState.player.stopVideo(); _vpState.player.destroy(); }
+      else if (typeof _vpState.player.destroy === 'function') _vpState.player.destroy();
+    } catch (_) {}
+  }
+  if (window.stopCellVideoLoop) window.stopCellVideoLoop('grid-fs-video');
+  if (typeof window.salOvClose === 'function') { try { window.salOvClose(); } catch (_) {} }
+  if (typeof window.salVcClose === 'function') { try { window.salVcClose(); } catch (_) {} }
+  window._vpReturnTo = ret;
+  gridOpenFullscreen(target);
+}
+// The Repeat choice: again from the start of what plays (the first segment, or 0).
+function _vpVcReplay() {
+  const st = _vpState;
+  if (!st || !st.player) return;
+  try { _vpRevStop(); } catch (_) {}
+  st._onceAt = null;
+  if (st.isSelected && st.segs && st.segs.length) st.segIdx = 0;
+  const sp = _vpPlaySpan(st);
+  _vpSeekAbsolute(sp.lo || 0);
+  st.player.play();
+  vpUpdatePlayBtn();
+}
 window._salPopBlockedToast = _salPopBlockedToast;
 
 function vpCloseX() {
@@ -3447,6 +3481,10 @@ function vpClose() {
     }
     if (window.stopCellVideoLoop) window.stopCellVideoLoop('grid-fs-video');
     if (typeof window.salOvClose === 'function') { try { window.salOvClose(); } catch (_) {} }
+    if (typeof window.salVcClose === 'function') { try { window.salVcClose(); } catch (_) {} }   // (dev1307)
+    // (dev1307) Back to a video whose END choice opened this row: it comes
+    // back on its last frame with the choices up (read in vpMountDirectVideo).
+    window._salVcResume = _ret.vcEnd ? String(_ret.row.UID) : '';
     window._vpSectStart = _ret.sIdx;
     gridOpenFullscreen(_ret.row);
     return;
@@ -3518,6 +3556,8 @@ function vpClose() {
   if (window.stopCellVideoLoop) window.stopCellVideoLoop('grid-fs-video');
   // (dev1218) …and the insets laid over this video (grid.js salOvMount)
   if (typeof window.salOvClose === 'function') { try { window.salOvClose(); } catch (_) {} }
+  if (typeof window.salVcClose === 'function') { try { window.salVcClose(); } catch (_) {} }   // (dev1307)
+  window._salVcResume = '';
 
   // (dev0281) If this V was driven by the slideshow, hand its final mute/speed/
   // A-B state back so the choices persist to the next video this session.
@@ -14849,6 +14889,39 @@ function vpMountDirectVideo(host, link, seg, muted) {
   // A row with no such line gets no layer: nothing changes for it.
   if (typeof window.salOvMount === 'function') {
     try { window.salOvMount(host, vid, window._vpCurrentRow); } catch (_) {}
+  }
+  // (dev1307) Video commands in this row's ftext (grid.js VIDEO COMMANDS): an
+  // opening popup the video waits behind, and choices once it has played to
+  // its end. Mounted BEFORE the credit lines, so their start hold finds a
+  // video that is already waiting. Only for the row V itself is showing: not
+  // in a slideshow, a peek, or a row that another row's button opened.
+  {
+    const _vcRow = window._vpCurrentRow;
+    const _vcResume = !!(_vcRow && window._salVcResume && window._salVcResume === String(_vcRow.UID));
+    window._salVcResume = '';
+    if (typeof window.salVcMount === 'function' && _vcRow && host.id === 'grid-fs-video'
+        && !_vpNoExpandActive && !_vpPopEndClose()
+        && !document.getElementById('slideshowOverlay') && !(_vpState && _vpState.slideshowNoLoop)) {
+      const _vcSt = _vpState;
+      const _vcLive = () => !!_vcSt && _vpState === _vcSt;
+      try {
+        window.salVcMount(host, vid, _vcRow, {
+          resumeEnd: _vcResume,
+          // the end choices need the video to stop at its end (this open only, not stored)
+          once: () => { if (_vcLive()) { _vcSt.onePlay = true; try { _vpPaintPlayModeBtns(); } catch (_) {} } },
+          onceAt: () => (_vcLive() ? _vcSt._onceAt : null),
+          setOnceAt: (t) => { if (_vcLive()) _vcSt._onceAt = t; },
+          play: () => {
+            const mb = document.getElementById('vp-mute');
+            if (mb && !vid.muted) mb.innerHTML = window.muteIconHTML ? window.muteIconHTML(false) : '🔊';
+            const p = vid.play(); if (p && p.catch) p.catch(() => {});
+          },
+          replay: () => { if (_vcLive()) _vpVcReplay(); },
+          end: () => vpCloseX(),
+          openRow: (t, atEnd) => _vpOpenRowAndReturn(t, { row: _vcRow, sIdx: 0, vcEnd: !!atEnd })
+        });
+      } catch (_) {}
+    }
   }
   // (dev1277) Credit lines, "credit: title | author | site" as the ftext's
   // first line (grid.js CREDIT LINES): shown before the video starts and when
