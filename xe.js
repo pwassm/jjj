@@ -2175,7 +2175,14 @@ function teShowImageModal(onInsert, defaults) {
   const old = document.getElementById('teImageModal');
   if (old) old.remove();
 
-  const dSrc   = defaults.src   || '';
+  // (dev1312) Source stays a UID: a picture/clip inserted from a UID carries
+  // data-uid, and the edit form shows that number, not the long link. Older
+  // media with no data-uid shows the UID of the first row with the same link.
+  let dSrc = String(defaults.uid || '').trim();
+  if (!dSrc && defaults.src) {
+    const hit = teMlRows().find(r => r && r.link && r.link === defaults.src && r.UID != null);
+    dSrc = hit ? String(hit.UID) : defaults.src;
+  }
   const dSize  = defaults.size  || 'medium';
   const dAlign = defaults.align || 'center';
   // (dev0733) A percentage size arrives as the literal width ("30%"); the radio
@@ -2210,8 +2217,8 @@ function teShowImageModal(onInsert, defaults) {
       </div>
 
       <label style="display:block;font-size:11px;color:#8ef;margin-bottom:4px;">
-        Source — UID number (looks up row.link) or full https:// URL
-        <span style="color:#666;">· .mp4 / .webm plays as video</span>
+        Source — UID number (picture, video or text slide) or full https:// URL
+        <span style="color:#666;">· .mp4 / .webm plays as video · a text row's UID puts in its slide text</span>
       </label>
       <input id="teImgSrc" type="text" autocomplete="off" placeholder="e.g. 27   or   https://example.com/foo.jpg   or   https://…/clip.mp4"
         value="${dSrc.replace(/"/g, '&quot;')}"
@@ -2333,14 +2340,20 @@ function teShowImageModal(onInsert, defaults) {
         + ' rows loaded (UIDs ' + rng + ').'
         + (rows.length ? '\nIf that row exists on disk, this tab is showing stale data — hard-reload (Ctrl+Shift+R).' : '') };
     }
-    if (!row.link) return { error: 'Row UID "' + v + '" has no link.' };
-    if (teIsVideoUrl(row.link)) return { url: row.link, kind: 'video' };
+    // (dev1312) A text row (no picture/video link, but ftext) inserts its slide
+    // text — a copy, so later edits to that row do not follow it here.
+    const isMedia = row.link && (teIsVideoUrl(row.link) || teIsImageUrl(row.link));
+    if (!isMedia && String(row.ftext || '').trim()) {
+      return { kind: 'text', html: String(row.ftext), uid: String(row.UID) };
+    }
+    if (!row.link) return { error: 'Row UID "' + v + '" has no link and no text.' };
+    if (teIsVideoUrl(row.link)) return { url: row.link, kind: 'video', uid: String(row.UID) };
     if (!teIsImageUrl(row.link)) {
       return { error: 'Row UID "' + v + '" link is not an image or video file.\n'
         + '(YouTube/Vimeo pages can\'t be embedded here — use a direct .mp4)\n'
         + row.link.slice(0, 60) };
     }
-    return { url: row.link, kind: 'image' };
+    return { url: row.link, kind: 'image', uid: String(row.UID) };
   }
 
   // Build the HTML for a given URL + size + alignment + optional caption.
@@ -2348,7 +2361,10 @@ function teShowImageModal(onInsert, defaults) {
   // markup an <img> gets, so alignment, captions and the Xe edit-in-place path
   // behave identically for both. preload="metadata" keeps a slide with several
   // clips cheap to open — only the first frame + duration are fetched.
-  function buildHtml(url, size, align, caption, kind, vopts, noGap, capSize, capAlign) {
+  function buildHtml(url, size, align, caption, kind, vopts, noGap, capSize, capAlign, uid) {
+    // (dev1312) data-uid keeps the row number the media came from (xe2 schema
+    // already models it on image and video — dev1274).
+    const uidAttr = uid ? ' data-uid="' + String(uid).replace(/[^\w.\-]/g, '') + '"' : '';
     // (dev0733) `size` is either a named px bucket or a literal percentage
     // ("30%") from the "% of line" option — see teSizeToWidth.
     const w = teSizeToWidth(size);
@@ -2387,8 +2403,8 @@ function teShowImageModal(onInsert, defaults) {
       : '';
     // tag(styleCss) → the media element itself
     const tag = (css) => isVid
-      ? '<video src="' + url + '" style="' + css + '"' + flags + '></video>'
-      : '<img src="' + url + '" style="' + css + '" alt="">';
+      ? '<video src="' + url + '" style="' + css + '"' + flags + uidAttr + '></video>'
+      : '<img src="' + url + '" style="' + css + '" alt=""' + uidAttr + '>';
 
     if (align === 'left' || align === 'right') {
       const fl = teFloatCss(w, align, noGap);
@@ -2426,16 +2442,19 @@ function teShowImageModal(onInsert, defaults) {
   // form tells the user what it is about to insert before they commit.
   function syncKind() {
     const raw = (modal.querySelector('#teImgSrc').value || '').trim();
-    let isVid = teIsVideoUrl(raw);
+    let isVid = teIsVideoUrl(raw), isText = false;
     if (!isVid && raw && !/^https?:\/\//i.test(raw)) {
       const row = teMlRows().find(r => r && String(r.UID) === raw);
       if (row && row.link) isVid = teIsVideoUrl(row.link);
+      // (dev1312) a text row: no picture/video link, has slide text
+      if (row && !isVid && !(row.link && teIsImageUrl(row.link)) && String(row.ftext || '').trim()) isText = true;
     }
     modal.querySelector('#teImgVidOpts').style.display = isVid ? 'block' : 'none';
-    modal.querySelector('#teImgTitle').textContent =
-      (isVid ? '🎬 ' : '🖼 ') + (isEdit ? 'Edit ' : 'Insert ') + (isVid ? 'video' : 'image');
+    modal.querySelector('#teImgTitle').textContent = isText
+      ? '📝 ' + (isEdit ? 'Replace with ' : 'Insert ') + 'text slide'
+      : (isVid ? '🎬 ' : '🖼 ') + (isEdit ? 'Edit ' : 'Insert ') + (isVid ? 'video' : 'image');
     const ins = modal.querySelector('#teImgInsert');
-    ins.textContent = isEdit ? 'Replace' : (isVid ? 'Insert video' : 'Insert');
+    ins.textContent = isEdit ? 'Replace' : (isText ? 'Insert text slide' : isVid ? 'Insert video' : 'Insert');
   }
 
   function doInsert() {
@@ -2460,7 +2479,9 @@ function teShowImageModal(onInsert, defaults) {
     const noGap   = modal.querySelector('#teImgNoGap').checked;
     const capSize = (modal.querySelector('input[name="teImgCapSize"]:checked') || {}).value || 'small';
     const capAlign = (modal.querySelector('input[name="teImgCapAlign"]:checked') || {}).value || 'center';
-    const html = buildHtml(r.url, size, align, caption, r.kind, vopts, noGap, capSize, capAlign);
+    // (dev1312) A text row goes in as its own slide text; size/caption do not apply.
+    const html = r.kind === 'text' ? r.html
+      : buildHtml(r.url, size, align, caption, r.kind, vopts, noGap, capSize, capAlign, r.uid);
     close();
     if (typeof onInsert === 'function') onInsert(html);
   }
@@ -2576,7 +2597,7 @@ function teEditImage(img) {
     // Marker should be replaced by insertHTML, but tidy up if not
     const stale = document.getElementById('te-img-replace-marker');
     if (stale) stale.remove();
-  }, { src: displaySrc, size: size, align: align,
+  }, { src: displaySrc, uid: img.getAttribute('data-uid') || '', size: size, align: align,
        noGap: align !== 'center' && !teFloatHasGap(img.style),
        video: isVid ? { controls: img.hasAttribute('controls'),
                         autoplay: img.hasAttribute('autoplay'),

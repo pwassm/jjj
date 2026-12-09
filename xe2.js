@@ -2215,7 +2215,7 @@
     var noGap = align !== 'center' && !!window.teFloatHasGap && !window.teFloatHasGap(ws);
     return {
       from: from, to: to,
-      defaults: { src: found.attrs.src, size: _sizeBucket(width), align: align,
+      defaults: { src: found.attrs.src, uid: found.attrs.uid || '', size: _sizeBucket(width), align: align,   // (dev1312) uid
                   caption: caption.trim(), video: _mediaDefaults(found),
                   noGap: noGap, capSize: cs, capAlign: ca },
     };
@@ -2289,7 +2289,7 @@
              : (st.float === 'right' || st.cssFloat === 'right') ? 'right' : 'center';
       return {
         from: sel.from, to: sel.to,
-        defaults: { src: selNode.attrs.src, size: _sizeBucket(st.width), align: al, caption: '',
+        defaults: { src: selNode.attrs.src, uid: selNode.attrs.uid || '', size: _sizeBucket(st.width), align: al, caption: '',   // (dev1312) uid
                     video: _mediaDefaults(selNode),
                     noGap: al !== 'center' && !!window.teFloatHasGap && !window.teFloatHasGap(st) },
       };

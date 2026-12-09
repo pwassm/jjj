@@ -492,6 +492,7 @@ window.addEventListener('keydown', function(e) {
     rowFilter = null;
     if (typeof window.closeFilterBar === 'function') window.closeFilterBar();
     if (typeof render === 'function') render();
+    _tCenterFocusedRow();   // (dev1312) stay on the focused row, centred
     return false;
   }
 
@@ -3079,6 +3080,34 @@ function _tScrollRowIntoView(vi) {
   if (st !== before) wrap.scrollTop = st;
   _tRenderWindow(st !== before);
   return document.querySelector('#tbody tr[data-vrow="'+vi+'"]');
+}
+
+// (dev1312) After a filter is cleared, put the focused row in the MIDDLE of
+// the T window instead of leaving the view at the top UID. Runs a frame later
+// so render() has rebuilt the virtual row list first.
+function _tCenterFocusedRow() {
+  if (!focus || focus.r == null) return;
+  const vi = focus.r;
+  const go = () => {
+    const wrap = document.getElementById('wrap');
+    if (!wrap || typeof _tVisList === 'undefined') return;
+    const idx = _tVisList.findIndex(o => o.vi === vi);
+    if (idx < 0) return;
+    const rowH = _tRowHeight();
+    const clientH = wrap.clientHeight || (window.innerHeight || 800);
+    const headH = (document.getElementById('thead') || {}).offsetHeight || 0;
+    wrap.scrollTop = Math.max(0, idx * rowH - (clientH - headH) / 2 + rowH / 2);
+    _tRenderWindow(true);
+    // Rows differ in height: correct from the real position once mounted.
+    const tr = document.querySelector('#tbody tr[data-vrow="' + vi + '"]');
+    if (tr) {
+      const wr = wrap.getBoundingClientRect(), r = tr.getBoundingClientRect();
+      const want = wr.top + headH + (clientH - headH) / 2 - r.height / 2;
+      const d = r.top - want;
+      if (Math.abs(d) > 2) { wrap.scrollTop = Math.max(0, wrap.scrollTop + d); _tRenderWindow(false); }
+    }
+  };
+  requestAnimationFrame(go);
 }
 
 function renderBody() {
@@ -7698,6 +7727,7 @@ document.getElementById('calcLengthsBtn').addEventListener('click', () => {
 document.getElementById('clearFilterBtn').addEventListener('click', () => {
   rowFilter = null;
   render();
+  _tCenterFocusedRow();   // (dev1312)
 });
 
 // (dev0538) Top-of-T "kind" dropdown — filters to Image / Video / WebOrText /

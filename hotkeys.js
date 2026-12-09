@@ -591,7 +591,7 @@ window.HOTKEYS = [
 
   { label: 'Shift+F', group: 'Table (window-capture)', scope: 'T', dev: true,
     impl: 'core.js window-capture',
-    desc: 'Clear all filters instantly' },
+    desc: 'Clear all filters instantly; (dev1312) the focused row stays in view, centred' },
 
   { label: 'Shift+T', group: 'Table (window-capture)', scope: 'T', dev: true,
     impl: 'core.js window-capture (dev0580) + tInsertTextRowAboveCellA',

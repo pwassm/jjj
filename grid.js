@@ -3616,9 +3616,28 @@ var _gridCleanChrome = (function () {
 // in the same font — enough to tie a cell on screen back to a row in T without
 // opening anything. An empty cell, or a row with no Mode set, just drops the
 // missing part rather than showing a placeholder.
+// (dev1312) The cell label with its UID number twice the size (24px) of the
+// cell name (1a) and mode, which stay 12px. Same words as _gridCellLabelText.
+function _gridFillCellLabel(lbl, cellStr, row) {
+  const txt = _gridCellLabelText(cellStr, row);
+  const uid = (row && row.UID != null) ? String(row.UID) : '';
+  const parts = txt.split(' ');
+  if (!uid || parts[1] !== uid) { lbl.textContent = txt; return; }
+  lbl.textContent = '';
+  lbl.appendChild(document.createTextNode(parts[0] + ' '));
+  const u = document.createElement('span');
+  u.style.fontSize = '24px';
+  u.style.verticalAlign = 'middle';
+  u.textContent = uid;
+  lbl.appendChild(u);
+  if (parts.length > 2) lbl.appendChild(document.createTextNode(' ' + parts.slice(2).join(' ')));
+}
+
 function _gridCellLabelText(cellStr, row) {
   const userHere = (typeof _isUserMode === 'function') ? _isUserMode() : false;
   if (userHere || !row) return cellStr;
+  // (dev1312) UIDs on G only on this PC (8080), never on slam.com.
+  if (typeof _salIsLocalHost === 'function' && !_salIsLocalHost()) return cellStr;
   const uid = (row.UID == null || row.UID === '') ? '' : String(row.UID);
   const md  = (typeof rowMode === 'function') ? rowMode(row) : '';
   return [cellStr, uid, md].filter(Boolean).join(' ');
@@ -4301,7 +4320,7 @@ function gridShow() {
       const lbl = document.createElement('div');
       lbl.className = 'grid-cell-label';
       lbl.style.cssText = 'position:absolute;top:4px;left:6px;font-size:12px;color:rgba(120,180,255,0.95);font-weight:bold;pointer-events:none;text-shadow:0 0 4px #000,0 0 4px #000,1px 1px 2px #000;';
-      lbl.textContent = _gridCellLabelText(cellStr, row);
+      _gridFillCellLabel(lbl, cellStr, row);   // (dev1312)
       interactor.appendChild(lbl);
       
       // Info overlay
@@ -4719,7 +4738,7 @@ function gridUpdateCell(cellStr, row) {
   const lbl = document.createElement('div');
   lbl.className = 'grid-cell-label';
   lbl.style.cssText = 'position:absolute;top:4px;left:6px;font-size:12px;color:rgba(120,180,255,0.95);font-weight:bold;pointer-events:none;text-shadow:0 0 4px #000,0 0 4px #000,1px 1px 2px #000;';
-  lbl.textContent = _gridCellLabelText(cellStr, row);
+  _gridFillCellLabel(lbl, cellStr, row);   // (dev1312)
   newInteractor.appendChild(lbl);
   
   // Info overlay
