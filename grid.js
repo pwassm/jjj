@@ -1020,6 +1020,9 @@ window._salSlideMedia = function (el, opts) {
     // (dev1268) A mouse press on a video: stop the browser's own drag / text
     // selection, which swallowed the volume drag on the computer (no % shown).
     if (vid && e.pointerType === 'mouse') e.preventDefault();
+    // (dev1313) A mouse press on a picture, or anywhere while magnified: stop the
+    // browser's own image drag / text selection, which cancelled the pan in Xs.
+    else if (e.pointerType === 'mouse' && (s > 1.05 || (e.target.closest && e.target.closest('img')))) e.preventDefault();
     if (e.pointerType === 'mouse' && !(e.target.closest && e.target.closest(SKIP))) {
       p0.holdTimer = setTimeout(() => {
         if (!p0 || p0.axis) return;
@@ -1049,7 +1052,8 @@ window._salSlideMedia = function (el, opts) {
       p0.axis = Math.abs(dy) > Math.abs(dx) ? 'v' : 'h';
       clearTimeout(p0.holdTimer);
     }
-    if (p0.axis === 'v' && p0.vid) {                    // volume, starting on a video
+    // (dev1313) Volume only at normal size: magnified, an up/down drag pans.
+    if (p0.axis === 'v' && p0.vid && s <= 1.05) {       // volume, starting on a video
       const v = Math.max(0, Math.min(1, p0.startVol - dy / 250));
       p0.vid.volume = v;
       p0.vid.muted = v === 0;
@@ -1079,7 +1083,7 @@ window._salSlideMedia = function (el, opts) {
       ate = Date.now();
       e.stopPropagation(); return;
     }
-    if (g.axis === 'v' && g.vid) { ate = Date.now(); e.stopPropagation(); return; }
+    if (g.axis === 'v' && g.vid && g.volShown != null) { ate = Date.now(); e.stopPropagation(); return; }
     if (s > 1.05 && g.axis) { ate = Date.now(); e.stopPropagation(); return; }   // a pan, not a swipe
     if (opts.page && g.axis === 'h' && Math.abs(dx) > 55 && ms < 800) {
       ate = Date.now();
@@ -1125,7 +1129,7 @@ window._salSlideMedia = function (el, opts) {
       return;
     }
     // Swipe up/down on a video, or a pan while magnified: stop the page scrolling.
-    if (p0 && p0.type === 'touch' && ((p0.vid && p0.axis === 'v') || s > 1.05)) e.preventDefault();
+    if (p0 && p0.type === 'touch' && ((p0.vid && p0.axis === 'v') || s > 1.05)) e.preventDefault();   // (dev1313) zoomed: pan, not volume (onMove)
   }
   function onTEnd(e) {
     if (pinch && e.touches.length < 2) { pinch = null; ate = Date.now(); }
@@ -1139,7 +1143,8 @@ window._salSlideMedia = function (el, opts) {
     ['touchstart', onTStart], ['touchmove', onTMove], ['touchend', onTEnd], ['touchcancel', onTEnd],
   ];
   // (dev1268) No native drag of a video out of the slide.
-  function onDrag(e) { if (inEl(e.target) && e.target.closest && e.target.closest('video')) e.preventDefault(); }
+  // (dev1313) Nor of a picture: a native image drag cancelled the pan.
+  function onDrag(e) { if (inEl(e.target) && e.target.closest && (e.target.closest('video') || e.target.closest('img') || s > 1.05)) e.preventDefault(); }
   L.push(['dragstart', onDrag]);
   L.push(['dblclick', onDbl]);
   L.forEach(([n, f]) => win.addEventListener(n, f, { capture: true, passive: false }));
