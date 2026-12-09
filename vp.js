@@ -3490,12 +3490,19 @@ function _vpCmdPanel() {
     dur: () => vid.duration || 0,
     togglePlay: () => { if (live()) vpTogglePlay(); },
     seek: (t) => { if (live()) { if (_vpIsPlaying()) _vpPauseNow(); _vpSeekAbsolute(t); } },
+    // (dev1311) the Pause form's "play it from 2 s before"
+    play: () => {
+      if (!live()) return;
+      try { const p = vid.play(); if (p && p.catch) p.catch(() => {}); } catch (_) {}
+      vpUpdatePlayBtn();
+    },
     // the picture follows what was just written: the overlay lines always, the
-    // popup and the end choices when one of those changed
+    // popup and the end choices when one of those changed (a Pause is read
+    // with the overlay lines)
     remount: (kind) => {
       if (!live()) return;
       try { if (typeof window.salOvMount === 'function') window.salOvMount(host, vid, row); } catch (_) {}
-      if (kind !== 'ov' && kind !== 'ovend') _vpVcMountRow(host, vid, row, false);
+      if (kind !== 'ov' && kind !== 'ovend' && kind !== 'pause') _vpVcMountRow(host, vid, row, false);
     }
   });
 }

@@ -837,6 +837,16 @@
   function _mcBind() {
     var btn = document.getElementById('makeCardBtn');
     if (btn && !btn._mcBound) { btn._mcBound = true; btn.addEventListener('click', makeCardOpen); }
+    // (dev1311) its neighbour on the toolbar, ➕ New row: the card for Alt+N
+    // (core.js tNewRowXe, also the top choice of the MakeCard window)
+    var nb = document.getElementById('newRowBtn');
+    if (nb && !nb._mcBound) {
+      nb._mcBound = true;
+      nb.addEventListener('click', function () {
+        nb.blur();   // the keyboard goes to the editor, not back to this button
+        if (typeof window.tNewRowXe === 'function') window.tNewRowXe();
+      });
+    }
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', _mcBind);
   else _mcBind();

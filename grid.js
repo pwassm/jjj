@@ -6508,6 +6508,14 @@ function gridWriteToT() {
         S.shown[cell] = want;
         fillCell(S, cell, want);
       }
+      // (dev1311) fade: in over its first seconds, out over its last (only an
+      // overlay line of the viewer carries one; a show's cells have none)
+      if (want && want.uid && want.fade > 0) {
+        var fk = Math.min(1, (t - want.t0) / want.fade, (want.t1 - t) / want.fade);
+        var fo = (1 - (want.alpha > 0 ? want.alpha : 0) / 100) * (fk > 0 ? fk : 0);
+        var fs = fo >= 0.999 ? "" : String(Math.round(fo * 1000) / 1000);
+        if (S.cells[cell].style.opacity !== fs) S.cells[cell].style.opacity = fs;
+      }
       if (S.cur[cell]) ytTick(S, S.cur[cell], S.cells[cell]);
     });
   }
@@ -6724,6 +6732,10 @@ function gridWriteToT() {
   //   size130          130 % of the usual size, for a whole-picture line ("1a-").
   //                    double = size200, triple = size300.
   //   transparency25   25 % see-through; 0 = solid.
+  //   fade0.5          (dev1311) half a second to fade in when it comes up and
+  //                    out when it goes. Not said = 0.1 s; fade0 = none.
+  var OV_FADE = 0.1;
+  var OV_FADE_RE = /(^|[\s,])fade\s*[=:]?\s*(\d+(?:\.\d+)?)s?(?=[\s,]|$)/i;
   var OV_LINE_RE = /\(\s*(\d[\w-]*|%\s*[a-z]\w*\s*%)\s+([1-9])([a-z])(-?)\s+([^()]*)\)/gi;
   var OV_X_RE = /(^|[\s,])x\s*[=:]?\s*(\d+(?:\.\d+)?)%?(?=[\s,]|$)/i;
   var OV_Y_RE = /(^|[\s,])y\s*[=:]?\s*(\d+(?:\.\d+)?)%?(?=[\s,]|$)/i;
@@ -6732,14 +6744,16 @@ function gridWriteToT() {
   // The words of a line → { x, y (null = in its cell), scale (0 = not said),
   // alpha (0-100), rest = the words without those }.
   function ovOpts(s) {
-    var o = { x: null, y: null, scale: 0, alpha: 0, rest: String(s).replace(/\{[^{}]*\}/g, " ") };
+    var o = { x: null, y: null, scale: 0, alpha: 0, fade: null, rest: String(s).replace(/\{[^{}]*\}/g, " ") };
     var take = function (re) {
       var m = re.exec(o.rest);
       if (!m) return null;
       o.rest = o.rest.slice(0, m.index) + m[1] + " " + o.rest.slice(m.index + m[0].length);
       return parseFloat(m[2]);
     };
+    var fd = take(OV_FADE_RE);                                       // (dev1311) null = not said
     var a = take(OV_CLEAR_RE), z = take(OV_SIZE_RE), x = take(OV_X_RE), y = take(OV_Y_RE);
+    if (fd != null && isFinite(fd)) o.fade = Math.max(0, Math.min(30, fd));
     if (a != null) o.alpha = Math.max(0, Math.min(100, a));
     if (z != null && z > 0) o.scale = Math.max(0.1, Math.min(10, z / 100));
     if (x != null && y != null) { o.x = Math.min(100, x); o.y = Math.min(100, y); }
@@ -6796,7 +6810,7 @@ function gridWriteToT() {
         uid: vn ? "%" + vn + "%" : m[1], vname: vn, cell: m[2] + m[3].toLowerCase(), free: m[4] === "-", t0: t0, t1: t1,
         sound: !has(/^(muted?|silent)$/), noloop: has(/^(noloop|once)$/),
         scale: po.scale || (has(/^(double|2x)$/) ? 2 : (has(/^(triple|3x)$/) ? 3 : 1)),
-        x: po.x, y: po.y, alpha: po.alpha,
+        x: po.x, y: po.y, alpha: po.alpha, fade: po.fade,
         src: m[0].replace(/\s+/g, " "),
         ts: [tm[1], tm[2]], idx: m.index, len: m[0].length, off: s0 >= 0, sidx: s0 >= 0 ? s0 : m.index
       });
@@ -6809,7 +6823,7 @@ function gridWriteToT() {
       if (!tk.length || !/^\d[\w-]*$/.test(tk[0])) continue;
       var s1 = semi(m.index);
       var e = { uid: tk[0], vname: "", cell: "full", free: false, t0: 0, t1: 0, fromEnd: 5, sound: true, noloop: false,
-        scale: 1, x: pe.x, y: pe.y, alpha: pe.alpha, src: m[0].replace(/\s+/g, " "),
+        scale: 1, x: pe.x, y: pe.y, alpha: pe.alpha, fade: pe.fade, src: m[0].replace(/\s+/g, " "),
         idx: m.index, len: m[0].length, off: s1 >= 0, sidx: s1 >= 0 ? s1 : m.index };
       for (var i = 1; i < tk.length; i++) {
         var w = tk[i].toLowerCase(), cm = /^([1-9])([a-z])(-?)$/.exec(w);
@@ -6824,8 +6838,155 @@ function gridWriteToT() {
       if (e.x != null && e.cell === "full") e.free = true;   // no cell: the whole picture, its corner at x y
       out.push(e);
     }
+    // (dev1311) (Pause 45.2 5 | arrow … | text …): the video waits
+    OV_PAUSE_RE.lastIndex = 0;
+    while ((m = OV_PAUSE_RE.exec(txt))) {
+      var whole = m[0], pz = pzRead(m[1]), k1 = m[1].indexOf(")");
+      if (!pz && k1 >= 0) {            // something else follows on its line: up to its first ")"
+        pz = pzRead(m[1].slice(0, k1));
+        whole = m[0].slice(0, m[0].length - m[1].length - 1) + m[1].slice(0, k1) + ")";
+        OV_PAUSE_RE.lastIndex = m.index + whole.length;
+      }
+      if (!pz) continue;
+      var s2 = semi(m.index);
+      out.push({ pause: true, t0: pz.t0, dur: pz.dur, ts: pz.ts, items: pz.items, src: whole.replace(/\s+/g, " "),
+        idx: m.index, len: whole.length, off: s2 >= 0, sidx: s2 >= 0 ? s2 : m.index });
+    }
     return out;
   }
+  // (dev1311) PAUSE. The video stops at a moment, waits, and goes on by itself:
+  //
+  //   (Pause 45.2 5)          at 45.2 s the video waits 5 s (Space or a tap
+  //                           goes on at once).
+  //   (Pause 45.2 5 | arrow block yellow 30,40 50,60 | text 10,80 Look at the claw)
+  //                           …and while it waits these show on the picture.
+  //                           Each one comes after a "|":
+  //     arrow block yellow 30,40 50,60    from its tail to its tip. The kinds
+  //                           are block, line, curve (flip = bowed the other
+  //                           way) and ring (the two points are opposite
+  //                           corners of its box). Colours: white, yellow,
+  //                           red, black, grey. size130 = 130 % as thick.
+  //     text 10,80 Look at the claw       a box of words, its top-left corner
+  //                           there. size130 = 130 % of the usual letters.
+  //
+  // The points are per cent of the PICTURE, across then down (not of the
+  // screen: an arrow has to stay on what it points at when the bars around
+  // the picture change). A Pause takes its line to that line's last ")", so
+  // the words of a text box may hold brackets; they cannot hold "|".
+  // The arrows are VECT's (vp.js _vpArrowGeom), so they look the same.
+  var OV_PAUSE_RE = /\(\s*pause\b\s*:?([^\n]*)\)/gi;
+  var PZ_KINDS = ["block", "line", "curve", "ring"];
+  var PZ_COLORS = ["white", "yellow", "red", "black", "grey"];
+  var PZ_TEXT = 0.04;   // the usual letters of a text box: this part of the picture's height
+  function pzNum(n, lo, hi) { return Math.max(lo, Math.min(hi, n)); }
+  // What stands between "(Pause" and ")" → { t0, dur, ts, items } or null.
+  function pzRead(body) {
+    var parts = String(body).split("|"), isT = function (w) { return /^(?:\d+:)?\d+(?:\.\d+)?s?$/i.test(w); };
+    var hw = parts[0].split(/[\s,]+/).filter(Boolean), tk = hw.filter(isT);
+    // two numbers and nothing else (but "at", "for", "seconds"): "(pause 3 or 4 times)"
+    // in a description is left alone
+    if (tk.length !== 2 || hw.some(function (w) { return !isT(w) && !/^(at|for|from|s|secs?|seconds?)$/i.test(w); })) return null;
+    var ts = tk[0].replace(/s$/i, ""), ds = tk[1].replace(/s$/i, ""), t0 = ovSecs(ts), dur = ovSecs(ds);
+    if (!isFinite(t0) || !(dur > 0)) return null;
+    var items = [];
+    parts.slice(1).forEach(function (p) {
+      p = p.replace(/\s+/g, " ").trim();
+      var m = /^(arrow|ring|text)\b\s*(.*)$/i.exec(p);
+      if (!m) return;
+      var kind = m[1].toLowerCase(), rest = m[2];
+      if (kind === "text") {
+        var tm = /^(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*(?:size\s*(\d+(?:\.\d+)?)%?\s+)?(\S.*)$/i.exec(rest);
+        if (!tm) return;
+        items.push({ type: "text", x: +tm[1], y: +tm[2], size: tm[3] ? pzNum(+tm[3], 20, 600) : 100, text: tm[4] });
+        return;
+      }
+      var a = { type: "arrow", style: kind === "ring" ? "ring" : "block", color: "yellow", size: 100, bend: 1 }, pts = [];
+      rest.replace(/\s*,\s*/g, ",").split(" ").forEach(function (w) {
+        var c = /^(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)$/.exec(w), z;
+        w = w.toLowerCase();
+        if (c) pts.push([+c[1], +c[2]]);
+        else if ((z = /^size(\d+(?:\.\d+)?)%?$/.exec(w))) a.size = pzNum(+z[1], 30, 400);
+        else if (w === "flip") a.bend = -1;
+        else if (PZ_KINDS.indexOf(w) >= 0) a.style = w;
+        else if (PZ_COLORS.indexOf(w) >= 0) a.color = w;
+        else if (w === "gray") a.color = "grey";
+      });
+      if (pts.length < 2) return;
+      a.x1 = pts[0][0]; a.y1 = pts[0][1]; a.x2 = pts[1][0]; a.y2 = pts[1][1];
+      items.push(a);
+    });
+    return { t0: t0, dur: dur, ts: [ts, ds], items: items };
+  }
+  // One of them as it is written in the line.
+  function pzWord(it) {
+    var n = function (v) { return String(Math.round(v * 10) / 10); };
+    var sz = Math.round(it.size || 100) === 100 ? "" : " size" + Math.round(it.size);
+    if (it.type === "text") return "text " + n(it.x) + "," + n(it.y) + sz + " " + String(it.text).replace(/\s+/g, " ").trim();
+    return (it.style === "ring" ? "ring " : "arrow " + it.style + " ") + it.color + " "
+      + n(it.x1) + "," + n(it.y1) + " " + n(it.x2) + "," + n(it.y2) + sz + (it.style === "curve" && it.bend === -1 ? " flip" : "");
+  }
+  // Where the picture itself is inside the viewer's box (the video is fitted
+  // into it, with bars beside or above it when their shapes differ).
+  function pzBox(host, vid) {
+    var W = host.clientWidth, H = host.clientHeight, ox = 0, oy = 0;
+    if (vid.offsetParent === host && vid.offsetWidth > 0 && vid.offsetHeight > 0) {
+      W = vid.offsetWidth; H = vid.offsetHeight; ox = vid.offsetLeft; oy = vid.offsetTop;
+    }
+    if (!(W > 0 && H > 0)) return null;
+    var vw = vid.videoWidth, vh = vid.videoHeight;
+    if (!(vw > 0 && vh > 0)) return { x: ox, y: oy, w: W, h: H };
+    var k = Math.min(W / vw, H / vh), w = vw * k, h = vh * k;
+    return { x: ox + (W - w) / 2, y: oy + (H - h) / 2, w: w, h: h };
+  }
+  // Draws them into box, which is W × H pixels and lies on the picture.
+  // Returns the thing made for each one (an SVG group, or the box of words).
+  function pzDraw(box, items, W, H) {
+    var NS = "http://www.w3.org/2000/svg", els = [];
+    box.textContent = "";
+    var svg = document.createElementNS(NS, "svg");
+    svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+    svg.setAttribute("class", "sal-pz-svg");
+    box.appendChild(svg);
+    (items || []).forEach(function (it, i) {
+      if (it.type === "text") {
+        var d = document.createElement("div");
+        d.className = "sal-pz-text";
+        d.textContent = it.text;
+        d.style.left = it.x + "%"; d.style.top = it.y + "%";
+        d.style.fontSize = Math.max(9, H * PZ_TEXT * (it.size || 100) / 100).toFixed(1) + "px";
+        box.appendChild(d);
+        els[i] = d;
+        return;
+      }
+      if (typeof _vpArrowGeom !== "function" || typeof _vpArrowSvgMarkup !== "function") return;
+      var g = document.createElementNS(NS, "g");
+      try {
+        var G = _vpArrowGeom({ style: it.style, k: (it.size || 100) / 100, bend: it.bend,
+          x1: it.x1 / 100, y1: it.y1 / 100, x2: it.x2 / 100, y2: it.y2 / 100 }, W, H);
+        g.innerHTML = _vpArrowSvgMarkup(G, _vpArrowColor(it.color));
+      } catch (_) {}
+      svg.appendChild(g);
+      els[i] = g;
+    });
+    return els;
+  }
+  function pzCss() {
+    if (document.getElementById("salPzCss")) return;
+    var s = document.createElement("style");
+    s.id = "salPzCss";
+    s.textContent =
+        ".sal-pz{position:absolute;z-index:6;pointer-events:none;opacity:0;transition:opacity .12s linear;}"
+      + ".sal-pz-svg{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible;}"
+      + ".sal-ov .sal-pz path{pointer-events:none;}"   // the wide line an arrow is grabbed by (VECT) takes no press here
+      + ".sal-pz-text{position:absolute;max-width:70%;box-sizing:border-box;padding:.22em .6em;border-radius:.35em;"
+      + "background:rgba(12,14,20,.8);color:#fff;border:1px solid rgba(255,255,255,.35);line-height:1.3;"
+      + "font-family:system-ui,Segoe UI,Arial,sans-serif;white-space:pre-wrap;overflow-wrap:anywhere;"
+      + "box-shadow:0 3px 12px rgba(0,0,0,.55);}";
+    document.head.appendChild(s);
+  }
+  // For the command builder (grid.js VIDEO COMMANDS section).
+  window._salPz = { read: pzRead, word: pzWord, box: pzBox, draw: pzDraw, css: pzCss, kinds: PZ_KINDS, colors: PZ_COLORS,
+    holding: function () { return !!(ov && ov.hold); } };
   // HTML → its words with the line ends kept, so ";" only switches off a
   // command on its own line.
   function ovPlain(html) {
@@ -6863,6 +7024,7 @@ function gridWriteToT() {
   function ovEvents(list, dur) {
     var by = {};
     list.forEach(function (x, i) {
+      if (x.pause) return;                       // (dev1311) a Pause has no cell
       var t0 = x.t0, t1 = x.t1;
       if (x.fromEnd != null) {
         if (!(dur > 0) || !isFinite(dur)) return;
@@ -6872,7 +7034,8 @@ function gridWriteToT() {
       // in salOvMount); li = which line, for _salOvTweak
       var key = x.x != null ? "@" + i : x.cell;
       (by[key] = by[key] || []).push({ t0: t0, t1: t1, uid: x.uid, sound: x.sound,
-        noloop: x.noloop, free: x.free, scale: x.scale, alpha: x.alpha || 0, link: x.link, vname: x.vname, li: i });
+        noloop: x.noloop, free: x.free, scale: x.scale, alpha: x.alpha || 0, link: x.link, vname: x.vname, li: i,
+        fade: x.fade != null ? x.fade : OV_FADE });   // (dev1311)
     });
     return noOverlap(by);
   }
@@ -6893,9 +7056,12 @@ function gridWriteToT() {
   // For a caption made of the same ftext (_salAnnotParts): the HTML without them.
   // (dev1308) A switched-off line goes too, with its ";".
   window._salOvStrip = function (html) {
-    return String(html == null ? "" : html).replace(/(?:;[^\S\n]*)?\([^()<>]*\)/g, function (m) {
-      return ovScan(ovPlain(m.replace(/^;[^\S\n]*/, ""))).length ? "" : m;
-    });
+    var drop = function (m) { return ovScan(ovPlain(m.replace(/^;[^\S\n]*/, ""))).length ? "" : m; };
+    // (dev1311) a Pause first: it runs to the last ")" of its line, and the
+    // words of its text boxes may hold brackets of their own
+    return String(html == null ? "" : html)
+      .replace(/(?:;[^\S\n]*)?\(\s*pause\b[^<\n]*\)/gi, drop)
+      .replace(/(?:;[^\S\n]*)?\([^()<>]*\)/g, drop);
   };
 
   var ov = null;
@@ -6912,8 +7078,12 @@ function gridWriteToT() {
   window.salOvClose = ovClose;
   window.salOvMount = function (host, vid, row) {
     ovClose();
-    var list = (host && vid && row) ? ovParse(row.ftext) : [];
-    if (!list.length) return false;
+    var all = (host && vid && row) ? ovParse(row.ftext) : [];
+    // (dev1311) the Pause lines are kept apart: they have no cell
+    var list = all.filter(function (x) { return !x.pause; });
+    var pauses = all.filter(function (x) { return x.pause; })
+      .map(function (x) { return { t0: x.t0, dur: x.dur, items: x.items, armed: true }; });
+    if (!list.length && !pauses.length) return false;
     // (dev1310) row.pv = the line the command builder is working on: its place,
     // size and transparency may change while it is up (_salOvTweak), so this
     // mount gets its own copy of the lines
@@ -6989,10 +7159,69 @@ function gridWriteToT() {
       try { S.ro = new ResizeObserver(place); S.ro.observe(host); } catch (_) {}
     }
     ov = S;
+    // (dev1311) PAUSE lines. When the video plays across the moment of one, it
+    // is stopped here, the arrows and words of that line come up on the
+    // picture, and after its seconds the video goes on. Space, ▶ or a tap on
+    // the picture (anything that plays it) goes on at once; a jump lets go too.
+    // A line that has just held does not hold again until the video is 0.3 s
+    // away from it, so going on from there never stops a second time.
+    var pzEl = null, pzKey = "";
+    var pzPlace = function (P) {
+      var b = pzBox(host, vid);
+      if (!b) return;
+      var key = [b.x, b.y, b.w, b.h].map(Math.round).join(",");
+      if (key === pzKey) return;
+      pzKey = key;
+      pzEl.style.left = b.x + "px"; pzEl.style.top = b.y + "px";
+      pzEl.style.width = b.w + "px"; pzEl.style.height = b.h + "px";
+      pzDraw(pzEl, P.items, b.w, b.h);
+    };
+    var btnFix = function () { try { if (typeof vpUpdatePlayBtn === "function") vpUpdatePlayBtn(); } catch (_) {} };
+    var holdStart = function (P) {
+      P.armed = false;
+      S.hold = { p: P, until: performance.now() + P.dur * 1000 };
+      try { vid.pause(); } catch (_) {}
+      btnFix();
+      if (!P.items.length) return;
+      pzCss();
+      if (!pzEl) { pzEl = document.createElement("div"); pzEl.className = "sal-pz"; layer.appendChild(pzEl); }
+      pzKey = "";
+      pzPlace(P);
+      pzEl.style.opacity = "1";
+    };
+    var holdEnd = function (goOn) {
+      if (!S.hold) return;
+      S.hold = null;
+      if (pzEl) pzEl.style.opacity = "0";
+      if (goOn && vid.isConnected && vid.paused && !vid.ended) {
+        var p = vid.play(); if (p && p.catch) p.catch(function () {});
+        btnFix();
+      }
+    };
+    if (pauses.length) {
+      S.hold = null; S.lastT = null;
+      on("play", function () { holdEnd(false); });
+      on("seeking", function () { holdEnd(false); });
+    }
     var tick = function () {
       if (ov !== S) return;
       if (!layer.isConnected || !vid.isConnected) { ovClose(); return; }   // the viewer has moved on
-      syncCells(S, vid.currentTime, !vid.paused);
+      var t = vid.currentTime;
+      if (pauses.length) {
+        if (S.hold) {
+          if (performance.now() >= S.hold.until) holdEnd(true);
+          else if (pzEl && S.hold.p.items.length) pzPlace(S.hold.p);   // the window changed size
+        } else {
+          var go = !vid.paused && !vid.seeking && !vid.ended && S.lastT != null && t - S.lastT < 1;
+          for (var hi = 0; hi < pauses.length; hi++) {
+            var P = pauses[hi];
+            if (!P.armed) { if (Math.abs(t - P.t0) > 0.3) P.armed = true; continue; }
+            if (go && S.lastT <= P.t0 && t > P.t0) { holdStart(P); break; }
+          }
+        }
+        S.lastT = t;
+      }
+      syncCells(S, t, !vid.paused);
       S.raf = requestAnimationFrame(tick);
     };
     tick();
@@ -7000,7 +7229,7 @@ function gridWriteToT() {
   };
   // (dev1310) For the command builder. The line it is working on (salOvMount
   // was given row.pv = that line) follows its numbers at once, with the same
-  // picture: o = { x, y (null = in its cell), scale, alpha }. false = not that
+  // picture: o = { x, y (null = in its cell), scale, alpha, fade }. false = not that
   // way, mount it again (no such line up, in / out of a cell, a YouTube size).
   window._salOvTweak = function (o) {
     var S = ov;
@@ -7010,10 +7239,11 @@ function gridWriteToT() {
     if (!el || (o.x != null) !== (x.x != null)) return false;
     if (sc !== x.scale && el.querySelector("iframe")) return false;
     if (o.x != null) { x.x = o.x; x.y = o.y; ovAt(el, x.x, x.y); }
-    x.scale = sc; x.alpha = al;
+    var fd = (o.fade != null && isFinite(o.fade) && o.fade >= 0) ? o.fade : OV_FADE;   // (dev1311)
+    x.scale = sc; x.alpha = al; x.fade = fd;
     (S.events[key] || []).forEach(function (ev) {
       if (ev.li !== S.pvI) return;
-      ev.scale = sc; ev.alpha = al;
+      ev.scale = sc; ev.alpha = al; ev.fade = fd;
       if (S.shown[key] !== ev) return;
       el.style.opacity = al > 0 ? String(1 - al / 100) : "";
       var n = el.querySelector("img,video");
@@ -7371,6 +7601,17 @@ function gridWriteToT() {
   //   (OverlayAtEnd: %x%, 3.3, 80, centered)
   //                           the text named x comes up 3.3 s before the end of
   //                           the video and stays; 80 = see-through as above.
+  //
+  // (dev1311) A ROW READ INTO A NAMED TEXT (row 3265 is the worked example).
+  //   [3267]                  a line of a named text that is just a row number
+  //                           in [ ] is replaced by that row's own text, line
+  //                           for line (its choices work too). A picture or
+  //                           clip row gives its picture.
+  //   [3267|3268cell]         row 3267 on a desktop, row 3268cell on a phone
+  //                           (3267 there too while there is no such row).
+  // Both rows are named as targets, so their text is published with the video's.
+  var INC_RE = /^\[\s*(?:UID\s*)?(\d[\w-]*)\s*(?:\|\s*(?:UID\s*)?(\d[\w-]*)\s*)?\]$/i;
+  var INC_DEEP = 3;     // a row read in may read in another, this many deep
   var POPVAR_RE = /^\[\s*pop[a-z]*\b([^(\]%]*)%\s*([a-z]\w*)\s*%([^(\]%]*)\]$/i;
   var OVTXT_RE = /^\(\s*overlay\s*at\s*end\s*:\s*%\s*([a-z]\w*)\s*%([^()]*)\)$/i;
   var VAR_RE = /^\[\s*([a-z]\w*)$/i;
@@ -7516,8 +7757,57 @@ function gridWriteToT() {
   // builder below can read the lines of an editor the same way. found = every
   // popup and end-choices line it met, with its line numbers: off = switched
   // off with ";", used = the one the viewer acts on (only the first of each).
+  function isPhone() {
+    try { return typeof _isMobileDevice === 'function' && !!_isMobileDevice(); } catch (_) { return false; }
+  }
+  // The row a [3267] names. A row number may end in letters (Phil's phone
+  // rows: 3268cell); however its capitals are typed, it is found.
+  function rowInc(uid) {
+    var r = rowOf(uid), rows = null, lc = String(uid).toLowerCase();
+    if (r) return r;
+    try { rows = typeof window.teMlRows === 'function' ? window.teMlRows() : (typeof data !== 'undefined' ? data : null); } catch (_) {}
+    if (!Array.isArray(rows)) return null;
+    for (var i = 0; i < rows.length; i++) if (rows[i] && rows[i].UID != null && String(rows[i].UID).toLowerCase() === lc) return rows[i];
+    return null;
+  }
+  function ftextOf(uid) { var r = rowInc(uid); return (r && typeof r.ftext === 'string') ? r.ftext : null; }
+  // (dev1311) raw = one line of a named text. If it is just [3267] or
+  // [3267|3268], the items of that row; else null. out.inc notes what was
+  // read (parse checks it before trusting what it kept), out.targets the rows
+  // that have to be published.
+  function incItems(raw, out, deep) {
+    var m = INC_RE.exec(note(raw));
+    if (!m) return null;
+    [m[1], m[2]].forEach(function (u) {
+      if (!u) return;
+      var tr = rowInc(u), id = tr ? String(tr.UID) : u;   // as the row itself spells it
+      if (out.targets.indexOf(id) < 0) out.targets.push(id);
+    });
+    var uid = m[1];
+    if (m[2] && isPhone()) {
+      out.inc.push([m[2], ftextOf(m[2])]);
+      if (rowInc(m[2])) uid = m[2];
+    }
+    var r = rowInc(uid), ft = ftextOf(uid);
+    out.inc.push([uid, ft]);
+    if (!r) {
+      var user = false;
+      try { user = typeof _isUserMode === 'function' && !!_isUserMode(); } catch (_) {}
+      return user ? [] : [{ kind: 'text', text: 'There is no row ' + uid }];
+    }
+    var link = String(r.link || '').trim();
+    if (PIC_LINE_RE.test(link)) return [{ kind: 'img', src: link }];
+    if (!ft || deep >= INC_DEEP) return [];
+    var it = [];
+    lines(typeof _salApplyCutBelow === 'function' ? _salApplyCutBelow(ft) : ft, true).forEach(function (l2) {
+      it = it.concat(incItems(l2, out, deep + 1) || withPics(l2, varItem));
+    });
+    while (it.length && it[0].kind === 'gap') it.shift();
+    while (it.length && it[it.length - 1].kind === 'gap') it.pop();
+    return it;
+  }
   function scan(L) {
-    var out = { open: null, end: [], endText: null, src: [], targets: [], found: [] };
+    var out = { open: null, end: [], endText: null, src: [], targets: [], found: [], inc: [] };
     // (dev1309) the named texts first: their lines are not commands themselves
     var vars = {}, skip = {}, vi, vj, vn;
     for (vi = 0; vi < L.length; vi++) {
@@ -7537,7 +7827,8 @@ function gridWriteToT() {
       if (!V) return null;
       if (!V.items) {
         var it = [];
-        V.src.slice(1, -1).forEach(function (l0) { it = it.concat(withPics(l0, varItem)); });   // (dev1310) pictures too
+        // (dev1310) pictures too; (dev1311) [3267] = that row's text, read in here
+        V.src.slice(1, -1).forEach(function (l0) { it = it.concat(incItems(l0, out, 0) || withPics(l0, varItem)); });
         while (it.length && it[0].kind === 'gap') it.shift();
         while (it.length && it[it.length - 1].kind === 'gap') it.pop();
         V.items = it;
@@ -7635,12 +7926,16 @@ function gridWriteToT() {
   function parse(ftext) {
     var src = typeof ftext === 'string' ? ftext : '';
     if (!HAS_RE.test(src)) return null;
-    if (cache.has(src)) return cache.get(src);
+    // (dev1311) what was kept holds only while the rows it read in ([3267]) still say the same
+    // (and while it is still the same kind of device, for [3267|3268cell])
+    var hit = cache.get(src);
+    if (hit && (!hit.inc.length || (hit.phone === isPhone() && hit.inc.every(function (p) { return ftextOf(p[0]) === p[1]; })))) return hit.out;
     // (dev1309) what lies under a cut line of the editor is not read
     var out = scan(lines(typeof _salApplyCutBelow === 'function' ? _salApplyCutBelow(src) : src, true));
+    var inc = out.inc;
     if (!out.open && !out.end.length && !out.endText) out = null;
     if (cache.size > 500) cache.clear();
-    cache.set(src, out);
+    cache.set(src, { out: out, inc: inc, phone: inc.length ? isPhone() : false });
     return out;
   }
   // boot.js: this row brings its own opening popup, so no hint at the top.
@@ -7951,6 +8246,7 @@ function gridWriteToT() {
   var BAD_OVEND = /^;?\s*\(\s*overlay\s*at\s*end\s*:/i;
   var BAD_END = /^;?\s*\(\s*(?:options?\s*)?at\s*en[dg]\s*:/i;
   var BAD_POP = /^;?\s*\[\s*pop/i;
+  var BAD_PAUSE = /^;?\s*\(\s*pause\b/i;   // (dev1311)
   function cbSecs(s) {
     var p = String(s).split(':');
     return p.length > 1 ? parseInt(p[0], 10) * 60 + parseFloat(p[1]) : parseFloat(p[0]);
@@ -7974,17 +8270,21 @@ function gridWriteToT() {
     return { tok: 'x' + v.x + ' y' + v.y };
   }
   function cbClearTok(v) { return +v.alpha > 0 ? 'transparency' + Math.min(100, Math.round(+v.alpha)) : ''; }
+  // (dev1311) the fade of an overlay, in seconds: 0.1 says nothing, 0 = none
+  var CB_FADE = 0.1;
+  function cbFadeNum(n) { return Math.round(Math.max(0, Math.min(30, +n || 0)) * 10) / 10; }
+  function cbFadeTok(v) { var f = cbFadeNum(v.fade); return f === CB_FADE ? '' : 'fade' + f; }
   // What of an overlay form the picture can follow at once (_salOvTweak)…
   function cbLive(v) {
     var loc = v.x !== '' && v.y !== '';
-    return { x: loc ? +v.x : null, y: loc ? +v.y : null, scale: (+v.size || 100) / 100, alpha: +v.alpha || 0 };
+    return { x: loc ? +v.x : null, y: loc ? +v.y : null, scale: (+v.size || 100) / 100, alpha: +v.alpha || 0, fade: cbFadeNum(v.fade) };
   }
   // …and all the rest of it as one string: while that stays the same, the
   // picture on the video need not be put in again.
   function cbShape(kind, v) {
     var c = {}, loc = v.x !== '' && v.y !== '';
     for (var k in v) c[k] = v[k];
-    c.x = loc ? '1' : ''; c.y = loc ? '1' : ''; c.size = 100; c.alpha = 0;
+    c.x = loc ? '1' : ''; c.y = loc ? '1' : ''; c.size = 100; c.alpha = 0; c.fade = CB_FADE;
     var r = KIND[kind].make(c);
     return r.lines ? r.lines[0] : '';
   }
@@ -8000,7 +8300,7 @@ function gridWriteToT() {
       name: 'Overlay during the video', eg: '(2842 1d 32.5-36.6 muted)',
       help: 'A picture or clip of another row, or a picture kept in this text under a name, laid over the video in one cell of a 5 × 5 grid, or at a place of your own, during these seconds.',
       blank: function (tgt) {
-        var v = { uid: '', cell: '1a', corner: false, size: 100, alpha: 0, x: '', y: '', t0: '', t1: '', muted: false, once: false };
+        var v = { uid: '', cell: '1a', corner: false, size: 100, alpha: 0, fade: CB_FADE, x: '', y: '', t0: '', t1: '', muted: false, once: false };
         var now = tgt && tgt.now ? tgt.now() : null, dur = tgt && tgt.dur ? tgt.dur() : 0;
         if (now != null && isFinite(now)) {
           v.t0 = cbT(now);
@@ -8011,6 +8311,7 @@ function gridWriteToT() {
       read: function (c) {
         var x = c.ov;
         return { uid: x.uid, cell: x.cell, corner: !!x.free, size: Math.round((x.scale || 1) * 100), alpha: Math.round(x.alpha || 0),
+          fade: x.fade != null ? cbFadeNum(x.fade) : CB_FADE,
           x: x.x != null ? cbPct(x.x) : '', y: x.y != null ? cbPct(x.y) : '',
           t0: x.ts ? x.ts[0] : cbT(x.t0), t1: x.ts ? x.ts[1] : cbT(x.t1), muted: !x.sound, once: !!x.noloop };
       },
@@ -8025,17 +8326,18 @@ function gridWriteToT() {
         var loc = cbLoc(v);
         if (loc.err) return loc;
         return { lines: ['(' + [pn ? '%' + pn + '%' : v.uid, v.cell + (v.corner ? '-' : ''), cbSizeWord(v.size), v.t0 + '-' + v.t1,
-          v.muted ? 'muted' : '', v.once ? 'noloop' : '', loc.tok, cbClearTok(v)].filter(Boolean).join(' ') + ')'] };
+          v.muted ? 'muted' : '', v.once ? 'noloop' : '', loc.tok, cbClearTok(v), cbFadeTok(v)].filter(Boolean).join(' ') + ')'] };
       }
     },
     ovend: {
       name: 'Overlay at the end', eg: '(OverlayAtEnd: 2873, 5)',
       help: 'A picture or clip of another row that comes up this many seconds before the video ends and stays until it plays again. With no cell it takes the whole picture.',
-      blank: function () { return { uid: '', cell: '', corner: false, size: 100, alpha: 0, x: '', y: '', secs: '5', muted: false, once: false }; },
+      blank: function () { return { uid: '', cell: '', corner: false, size: 100, alpha: 0, fade: CB_FADE, x: '', y: '', secs: '5', muted: false, once: false }; },
       read: function (c) {
         var x = c.ov, full = x.cell === 'full';
         return { uid: x.uid, cell: full ? '' : x.cell, corner: full ? false : !!x.free, size: Math.round((x.scale || 1) * 100),
-          alpha: Math.round(x.alpha || 0), x: x.x != null ? cbPct(x.x) : '', y: x.y != null ? cbPct(x.y) : '',
+          alpha: Math.round(x.alpha || 0), fade: x.fade != null ? cbFadeNum(x.fade) : CB_FADE,
+          x: x.x != null ? cbPct(x.x) : '', y: x.y != null ? cbPct(x.y) : '',
           secs: String(x.fromEnd), muted: !x.sound, once: !!x.noloop };
       },
       make: function (v) {
@@ -8055,6 +8357,7 @@ function gridWriteToT() {
         if (v.once) a.push('noloop');
         if (loc.tok) a.push(loc.tok);
         if (cbClearTok(v)) a.push(cbClearTok(v));
+        if (cbFadeTok(v)) a.push(cbFadeTok(v));
         return { lines: ['(OverlayAtEnd: ' + a.join(' ') + ', ' + v.secs + ')'] };
       }
     },
@@ -8125,7 +8428,7 @@ function gridWriteToT() {
   }
   KIND.var = {
     name: 'Named text, with choices', eg: '[a  …lines…  ]',
-    help: 'Words kept under a name, for a popup or for the end of the video. One line each. A line that starts with _c_ is a choice (a button); what it does comes after its last comma: start, a row number, repeat or end. Written into the text, _c_ becomes an underlined c.',
+    help: 'Words kept under a name, for a popup or for the end of the video. One line each. A line that starts with _c_ is a choice (a button); what it does comes after its last comma: start, a row number, repeat or end. Written into the text, _c_ becomes an underlined c. A line that is just a row number in brackets, [3267], is replaced by that row’s own text; [3267|3268] reads row 3267 on a desktop and row 3268 on a phone.',
     blank: function () { return { name: 'a', text: '_c_ Click here to start the video, start' }; },
     read: function (c) { return { name: c.f.name, text: c.text.slice(1, -1).join('\n') }; },
     make: function (v) {
@@ -8169,7 +8472,47 @@ function gridWriteToT() {
         + (v.alpha === '' ? '0' : v.alpha) + ' {see-through, 0 = solid}, ' + (v.pos === 'center' ? 'centered' : v.pos) + ')'] };
     }
   };
-  var KIND_ORDER = ['ov', 'ovend', 'end', 'popup', 'var', 'popv', 'ovtxt'];
+  // (dev1311) PAUSE: the video waits, with arrows and text boxes on the picture
+  // (the reader and the drawing are in the SHOW section: window._salPz).
+  var PZ_STEPS = [50, 75, 100, 150, 200];   // what Z steps a size through
+  function cbPzNew(v, type) {
+    var n = v.items.length, d = (n % 5) * 4, last = null;
+    for (var i = n - 1; i >= 0 && !last; i--) if (v.items[i].type === 'arrow') last = v.items[i];
+    if (type === 'text') return { type: 'text', x: 30 + d, y: 70 - d, size: 100, text: 'Text' };
+    return { type: 'arrow', style: last ? last.style : 'block', color: last ? last.color : 'yellow', size: last ? last.size : 100,
+      bend: 1, x1: 35 + d, y1: 30 + d, x2: 48 + d, y2: 46 + d };
+  }
+  KIND.pause = {
+    name: 'Pause, with arrows and text boxes', eg: '(Pause 45.2 5 | arrow block yellow 30,40 50,60 | text 10,80 Look here)',
+    help: 'The video stops at Start, waits this many seconds and goes on by itself (Space or a tap goes on at once). While it waits, arrows and boxes of words can show on the picture.',
+    blank: function (tgt) {
+      var now = tgt && tgt.now ? tgt.now() : null;
+      return { t0: (now != null && isFinite(now)) ? cbT(now) : '', dur: '3', items: [], sel: -1 };
+    },
+    read: function (c) {
+      var x = c.ov;
+      return { t0: x.ts ? x.ts[0] : cbT(x.t0), dur: String(Math.round(x.dur * 100) / 100), sel: x.items.length ? 0 : -1,
+        items: x.items.map(function (it) { var o = {}; for (var k in it) o[k] = it[k]; return o; }) };
+    },
+    make: function (v) {
+      var Z = window._salPz;
+      if (!Z) return { err: 'The Pause command did not load', at: 't0' };
+      if (!TIME_TOK.test(v.t0)) return { err: 'Start: seconds of the video, like 45.2 or 1:02', at: 't0' };
+      if (!/^\d+(\.\d+)?$/.test(v.dur) || !(parseFloat(v.dur) > 0)) return { err: 'Duration: how many seconds the video waits, like 3', at: 'dur' };
+      var parts = [];
+      for (var i = 0; i < v.items.length; i++) {
+        var it = v.items[i];
+        if (it.type === 'text') {
+          var w = cbTidy(it.text);
+          if (!w) return { err: 'Text box ' + (i + 1) + ' has no words. Type some, or remove it (D)', at: 'words' };
+          if (w.indexOf('|') >= 0) return { err: 'Text box ' + (i + 1) + ': the words cannot hold the | character', at: 'words' };
+        }
+        parts.push(Z.word(it));
+      }
+      return { lines: ['(Pause ' + v.t0 + ' ' + v.dur + parts.map(function (p) { return ' | ' + p; }).join('') + ')'] };
+    }
+  };
+  var KIND_ORDER = ['ov', 'ovend', 'end', 'popup', 'var', 'popv', 'ovtxt', 'pause'];
 
   // The text lines of an editor document, each with where it sits. from / to
   // are positions in the document; raw has exactly one character per position
@@ -8240,7 +8583,7 @@ function gridWriteToT() {
       var hits = typeof window._salOvScan === 'function' ? window._salOvScan(rawS) : [];
       hits.forEach(function (x) {
         if (!taken[i]) taken[i] = 2;
-        cmds.push({ kind: x.fromEnd != null ? 'ovend' : 'ov', i0: i, i1: i, off: x.off, ov: x,
+        cmds.push({ kind: x.pause ? 'pause' : (x.fromEnd != null ? 'ovend' : 'ov'), i0: i, i1: i, off: x.off, ov: x,
           whole: !rawS.slice(0, x.sidx).trim() && !rawS.slice(x.idx + x.len).trim(),
           a: d.from + x.sidx, b: d.from + x.idx + x.len, text: [x.src],
           t: x.fromEnd != null ? 3e9 - x.fromEnd : x.t0 });
@@ -8261,6 +8604,7 @@ function gridWriteToT() {
       if (BAD_POP.test(l)) { g = 'popup'; why = 'no line after it ends with )]'; }
       else if (BAD_OVEND.test(l)) { g = 'ovend'; why = 'it needs a row number first'; }
       else if (BAD_END.test(l)) { g = 'end'; why = 'no button understood'; }
+      else if (BAD_PAUSE.test(l)) { g = 'pause'; why = 'it needs a start and a number of seconds, like (Pause 45.2 5)'; }
       else if (BAD_OV.test(l)) { g = 'ov'; why = 'it needs a cell 1a to 5e and a from-to in seconds'; }
       if (!g) return;
       cmds.push({ kind: g, bad: true, why: why, noform: g === 'popup', i0: i, i1: i, off: l.charAt(0) === ';',
@@ -8428,7 +8772,17 @@ function gridWriteToT() {
       'linear-gradient(to bottom,rgba(255,255,255,.1) 1px,transparent 1px)}' +
       '.sal-cb-pad:hover{border-color:#ffe98a}' +
       '.sal-cb-pad-box{position:absolute;pointer-events:none;border:1px dashed #8fa3c0;background:rgba(159,176,200,.14)}' +
-      '.sal-cb-pad-box.on{border:2px solid #ffe98a;background:rgba(255,233,138,.24)}';
+      '.sal-cb-pad-box.on{border:2px solid #ffe98a;background:rgba(255,233,138,.24)}' +
+      // (dev1311) the Pause form: the picked one in its list, and its drawing on the picture
+      '.sal-cb-item.sal-cb-sel{background:#1f2a3d;border-color:#ffe98a}' +
+      '.sal-cb-pz{position:absolute;inset:0;z-index:62;pointer-events:none}' +
+      '.sal-cb-pzbox{transition:none}' +
+      '.sal-cb-pzbox .sal-pz-text{pointer-events:auto;cursor:move;user-select:none;touch-action:none}' +
+      '.sal-cb-pzbox .sal-pz-text.sal-cb-pzsel{outline:2px dashed #ffe98a;outline-offset:2px}' +
+      '.sal-cb-pzbox g{cursor:move;touch-action:none}' +
+      '.sal-cb-pzh{position:absolute;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;pointer-events:auto;' +
+      'cursor:crosshair;touch-action:none;background:#ffe98a;border:2px solid #000;box-shadow:0 0 0 1px #fff}' +
+      '.sal-cb-pzh.tail{background:#fff}';
     document.head.appendChild(s);
   }
   function cbEl(tag, cls, text) {
@@ -8460,6 +8814,7 @@ function gridWriteToT() {
     if (c.kind === 'ovtxt') return 'last ' + c.f.v.fromEnd + ' s';
     if (c.kind === 'end') return 'at the end';
     if (c.kind === 'ovend') return 'last ' + c.ov.fromEnd + ' s';
+    if (c.kind === 'pause') return (c.ov.ts ? c.ov.ts[0] : cbT(c.ov.t0)) + ' ⏸';   // (dev1311)
     return c.ov.ts ? c.ov.ts[0] + '–' + c.ov.ts[1] : cbT(c.ov.t0) + '–' + cbT(c.ov.t1);
   }
   function cbWhat(c) {
@@ -8479,12 +8834,18 @@ function gridWriteToT() {
         + (vc ? ', ' + vc + ' choice' + (vc === 1 ? '' : 's') : '') + (c.pic ? ', a picture' : '');
     }
     if (c.kind === 'end') return 'Choices: ' + KIND.end.read(c).text.split('\n').join(' · ');
+    if (c.kind === 'pause') {                    // (dev1311)
+      var na = c.ov.items.filter(function (q) { return q.type === 'arrow'; }).length, nt = c.ov.items.length - na;
+      return 'Pause ' + (Math.round(c.ov.dur * 100) / 100) + ' s'
+        + (na ? ' · ' + na + ' arrow' + (na === 1 ? '' : 's') : '') + (nt ? ' · ' + nt + ' text box' + (nt === 1 ? '' : 'es') : '');
+    }
     var x = c.ov, a = [x.vname ? 'picture ' + x.vname : 'row ' + x.uid,
       x.cell === 'full' ? 'whole picture' : 'cell ' + x.cell + (x.free ? '-' : '')];
     if (x.x != null) a.push('at ' + cbPct(x.x) + ', ' + cbPct(x.y));   // (dev1310)
     var sp = Math.round((x.scale || 1) * 100);
     if (sp !== 100) a.push(sp === 200 ? 'double' : (sp === 300 ? 'triple' : sp + '%'));
     if (x.alpha > 0) a.push(Math.round(x.alpha) + '% transparent');
+    if (x.fade != null && cbFadeNum(x.fade) !== CB_FADE) a.push(cbFadeNum(x.fade) ? 'fade ' + cbFadeNum(x.fade) + ' s' : 'no fade');   // (dev1311)
     if (!x.sound) a.push('muted');
     if (x.noloop) a.push('once');
     return a.join(' · ');
@@ -8495,6 +8856,10 @@ function gridWriteToT() {
     if (c.off) return { text: 'switched off', warn: false };
     if (c.dup) return { text: 'Ignored: only the first one counts', warn: true };
     if (c.idle) return { text: c.pic ? 'not shown: no line names it' : 'not shown: no popup or end line names it', warn: false };
+    if (c.kind === 'pause') {   // (dev1311) the words of its first text box
+      var tb = c.ov.items.filter(function (q) { return q.type === 'text'; })[0];
+      return tb ? { text: tb.text.length > 46 ? tb.text.slice(0, 45) + '…' : tb.text, warn: false } : null;
+    }
     if (c.ov && c.ov.vname) {   // (dev1310) it shows a picture kept in this text
       return c.picOk ? { text: 'the picture named ' + c.ov.vname + ', in this text', warn: false }
         : { text: 'There is no picture named ' + c.ov.vname + ' in this text', warn: true };
@@ -8575,6 +8940,7 @@ function gridWriteToT() {
     cancelAnimationFrame(S.raf);
     S.off.forEach(function (f) { try { f(); } catch (_) {} });
     if (S.pick) S.pick.remove();
+    if (S.pzOff) { try { S.pzOff(); } catch (_) {} S.pzOff = null; S.pzTick = null; }   // (dev1311)
     S.wrap.remove();
     if (S.mode === 'v') {
       if (S.content) S.content.style.right = S.contentRight;
@@ -8592,6 +8958,8 @@ function gridWriteToT() {
     S.kind = ''; S.cmd = null; S.vals = null; S.made = null; S.err = false;
     S.nowEl = null; S.nowTxt = ''; S.moveCell = null; S.onDelete = null; S.list = null;
     S.moveLoc = null; S.pics = null; S.pvFast = false;   // (dev1310)
+    if (S.pzOff) { try { S.pzOff(); } catch (_) {} }     // (dev1311) the Pause form's drawing on the picture
+    S.pzOff = null; S.pzTick = null;
     if (S.pick) { S.pick.remove(); S.pick = null; }
     clearTimeout(S.pvT);
     cbPreview(null);
@@ -8922,6 +9290,235 @@ function gridWriteToT() {
       row('Size', sizeChip, cbEl('span', 'sal-cb-note', 'mouse wheel: 10% a notch'));
       row('Transparency', clearChip, cbEl('span', 'sal-cb-note', 'mouse wheel: 5% a notch, 0 = solid'))
         .firstChild.style.width = 'auto';   // a longer word than the other labels
+      // (dev1311) Fade: the seconds it takes to come up and to go. The mouse
+      // wheel over the card = 0.1 s a notch; F steps 0, 0.1, 0.5, 1.
+      var fadeChip = chip('f', function () { return 'fade: ' + cbFadeNum(v.fade) + ' s' + (cbFadeNum(v.fade) ? '' : ' (none)'); },
+        function () { return cbFadeNum(v.fade) !== CB_FADE; },
+        function () { var f = cbFadeNum(v.fade); v.fade = f < 0.1 ? 0.1 : (f < 0.5 ? 0.5 : (f < 1 ? 1 : 0)); });
+      wheel(fadeChip, function (n) { v.fade = cbFadeNum(Math.min(5, cbFadeNum(v.fade) + n * 0.1)); });
+      row('Fade', fadeChip, cbEl('span', 'sal-cb-note', kind === 'ov' ? 'in at the start, out at the end · mouse wheel: 0.1 s a notch'
+        : 'in as it comes up · mouse wheel: 0.1 s a notch'));
+    } else if (kind === 'pause') {
+      // (dev1311) PAUSE. Start and Duration (mouse wheel over their rows), then
+      // what shows on the picture while the video waits: arrows and boxes of
+      // words. In V they are drawn on the picture here and moved with the mouse.
+      var Z = window._salPz, fastP = function () { S.pvFast = true; cbPaint(); S.pvFast = false; };
+      var pzT0 = function () { return TIME_TOK.test(v.t0) ? cbSecs(v.t0) : null; };
+      var canSeek = inV && typeof T.seek === 'function';
+      if (inV) W.appendChild(cbNowLine());
+      if (canSeek) {
+        var pzGo = function () { var t = pzT0(); if (t == null) { cbToast('Start is not a time yet'); return; } T.seek(t); };
+        // P: what a viewer will see, from 2 s before it
+        var pzTry = function () {
+          var r = K.make(v), t = pzT0();
+          if (r.err || t == null) { S.err = true; cbPaint(); return; }
+          cbPreview(r.lines[0]);
+          T.seek(Math.max(0, t - 2));
+          if (typeof T.play === 'function') T.play();
+        };
+        S.keys.g = pzGo; S.keys.p = pzTry;
+        var top2 = cbEl('div', 'sal-cb-row');
+        top2.appendChild(cbBtn('G', 'go to Start, paused', pzGo));
+        top2.appendChild(cbBtn('P', 'play it from 2 s before', pzTry));
+        W.appendChild(top2);
+      }
+      var nowP = function () { v.t0 = cbT(T.now()); cbPaint(); };
+      if (inV) S.keys.q = nowP;
+      wheel(row('Start', box('t0', 'num', '6em', 'seconds'), inV ? cbBtn('Q', 'is now', nowP) : null,
+        cbEl('span', 'sal-cb-note', 'mouse wheel: 0.1 s a notch')), function (n) {
+        var t = pzT0(), d = inV && T.dur ? T.dur() : 0;
+        if (t == null) t = inV ? T.now() : 0;
+        t = Math.max(0, Math.round((t + n * 0.1) * 10) / 10);
+        if (d > 0 && isFinite(d)) t = Math.min(t, Math.floor(d * 10) / 10);
+        v.t0 = cbT(t);
+        if (canSeek) T.seek(t);   // the picture follows
+      });
+      var durRow = row('Duration', box('dur', 'num', '6em', '3'), cbEl('span', 'sal-cb-note', 'seconds the video waits · mouse wheel: 0.5 s a notch'));
+      durRow.firstChild.style.width = 'auto';
+      wheel(durRow, function (n) {
+        var d = parseFloat(v.dur);
+        if (!(d > 0)) d = 3;
+        v.dur = String(Math.round(Math.max(0.5, Math.min(600, d + n * 0.5)) * 10) / 10);
+      });
+
+      W.appendChild(cbEl('div', 'sal-cb-note', inV
+        ? 'On the picture: drag an arrow or a text box to move it; drag the two round ends of the picked arrow to turn or stretch it.'
+        : 'Open this row in V and press Alt+V there to put these in place on the picture.'));
+      var listEl = cbEl('div'), selEl = cbEl('div'), labels = [];
+      W.appendChild(listEl);
+      var addBar = cbEl('div', 'sal-cb-row');
+      W.appendChild(addBar);
+      W.appendChild(selEl);
+      var KN = { block: 'block arrow', line: 'line arrow', curve: 'curved arrow', ring: 'ring' };
+      var pzLabel = function (it) {
+        if (it.type === 'text') { var w = cbTidy(it.text); return 'text box: ' + (w.length > 40 ? w.slice(0, 39) + '…' : (w || '(no words yet)')); }
+        return (KN[it.style] || it.style) + ' · ' + it.color;
+      };
+      var pzSizeStep = function (it) {
+        var k = 0;
+        while (k < PZ_STEPS.length && PZ_STEPS[k] <= Math.round(it.size)) k++;
+        it.size = PZ_STEPS[k % PZ_STEPS.length];
+      };
+      var pzBuild = function () {
+        var old = S.focusMap.words, had = !!old && document.activeElement === old, caret = had ? old.selectionStart : 0;
+        listEl.textContent = ''; selEl.textContent = ''; labels = [];
+        ['k', 'c', 'z', 'x', 'd', 'n', '1', '2', '3', '4', '5', '6', '7', '8', '9'].forEach(function (k) { delete S.keys[k]; });
+        S.focusMap.words = null;
+        if (v.sel >= v.items.length) v.sel = v.items.length - 1;
+        if (v.sel < 0 && v.items.length) v.sel = 0;
+        var pick = function (i) { v.sel = i; pzBuild(); fastP(); };
+        v.items.forEach(function (it, i) {
+          var e = cbEl('div', 'sal-cb-item' + (i === v.sel ? ' sal-cb-sel' : ''));
+          e.appendChild(cbCap(i < 9 ? String(i + 1) : '·'));
+          labels[i] = cbEl('div', 'sal-cb-what', pzLabel(it));
+          e.appendChild(labels[i]);
+          e.addEventListener('click', function (ev) { ev.preventDefault(); ev.stopPropagation(); pick(i); });
+          listEl.appendChild(e);
+          if (i < 9) S.keys[String(i + 1)] = function () { pick(i); };
+        });
+        if (!v.items.length) listEl.appendChild(cbEl('div', 'sal-cb-note', 'Nothing on the picture yet: the video just waits.'));
+        if (v.items.length > 1) S.keys.n = function () { pick((v.sel + 1) % v.items.length); };
+        var it = v.items[v.sel];
+        if (!it) return;
+        var pzChip = function (letter, text, fn) {
+          var c = cbEl('div', 'sal-cb-chip');
+          c.setAttribute('role', 'button');
+          c.appendChild(cbCap(letter.toUpperCase()));
+          c.appendChild(cbEl('span', '', text));
+          var run = function () { fn(); pzBuild(); fastP(); };
+          c.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); run(); });
+          S.keys[letter] = run;
+          return c;
+        };
+        var r1 = cbEl('div', 'sal-cb-row'), r2 = cbEl('div', 'sal-cb-row');
+        r1.appendChild(cbEl('label', '', it.type === 'text' ? 'Words' : 'Arrow'));
+        var lo = it.type === 'text' ? 20 : 30, hi = it.type === 'text' ? 600 : 400;
+        var sizeC = pzChip('z', 'size: ' + Math.round(it.size) + '%', function () { pzSizeStep(it); });
+        wheel(sizeC, function (n) { it.size = Math.max(lo, Math.min(hi, Math.round(it.size) + n * 10)); pzBuild(); });
+        if (it.type === 'text') {
+          var wi = cbEl('input');
+          wi.type = 'text'; wi.value = it.text; wi.spellcheck = false; wi.autocomplete = 'off';
+          wi.setAttribute('data-kind', 'words');
+          wi.style.flex = '1'; wi.style.minWidth = '0';
+          wi.addEventListener('input', function () { it.text = wi.value; if (labels[v.sel]) labels[v.sel].textContent = pzLabel(it); fastP(); });
+          r1.appendChild(wi);
+          S.focusMap.words = wi;
+          if (had) { try { wi.focus(); wi.setSelectionRange(caret, caret); } catch (_) {} }
+        } else {
+          r1.appendChild(pzChip('k', KN[it.style] || it.style, function () {
+            it.style = Z.kinds[(Z.kinds.indexOf(it.style) + 1) % Z.kinds.length];
+          }));
+          r1.appendChild(pzChip('c', it.color, function () {
+            it.color = Z.colors[(Z.colors.indexOf(it.color) + 1) % Z.colors.length];
+          }));
+        }
+        r2.appendChild(cbEl('label', '', ''));
+        r2.appendChild(sizeC);
+        r2.appendChild(cbEl('span', 'sal-cb-note', 'mouse wheel: 10% a notch'));
+        if (it.type === 'arrow' && it.style === 'curve') {
+          r2.appendChild(pzChip('x', 'bow the other way', function () { it.bend = it.bend === -1 ? 1 : -1; }));
+        }
+        r2.appendChild(pzChip('d', 'remove it', function () { v.items.splice(v.sel, 1); }));
+        selEl.appendChild(r1);
+        selEl.appendChild(r2);
+      };
+      var pzAdd = function (type) {
+        if (!Z) return;
+        if (v.items.length >= 12) { cbToast('At most 12 arrows and text boxes in one Pause'); return; }
+        v.items.push(cbPzNew(v, type));
+        v.sel = v.items.length - 1;
+        pzBuild(); fastP();
+        if (type === 'text' && S.focusMap.words) { try { S.focusMap.words.focus(); S.focusMap.words.select(); } catch (_) {} }
+      };
+      S.keys.a = function () { pzAdd('arrow'); };
+      S.keys.b = function () { pzAdd('text'); };
+      addBar.appendChild(cbBtn('A', 'add an arrow', S.keys.a));
+      addBar.appendChild(cbBtn('B', 'add a text box', S.keys.b));
+      pzBuild();
+
+      // In V: the same drawing the viewer makes, on the picture, with handles.
+      if (inV && S.content && Z) {
+        Z.css();
+        var lay = cbEl('div', 'sal-cb-pz'), pbox = cbEl('div', 'sal-pz sal-cb-pzbox');
+        pbox.style.opacity = '1';
+        lay.appendChild(pbox);
+        S.content.appendChild(lay);
+        var drag = null, boxKey = '', layOn = true, layHb = null;
+        var lim = function (n) { return Math.round(Math.max(0, Math.min(100, n)) * 10) / 10; };
+        var grab = function (el, i, mode) {
+          shield(el);
+          el.addEventListener('pointerdown', function (e) {
+            if (e.button) return;
+            e.preventDefault();
+            var r = pbox.getBoundingClientRect(), it = v.items[i], o = {};
+            if (!it || !(r.width > 0 && r.height > 0)) return;
+            for (var k in it) o[k] = it[k];
+            drag = { i: i, mode: mode, x: e.clientX, y: e.clientY, w: r.width, h: r.height, o: o };
+            if (v.sel !== i) { v.sel = i; pzBuild(); }
+            fastP();
+          });
+        };
+        var pzRedraw = function () {
+          var b = Z.box(T.host, T.vid);
+          if (!b) return;
+          boxKey = [b.x, b.y, b.w, b.h].map(Math.round).join(',');
+          pbox.style.left = b.x + 'px'; pbox.style.top = b.y + 'px';
+          pbox.style.width = b.w + 'px'; pbox.style.height = b.h + 'px';
+          var els = Z.draw(pbox, v.items, b.w, b.h);
+          v.items.forEach(function (it, i) {
+            if (!els[i]) return;
+            grab(els[i], i, 'move');
+            if (it.type === 'text' && i === v.sel) els[i].classList.add('sal-cb-pzsel');
+          });
+          var s = v.items[v.sel];
+          if (s && s.type === 'arrow') {
+            [['x1', 'y1', 'tail'], ['x2', 'y2', 'tip']].forEach(function (q) {
+              var h = cbEl('div', 'sal-cb-pzh ' + q[2]);
+              h.style.left = s[q[0]] + '%'; h.style.top = s[q[1]] + '%';
+              h.title = s.style === 'ring' ? 'a corner of the ring’s box: drag it' : ('the ' + q[2] + ': drag it');
+              pbox.appendChild(h);
+              grab(h, v.sel, q[2]);
+            });
+          }
+        };
+        var mv = function (e) {
+          if (!drag) return;
+          var it = v.items[drag.i], o = drag.o;
+          if (cb !== S || !it) { drag = null; return; }
+          e.preventDefault();
+          var dx = (e.clientX - drag.x) / drag.w * 100, dy = (e.clientY - drag.y) / drag.h * 100;
+          if (it.type === 'text') { it.x = lim(o.x + dx); it.y = lim(o.y + dy); }
+          else if (drag.mode === 'tail') { it.x1 = lim(o.x1 + dx); it.y1 = lim(o.y1 + dy); }
+          else if (drag.mode === 'tip') { it.x2 = lim(o.x2 + dx); it.y2 = lim(o.y2 + dy); }
+          else {                                   // the whole arrow, kept inside the picture
+            dx = Math.max(-Math.min(o.x1, o.x2), Math.min(100 - Math.max(o.x1, o.x2), dx));
+            dy = Math.max(-Math.min(o.y1, o.y2), Math.min(100 - Math.max(o.y1, o.y2), dy));
+            it.x1 = lim(o.x1 + dx); it.y1 = lim(o.y1 + dy); it.x2 = lim(o.x2 + dx); it.y2 = lim(o.y2 + dy);
+          }
+          fastP();
+        };
+        var up = function () { drag = null; };
+        window.addEventListener('pointermove', mv, true);
+        window.addEventListener('pointerup', up, true);
+        window.addEventListener('pointercancel', up, true);
+        S.pzOff = function () {
+          window.removeEventListener('pointermove', mv, true);
+          window.removeEventListener('pointerup', up, true);
+          window.removeEventListener('pointercancel', up, true);
+          lay.remove();
+        };
+        S.paint.push(pzRedraw);
+        // each frame (cbOpenV's tick): out of the way while the video plays or
+        // waits in a Pause of its own; drawn again when the picture's box changes
+        S.pzTick = function () {
+          var hb = T.host.style.bottom || '0px';
+          if (hb !== layHb) { layHb = hb; lay.style.bottom = hb; }
+          var on = !!T.vid.paused && !(Z.holding && Z.holding());
+          if (on !== layOn) { layOn = on; lay.style.display = on ? '' : 'none'; }
+          var b = Z.box(T.host, T.vid), key = b ? [b.x, b.y, b.w, b.h].map(Math.round).join(',') : '';
+          if (key && key !== boxKey) pzRedraw();
+        };
+      }
     } else if (kind === 'popup') {
       var places = ['center', 'top', 'bottom'];
       row('Place', chip('z', function () { return v.pos; }, function () { return v.pos !== 'center'; },
@@ -8982,6 +9579,7 @@ function gridWriteToT() {
     cbPaint();
     // Xe: straight into the first box. V: only a new overlay needs typing (its row number).
     var first = hasCell ? S.focusMap.uid : (kind === 'var' && cmd ? S.focusMap.text : (S.focusMap.name || S.focusMap.text));
+    if (kind === 'pause') first = inV ? null : S.focusMap.t0;   // (dev1311) in V nothing has to be typed
     if (first && (!inV || !cmd || words)) { try { first.focus(); if (cmd && first.select && hasCell) first.select(); } catch (_) {} }
   }
   function cbBack() {
@@ -9137,6 +9735,7 @@ function gridWriteToT() {
         var hb = tgt.host.style.bottom || '0px';   // the room V leaves for its toolbar
         if (hb !== S.pickHb) { S.pickHb = hb; S.pick.style.bottom = hb; }
       }
+      if (S.pzTick) { try { S.pzTick(); } catch (_) {} }   // (dev1311)
       S.raf = requestAnimationFrame(tick);
     };
     tick();
