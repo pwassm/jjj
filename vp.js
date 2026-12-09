@@ -3480,7 +3480,7 @@ function _vpCmdPanel() {
   const vid = st && st.player && st.player.el;
   if (!st || !row || !host || !vid || vid.tagName !== 'VIDEO' || st.isYT
       || st.slideshowNoLoop || document.getElementById('slideshowOverlay') || _vpNoExpandActive) {
-    if (typeof toast === 'function') toast('Video commands: open a video FILE row in V first', 2200);
+    if (typeof toast === 'function') toast('ControlOverlay commands: open a video FILE row in V first', 2200);   // (dev1316) renamed
     return;
   }
   const live = () => _vpState === st && vid.isConnected;

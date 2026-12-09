@@ -3210,7 +3210,7 @@
        'Cite — put a small @@@ at the END of the line the cursor is on, linking to the source for that one fact. No selection needed. Pre-filled from the clipboard, so copy the URL then click. Highlight several lines to cite them all at once. Blank removes it. Alt+C.',
        function (e) { insertCite(e); }],
       // (dev1308)
-      ['&#127916;', 'Video command (Alt+V) — for a VIDEO row: pick a command by its number (overlay during the video, overlay at the end, choices at the end, opening popup), fill in its parts, Enter writes the line under the line the cursor is on. With the cursor ON a command line it opens that line to change it.', function (e) { _openVideoCmd(e); }],
+      ['&#127916;', 'ControlOverlay command (Alt+V) — for a VIDEO row: pick a command by its number (overlay during the video, overlay at the end, choices at the end, opening popup, named texts, TextArrow), fill in its parts, Enter writes the line under the line the cursor is on. With the cursor ON a command line it opens that line to change it.', function (e) { _openVideoCmd(e); }],
       ['&#128203;T', 'Paste as PLAIN TEXT - the words only, no avatars, pictures, colours or web-page styling', function (e) { pastePlainText(e); }],
       ['&#8856; HideLine', 'Hide just the line the cursor is on — no selection needed. It stays here, faded red, as a note; everything after it still shows. TOGGLE: cursor on a hidden line and click again. Alt+X does the same.', function (e) { hideLine(e); }],
       ['&#8856; HideSection', 'Hide the SELECTED lines from the rendered slide — they stay here, faded red, as notes. Everything after them still shows. TOGGLE: put the cursor inside a hidden block and click again to un-hide it.', function (e) { toggleHide(e); }],
