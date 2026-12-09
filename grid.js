@@ -7823,8 +7823,23 @@ function gridWriteToT() {
     if (PIC_LINE_RE.test(link)) return [{ kind: 'img', src: link }];
     if (!ft || deep >= INC_DEEP) return [];
     var it = [];
-    lines(typeof _salApplyCutBelow === 'function' ? _salApplyCutBelow(ft) : ft, true).forEach(function (l2) {
-      it = it.concat(incItems(l2, out, deep + 1) || withPics(l2, varItem));
+    // (dev1315) the row's lines keep the row's own alignment: left, as in the
+    // editor, unless the row centres (or right-aligns) a line itself.
+    var h = (typeof _salApplyCutBelow === 'function' ? _salApplyCutBelow(ft) : ft);
+    h = String(h).replace(/<(p|div|h[1-6]|li|blockquote|pre)\b([^>]*)>/gi, function (m0, tg, at) {
+      var a = /text-align\s*:\s*(center|right)|\balign\s*=\s*["']?(center|right)/i.exec(at || '');
+      return a ? m0 + '\u0002' + (a[1] || a[2]).toLowerCase().charAt(0) : m0;
+    });
+    lines(h, true).forEach(function (l2) {
+      var al = 'left', mk = /^\u0002([cr])\s*/.exec(l2);
+      if (mk) { al = mk[1] === 'c' ? 'center' : 'right'; l2 = l2.slice(mk[0].length); }
+      l2 = l2.replace(/\u0002[cr]/g, '');
+      var got = incItems(l2, out, deep + 1);
+      if (got) { it = it.concat(got); return; }
+      withPics(l2, varItem).forEach(function (x) {
+        if (x.kind === 'text' && !x.align) x.align = al;
+        it.push(x);
+      });
     });
     while (it.length && it[0].kind === 'gap') it.shift();
     while (it.length && it[it.length - 1].kind === 'gap') it.pop();
@@ -8109,6 +8124,7 @@ function gridWriteToT() {
         if (it.kind === 'gap' || it.kind === 'text') {
           var d = document.createElement('div');
           if (it.kind === 'gap') d.className = 'sal-vc-gap'; else d.textContent = it.text;
+          if (it.align) d.style.textAlign = it.align;   // (dev1315) a row read in keeps its own alignment
           box.appendChild(d);
           return;
         }
