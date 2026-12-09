@@ -1645,6 +1645,15 @@ window.addEventListener('keydown', function (e) {
   }
 }, true);
 
+// (dev1308) The video command builder (grid.js COMMAND BUILDER; Alt+V in Xe
+// and in V) owns the keyboard while it is up. Registered here for the same
+// reason as the listener below: first in the script list, so it is asked
+// before core.js's dispatcher, the viewer and the editor. It lets through
+// what it does not want (in V: Space and the arrows for the video).
+window.addEventListener('keydown', function (e) {
+  if (typeof window._salCbKey === 'function') window._salCbKey(e);
+}, true);
+
 // ─────────────────────────────────────────────────────────────────────────────
 // KEY OWNERSHIP — registered here, first in the script list, so it beats
 // core.js's window-capture dispatcher (same node, so stopImmediatePropagation is

@@ -6719,12 +6719,17 @@ function gridWriteToT() {
   // holds no overlay line. src = the line as written. A bracket without a UID,
   // a cell of the 5×5 grid and a from-to in seconds is not an overlay line, so
   // "(filmed 2019)" in a description is left alone.
-  function ovParse(ftext) {
-    var src = typeof ftext === "string" ? ftext : "";
-    if (src.indexOf("(") < 0) return [];
-    var hit = ovCache.get(src);
-    if (hit) return hit;
-    var out = [], m, txt = plain(src);
+  // (dev1308) The reading itself works on plain words (ovScan), so the command
+  // builder at the end of this file can read one line of an editor the same
+  // way. Each hit also says where it sits (idx, len), the times as typed (ts),
+  // and whether a ";" right in front of it on the same line switches it off
+  // (off; sidx = where that ";" is). ovParse leaves the switched-off ones out.
+  function ovScan(txt) {
+    var out = [], m;
+    var semi = function (i) {
+      var k = /;[^\S\n]*$/.exec(txt.slice(0, i));
+      return k ? k.index : -1;
+    };
     OV_LINE_RE.lastIndex = 0;
     while ((m = OV_LINE_RE.exec(txt))) {
       var tm = OV_TIME_RE.exec(m[5]);
@@ -6733,11 +6738,13 @@ function gridWriteToT() {
       if (!(t1 > t0)) continue;
       var words = m[5].replace(tm[0], " ").toLowerCase().split(/\s+/);
       var has = function (re) { return words.some(function (w) { return re.test(w); }); };
+      var s0 = semi(m.index);
       out.push({
         uid: m[1], cell: m[2] + m[3].toLowerCase(), free: m[4] === "-", t0: t0, t1: t1,
         sound: !has(/^(muted?|silent)$/), noloop: has(/^(noloop|once)$/),
         scale: has(/^(double|2x)$/) ? 2 : (has(/^(triple|3x)$/) ? 3 : 1),
-        src: m[0].replace(/\s+/g, " ")
+        src: m[0].replace(/\s+/g, " "),
+        ts: [tm[1], tm[2]], idx: m.index, len: m[0].length, off: s0 >= 0, sidx: s0 >= 0 ? s0 : m.index
       });
     }
     // (dev1307) (OverlayAtEnd: UID [cell] [words], seconds): timed from the end
@@ -6745,8 +6752,10 @@ function gridWriteToT() {
     while ((m = OV_END_RE.exec(txt))) {
       var tk = m[1].replace(/\{[^{}]*\}/g, " ").split(/[\s,]+/).filter(Boolean);
       if (!tk.length || !/^\d[\w-]*$/.test(tk[0])) continue;
+      var s1 = semi(m.index);
       var e = { uid: tk[0], cell: "full", free: false, t0: 0, t1: 0, fromEnd: 5, sound: true, noloop: false,
-        scale: 1, src: m[0].replace(/\s+/g, " ") };
+        scale: 1, src: m[0].replace(/\s+/g, " "),
+        idx: m.index, len: m[0].length, off: s1 >= 0, sidx: s1 >= 0 ? s1 : m.index };
       for (var i = 1; i < tk.length; i++) {
         var w = tk[i].toLowerCase(), cm = /^([1-9])([a-z])(-?)$/.exec(w);
         if (cm && +cm[1] <= OV_N && cm[2].charCodeAt(0) - 96 <= OV_N) { e.cell = cm[1] + cm[2]; e.free = cm[3] === "-"; }
@@ -6758,10 +6767,30 @@ function gridWriteToT() {
       }
       out.push(e);
     }
+    return out;
+  }
+  // HTML → its words with the line ends kept, so ";" only switches off a
+  // command on its own line.
+  function ovPlain(html) {
+    var ta = document.createElement("textarea");
+    ta.innerHTML = String(html)
+      .replace(/<br\s*\/?>|<\/(p|div|h[1-6]|li|blockquote|pre)>/gi, "\n")
+      .replace(/<[^>]+>/g, " ");
+    return ta.value.replace(/[^\S\n]+/g, " ");
+  }
+  function ovParse(ftext) {
+    var src = typeof ftext === "string" ? ftext : "";
+    if (src.indexOf("(") < 0) return [];
+    var hit = ovCache.get(src);
+    if (hit) return hit;
+    var out = ovScan(ovPlain(src)).filter(function (x) { return !x.off; });
     if (ovCache.size > 500) ovCache.clear();
     ovCache.set(src, out);
     return out;
   }
+  // For the command builder: every overlay command in one line of plain words,
+  // the switched-off ones too.
+  window._salOvScan = function (text) { return ovScan(String(text == null ? "" : text)); };
   // dur = the video's length, needed by lines timed from its end (fromEnd):
   // until it is known those lines wait.
   function ovEvents(list, dur) {
@@ -6781,8 +6810,11 @@ function gridWriteToT() {
   // are the part of a video row's ftext the public file has to keep.
   window._salOvLines = function (ftext) { return ovParse(ftext).map(function (x) { return x.src; }); };
   // For a caption made of the same ftext (_salAnnotParts): the HTML without them.
+  // (dev1308) A switched-off line goes too, with its ";".
   window._salOvStrip = function (html) {
-    return String(html == null ? "" : html).replace(/\([^()<>]*\)/g, function (m) { return ovParse(m).length ? "" : m; });
+    return String(html == null ? "" : html).replace(/(?:;[^\S\n]*)?\([^()<>]*\)/g, function (m) {
+      return ovScan(ovPlain(m.replace(/^;[^\S\n]*/, ""))).length ? "" : m;
+    });
   };
 
   var ov = null;
@@ -7232,22 +7264,29 @@ function gridWriteToT() {
   }
   // ftext → { open: { pos, items:[{kind:'text'|'gap'|'start'|'uid', text, uid}] } | null,
   //           end: [{ kind:'repeat'|'end'|'uid', label, uid }], src: [line…], targets: [uid…] } or null
-  function parse(ftext) {
-    var src = typeof ftext === 'string' ? ftext : '';
-    if (!HAS_RE.test(src)) return null;
-    if (cache.has(src)) return cache.get(src);
-    var L = lines(src), out = { open: null, end: [], src: [], targets: [] };
+  // (dev1308) The reading works on a list of lines (scan), so the command
+  // builder below can read the lines of an editor the same way. found = every
+  // popup and end-choices line it met, with its line numbers: off = switched
+  // off with ";", used = the one the viewer acts on (only the first of each).
+  function scan(L) {
+    var out = { open: null, end: [], src: [], targets: [], found: [] };
     for (var i = 0; i < L.length; i++) {
       var l = L[i];
       if (!l) continue;
       if (l.charAt(0) === ';') {                 // switched off: skip it, block and all
-        if (OPEN_RE.test(l.replace(/^;\s*/, ''))) { var z = closeAt(L, i); if (z >= 0) i = z; }
+        var l2 = l.replace(/^;\s*/, '');
+        if (OPEN_RE.test(l2)) {
+          var z = closeAt(L, i);
+          if (z >= 0) { out.found.push({ kind: 'popup', i0: i, i1: z, off: true, used: false }); i = z; }
+        } else if (ENDOPT_RE.test(l2)) out.found.push({ kind: 'end', i0: i, i1: i, off: true, used: false });
         continue;
       }
       var m = OPEN_RE.exec(l);
       if (m) {
         var j = closeAt(L, i);
         if (j < 0) continue;
+        var f = { kind: 'popup', i0: i, i1: j, off: false, used: false };
+        out.found.push(f);
         if (!out.open) {
           var body = L.slice(i, j + 1);
           body[0] = m[2];
@@ -7260,12 +7299,14 @@ function gridWriteToT() {
             out.open = { pos: pm ? pm[1].toLowerCase() : 'center', items: items };
             out.src = out.src.concat(L.slice(i, j + 1));
             items.forEach(function (it) { if (it.kind === 'uid') out.targets.push(it.uid); });
+            f.used = true;
           }
         }
         i = j;
         continue;
       }
       var e = ENDOPT_RE.exec(l);
+      if (e) out.found.push({ kind: 'end', i0: i, i1: i, off: false, used: false });
       if (e && !out.end.length) {
         var opts = [];
         e[1].split(',').forEach(function (part) {
@@ -7284,9 +7325,17 @@ function gridWriteToT() {
           out.end = opts;
           out.src.push(l);
           opts.forEach(function (o) { if (o.kind === 'uid') out.targets.push(o.uid); });
+          out.found[out.found.length - 1].used = true;
         }
       }
     }
+    return out;
+  }
+  function parse(ftext) {
+    var src = typeof ftext === 'string' ? ftext : '';
+    if (!HAS_RE.test(src)) return null;
+    if (cache.has(src)) return cache.get(src);
+    var out = scan(lines(src));
     if (!out.open && !out.end.length) out = null;
     if (cache.size > 500) cache.clear();
     cache.set(src, out);
@@ -7481,5 +7530,984 @@ function gridWriteToT() {
     };
     tick();
     return true;
+  };
+
+  // ── (dev1308) COMMAND BUILDER ───────────────────────────────────────────────
+  // Writes the command lines for you, so their spelling need not be remembered.
+  //
+  //   Alt+V in the Xe editor (or its 🎬 button): a list of the commands, a
+  //   number picks one, a small form asks for its parts, Enter writes the line
+  //   at the cursor. With the cursor ON a command line, Alt+V opens that line
+  //   to change it.
+  //
+  //   Alt+V in V, on a video FILE row: a panel beside the video with the row's
+  //   commands in time order. A adds one, a number opens one to change it.
+  //   For an overlay: Q / W set from / to = where the video is now, a click on
+  //   the 5 × 5 grid over the picture picks the cell, Enter writes it into the
+  //   row's ftext and the picture shows it at once. U undoes.
+  //
+  // Both write through the Xe editor's own document (in V a hidden one), so a
+  // line lands in the ftext exactly as if it had been typed in Xe. While a
+  // form is up it owns the keyboard (helpfloat.js calls _salCbKey ahead of
+  // every other key handler).
+  //
+  // A NEW KIND of command = its reader above, one more entry in KIND (name,
+  // blank, read, make), its place in KIND_ORDER and its fields in cbForm.
+  var CB_COLS = 'abcde';
+  var UID_TOK = /^\d[\w-]*$/;
+  var TIME_TOK = /^(?:\d+:)?\d+(?:\.\d+)?$/;
+  var REPEAT_W = /^(repeat|replay|again|play again)$/i;
+  var END_W = /^(end|close|exit|done|quit|leave)$/i;
+  // lines that look like a command the viewer did not understand
+  var BAD_OV = /^;?\s*\(\s*(\d[\w-]*)\s+(\d[a-z]-?)(?=[\s)])/i;
+  var BAD_OVEND = /^;?\s*\(\s*overlay\s*at\s*end\s*:/i;
+  var BAD_END = /^;?\s*\(\s*(?:options?\s*)?at\s*en[dg]\s*:/i;
+  var BAD_POP = /^;?\s*\[\s*pop/i;
+  function cbSecs(s) {
+    var p = String(s).split(':');
+    return p.length > 1 ? parseInt(p[0], 10) * 60 + parseFloat(p[1]) : parseFloat(p[0]);
+  }
+  function cbT(t) { return String(Math.round(t * 10) / 10); }
+  function cbCellOk(c) { return /^[1-5][a-e]$/.test(c); }
+  function cbSizeWord(n) { return n === 2 ? 'double' : (n === 3 ? 'triple' : ''); }
+  function cbNorm(raw) { return String(raw).replace(/￼/g, ' ').replace(/\s+/g, ' ').trim(); }
+  function cbTidy(s) { return String(s).replace(/\s+/g, ' ').trim(); }
+  function cbToast(msg, ms) { if (typeof toast === 'function') toast(msg, ms || 1800); }
+  function cbEsc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+
+  // blank(tgt) → the values of a new one; read(cmd) → the values of one that
+  // is in the text; make(values) → { lines: [...] } to write, or { err, at }.
+  var KIND = {
+    ov: {
+      name: 'Overlay during the video', eg: '(2842 1d 32.5-36.6 muted)',
+      help: 'A picture or clip of another row, laid over the video in one cell of a 5 × 5 grid, during these seconds.',
+      blank: function (tgt) {
+        var v = { uid: '', cell: '1a', corner: false, size: 1, t0: '', t1: '', muted: false, once: false };
+        var now = tgt && tgt.now ? tgt.now() : null, dur = tgt && tgt.dur ? tgt.dur() : 0;
+        if (now != null && isFinite(now)) {
+          v.t0 = cbT(now);
+          v.t1 = cbT(dur > 0 && isFinite(dur) ? Math.min(dur, now + 5) : now + 5);
+        }
+        return v;
+      },
+      read: function (c) {
+        var x = c.ov;
+        return { uid: x.uid, cell: x.cell, corner: !!x.free, size: x.scale || 1,
+          t0: x.ts ? x.ts[0] : cbT(x.t0), t1: x.ts ? x.ts[1] : cbT(x.t1), muted: !x.sound, once: !!x.noloop };
+      },
+      make: function (v) {
+        if (!UID_TOK.test(v.uid)) return { err: 'Row: the number (UID) of the row to lay over the video', at: 'uid' };
+        if (!cbCellOk(v.cell)) return { err: 'Cell: 1a to 5e (row 1 to 5, column a to e)', at: 'cell' };
+        if (!TIME_TOK.test(v.t0)) return { err: 'From: seconds of the video, like 32.5 or 1:02', at: 't0' };
+        if (!TIME_TOK.test(v.t1)) return { err: 'To: seconds of the video, like 36.6 or 1:10', at: 't1' };
+        if (!(cbSecs(v.t1) > cbSecs(v.t0))) return { err: 'To has to be later than From', at: 't1' };
+        return { lines: ['(' + [v.uid, v.cell + (v.corner ? '-' : ''), cbSizeWord(v.size), v.t0 + '-' + v.t1,
+          v.muted ? 'muted' : '', v.once ? 'noloop' : ''].filter(Boolean).join(' ') + ')'] };
+      }
+    },
+    ovend: {
+      name: 'Overlay at the end', eg: '(OverlayAtEnd: 2873, 5)',
+      help: 'A picture or clip of another row that comes up this many seconds before the video ends and stays until it plays again. With no cell it takes the whole picture.',
+      blank: function () { return { uid: '', cell: '', corner: false, size: 1, secs: '5', muted: false, once: false }; },
+      read: function (c) {
+        var x = c.ov;
+        return { uid: x.uid, cell: x.cell === 'full' ? '' : x.cell, corner: !!x.free, size: x.scale || 1,
+          secs: String(x.fromEnd), muted: !x.sound, once: !!x.noloop };
+      },
+      make: function (v) {
+        if (!UID_TOK.test(v.uid)) return { err: 'Row: the number (UID) of the row to show at the end', at: 'uid' };
+        if (v.cell && !cbCellOk(v.cell)) return { err: 'Cell: 1a to 5e, or empty for the whole picture', at: 'cell' };
+        if (!/^\d+(\.\d+)?$/.test(v.secs)) return { err: 'Seconds before the end: a number, like 5', at: 'secs' };
+        var a = [v.uid];
+        if (v.cell) { a.push(v.cell + (v.corner ? '-' : '')); if (cbSizeWord(v.size)) a.push(cbSizeWord(v.size)); }
+        if (v.muted) a.push('muted');
+        if (v.once) a.push('noloop');
+        return { lines: ['(OverlayAtEnd: ' + a.join(' ') + ', ' + v.secs + ')'] };
+      }
+    },
+    end: {
+      name: 'Choices at the end', eg: '(OptionsAtEnd: Repeat, End, Explain 3259)',
+      help: 'Buttons shown when the video has played to its end. One button per line: Repeat, End, or your own words then a row number (that button opens the row).',
+      blank: function () { return { text: 'Repeat\nEnd' }; },
+      read: function (c) {
+        var e = ENDOPT_RE.exec(String(c.text[0]).replace(/^;\s*/, ''));
+        return { text: e ? e[1].split(',').map(cbTidy).filter(Boolean).join('\n') : '' };
+      },
+      make: function (v) {
+        var parts = String(v.text).split('\n').map(cbTidy).filter(Boolean);
+        if (!parts.length) return { err: 'One button per line: Repeat, End, or words then a row number', at: 'text' };
+        for (var i = 0; i < parts.length; i++) {
+          var p = parts[i];
+          if (/[(),\[\]]/.test(p)) return { err: '"' + p + '": no commas or brackets in a button', at: 'text' };
+          var tk = note(p).split(' ').filter(Boolean), last = tk[tk.length - 1] || '';
+          if (!UID_TOK.test(last) && !REPEAT_W.test(tk.join(' ')) && !END_W.test(tk.join(' '))) {
+            return { err: '"' + p + '": Repeat, End, or words then a row number (Explain 3259)', at: 'text' };
+          }
+        }
+        return { lines: ['(OptionsAtEnd: ' + parts.join(', ') + ')'] };
+      }
+    },
+    popup: {
+      name: 'Opening popup', eg: '[popup center ( … )]',
+      help: 'A box over the picture before the video starts; the video waits. One line each. A line that starts Click or Tap = a button that starts the video. A line with a row number in [ ] = a button that opens that row. An empty line = a gap.',
+      blank: function () { return { pos: 'center', text: 'Click here to start the video' }; },
+      read: function (c) {
+        var B = c.text.slice();
+        B[0] = B[0].replace(/^;\s*/, '');
+        var m = OPEN_RE.exec(B[0]) || ['', '', ''];
+        var pm = /\b(top|bottom)\b/i.exec(m[1]);
+        B[0] = m[2];
+        B[B.length - 1] = B[B.length - 1].replace(CLOSE_RE, '');
+        while (B.length && !B[0]) B.shift();
+        while (B.length && !B[B.length - 1]) B.pop();
+        return { pos: pm ? pm[1].toLowerCase() : 'center', text: B.join('\n') };
+      },
+      make: function (v) {
+        var B = String(v.text).split('\n').map(cbTidy);
+        while (B.length && !B[0]) B.shift();
+        while (B.length && !B[B.length - 1]) B.pop();
+        if (!B.length) return { err: 'Type the lines of the popup', at: 'text' };
+        for (var i = 0; i < B.length; i++) {
+          if (CLOSE_RE.test(B[i]) || OPEN_RE.test(B[i].replace(/^;\s*/, ''))) {
+            return { err: 'Line ' + (i + 1) + ' cannot start a popup or end with )]', at: 'text' };
+          }
+        }
+        if (B.length + 1 > MAX_BLOCK) return { err: 'Too long: at most ' + (MAX_BLOCK - 1) + ' lines', at: 'text' };
+        var out = ['[popup ' + v.pos + ' ('].concat(B);
+        out[out.length - 1] += ')]';
+        return { lines: out };
+      }
+    }
+  };
+  var KIND_ORDER = ['ov', 'ovend', 'end', 'popup'];
+
+  // The text lines of an editor document, each with where it sits. from / to
+  // are positions in the document; raw has exactly one character per position
+  // (a picture or other non-text thing counts as "￼"), so a place in raw
+  // is a place in the document. first / last = it starts / ends its paragraph.
+  function docLines(doc) {
+    var out = [];
+    doc.descendants(function (node, pos) {
+      if (!node.isTextblock) return true;
+      var base = pos + 1, end = pos + node.nodeSize, raw = '', from = base, first = true;
+      node.forEach(function (ch, off) {
+        if (ch.type.name === 'hardBreak') {
+          out.push({ raw: raw, from: from, to: base + off, bpos: pos, bend: end, first: first, last: false });
+          raw = ''; from = base + off + ch.nodeSize; first = false;
+        } else raw += ch.isText ? ch.text : new Array(ch.nodeSize + 1).join('￼');
+      });
+      out.push({ raw: raw, from: from, to: end - 1, bpos: pos, bend: end, first: first, last: true });
+      return false;
+    });
+    return out;
+  }
+  // Every command in a document: { kind, i0, i1 (its lines), a, b (its place),
+  // off (";" in front), whole (it is all of its line), text, t (for the time
+  // order) } plus ov (an overlay, as ovScan read it), dup (a second popup or
+  // second end choices: only the first counts), bad + why (it looks like a
+  // command but the viewer does not understand it), noform (no form can mend it).
+  function docCmds(doc) {
+    var DL = docLines(doc), L = DL.map(function (d) { return cbNorm(d.raw); });
+    var cmds = [], taken = {}, seen = {};
+    var lead = function (d) { var n = d.raw.search(/[^\s￼]/); return n < 0 ? 0 : n; };
+    scan(L).found.forEach(function (f) {
+      for (var k = f.i0; k <= f.i1; k++) taken[k] = 1;
+      var c = { kind: f.kind, i0: f.i0, i1: f.i1, off: f.off, whole: true, scanned: true,
+        a: DL[f.i0].from + lead(DL[f.i0]), b: DL[f.i1].to, text: L.slice(f.i0, f.i1 + 1),
+        t: f.kind === 'popup' ? -1 : 4e9 };
+      if (!f.off) {
+        if (f.used) seen[f.kind] = true;
+        else if (seen[f.kind]) c.dup = true;
+        else { c.bad = true; c.why = f.kind === 'popup' ? 'it holds no lines' : 'no button understood'; }
+      }
+      cmds.push(c);
+    });
+    DL.forEach(function (d, i) {
+      var rawS = d.raw.replace(/￼/g, ' ');
+      var hits = typeof window._salOvScan === 'function' ? window._salOvScan(rawS) : [];
+      hits.forEach(function (x) {
+        if (!taken[i]) taken[i] = 2;
+        cmds.push({ kind: x.fromEnd != null ? 'ovend' : 'ov', i0: i, i1: i, off: x.off, ov: x,
+          whole: !rawS.slice(0, x.sidx).trim() && !rawS.slice(x.idx + x.len).trim(),
+          a: d.from + x.sidx, b: d.from + x.idx + x.len, text: [x.src],
+          t: x.fromEnd != null ? 3e9 - x.fromEnd : x.t0 });
+      });
+    });
+    L.forEach(function (l, i) {
+      if (taken[i] || !l) return;
+      var g = '', why = '';
+      if (BAD_POP.test(l)) { g = 'popup'; why = 'no line after it ends with )]'; }
+      else if (BAD_OVEND.test(l)) { g = 'ovend'; why = 'it needs a row number first'; }
+      else if (BAD_END.test(l)) { g = 'end'; why = 'no button understood'; }
+      else if (BAD_OV.test(l)) { g = 'ov'; why = 'it needs a cell 1a to 5e and a from-to in seconds'; }
+      if (!g) return;
+      cmds.push({ kind: g, bad: true, why: why, noform: g === 'popup', i0: i, i1: i, off: l.charAt(0) === ';',
+        whole: true, a: DL[i].from + lead(DL[i]), b: DL[i].to, text: [l], t: 5e9 + i });
+    });
+    return cmds;
+  }
+  function cbSame(a, b) {
+    return !!a && !!b && a.kind === b.kind && a.i0 === b.i0 && a.i1 === b.i1 && a.a === b.a && a.b === b.b
+      && a.text.join('\n') === b.text.join('\n');
+  }
+  // The same command in the document as it is now, or null if the text moved.
+  function cbFind(ed, c) {
+    var cs = docCmds(ed.state.doc);
+    for (var i = 0; i < cs.length; i++) if (cbSame(cs[i], c)) return cs[i];
+    return null;
+  }
+  // The command the editor's cursor is on, if any.
+  function cbAtCursor(ed) {
+    var doc = ed.state.doc, pos = ed.state.selection.from, DL = docLines(doc);
+    var cs = docCmds(doc).filter(function (c) {
+      return !c.noform && pos >= DL[c.i0].from && pos <= DL[c.i1].to;
+    });
+    return cs.filter(function (c) { return pos >= c.a && pos <= c.b; })[0] || cs[0] || null;
+  }
+
+  function cbParas(sch, L) {
+    return L.map(function (t) { return sch.nodes.paragraph.create(null, t ? sch.text(t) : null); });
+  }
+  function cbInline(sch, L) {
+    var out = [], hb = sch.nodes.hardBreak;
+    L.forEach(function (t, i) {
+      if (i && hb) out.push(hb.create());
+      if (t) out.push(sch.text(t));
+    });
+    return out;
+  }
+  // The whole paragraphs a command fills, when it fills them exactly:
+  // { from, to, all (they are everything their parent holds) }, else null.
+  function cbBlockSpan(doc, DL, c) {
+    if (!c.whole) return null;
+    var a = DL[c.i0], b = DL[c.i1];
+    if (!a || !b || !a.first || !b.last) return null;
+    var $a = doc.resolve(a.bpos), $b = doc.resolve(b.bpos);
+    if ($a.depth !== $b.depth || $a.start() !== $b.start()) return null;
+    for (var i = c.i0; i <= c.i1; i++) {
+      var n = doc.nodeAt(DL[i].bpos);
+      if (!n || n.type.name !== 'paragraph') return null;
+    }
+    return { from: a.bpos, to: b.bend, all: ($b.index() - $a.index() + 1) >= $a.parent.childCount };
+  }
+  // The lines L in place of command c; or, c = null, as a new command at `at`.
+  function cbPut(ed, c, L, at) {
+    var st = ed.state, sch = st.schema, tr = st.tr;
+    if (c) {
+      if (c.off) L = [';' + L[0]].concat(L.slice(1));   // it stays switched off
+      var bs = (L.length > 1 || c.i1 > c.i0) ? cbBlockSpan(st.doc, docLines(st.doc), c) : null;
+      if (bs) tr.replaceWith(bs.from, bs.to, cbParas(sch, L));
+      else if (L.length === 1) tr.insertText(L[0], c.a, c.b);
+      else tr.replaceWith(c.a, c.b, cbInline(sch, L));
+    } else tr.replaceWith(at.from, at.to, cbParas(sch, L));
+    ed.view.dispatch(tr.scrollIntoView());
+  }
+  function cbDrop(ed, c) {
+    var st = ed.state, tr = st.tr, bs = cbBlockSpan(st.doc, docLines(st.doc), c);
+    if (bs && bs.all) tr.replaceWith(bs.from, bs.to, st.schema.nodes.paragraph.create());
+    else if (bs) tr.delete(bs.from, bs.to);
+    else tr.delete(c.a, c.b);
+    ed.view.dispatch(tr);
+  }
+  // ";" in front switches a command off; taking it away switches it on again.
+  function cbFlip(ed, c) {
+    var st = ed.state, tr = st.tr;
+    if (c.off) {
+      var txt = st.doc.textBetween(c.a, Math.min(c.b, c.a + 12), '', '￼'), n = 1;
+      if (txt.charAt(0) !== ';') return false;
+      while (/\s/.test(txt.charAt(n))) n++;
+      tr.delete(c.a, c.a + n);
+    } else tr.insertText(';', c.a);
+    ed.view.dispatch(tr);
+    return true;
+  }
+  // Where a new command goes. Xe: under the line the cursor is on (an empty
+  // line is taken over). V: under the last command the row already has.
+  function cbXeAt(ed) {
+    var st = ed.state, $f = st.selection.$from;
+    for (var d = $f.depth; d >= 1; d--) {
+      var n = $f.node(d);
+      if (!n.isTextblock) continue;
+      if (n.type.name === 'paragraph' && !n.content.size) return { from: $f.before(d), to: $f.after(d) };
+      return { from: $f.after(d), to: $f.after(d) };
+    }
+    return { from: st.doc.content.size, to: st.doc.content.size };
+  }
+  function cbVAt(ed) {
+    var doc = ed.state.doc, DL = docLines(doc), end = -1;
+    docCmds(doc).forEach(function (c) { if (!c.bad && DL[c.i1]) end = Math.max(end, DL[c.i1].bend); });
+    if (end >= 0) return { from: end, to: end };
+    var only = doc.childCount === 1 ? doc.firstChild : null;
+    if (only && only.type.name === 'paragraph' && !only.content.size) return { from: 0, to: doc.content.size };
+    return { from: doc.content.size, to: doc.content.size };
+  }
+
+  function cbCss() {
+    if (document.getElementById('salCbCss')) return;
+    var s = document.createElement('style');
+    s.id = 'salCbCss';
+    s.textContent =
+      '.sal-cb{font-family:system-ui,Segoe UI,Arial,sans-serif;font-size:14px;line-height:1.4;color:#e8ecf4;' +
+      'background:#141a26;border:1px solid #4a6fa5;box-sizing:border-box;text-align:left}' +
+      '.sal-cb *{box-sizing:border-box}' +
+      '.sal-cb-float{position:fixed;left:50%;top:84px;transform:translateX(-50%);z-index:35500;width:min(600px,94vw);' +
+      'max-height:calc(100vh - 110px);overflow:auto;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.7);padding:12px 14px}' +
+      '.sal-cb-panel{position:absolute;top:0;right:0;bottom:0;width:380px;z-index:70;overflow:auto;border-width:0 0 0 2px;padding:10px 12px}' +
+      '.sal-cb-h{display:flex;align-items:baseline;gap:8px;margin:0 0 6px;font-weight:600;font-size:15px;color:#ffe98a}' +
+      '.sal-cb-h span{font-weight:400;color:#9fb0c8;font-size:12px}' +
+      '.sal-cb-x{margin-left:auto;cursor:pointer;color:#9fb0c8;padding:0 4px}' +
+      '.sal-cb-item{display:flex;gap:8px;align-items:baseline;padding:5px 6px;border-radius:6px;cursor:pointer;border:1px solid transparent}' +
+      '.sal-cb-item:hover{background:#1f2a3d;border-color:#4a6fa5}' +
+      '.sal-cb-key{flex:none;display:inline-block;min-width:1.6em;text-align:center;padding:0 .4em;border:1px solid #6b7c96;' +
+      'border-bottom-width:2px;border-radius:4px;background:#243044;color:#fff;font:600 12px/1.5 ui-monospace,Consolas,monospace}' +
+      '.sal-cb-when{flex:none;width:6.4em;color:#8fd0ff;font:12px/1.6 ui-monospace,Consolas,monospace}' +
+      '.sal-cb-when.go{text-decoration:underline dotted}' +
+      '.sal-cb-what{flex:1;min-width:0;overflow-wrap:anywhere}' +
+      '.sal-cb-what small{display:block;color:#9fb0c8;font-size:12px}' +
+      '.sal-cb-off{opacity:.55}' +
+      '.sal-cb-warn,.sal-cb-what small.sal-cb-warn{color:#ffb86b}' +
+      '.sal-cb-row{display:flex;align-items:center;gap:8px;margin:7px 0;flex-wrap:wrap}' +
+      '.sal-cb-row>label{flex:none;width:4.6em;color:#9fb0c8}' +
+      '.sal-cb input,.sal-cb textarea{background:#0b0f17;color:#fff;border:1px solid #4a6fa5;border-radius:5px;padding:4px 7px;' +
+      'font:14px/1.35 ui-monospace,Consolas,monospace;outline:none}' +
+      '.sal-cb input:focus,.sal-cb textarea:focus{border-color:#ffe98a}' +
+      '.sal-cb textarea{width:100%;resize:vertical}' +
+      '.sal-cb-note{color:#9fb0c8;font-size:12px;margin:3px 0}' +
+      '.sal-cb-chip,.sal-cb-btn{display:inline-flex;align-items:center;gap:6px;padding:3px 10px 3px 4px;border:1px solid #4a6fa5;' +
+      'cursor:pointer;user-select:none;background:#1a2231}' +
+      '.sal-cb-chip{border-radius:14px}' +
+      '.sal-cb-chip.on{background:#2563eb;border-color:#93c5fd;color:#fff}' +
+      '.sal-cb-btn{border-radius:6px;background:#243044;border-color:#6b7c96}' +
+      '.sal-cb-btn:hover,.sal-cb-chip:hover{border-color:#ffe98a}' +
+      '.sal-cb-btn.go{background:#14532d;border-color:#4ade80}' +
+      '.sal-cb-line{margin:8px 0 4px;padding:6px 8px;border-radius:6px;background:#0b0f17;border:1px dashed #4a6fa5;' +
+      'font:13px/1.45 ui-monospace,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;color:#c9f7c2}' +
+      '.sal-cb-err{color:#ff8a8a;min-height:1.3em;margin:4px 0}' +
+      '.sal-cb-mini{display:grid;grid-template-columns:repeat(5,18px);grid-template-rows:repeat(5,12px);gap:2px}' +
+      '.sal-cb-mini div{background:#243044;border:1px solid #4a6fa5;cursor:pointer}' +
+      '.sal-cb-mini div.on{background:#ffe98a;border-color:#fff}' +
+      '.sal-cb-pick{position:absolute;inset:0;z-index:61;display:grid;grid-template-columns:repeat(5,1fr);' +
+      'grid-template-rows:repeat(5,1fr);pointer-events:none}' +
+      '.sal-cb-pick div{pointer-events:auto;cursor:crosshair;border:1px dashed rgba(255,255,255,.35);color:rgba(255,255,255,.75);' +
+      'font:600 13px/1 ui-monospace,Consolas,monospace;padding:4px;text-shadow:0 0 3px #000,0 0 3px #000}' +
+      '.sal-cb-pick div:hover{background:rgba(255,233,138,.14)}' +
+      '.sal-cb-pick div.on{border:2px solid #ffe98a;background:rgba(255,233,138,.18);color:#ffe98a}';
+    document.head.appendChild(s);
+  }
+  function cbEl(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+  function cbCap(k) { return cbEl('span', 'sal-cb-key', k); }
+  function cbBtn(key, text, fn, cls) {
+    var b = cbEl('div', 'sal-cb-btn' + (cls ? ' ' + cls : ''));   // a div: it must never hold the focus Space acts on
+    b.setAttribute('role', 'button');
+    if (key) b.appendChild(cbCap(key));
+    b.appendChild(document.createTextNode(text));
+    b.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); fn(); });
+    return b;
+  }
+  function cbRowName(r) {
+    var s = r.VidTitle || r.ttxt || '';
+    if (!s) { var m = /([^\/?#]+)(?:[?#].*)?$/.exec(String(r.link || '')); s = m ? m[1] : ''; }
+    if (!s && r.ftext) s = lines(r.ftext).filter(Boolean)[0] || '';
+    s = String(s);
+    return s.length > 46 ? s.slice(0, 45) + '…' : s;
+  }
+  function cbWhen(c) {
+    if (c.bad) return '?';
+    if (c.kind === 'popup') return 'start';
+    if (c.kind === 'end') return 'at the end';
+    if (c.kind === 'ovend') return 'last ' + c.ov.fromEnd + ' s';
+    return c.ov.ts ? c.ov.ts[0] + '–' + c.ov.ts[1] : cbT(c.ov.t0) + '–' + cbT(c.ov.t1);
+  }
+  function cbWhat(c) {
+    if (c.bad) return c.text[0];
+    if (c.kind === 'popup') {
+      var pv = KIND.popup.read(c), n = pv.text.split('\n').filter(Boolean).length;
+      return 'Opening popup, ' + n + ' line' + (n === 1 ? '' : 's') + (pv.pos !== 'center' ? ', ' + pv.pos : '');
+    }
+    if (c.kind === 'end') return 'Choices: ' + KIND.end.read(c).text.split('\n').join(' · ');
+    var x = c.ov, a = ['row ' + x.uid, x.cell === 'full' ? 'whole picture' : 'cell ' + x.cell + (x.free ? '-' : '')];
+    if (x.scale > 1) a.push(cbSizeWord(x.scale));
+    if (!x.sound) a.push('muted');
+    if (x.noloop) a.push('once');
+    return a.join(' · ');
+  }
+  // What the list says under a command: the row it shows, or what is wrong.
+  function cbSub(c) {
+    if (c.bad) return { text: 'Not understood: ' + c.why, warn: true };
+    if (c.off) return { text: 'switched off', warn: false };
+    if (c.dup) return { text: 'Ignored: only the first one counts', warn: true };
+    if (c.ov) {
+      var r = rowOf(c.ov.uid);
+      return r ? { text: cbRowName(r), warn: false } : { text: 'There is no row ' + c.ov.uid, warn: true };
+    }
+    return null;
+  }
+  function cbVals(kind, cmd, tgt) {
+    var K = KIND[kind], v = K.blank(tgt);
+    if (!cmd) return v;
+    try {
+      if (cmd.ov || cmd.scanned) return K.read(cmd);
+      var g = kind === 'ov' ? BAD_OV.exec(cmd.text[0]) : null;
+      if (g) {
+        v.uid = g[1];
+        var cc = g[2].toLowerCase().replace('-', '');
+        if (cbCellOk(cc)) { v.cell = cc; v.corner = /-$/.test(g[2]); }
+      }
+    } catch (_) {}
+    return v;
+  }
+
+  var cb = null;   // the builder that is up: { mode: 'xe' | 'v', tgt, wrap, view: 'list' | 'pick' | 'form', … }
+  function cbPaint() { if (cb) cb.paint.forEach(function (f) { f(); }); }
+  // V: while an overlay is being filled in, the picture shows the row's other
+  // overlay lines plus the one in the form. line = null puts the saved lines back.
+  function cbPreview(line) {
+    var S = cb, T = S && S.tgt;
+    if (!S || S.mode !== 'v' || typeof window.salOvMount !== 'function') return;
+    if (line == null) {
+      if (!S.pv) return;
+      S.pv = false; S.pvLine = null;
+      try { window.salOvMount(T.host, T.vid, T.row); } catch (_) {}
+      return;
+    }
+    if (S.pvLine === line) return;
+    S.pvLine = line; S.pv = true;
+    var html = docCmds(T.editor.state.doc)
+      .filter(function (c) { return c.ov && !c.off && !cbSame(c, S.cmd); })
+      .map(function (c) { return '<p>' + cbEsc(c.ov.src) + '</p>'; }).join('');
+    try { window.salOvMount(T.host, T.vid, { ftext: html + '<p>' + cbEsc(line) + '</p>' }); } catch (_) {}
+  }
+  function cbPreviewSoon() {
+    var S = cb;
+    if (!S || S.mode !== 'v' || (S.kind !== 'ov' && S.kind !== 'ovend')) return;
+    clearTimeout(S.pvT);
+    S.pvT = setTimeout(function () {
+      if (cb !== S || S.view !== 'form') return;
+      if (S.made && S.made.lines && !(S.cmd && S.cmd.off)) cbPreview(S.made.lines[0]);
+    }, 300);
+  }
+  function cbClose() {
+    var S = cb;
+    if (!S) return;
+    clearTimeout(S.pvT);
+    if (S.mode === 'v' && S.pv && S.tgt.vid.isConnected) cbPreview(null);
+    cb = null;
+    cancelAnimationFrame(S.raf);
+    S.off.forEach(function (f) { try { f(); } catch (_) {} });
+    if (S.pick) S.pick.remove();
+    S.wrap.remove();
+    if (S.mode === 'v') {
+      if (S.content) S.content.style.right = S.contentRight;
+      try { S.api.editor.destroy(); } catch (_) {}
+      if (S.holder) S.holder.remove();
+      // T behind the viewer still shows the old ftext of this row
+      if (S.wrote) setTimeout(function () { try { if (typeof window.render === 'function') window.render(); } catch (_) {} }, 60);
+    } else {
+      try { if (!S.tgt.editor.isDestroyed) S.tgt.editor.commands.focus(); } catch (_) {}
+    }
+  }
+  function cbReset(view) {
+    var S = cb;
+    S.view = view; S.keys = {}; S.paint = []; S.focusMap = {}; S.names = {};
+    S.kind = ''; S.cmd = null; S.vals = null; S.made = null; S.err = false;
+    S.nowEl = null; S.nowTxt = ''; S.moveCell = null; S.onDelete = null; S.list = null;
+    if (S.pick) { S.pick.remove(); S.pick = null; }
+    clearTimeout(S.pvT);
+    cbPreview(null);
+    S.wrap.textContent = '';
+  }
+  function cbHead(title, sub) {
+    var h = cbEl('div', 'sal-cb-h');
+    h.appendChild(document.createTextNode(title));
+    if (sub) h.appendChild(cbEl('span', '', sub));
+    var x = cbEl('div', 'sal-cb-x', '✕');
+    x.title = 'Close';
+    x.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); cbClose(); });
+    h.appendChild(x);
+    return h;
+  }
+  function cbNowLine() {
+    var S = cb, d = cbEl('div', 'sal-cb-note');
+    d.appendChild(document.createTextNode('The video is at '));
+    S.nowEl = cbEl('b', '', '');
+    d.appendChild(S.nowEl);
+    d.appendChild(document.createTextNode('. Space and the arrows still work the video.'));
+    return d;
+  }
+  // Xe: said once when the row being written is not one the viewer reads commands from.
+  function cbRowNote() {
+    var S = cb, r = S.mode === 'xe' ? S.tgt.row : null;
+    if (!r || r.UID == null) return null;
+    var link = String(r.link || '');
+    if (/\.(mp4|webm|mov|m4v|ogv)(?:[?#]|$)/i.test(link) || /[?&]type=(mp4|webm|mov)\b/i.test(link)) return null;
+    return cbEl('div', 'sal-cb-note sal-cb-warn',
+      'Note: the viewer acts on these lines only in the ftext of a video FILE row (an mp4). This row is not one.');
+  }
+
+  // V: the row's commands in time order.
+  function cbListView() {
+    var S = cb, T = S.tgt, W = S.wrap;
+    cbReset('list');
+    W.appendChild(cbHead('Video commands', 'row ' + T.row.UID));
+    W.appendChild(cbNowLine());
+    if (S.lock) W.appendChild(cbEl('div', 'sal-cb-err', 'Nothing can be written from here: ' + S.lock));
+    var cmds = docCmds(T.editor.state.doc).slice().sort(function (a, b) { return a.t - b.t; });
+    S.list = cmds;
+    if (!cmds.length) W.appendChild(cbEl('div', 'sal-cb-note', 'This row has no commands yet.'));
+    cmds.forEach(function (c, i) {
+      var it = cbEl('div', 'sal-cb-item' + (c.off ? ' sal-cb-off' : ''));
+      it.appendChild(cbCap(i < 9 ? String(i + 1) : '·'));
+      var when = cbEl('div', 'sal-cb-when', cbWhen(c));
+      if (c.ov && !c.off && typeof T.seek === 'function') {
+        when.classList.add('go');
+        when.title = 'Go to this moment of the video';
+        when.addEventListener('click', function (e) {
+          e.preventDefault(); e.stopPropagation();
+          var d = T.dur ? T.dur() : 0;
+          T.seek(c.ov.fromEnd != null ? Math.max(0, (d > 0 && isFinite(d) ? d : 0) - c.ov.fromEnd) : c.ov.t0);
+        });
+      }
+      it.appendChild(when);
+      var what = cbEl('div', 'sal-cb-what' + (c.bad ? ' sal-cb-warn' : ''), cbWhat(c)), sub = cbSub(c);
+      if (sub) what.appendChild(cbEl('small', sub.warn ? 'sal-cb-warn' : '', sub.text));
+      it.appendChild(what);
+      it.title = 'Change this command';
+      it.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); cbEdit(c); });
+      W.appendChild(it);
+    });
+    var bar = cbEl('div', 'sal-cb-row');
+    bar.appendChild(cbBtn('A', 'Add a command', cbAdd, 'go'));
+    if (S.undo.length) bar.appendChild(cbBtn('U', 'Undo', cbUndo));
+    bar.appendChild(cbBtn('Esc', 'Close', cbClose));
+    W.appendChild(bar);
+    W.appendChild(cbEl('div', 'sal-cb-note', 'A number opens that command to change it. A click on a time goes there.'));
+  }
+  function cbEdit(c) {
+    var S = cb;
+    if (S.lock) { cbToast('Nothing can be written from here: ' + S.lock, 2800); return; }
+    if (c.noform) { cbToast('This popup never closes: no line after it ends with )]. Finish it in the editor.', 3400); return; }
+    cbForm(c.kind, c);
+  }
+  function cbAdd() {
+    var S = cb;
+    if (S.lock) { cbToast('Nothing can be written from here: ' + S.lock, 2800); return; }
+    cbPickView();
+  }
+  // The list of kinds: a number picks one.
+  function cbPickView() {
+    var S = cb, W = S.wrap;
+    cbReset('pick');
+    W.appendChild(cbHead('New video command', 'press its number'));
+    KIND_ORDER.forEach(function (id, i) {
+      var K = KIND[id], it = cbEl('div', 'sal-cb-item');
+      it.appendChild(cbCap(String(i + 1)));
+      var what = cbEl('div', 'sal-cb-what', K.name);
+      what.appendChild(cbEl('small', '', K.eg));
+      it.appendChild(what);
+      it.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); cbForm(id, null); });
+      W.appendChild(it);
+    });
+    var rn = cbRowNote();
+    if (rn) W.appendChild(rn);
+    W.appendChild(cbEl('div', 'sal-cb-note', S.mode === 'v' ? 'Esc goes back to the list.'
+      : 'The line is written under the line the cursor is on. Esc closes this.'));
+  }
+  // The form of one command. cmd = the one being changed, or null for a new one.
+  function cbForm(kind, cmd) {
+    var S = cb, T = S.tgt, K = KIND[kind], W = S.wrap, inV = S.mode === 'v';
+    cbReset('form');
+    S.kind = kind; S.cmd = cmd || null;
+    var v = S.vals = cbVals(kind, cmd, inV ? T : null);
+    var hasCell = kind === 'ov' || kind === 'ovend', words = kind === 'end' || kind === 'popup';
+    W.appendChild(cbHead(K.name, cmd ? (cmd.bad ? 'not understood as written: fill it in again' : 'change') : 'new'));
+    W.appendChild(cbEl('div', 'sal-cb-note', K.help));
+    if (inV && hasCell) W.appendChild(cbNowLine());
+
+    var row = function (label) {
+      var r = cbEl('div', 'sal-cb-row');
+      r.appendChild(cbEl('label', '', label));
+      for (var i = 1; i < arguments.length; i++) if (arguments[i]) r.appendChild(arguments[i]);
+      W.appendChild(r);
+      return r;
+    };
+    var box = function (key, kindAttr, width, ph, fix) {
+      var i = cbEl('input');
+      i.type = 'text'; i.value = v[key]; i.spellcheck = false; i.autocomplete = 'off';
+      i.setAttribute('data-kind', kindAttr);
+      i.style.width = width;
+      if (ph) i.placeholder = ph;
+      i.addEventListener('input', function () { v[key] = fix ? fix(i.value.trim()) : i.value.trim(); cbPaint(); });
+      S.focusMap[key] = i;
+      S.paint.push(function () { if (i.value.trim() !== String(v[key])) i.value = v[key]; });
+      return i;
+    };
+    var chip = function (letter, text, isOn, flip) {
+      var c = cbEl('div', 'sal-cb-chip'), tx = cbEl('span', '', '');
+      c.setAttribute('role', 'button');
+      c.appendChild(cbCap(letter.toUpperCase()));
+      c.appendChild(tx);
+      var run = function () { flip(); cbPaint(); };
+      c.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); run(); });
+      S.keys[letter] = run;
+      S.paint.push(function () { c.classList.toggle('on', !!isOn()); tx.textContent = typeof text === 'function' ? text() : text; });
+      return c;
+    };
+    var setCell = function (id) { v.cell = (kind === 'ovend' && v.cell === id) ? '' : id; cbPaint(); };
+    var area = function (rows, ph) {
+      var t = cbEl('textarea');
+      t.rows = rows; t.value = v.text; t.spellcheck = false;
+      t.setAttribute('data-kind', 'words');
+      if (ph) t.placeholder = ph;
+      t.addEventListener('input', function () { v.text = t.value; cbPaint(); });
+      S.focusMap.text = t;
+      W.appendChild(t);
+      return t;
+    };
+
+    if (hasCell) {
+      // the row to show, with its name beside it as a check on the number
+      var nm = cbEl('span', 'sal-cb-note', '');
+      row('Row', box('uid', 'words', '7em', 'row number'), nm);
+      S.paint.push(function () {
+        if (!v.uid) { nm.textContent = ''; return; }
+        if (!(v.uid in S.names)) { var r = rowOf(v.uid); S.names[v.uid] = r ? cbRowName(r) : null; }
+        var n = S.names[v.uid];
+        nm.textContent = n == null ? 'There is no row ' + v.uid : n;
+        nm.className = 'sal-cb-note' + (n == null ? ' sal-cb-warn' : '');
+      });
+      // the cell: its box, a small 5 × 5 to click, and in V the grid over the picture
+      var cellBox = box('cell', 'cell', '3.6em', kind === 'ovend' ? 'all' : '1a', function (s) { return s.toLowerCase(); });
+      cellBox.maxLength = 2;
+      var mini = cbEl('div', 'sal-cb-mini'), marks = [];
+      var mkCell = function (parent, id, label) {
+        var d = cbEl('div', '', label);
+        d.title = 'Cell ' + id;
+        shield(d);
+        d.addEventListener('click', function (e) { e.preventDefault(); setCell(id); });
+        parent.appendChild(d);
+        marks.push({ id: id, el: d });
+      };
+      var rr, cc;
+      for (rr = 1; rr <= 5; rr++) for (cc = 0; cc < 5; cc++) mkCell(mini, rr + CB_COLS.charAt(cc), null);
+      row('Cell', cellBox, mini, cbEl('span', 'sal-cb-note',
+        (kind === 'ovend' ? 'empty = the whole picture. ' : '') + (inV ? 'Click the picture, or use ' : 'Use ') + 'the arrow keys in the box.'));
+      if (inV && S.content) {
+        var g = cbEl('div', 'sal-cb-pick');
+        for (rr = 1; rr <= 5; rr++) for (cc = 0; cc < 5; cc++) mkCell(g, rr + CB_COLS.charAt(cc), rr + CB_COLS.charAt(cc));
+        S.content.appendChild(g);
+        S.pick = g; S.pickHb = null;
+      }
+      S.paint.push(function () { marks.forEach(function (m) { m.el.classList.toggle('on', m.id === v.cell); }); });
+      S.moveCell = function (dx, dy) {
+        var cur = cbCellOk(v.cell) ? v.cell : '1a';
+        var r2 = Math.max(1, Math.min(5, +cur.charAt(0) + dy)), c2 = Math.max(0, Math.min(4, CB_COLS.indexOf(cur.charAt(1)) + dx));
+        v.cell = r2 + CB_COLS.charAt(c2);
+        cbPaint();
+      };
+      if (kind === 'ov') {
+        var now = function (key) { return function () { v[key] = cbT(T.now()); cbPaint(); }; };
+        row('From', box('t0', 'num', '6em', 'seconds'), inV ? cbBtn('Q', 'is now', now('t0')) : null);
+        row('To', box('t1', 'num', '6em', 'seconds'), inV ? cbBtn('W', 'is now', now('t1')) : null);
+        if (inV) { S.keys.q = now('t0'); S.keys.w = now('t1'); }
+      } else {
+        row('Seconds', box('secs', 'num', '6em', '5'), cbEl('span', 'sal-cb-note', 'before the end of the video'));
+      }
+      row('Options',
+        chip('s', 'sound off', function () { return v.muted; }, function () { v.muted = !v.muted; }),
+        chip('x', 'once, no loop', function () { return v.once; }, function () { v.once = !v.once; }),
+        chip('c', 'whole picture, the cell is its corner', function () { return v.corner; }, function () { v.corner = !v.corner; }),
+        chip('z', function () { return 'size: ' + (cbSizeWord(v.size) || 'one cell'); }, function () { return v.size > 1; },
+          function () { v.size = v.size >= 3 ? 1 : v.size + 1; }));
+    } else if (kind === 'popup') {
+      var places = ['center', 'top', 'bottom'];
+      row('Place', chip('z', function () { return v.pos; }, function () { return v.pos !== 'center'; },
+        function () { v.pos = places[(places.indexOf(v.pos) + 1) % 3]; }));
+      area(9, 'one line of the popup per line');
+    } else {
+      area(5, 'one button per line');
+    }
+
+    var lineEl = cbEl('div', 'sal-cb-line', ''), errEl = cbEl('div', 'sal-cb-note', '');
+    W.appendChild(lineEl);
+    W.appendChild(errEl);
+    S.paint.push(function () {
+      var r = S.made = K.make(v);
+      lineEl.textContent = r.lines ? r.lines.join('\n') : '…';
+      if (!r.err) S.err = false;
+      errEl.textContent = r.err || '';
+      errEl.className = S.err ? 'sal-cb-err' : 'sal-cb-note';   // red once Enter has been tried
+      cbPreviewSoon();
+    });
+
+    var bar = cbEl('div', 'sal-cb-row');
+    bar.appendChild(cbBtn(words ? 'Ctrl+Enter' : 'Enter', 'Write it', cbWrite, 'go'));
+    if (cmd && !cmd.bad) {
+      S.keys.t = cbTurn;
+      bar.appendChild(cbBtn('T', cmd.off ? 'Switch on' : 'Switch off', cbTurn));
+    }
+    if (cmd) {
+      S.onDelete = cbRemove;
+      bar.appendChild(cbBtn('Del', 'Remove', cbRemove));
+    }
+    bar.appendChild(cbBtn('Esc', inV ? 'Back' : 'Cancel', cbBack));
+    W.appendChild(bar);
+    W.appendChild(cbEl('div', 'sal-cb-note', hasCell
+      ? 'In the Row box a letter is typed; hold Alt with it there. Everywhere else the letter alone works.'
+      : 'Hold Alt with a letter key while typing in the box.'));
+    var rn = cbRowNote();
+    if (rn) W.appendChild(rn);
+    cbPaint();
+    // Xe: straight into the first box. V: only a new overlay needs typing (its row number).
+    var first = hasCell ? S.focusMap.uid : S.focusMap.text;
+    if (first && (!inV || !cmd || words)) { try { first.focus(); if (cmd && first.select && hasCell) first.select(); } catch (_) {} }
+  }
+  function cbBack() {
+    var S = cb;
+    if (S.mode === 'v' && S.view !== 'list') { cbListView(); return; }
+    cbClose();
+  }
+  // V: the hidden editor's text into the row, onto disk and onto the picture.
+  function cbCommit(kind) {
+    var S = cb, T = S.tgt, row = T.row, html = S.api.getFtext();
+    if (html === (row.ftext || '')) return;
+    // Something else changed this row's text since the panel read it: writing
+    // now would put the old text back over that change.
+    if ((row.ftext || '') !== S.base) {
+      try { S.api.editor.commands.setContent(row.ftext || '', false); } catch (_) {}
+      S.base = row.ftext || '';
+      cbToast('This row’s text was changed somewhere else, so nothing was written. Do it again', 4000);
+      return;
+    }
+    S.undo.push({ ftext: row.ftext, mod: row.DateModified });
+    row.ftext = html;
+    S.base = html;
+    if (typeof isoNow === 'function') row.DateModified = isoNow();
+    S.wrote = true;
+    try { if (typeof window.save === 'function') window.save(); } catch (e) { console.warn('[cb] save failed', e); }
+    var stale = false;
+    try { stale = (typeof _mlStale !== 'undefined') && !!_mlStale; } catch (_) {}
+    if (stale) cbToast('NOT ON DISK: another tab saved ml.json. Reload with Ctrl+R and do it again', 6000);
+    S.pv = false; S.pvLine = null;
+    try { if (typeof T.remount === 'function') T.remount(kind); } catch (e2) { console.warn('[cb] remount failed', e2); }
+  }
+  function cbDone(kind) {
+    var S = cb;
+    if (S.mode === 'xe') { cbClose(); return; }   // the editor saves by itself
+    cbCommit(kind);
+    cbListView();
+  }
+  function cbWrite() {
+    var S = cb;
+    if (!S || S.view !== 'form') return;
+    var kind = S.kind, r = KIND[kind].make(S.vals), ed = S.tgt.editor, c = S.cmd;
+    if (r.err) {
+      S.err = true;
+      cbPaint();
+      var f = S.focusMap[r.at];
+      if (f) { try { f.focus(); if (f.tagName === 'INPUT') f.select(); } catch (_) {} }
+      return;
+    }
+    try {
+      if (c) {
+        c = cbFind(ed, c);
+        if (!c) { cbToast('The text changed underneath. Close this and open the command again', 3000); return; }
+        cbPut(ed, c, r.lines, null);
+      } else {
+        try { cbPut(ed, null, r.lines, S.mode === 'xe' ? cbXeAt(ed) : cbVAt(ed)); }
+        catch (e1) { var n = ed.state.doc.content.size; cbPut(ed, null, r.lines, { from: n, to: n }); }
+      }
+    } catch (e) {
+      console.warn('[cb] write failed', e);
+      cbToast('Could not write the line: ' + ((e && e.message) || e), 3000);
+      return;
+    }
+    cbDone(kind);
+  }
+  function cbChange(fn) {
+    var S = cb;
+    if (!S || S.view !== 'form' || !S.cmd) return;
+    var kind = S.kind, c = cbFind(S.tgt.editor, S.cmd);
+    if (!c) { cbToast('The text changed underneath. Close this and open the command again', 3000); return; }
+    try { if (fn(S.tgt.editor, c) === false) return; }
+    catch (e) { console.warn('[cb] change failed', e); cbToast('Could not change the line: ' + ((e && e.message) || e), 3000); return; }
+    cbDone(kind);
+  }
+  function cbRemove() { cbChange(cbDrop); }
+  function cbTurn() { cbChange(cbFlip); }
+  function cbUndo() {
+    var S = cb, T = S.tgt, u = S.undo.pop();
+    if (!u) { cbToast('Nothing to undo'); return; }
+    T.row.ftext = u.ftext == null ? '' : u.ftext;   // '' and not absent: an absent ftext reads as "stripped"
+    S.base = T.row.ftext;
+    T.row.DateModified = u.mod;
+    try { if (typeof window.save === 'function') window.save(); } catch (_) {}
+    try { S.api.editor.commands.setContent(T.row.ftext, false); } catch (_) {}
+    S.pv = false; S.pvLine = null;
+    try { if (typeof T.remount === 'function') T.remount('all'); } catch (_) {}
+    cbListView();
+  }
+
+  function cbOpenXe(editor, info) {
+    cbClose();
+    if (!editor || !editor.state) return false;
+    cbCss();
+    var wrap = cbEl('div', 'sal-cb sal-cb-float');
+    wrap.id = 'salCbBox';
+    shield(wrap);
+    document.body.appendChild(wrap);
+    var S = cb = { mode: 'xe', tgt: { editor: editor, row: info && info.row }, wrap: wrap, off: [], raf: 0, undo: [],
+      keys: {}, paint: [], view: '' };
+    // a press anywhere else closes it
+    var away = function (e) { if (cb === S && !wrap.contains(e.target)) cbClose(); };
+    document.addEventListener('pointerdown', away, true);
+    S.off.push(function () { document.removeEventListener('pointerdown', away, true); });
+    // The text gives up the keyboard while the box is up (its cursor place is
+    // kept), so no key can land in it; closing the box hands it back.
+    try { editor.view.dom.blur(); } catch (_) {}
+    var c = cbAtCursor(editor);
+    if (c) cbForm(c.kind, c); else cbPickView();
+    return true;
+  }
+  // tgt = what only the viewer can give: { row, host, vid, live(), now(), dur(),
+  // togglePlay(), seek(t), remount(kind) }.
+  function cbOpenV(tgt) {
+    cbClose();
+    var X = window.XE2, row = tgt && tgt.row;
+    var fs = document.getElementById('gridFullscreen'), content = tgt && tgt.host && tgt.host.parentNode;
+    if (!row || !fs || !content || !tgt.vid) return false;
+    if (!X || typeof X.createEditor !== 'function') { cbToast('Video commands need the Xe editor, and it did not load', 2800); return false; }
+    cbCss();
+    var holder = cbEl('div');
+    holder.style.cssText = 'position:fixed;left:-99999px;top:0;width:600px;height:20px;overflow:hidden;visibility:hidden;';
+    document.body.appendChild(holder);
+    var api;
+    try { api = X.createEditor(holder, row.ftext || ''); }
+    catch (e) { holder.remove(); cbToast('Could not read this row’s text', 2800); return false; }
+    var wrap = cbEl('div', 'sal-cb sal-cb-panel');
+    wrap.id = 'salCbPanel';
+    shield(wrap);
+    fs.appendChild(wrap);
+    var S = cb = { mode: 'v', tgt: tgt, api: api, holder: holder, wrap: wrap, off: [], raf: 0, undo: [],
+      keys: {}, paint: [], view: '', content: content, contentRight: content.style.right,
+      wrote: false, pv: false, pvLine: null, lock: '', base: row.ftext || '' };
+    tgt.editor = api.editor;
+    content.style.right = '380px';   // the video, its toolbar and its overlays move over; the panel stands beside them
+    // What stops a write: a row that is not in ml.json, the C screen (its rows
+    // are in `data` then, and save() would write them), or text the editor
+    // cannot keep whole (it would be lost on the first write).
+    var rows = null;
+    try { rows = typeof window.teMlRows === 'function' ? window.teMlRows() : (typeof data !== 'undefined' ? data : null); } catch (_) {}
+    var lost = null;
+    try { lost = typeof X._lossReport === 'function' ? X._lossReport(row.ftext || '', api.getFtext(), 'ftext') : null; } catch (_) {}
+    if (row.UID == null || !Array.isArray(rows) || rows.indexOf(row) < 0) S.lock = 'this row is not a row of ml.json.';
+    else if (typeof _cMode !== 'undefined' && _cMode) S.lock = 'the C screen is open. Close it first.';
+    else if (lost) S.lock = 'the editor cannot keep everything in this row’s text (' + lost.join(', ') + '). Open the row in Xe to see.';
+    cbListView();
+    var tick = function () {
+      if (cb !== S) return;
+      if (!tgt.vid.isConnected || fs.style.display === 'none' || (tgt.live && !tgt.live())) { cbClose(); return; }
+      if (S.nowEl) {
+        var t = cbT(tgt.now()) + ' s';
+        if (t !== S.nowTxt) { S.nowTxt = t; S.nowEl.textContent = t; }
+      }
+      if (S.pick) {
+        var hb = tgt.host.style.bottom || '0px';   // the room V leaves for its toolbar
+        if (hb !== S.pickHb) { S.pickHb = hb; S.pick.style.bottom = hb; }
+      }
+      S.raf = requestAnimationFrame(tick);
+    };
+    tick();
+    return true;
+  }
+
+  // Every key press comes here first while the builder is up (helpfloat.js).
+  // What it does not let through, no screen underneath gets to act on.
+  window._salCbKey = function (e) {
+    var S = cb;
+    if (!S) return;
+    if (!S.wrap.isConnected) { cbClose(); return; }
+    var t = e.target, tag = t && t.tagName;
+    var mine = !!(t && t.nodeType === 1 && S.wrap.contains(t));
+    var field = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || !!(t && t.isContentEditable);
+    if (S.mode === 'v' && field && !mine) return;   // typing in one of the viewer's own boxes
+    var inBox = mine && field, dk = inBox ? (t.getAttribute('data-kind') || 'words') : '';
+    var k = e.key || '', ctrl = e.ctrlKey || e.metaKey;
+    var letter = /^Key[A-Z]$/.test(e.code || '') ? e.code.slice(3).toLowerCase() : (k.length === 1 ? k.toLowerCase() : '');
+    var eat = function () { e.preventDefault(); e.stopImmediatePropagation(); };
+
+    if (k === 'Escape') { eat(); cbBack(); return; }
+    if (k === 'Enter') {
+      if (S.view === 'form' && (ctrl || tag !== 'TEXTAREA')) { eat(); cbWrite(); return; }
+      if (!(mine && tag === 'TEXTAREA')) e.preventDefault();   // only a words box takes a new line
+      e.stopImmediatePropagation();
+      return;
+    }
+    if (ctrl) {
+      if (letter === 's') { eat(); return; }   // not the editor's "save and close" under the box
+      if (S.mode === 'xe' || inBox) e.stopImmediatePropagation();
+      return;
+    }
+    if (e.altKey) {
+      if (letter === 'v') { eat(); cbClose(); return; }
+      if (S.view === 'form' && letter && S.keys[letter]) { eat(); S.keys[letter](); return; }
+      e.stopImmediatePropagation();
+      return;
+    }
+    if (k === 'Tab') {
+      if (S.view === 'form' && !inBox) {
+        var f0 = S.wrap.querySelector('input,textarea');
+        if (f0) { eat(); f0.focus(); return; }
+      }
+      e.stopImmediatePropagation();
+      return;
+    }
+    if (inBox) {
+      e.stopImmediatePropagation();
+      if (dk === 'words') return;   // every key is a character here
+      if (dk === 'cell' && /^Arrow/.test(k)) {
+        e.preventDefault();
+        if (S.moveCell) S.moveCell(k === 'ArrowLeft' ? -1 : (k === 'ArrowRight' ? 1 : 0), k === 'ArrowUp' ? -1 : (k === 'ArrowDown' ? 1 : 0));
+        return;
+      }
+      if (k === ' ') {
+        e.preventDefault();
+        if (S.mode === 'v' && S.tgt.togglePlay) S.tgt.togglePlay();
+        return;
+      }
+      // a number or cell box takes no other letters: there they are the keys of the buttons
+      if (k.length === 1 && /^[a-z]$/.test(letter) && !(dk === 'cell' && /^[a-e]$/.test(letter))) {
+        e.preventDefault();
+        if (S.keys[letter]) S.keys[letter]();
+      }
+      return;
+    }
+    // no box has the keyboard
+    if (S.mode === 'v' && (k === ' ' || /^Arrow/.test(k) || letter === 'm')) return;   // the video's own keys
+    e.stopImmediatePropagation();
+    // Xe: nothing may reach the text underneath (F5 and the like still work)
+    if (k.length === 1 || (S.mode === 'xe' && !/^F\d+$/.test(k))) e.preventDefault();
+    if (S.view === 'list') {
+      if (/^[1-9]$/.test(k) && S.list && S.list[+k - 1]) cbEdit(S.list[+k - 1]);
+      else if (letter === 'a') cbAdd();
+      else if (letter === 'u') cbUndo();
+    } else if (S.view === 'pick') {
+      if (/^[1-9]$/.test(k) && KIND_ORDER[+k - 1]) cbForm(KIND_ORDER[+k - 1], null);
+    } else if (S.view === 'form') {
+      if (letter && S.keys[letter]) S.keys[letter]();
+      else if (k === 'Delete' && S.onDelete) S.onDelete();
+    }
+  };
+
+  window.salCb = {
+    openXe: cbOpenXe, openV: cbOpenV, close: cbClose,
+    isOpen: function () { return !!cb; },
+    // for the headless check of the reading and writing
+    _docLines: docLines, _docCmds: docCmds, _put: cbPut, _drop: cbDrop, _flip: cbFlip, _kinds: KIND,
+    _xeAt: cbXeAt, _vAt: cbVAt, _find: cbFind, _atCursor: cbAtCursor
   };
 })();

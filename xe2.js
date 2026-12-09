@@ -1194,6 +1194,8 @@
     // (dev1204) The autosave waits 1s after the last keystroke, and close()
     // used to cancel it — so Esc, ✕, or stepping to another row within a second
     // of typing threw that last second away. Write it first.
+    // (dev1308) The video command box goes with the editor it writes into.
+    if (window.salCb && typeof window.salCb.close === 'function') { try { window.salCb.close(); } catch (e) {} }
     if (_saveTimer && _api && _row && !_lossHold) { try { doSave(); } catch (e) {} }
     clearTimeout(_saveTimer); _saveTimer = null;
     _dirty = false; _wrote = false; _lossHold = false;
@@ -3207,6 +3209,8 @@
       ['@@@',
        'Cite — put a small @@@ at the END of the line the cursor is on, linking to the source for that one fact. No selection needed. Pre-filled from the clipboard, so copy the URL then click. Highlight several lines to cite them all at once. Blank removes it. Alt+C.',
        function (e) { insertCite(e); }],
+      // (dev1308)
+      ['&#127916;', 'Video command (Alt+V) — for a VIDEO row: pick a command by its number (overlay during the video, overlay at the end, choices at the end, opening popup), fill in its parts, Enter writes the line under the line the cursor is on. With the cursor ON a command line it opens that line to change it.', function (e) { _openVideoCmd(e); }],
       ['&#128203;T', 'Paste as PLAIN TEXT - the words only, no avatars, pictures, colours or web-page styling', function (e) { pastePlainText(e); }],
       ['&#8856; HideLine', 'Hide just the line the cursor is on — no selection needed. It stays here, faded red, as a note; everything after it still shows. TOGGLE: cursor on a hidden line and click again. Alt+X does the same.', function (e) { hideLine(e); }],
       ['&#8856; HideSection', 'Hide the SELECTED lines from the rendered slide — they stay here, faded red, as notes. Everything after them still shows. TOGGLE: put the cursor inside a hidden block and click again to un-hide it.', function (e) { toggleHide(e); }],
@@ -3392,9 +3396,24 @@
       if (_api && _api.editor) insertSectionBreak(_api.editor);
       return;
     }
+    // (dev1308) Alt+V = video commands, same as the 🎬 toolbar button: the
+    // command builder (grid.js COMMAND BUILDER) writes the line at the cursor,
+    // or opens the command line the cursor is on.
+    if (e.altKey && !e.ctrlKey && !e.metaKey && e.code === 'KeyV') {
+      e.preventDefault(); e.stopPropagation();
+      if (_api && _api.editor) _openVideoCmd(_api.editor);
+      return;
+    }
     if ((e.ctrlKey || e.metaKey) && (e.key === 's' || e.key === 'S')) {
       e.preventDefault(); e.stopPropagation(); commitAndClose(); return;
     }
+  }
+
+  // (dev1308) The video command builder lives in grid.js (window.salCb), next
+  // to the code that reads the commands.
+  function _openVideoCmd(editor) {
+    if (!window.salCb || typeof window.salCb.openXe !== 'function') { _toast('The command builder did not load'); return; }
+    window.salCb.openXe(editor, { row: _field === 'ftext' ? _row : null });
   }
 
   // Entry point — called from xe.js gridOpenTextEditor when the flag is on.
@@ -3714,6 +3733,9 @@
     // _salWireLinks) can SAVE-and-close the editor before following a link,
     // instead of refusing. Same call the ✓ Save button makes.
     _commitAndClose: commitAndClose,
+    // (dev1308) for the command panel in V (grid.js COMMAND BUILDER): it writes
+    // through a hidden editor, and must not if that would lose anything.
+    _lossReport: _lossReport,
     // (dev0770) link building — exported so the "label;target" parse and the
     // V./C. → deep-link mapping can be exercised without driving a prompt().
     _setLink: setLink,

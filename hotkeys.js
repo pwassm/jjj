@@ -577,6 +577,14 @@ window.HOTKEYS = [
     impl: 'x.js editFtext (dev1285)',
     desc: 'Edit the focused row’s ftext in Xe (double-clicking the ftext cell does the same). Saved to x.json; promote carries it into ml.json.' },
 
+  { label: 'Alt+V', group: 'Xe editor', scope: 'Xe', dev: true,
+    impl: 'xe2.js _onKeydown → grid.js COMMAND BUILDER, salCb.openXe (dev1308)',
+    desc: 'Video commands for a video row’s ftext, same as the 🎬 toolbar button: a list (overlay during the video, overlay at the end, choices at the end, opening popup), a number picks one, a small form asks for its parts, Enter writes the line under the line the cursor is on. With the cursor on a command line it opens that line to change it. Options: S sound off, X once, C whole picture, Z size (hold Alt with the letter while typing in a box). Esc cancels.' },
+
+  { label: 'Alt+V', group: 'Viewer', scope: 'V', dev: true,
+    impl: 'vp.js vpKeyHandler → _vpCmdPanel → grid.js COMMAND BUILDER, salCb.openV (dev1308)',
+    desc: 'Video commands panel, on a video FILE row: beside the video, the row’s ftext commands in time order (opening popup, overlays, overlay at the end, choices at the end; a line that was not understood is marked). A = add one, a number = change one, U = undo, Esc = close. In an overlay form: type the row number, click a cell of the 5×5 grid on the picture, Q = from is now, W = to is now, S sound off, X once, C whole picture, Z size, Enter writes it into the ftext and the picture shows it at once; T switches a command off or on (a ; in front), Delete removes it. Space and the arrows still work the video.' },
+
   { label: 'Alt+-', group: 'Xe editor', scope: 'Xe', dev: true,
     impl: 'xe2.js _onKeydown (dev1244)',
     desc: 'Insert the ══ divider line at the cursor, same as the toolbar button. For image rows: subject line first, then the divider, then the other facts. Xs shows each side of a divider as its own page.' },

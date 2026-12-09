@@ -794,6 +794,9 @@ function gridOpenFullscreen(row, contained) {
   const content = document.getElementById('gridFsContent');
   const info = document.getElementById('gridFsInfo');
 
+  // (dev1308) The command panel of the video that was here goes first (it
+  // gives the viewer its full width back).
+  if (window.salCb && typeof window.salCb.close === 'function') { try { window.salCb.close(); } catch (_) {} }
   // (dev1218) Insets laid over the video that was here (grid.js
   // salOvMount) stop before their host is thrown away.
   if (typeof window.salOvClose === 'function') { try { window.salOvClose(); } catch (_) {} }
@@ -3434,6 +3437,69 @@ function _vpVcReplay() {
 }
 window._salPopBlockedToast = _salPopBlockedToast;
 
+// (dev1308) The opening popup and the end choices of the row V is showing
+// (grid.js VIDEO COMMANDS), with the things only the viewer can do. Called
+// when the video is mounted, and again by the command panel the moment it has
+// written one of them into the row. Only for the row V itself is showing: not
+// in a slideshow, a peek, or a row that another row's button opened.
+function _vpVcMountRow(host, vid, row, resume) {
+  if (typeof window.salVcMount !== 'function' || !row || !host || host.id !== 'grid-fs-video') return;
+  if (_vpNoExpandActive || _vpPopEndClose()
+      || document.getElementById('slideshowOverlay') || (_vpState && _vpState.slideshowNoLoop)) return;
+  const st = _vpState;
+  const live = () => !!st && _vpState === st;
+  try {
+    window.salVcMount(host, vid, row, {
+      resumeEnd: !!resume,
+      // the end choices need the video to stop at its end (this open only, not stored)
+      once: () => { if (live()) { st.onePlay = true; try { _vpPaintPlayModeBtns(); } catch (_) {} } },
+      onceAt: () => (live() ? st._onceAt : null),
+      setOnceAt: (t) => { if (live()) st._onceAt = t; },
+      play: () => {
+        const mb = document.getElementById('vp-mute');
+        if (mb && !vid.muted) mb.innerHTML = window.muteIconHTML ? window.muteIconHTML(false) : '🔊';
+        const p = vid.play(); if (p && p.catch) p.catch(() => {});
+      },
+      replay: () => { if (live()) _vpVcReplay(); },
+      end: () => vpCloseX(),
+      openRow: (t, atEnd) => _vpOpenRowAndReturn(t, { row: row, sIdx: 0, vcEnd: !!atEnd })
+    });
+  } catch (_) {}
+}
+
+// (dev1308) Alt+V = the video commands panel (grid.js COMMAND BUILDER): beside
+// the video, this row's commands in time order, to add, change, switch off and
+// remove. Dev only, and only on a video FILE (the commands are read nowhere else).
+function _vpCmdPanel() {
+  const cbx = window.salCb;
+  if (!cbx || typeof cbx.openV !== 'function') return;
+  if (cbx.isOpen()) { cbx.close(); return; }
+  if (typeof _isUserMode === 'function' && _isUserMode()) return;
+  const st = _vpState, row = window._vpCurrentRow;
+  const host = document.getElementById('grid-fs-video');
+  const vid = st && st.player && st.player.el;
+  if (!st || !row || !host || !vid || vid.tagName !== 'VIDEO' || st.isYT
+      || st.slideshowNoLoop || document.getElementById('slideshowOverlay') || _vpNoExpandActive) {
+    if (typeof toast === 'function') toast('Video commands: open a video FILE row in V first', 2200);
+    return;
+  }
+  const live = () => _vpState === st && vid.isConnected;
+  cbx.openV({
+    row: row, host: host, vid: vid, live: live,
+    now: () => vid.currentTime || 0,
+    dur: () => vid.duration || 0,
+    togglePlay: () => { if (live()) vpTogglePlay(); },
+    seek: (t) => { if (live()) { if (_vpIsPlaying()) _vpPauseNow(); _vpSeekAbsolute(t); } },
+    // the picture follows what was just written: the overlay lines always, the
+    // popup and the end choices when one of those changed
+    remount: (kind) => {
+      if (!live()) return;
+      try { if (typeof window.salOvMount === 'function') window.salOvMount(host, vid, row); } catch (_) {}
+      if (kind !== 'ov' && kind !== 'ovend') _vpVcMountRow(host, vid, row, false);
+    }
+  });
+}
+
 function vpCloseX() {
   if (window._vpReturnTo) { vpClose(); return; }   // (dev1293) back to the slide that opened this row
   if (!window._lockedUid) { vpClose(); return; }
@@ -3554,6 +3620,8 @@ function vpClose() {
   
   // Also use stopCellVideoLoop as backup
   if (window.stopCellVideoLoop) window.stopCellVideoLoop('grid-fs-video');
+  // (dev1308) the command panel beside this video
+  if (window.salCb && typeof window.salCb.close === 'function') { try { window.salCb.close(); } catch (_) {} }
   // (dev1218) …and the insets laid over this video (grid.js salOvMount)
   if (typeof window.salOvClose === 'function') { try { window.salOvClose(); } catch (_) {} }
   if (typeof window.salVcClose === 'function') { try { window.salVcClose(); } catch (_) {} }   // (dev1307)
@@ -3610,6 +3678,18 @@ function vpClose() {
 
 function vpKeyHandler(e) {
   if (document.getElementById('gridFullscreen').style.display !== 'flex') return;
+
+  // (dev1308) Alt+V = the video commands panel beside the video. While it is
+  // up it takes the keys itself (grid.js _salCbKey, called ahead of this
+  // handler), Alt+V included, which closes it again.
+  if (e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && e.code === 'KeyV') {
+    const _t = e.target, _tag = _t && _t.tagName;
+    if (!(_tag === 'INPUT' || _tag === 'TEXTAREA' || (_t && _t.isContentEditable))) {
+      e.preventDefault(); e.stopImmediatePropagation();
+      _vpCmdPanel();
+      return;
+    }
+  }
 
   // (dev0724) A crop text box being typed into owns the keyboard: ↑ / ↓ resize
   // the text, Esc ends the entry, everything else is a character. The test is
@@ -14899,29 +14979,7 @@ function vpMountDirectVideo(host, link, seg, muted) {
     const _vcRow = window._vpCurrentRow;
     const _vcResume = !!(_vcRow && window._salVcResume && window._salVcResume === String(_vcRow.UID));
     window._salVcResume = '';
-    if (typeof window.salVcMount === 'function' && _vcRow && host.id === 'grid-fs-video'
-        && !_vpNoExpandActive && !_vpPopEndClose()
-        && !document.getElementById('slideshowOverlay') && !(_vpState && _vpState.slideshowNoLoop)) {
-      const _vcSt = _vpState;
-      const _vcLive = () => !!_vcSt && _vpState === _vcSt;
-      try {
-        window.salVcMount(host, vid, _vcRow, {
-          resumeEnd: _vcResume,
-          // the end choices need the video to stop at its end (this open only, not stored)
-          once: () => { if (_vcLive()) { _vcSt.onePlay = true; try { _vpPaintPlayModeBtns(); } catch (_) {} } },
-          onceAt: () => (_vcLive() ? _vcSt._onceAt : null),
-          setOnceAt: (t) => { if (_vcLive()) _vcSt._onceAt = t; },
-          play: () => {
-            const mb = document.getElementById('vp-mute');
-            if (mb && !vid.muted) mb.innerHTML = window.muteIconHTML ? window.muteIconHTML(false) : '🔊';
-            const p = vid.play(); if (p && p.catch) p.catch(() => {});
-          },
-          replay: () => { if (_vcLive()) _vpVcReplay(); },
-          end: () => vpCloseX(),
-          openRow: (t, atEnd) => _vpOpenRowAndReturn(t, { row: _vcRow, sIdx: 0, vcEnd: !!atEnd })
-        });
-      } catch (_) {}
-    }
+    _vpVcMountRow(host, vid, _vcRow, _vcResume);   // (dev1308) a function now: the command panel mounts them again
   }
   // (dev1277) Credit lines, "credit: title | author | site" as the ftext's
   // first line (grid.js CREDIT LINES): shown before the video starts and when
