@@ -6535,7 +6535,9 @@ function gridWriteToT() {
       // (dev1311) fade: in over its first seconds, out over its last (only an
       // overlay line of the viewer carries one; a show's cells have none)
       if (want && want.uid && want.fade > 0) {
-        var fk = Math.min(1, (t - want.t0) / want.fade, (want.t1 - t) / want.fade);
+        // (dev1317) a video standing still shows it whole: G and a click on a
+        // time land ON its first frame, where the fade would still be at 0
+        var fk = canWarm ? Math.min(1, (t - want.t0) / want.fade, (want.t1 - t) / want.fade) : 1;
         var fo = (1 - (want.alpha > 0 ? want.alpha : 0) / 100) * (fk > 0 ? fk : 0);
         var fs = fo >= 0.999 ? "" : String(Math.round(fo * 1000) / 1000);
         if (S.cells[cell].style.opacity !== fs) S.cells[cell].style.opacity = fs;
@@ -8236,7 +8238,7 @@ function gridWriteToT() {
     };
 
     // The opening popup: up until the video plays, however that is started.
-    if (c.open && !api.resumeEnd) {
+    if (c.open && !api.resumeEnd && !api.skipOpen) {   // (dev1317) skipOpen: put back without it
       S.opening = true;
       layer.classList.add('sal-vc-' + c.open.pos);
       var box = document.createElement('div');
@@ -8463,7 +8465,7 @@ function gridWriteToT() {
       },
       make: function (v) {
         if (!UID_TOK.test(v.uid)) {
-          return { err: cbPicName(v.uid) ? 'Row: a row number here. A named picture is shown at the end with "Named text shown at the end"'
+          return { err: cbPicName(v.uid) ? 'Row: a row number here. A picture variable is shown at the end with "Variable shown at the end"'
             : 'Row: the number (UID) of the row to show at the end', at: 'uid' };
         }
         if (!/^\d+(\.\d+)?$/.test(v.secs)) return { err: 'Seconds before the end: a number, like 5', at: 'secs' };
@@ -8547,8 +8549,8 @@ function gridWriteToT() {
     return null;
   }
   KIND.var = {
-    name: 'Named text, with choices', eg: '[a  …lines…  ]',
-    help: 'Words kept under a name, for a popup or for the end of the video. One line each. A line that starts with _c_ is a choice (a button); what it does comes after its last comma: start, a row number, repeat or end. Written into the text, _c_ becomes an underlined c. A line that is just a row number in brackets, [3267], is replaced by that row’s own text; [3267|3268] reads row 3267 on a desktop and row 3268 on a phone.',
+    name: 'Variable: a text or picture, with choices', eg: '[a  …lines…  ]',   // (dev1317) Phil: "variable", not "named text"
+    help: 'Words (or a picture) kept under a name, for a popup or for the end of the video. One line each. A line that starts with _c_ is a choice (a button); what it does comes after its last comma: start, a row number, repeat or end. Written into the text, _c_ becomes an underlined c. A line that is just a row number in brackets, [3267], is replaced by that row’s own text; [3267|3268] reads row 3267 on a desktop and row 3268 on a phone.',
     blank: function () { return { name: 'a', text: '_c_ Click here to start the video, start' }; },
     read: function (c) { return { name: c.f.name, text: c.text.slice(1, -1).join('\n') }; },
     make: function (v) {
@@ -8566,8 +8568,8 @@ function gridWriteToT() {
     }
   };
   KIND.popv = {
-    name: 'Opening popup showing a named text', eg: '[popup, center, %a%]',
-    help: 'Before the video starts, a box over the picture shows the text with this name; the video waits. The choices in that text are its buttons.',
+    name: 'Opening popup showing a variable', eg: '[popup, center, %a%]',
+    help: 'Before the video starts, a box over the picture shows the variable with this name; the video waits. The choices in it are its buttons.',
     blank: function () { return { name: 'a', pos: 'center', alpha: '' }; },
     read: function (c) { return { name: c.f.v.vname, pos: c.f.v.pos, alpha: c.f.v.alpha ? String(c.f.v.alpha) : '' }; },
     make: function (v) {
@@ -8578,8 +8580,8 @@ function gridWriteToT() {
     }
   };
   KIND.ovtxt = {
-    name: 'Named text shown at the end', eg: '(OverlayAtEnd: %x%, 3.3, 80, centered)',
-    help: 'The text with this name comes up this many seconds before the video ends and stays until it plays again. Good for credits.',
+    name: 'Variable shown at the end', eg: '(OverlayAtEnd: %x%, 3.3, 80, centered)',
+    help: 'The variable with this name comes up this many seconds before the video ends and stays until it plays again. Good for credits.',
     blank: function () { return { name: 'x', secs: '5', pos: 'center', alpha: '' }; },
     read: function (c) { return { name: c.f.v.vname, secs: String(c.f.v.fromEnd), pos: c.f.v.pos, alpha: c.f.v.alpha ? String(c.f.v.alpha) : '' }; },
     make: function (v) {
@@ -8863,7 +8865,7 @@ function gridWriteToT() {
       '.sal-cb-item:hover{background:#1f2a3d;border-color:#4a6fa5}' +
       '.sal-cb-key{flex:none;display:inline-block;min-width:1.6em;text-align:center;padding:0 .4em;border:1px solid #6b7c96;' +
       'border-bottom-width:2px;border-radius:4px;background:#243044;color:#fff;font:600 12px/1.5 ui-monospace,Consolas,monospace}' +
-      '.sal-cb-when{flex:none;width:6.4em;color:#8fd0ff;font:12px/1.6 ui-monospace,Consolas,monospace}' +
+      '.sal-cb-when{flex:none;min-width:6.4em;color:#8fd0ff;font:12px/1.6 ui-monospace,Consolas,monospace}' +
       '.sal-cb-when.go{text-decoration:underline dotted}' +
       '.sal-cb-what{flex:1;min-width:0;overflow-wrap:anywhere}' +
       '.sal-cb-what small{display:block;color:#9fb0c8;font-size:12px}' +
@@ -8940,7 +8942,7 @@ function gridWriteToT() {
   function cbWhen(c) {
     if (c.bad) return '?';
     if (c.kind === 'popup' || c.kind === 'popv') return 'start';
-    if (c.kind === 'var') return 'text ' + c.f.name;
+    if (c.kind === 'var') return 'variable ' + c.f.name;   // (dev1317)
     if (c.kind === 'ovtxt') return 'last ' + c.f.v.fromEnd + ' s';
     if (c.kind === 'end') return 'at the end';
     if (c.kind === 'ovend') return 'last ' + c.ov.fromEnd + ' s';
@@ -8956,14 +8958,14 @@ function gridWriteToT() {
       var pv = KIND.popup.read(c), n = pv.text.split('\n').filter(Boolean).length;
       return 'Opening popup, ' + n + ' line' + (n === 1 ? '' : 's') + (pv.pos !== 'center' ? ', ' + pv.pos : '');
     }
-    if (c.kind === 'popv') return 'Opening popup: the text named ' + c.f.v.vname + (c.f.v.pos !== 'center' ? ', ' + c.f.v.pos : '');
-    if (c.kind === 'ovtxt') return 'The text named ' + c.f.v.vname + (c.f.v.alpha ? ', ' + c.f.v.alpha + ' see-through' : '');
+    if (c.kind === 'popv') return 'Opening popup: variable ' + c.f.v.vname + (c.f.v.pos !== 'center' ? ', ' + c.f.v.pos : '');
+    if (c.kind === 'ovtxt') return 'Variable ' + c.f.v.vname + (c.f.v.alpha ? ', ' + c.f.v.alpha + ' see-through' : '');
     if (c.kind === 'var') {
       var vl = c.text.slice(1, -1).filter(Boolean), vc = vl.filter(function (x) { return CH_RE.test(x); }).length;
       // (dev1310) a block that holds a picture; its words, if any, are counted without it
       var vw = c.pic ? vl.filter(function (x) { return !!picSplit(note(x)).text; }).length : vl.length;
-      if (c.pic && !vw) return 'Named picture ' + c.f.name;
-      return 'Named text ' + c.f.name + ': ' + vw + ' line' + (vw === 1 ? '' : 's')
+      if (c.pic && !vw) return 'Variable ' + c.f.name + ': a picture';
+      return 'Variable ' + c.f.name + ': ' + vw + ' line' + (vw === 1 ? '' : 's')
         + (vc ? ', ' + vc + ' choice' + (vc === 1 ? '' : 's') : '') + (c.pic ? ', a picture' : '');
     }
     if (c.kind === 'end') return 'Choices: ' + KIND.end.read(c).text.split('\n').join(' · ');
@@ -9017,6 +9019,81 @@ function gridWriteToT() {
       }
     } catch (_) {}
     return v;
+  }
+
+  // (dev1317) The first variable (named text or picture) of this name in the
+  // text, or null.
+  function cbVarOf(name) {
+    var S = cb, n = String(name || '').toLowerCase();
+    if (!S || !n) return null;
+    return docCmds(S.tgt.editor.state.doc).filter(function (x) { return x.kind === 'var' && !x.dup && x.f.name === n; })[0] || null;
+  }
+  // (dev1317) G in a popup form: the video to its first frame with the popup
+  // up as the form has it now (its variables go along). The row's own popup
+  // goes back when the form is left (cbPopBack), unless it was written.
+  function cbPopGo() {
+    var S = cb, T = S && S.tgt;
+    if (!S || S.mode !== 'v' || typeof T.vcShow !== 'function') return;
+    var r = KIND[S.kind].make(S.vals);
+    if (r.err) { S.err = true; cbPaint(); return; }
+    var P = function (l) { return '<p>' + cbEsc(l) + '</p>'; }, html = '';
+    docCmds(T.editor.state.doc).forEach(function (c) {
+      if (c.kind === 'var' && !c.off && !c.dup) html += c.text.map(P).join('');
+    });
+    html += r.lines.map(P).join('');
+    var fake = Object.create(T.row);
+    fake.ftext = html;
+    T.seek(0);
+    try { T.vcShow(fake, false); S.vcFake = true; } catch (e) { console.warn('[cb] popup preview failed', e); }
+  }
+  function cbPopBack(S) {
+    if (!S || !S.vcFake) return;
+    S.vcFake = false;
+    var T = S.tgt, vd = T.vid;
+    if (!vd || !vd.isConnected || typeof T.vcShow !== 'function') return;
+    // the opening box again only while the video still stands at its start
+    try { T.vcShow(null, !(vd.paused && vd.currentTime < 0.05)); } catch (_) {}
+  }
+  // (dev1317) X / C / V in the list: cut / copy / paste (after the command the
+  // mouse is on). The copy is kept while the page is up, so it can go into
+  // another row too.
+  var cbClip = null;
+  function cbCopy(cut) {
+    var S = cb;
+    if (!S || S.view !== 'list') return;
+    var c = S.active && cbFind(S.tgt.editor, S.active);
+    if (!c) { cbToast('Point the mouse at a command first', 2200); return; }
+    if (c.hasImg) { cbToast('Variable ' + c.f.name + ' holds a pasted picture: copy it in the Xe editor', 3200); return; }
+    if (cut && S.lock) { cbToast('Nothing can be written from here: ' + S.lock, 2800); return; }
+    var L = c.text.slice();
+    if (c.off && L[0].charAt(0) !== ';') L[0] = ';' + L[0];   // it stays switched off
+    cbClip = { lines: L, kind: c.kind, what: c.bad ? L[0] : cbWhat(c) };
+    if (!cut) { cbToast('Copied: ' + cbClip.what + '. V pastes it after the one the mouse is on', 2600); return; }
+    try { cbDrop(S.tgt.editor, c); }
+    catch (e) { cbToast('Could not cut it: ' + ((e && e.message) || e), 3000); return; }
+    S.active = null;
+    cbCommit(c.kind);
+    cbListView();
+    cbToast('Cut: ' + cbClip.what + '. V puts it back after the one the mouse is on', 2600);
+  }
+  function cbPaste() {
+    var S = cb;
+    if (!S || S.view !== 'list') return;
+    if (S.lock) { cbToast('Nothing can be written from here: ' + S.lock, 2800); return; }
+    if (!cbClip) { cbToast('Nothing copied yet: C copies the command the mouse is on, X cuts it', 2600); return; }
+    var ed = S.tgt.editor, c = S.active && cbFind(ed, S.active), at;
+    if (c) { var e0 = docLines(ed.state.doc)[c.i1].bend; at = { from: e0, to: e0 }; }
+    else at = cbVAt(ed);
+    try { cbPut(ed, null, cbClip.lines, at); }
+    catch (e1) {
+      var n = ed.state.doc.content.size;
+      at = { from: n, to: n };
+      try { cbPut(ed, null, cbClip.lines, at); }
+      catch (e2) { cbToast('Could not paste it: ' + ((e2 && e2.message) || e2), 3000); return; }
+    }
+    S.activePos = at.from;   // the pasted one is the one the list marks
+    cbCommit(cbClip.kind);
+    cbListView();
   }
 
   var cb = null;   // the builder that is up: { mode: 'xe' | 'v', tgt, wrap, view: 'list' | 'pick' | 'form', … }
@@ -9080,6 +9157,7 @@ function gridWriteToT() {
     if (!S) return;
     clearTimeout(S.pvT);
     if (S.mode === 'v' && S.pv && S.tgt.vid.isConnected) cbPreview(null);
+    cbPopBack(S);   // (dev1317)
     cb = null;
     cancelAnimationFrame(S.raf);
     S.off.forEach(function (f) { try { f(); } catch (_) {} });
@@ -9107,6 +9185,7 @@ function gridWriteToT() {
     if (S.pick) { S.pick.remove(); S.pick = null; }
     clearTimeout(S.pvT);
     cbPreview(null);
+    cbPopBack(S);   // (dev1317)
     S.wrap.textContent = '';
   }
   function cbHead(title, sub) {
@@ -9146,6 +9225,13 @@ function gridWriteToT() {
     if (S.lock) W.appendChild(cbEl('div', 'sal-cb-err', 'Nothing can be written from here: ' + S.lock));
     var cmds = docCmds(T.editor.state.doc).slice().sort(function (a, b) { return a.t - b.t; });
     S.list = cmds;
+    // (dev1317) the one X / C / V act on: the one the mouse was last on, or
+    // the one just pasted (the first that starts where it went in)
+    var act = null;
+    if (S.activePos != null) {
+      cmds.forEach(function (c) { if (c.a >= S.activePos && (!act || c.a < act.a)) act = c; });
+    } else if (S.active) act = cmds.filter(function (c) { return cbSame(c, S.active); })[0] || null;
+    S.activePos = null; S.active = act; S.activeEl = null;
     if (!cmds.length) W.appendChild(cbEl('div', 'sal-cb-note', 'This row has no commands yet.'));
     cmds.forEach(function (c, i) {
       var it = cbEl('div', 'sal-cb-item' + (c.off ? ' sal-cb-off' : ''));
@@ -9164,8 +9250,13 @@ function gridWriteToT() {
       var what = cbEl('div', 'sal-cb-what' + (c.bad ? ' sal-cb-warn' : ''), cbWhat(c)), sub = cbSub(c);
       if (sub) what.appendChild(cbEl('small', sub.warn ? 'sal-cb-warn' : '', sub.text));
       it.appendChild(what);
-      it.title = 'Change this command';
+      it.title = 'Change this command. X cut, C copy, V paste after it';
       it.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); cbEdit(c); });
+      if (c === act) { it.classList.add('sal-cb-sel'); S.activeEl = it; }
+      it.addEventListener('mouseenter', function () {   // (dev1317)
+        if (S.activeEl && S.activeEl !== it) S.activeEl.classList.remove('sal-cb-sel');
+        it.classList.add('sal-cb-sel'); S.activeEl = it; S.active = c;
+      });
       W.appendChild(it);
     });
     var bar = cbEl('div', 'sal-cb-row');
@@ -9173,7 +9264,9 @@ function gridWriteToT() {
     if (S.undo.length) bar.appendChild(cbBtn('U', 'Undo', cbUndo));
     bar.appendChild(cbBtn('Esc', 'Close', cbClose));
     W.appendChild(bar);
-    W.appendChild(cbEl('div', 'sal-cb-note', 'A number opens that command to change it. A click on a time goes there.'));
+    W.appendChild(cbEl('div', 'sal-cb-note', 'A number opens that command to change it. A click on a time goes there. '
+      + 'X / C / V: cut / copy the one the mouse is on (yellow edge), paste after it.'
+      + (cbClip ? ' Copied: ' + cbClip.what : '')));
   }
   function cbEdit(c) {
     var S = cb;
@@ -9672,22 +9765,46 @@ function gridWriteToT() {
       }
     } else if (kind === 'popup') {
       var places = ['center', 'top', 'bottom'];
+      if (inV && typeof T.vcShow === 'function') {   // (dev1317)
+        S.keys.g = cbPopGo;
+        var ptop = cbEl('div', 'sal-cb-row');
+        ptop.appendChild(cbBtn('G', 'go to the opening, show the popup', cbPopGo));
+        W.appendChild(ptop);
+      }
       row('Place', chip('z', function () { return v.pos; }, function () { return v.pos !== 'center'; },
         function () { v.pos = places[(places.indexOf(v.pos) + 1) % 3]; }));
       area(9, 'one line of the popup per line');
     } else if (named) {
       // (dev1309) the name; for the two lines that SHOW a text, whether it exists
       var has = cbEl('span', 'sal-cb-note', ''), lower = function (s) { return s.toLowerCase(); };
-      row(kind === 'var' ? 'Name' : 'Text', box('name', 'words', '7em', kind === 'ovtxt' ? 'x' : 'a', lower), has);
+      row(kind === 'var' ? 'Name' : 'Variable', box('name', 'words', '7em', kind === 'ovtxt' ? 'x' : 'a', lower), has);
       if (kind === 'var') {
-        has.textContent = 'show it with "Opening popup showing a named text" or "Named text shown at the end"';
+        has.textContent = 'show it with "Opening popup showing a variable" or "Variable shown at the end"';
         area(11, '_c_ Click here to start, start');
       } else {
         S.paint.push(function () {
-          var ok = docCmds(T.editor.state.doc).some(function (x) { return x.kind === 'var' && x.f.name === v.name; });
-          has.textContent = !v.name ? '' : (ok ? 'that text is in this row' : 'no text named ' + v.name + ' yet: add a "Named text" too');
+          var ok = !!cbVarOf(v.name);
+          has.textContent = !v.name ? '' : (ok ? 'variable ' + v.name + ' is in this row' : 'no variable ' + v.name + ' yet: V makes it');
           has.className = 'sal-cb-note' + (v.name && !ok ? ' sal-cb-warn' : '');
         });
+        // (dev1317) V: to the variable this line shows, to change it (a new
+        // one with this name if the row has none yet)
+        var toVar = function () {
+          if (!NAME_OK.test(v.name)) { cbToast('Type the name of the variable first'); return; }
+          var vc = cbVarOf(v.name), nm = v.name.toLowerCase();
+          if (vc) { cbEdit(vc); return; }
+          cbForm('var', null);
+          if (cb && cb.kind === 'var') { cb.vals.name = nm; cbPaint(); }
+        };
+        S.keys.v = toVar;
+        var vtop = cbEl('div', 'sal-cb-row');
+        vtop.appendChild(cbBtn('V', 'change this variable', toVar));
+        // (dev1317) G: the opening popup over the first frame, as this form has it
+        if (kind === 'popv' && inV && typeof T.vcShow === 'function') {
+          S.keys.g = cbPopGo;
+          vtop.insertBefore(cbBtn('G', 'go to the opening, show the popup', cbPopGo), vtop.firstChild);
+        }
+        W.insertBefore(vtop, W.children[2] || null);
         if (kind === 'ovtxt') row('Seconds', box('secs', 'num', '6em', '5'), cbEl('span', 'sal-cb-note', 'before the end of the video'));
         row('Clear', box('alpha', 'num', '6em', '0'), cbEl('span', 'sal-cb-note', 'how see-through the box is: 0 solid, 100 clear'));
         var places2 = ['center', 'top', 'bottom'];
@@ -9760,6 +9877,7 @@ function gridWriteToT() {
     try { stale = (typeof _mlStale !== 'undefined') && !!_mlStale; } catch (_) {}
     if (stale) cbToast('NOT ON DISK: another tab saved ml.json. Reload with Ctrl+R and do it again', 6000);
     S.pv = false; S.pvLine = null;
+    S.vcFake = false;   // (dev1317) the remount puts up the row's own popup
     try { if (typeof T.remount === 'function') T.remount(kind); } catch (e2) { console.warn('[cb] remount failed', e2); }
   }
   function cbDone(kind) {
@@ -9916,12 +10034,18 @@ function gridWriteToT() {
       return;
     }
     if (ctrl) {
-      if (letter === 's') { eat(); return; }   // not the editor's "save and close" under the box
+      if (letter === 's') { eat(); return; }
+      // (dev1317) Ctrl+X / C / V in the list = X / C / V
+      if (S.mode === 'v' && S.view === 'list' && !inBox && /^[xcv]$/.test(letter)) {
+        eat();
+        if (letter === 'v') cbPaste(); else cbCopy(letter === 'x');
+        return;
+      }   // not the editor's "save and close" under the box
       if (S.mode === 'xe' || inBox) e.stopImmediatePropagation();
       return;
     }
     if (e.altKey) {
-      if (letter === 'v') { eat(); cbClose(); return; }
+      if (letter === 'v' && !(S.view === 'form' && S.keys.v)) { eat(); cbClose(); return; }   // (dev1317) a form's own V wins
       if (S.view === 'form' && letter && S.keys[letter]) { eat(); S.keys[letter](); return; }
       e.stopImmediatePropagation();
       return;
@@ -9968,6 +10092,9 @@ function gridWriteToT() {
       if (/^[1-9]$/.test(k) && S.list && S.list[+k - 1]) cbEdit(S.list[+k - 1]);
       else if (letter === 'a') cbAdd();
       else if (letter === 'u') cbUndo();
+      else if (letter === 'x') cbCopy(true);    // (dev1317)
+      else if (letter === 'c') cbCopy(false);
+      else if (letter === 'v') cbPaste();
     } else if (S.view === 'pick') {
       if (/^[1-9]$/.test(k) && KIND_ORDER[+k - 1]) cbForm(KIND_ORDER[+k - 1], null);
     } else if (S.view === 'form') {

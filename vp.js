@@ -3442,7 +3442,7 @@ window._salPopBlockedToast = _salPopBlockedToast;
 // when the video is mounted, and again by the command panel the moment it has
 // written one of them into the row. Only for the row V itself is showing: not
 // in a slideshow, a peek, or a row that another row's button opened.
-function _vpVcMountRow(host, vid, row, resume) {
+function _vpVcMountRow(host, vid, row, resume, skipOpen, retRow) {
   if (typeof window.salVcMount !== 'function' || !row || !host || host.id !== 'grid-fs-video') return;
   if (_vpNoExpandActive || _vpPopEndClose()
       || document.getElementById('slideshowOverlay') || (_vpState && _vpState.slideshowNoLoop)) return;
@@ -3451,6 +3451,7 @@ function _vpVcMountRow(host, vid, row, resume) {
   try {
     window.salVcMount(host, vid, row, {
       resumeEnd: !!resume,
+      skipOpen: !!skipOpen,   // (dev1317) the panel puts them back after a preview: no opening box mid-video
       // the end choices need the video to stop at its end (this open only, not stored)
       once: () => { if (live()) { st.onePlay = true; try { _vpPaintPlayModeBtns(); } catch (_) {} } },
       onceAt: () => (live() ? st._onceAt : null),
@@ -3462,7 +3463,7 @@ function _vpVcMountRow(host, vid, row, resume) {
       },
       replay: () => { if (live()) _vpVcReplay(); },
       end: () => vpCloseX(),
-      openRow: (t, atEnd) => _vpOpenRowAndReturn(t, { row: row, sIdx: 0, vcEnd: !!atEnd })
+      openRow: (t, atEnd) => _vpOpenRowAndReturn(t, { row: retRow || row, sIdx: 0, vcEnd: !!atEnd })   // (dev1317) a preview comes back to the real row
     });
   } catch (_) {}
 }
@@ -3503,6 +3504,13 @@ function _vpCmdPanel() {
       if (!live()) return;
       try { if (typeof window.salOvMount === 'function') window.salOvMount(host, vid, row); } catch (_) {}
       if (kind !== 'ov' && kind !== 'ovend' && kind !== 'pause') _vpVcMountRow(host, vid, row, false);
+    },
+    // (dev1317) the popup forms' G: their popup, as the form has it, over the
+    // first frame (r = a stand-in row with the form's text); r = null puts the
+    // row's own back, its opening box only while the video still stands at 0
+    vcShow: (r, skipOpen) => {
+      if (!live()) return;
+      _vpVcMountRow(host, vid, r || row, false, !!skipOpen, row);
     }
   });
 }
