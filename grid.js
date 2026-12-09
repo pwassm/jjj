@@ -6709,7 +6709,8 @@ function gridWriteToT() {
   // picture; a cell and the words of an overlay line may follow the row number:
   // (OverlayAtEnd: 2873 4e- double, 6.5). Words in { } are notes to yourself.
   // A line whose first word is not a row number (the "xxxx" template) is left alone.
-  var OV_END_RE = /\(\s*overlay\s*at\s*end\s*:\s*([^()]*)\)/gi;
+  // (dev1309) A { note } inside it may hold brackets of its own.
+  var OV_END_RE = /\(\s*overlay\s*at\s*end\s*:\s*((?:\{[^{}]*\}|[^(){}])*)\)/gi;
   var ovCache = new Map();
   function ovSecs(s) {
     var p = String(s).split(":");
@@ -6783,7 +6784,9 @@ function gridWriteToT() {
     if (src.indexOf("(") < 0) return [];
     var hit = ovCache.get(src);
     if (hit) return hit;
-    var out = ovScan(ovPlain(src)).filter(function (x) { return !x.off; });
+    // (dev1309) what lies under a cut line of the editor is not read
+    var out = ovScan(ovPlain(typeof _salApplyCutBelow === "function" ? _salApplyCutBelow(src) : src))
+      .filter(function (x) { return !x.off; });
     if (ovCache.size > 500) ovCache.clear();
     ovCache.set(src, out);
     return out;
@@ -7049,7 +7052,9 @@ function gridWriteToT() {
     var src = typeof ftext === 'string' ? ftext : '';
     if (!/credit/i.test(src)) return null;
     if (cache.has(src)) return cache.get(src);
-    var L = lines(window._salFtextLead ? window._salFtextLead(src).html : src);
+    // (dev1309) credit lines under a cut line of the editor are switched off
+    var vis = typeof _salApplyCutBelow === 'function' ? _salApplyCutBelow(src) : src;
+    var L = lines(window._salFtextLead ? window._salFtextLead(vis).html : vis);
     var out = { start: null, timed: [], all: [] };
     L.forEach(function (l, i) {
       var m = TIMED_RE.exec(l);
@@ -7231,11 +7236,72 @@ function gridWriteToT() {
   var UID_RE = /\[\s*(?:UID\s*)?(\d[\w-]*)\s*\]|\bUID\s*(\d[\w-]*)/i;
   var MAX_BLOCK = 40;   // lines an opening popup may run before its ")]"
   var cache = new Map();
+  // (dev1309) NAMED TEXTS and CHOICES (row 3264 is the worked example).
+  //
+  //   [a                      a text named "a": the lines between a line that
+  //   c Click here, start     is just "[a" and a line that is just "]".
+  //   c Learn first, [3259]   A line that starts with an UNDERLINED c (or the
+  //   Spacebar pauses         typed letters _c_) is a CHOICE, a button; what it
+  //   ]                       does comes after its last comma: start (play the
+  //                           video), a row number (open that row), repeat, end.
+  //                           The other lines are plain words; an empty line is a gap.
+  //
+  //   [popup, center, %a%]    the opening popup shows the text named a. "top" /
+  //                           "bottom" move it; a number = how see-through its
+  //                           box is (0 solid … 100 clear).
+  //   (OverlayAtEnd: %x%, 3.3, 80, centered)
+  //                           the text named x comes up 3.3 s before the end of
+  //                           the video and stays; 80 = see-through as above.
+  var POPVAR_RE = /^\[\s*pop[a-z]*\b([^(\]%]*)%\s*([a-z]\w*)\s*%([^(\]%]*)\]$/i;
+  var OVTXT_RE = /^\(\s*overlay\s*at\s*end\s*:\s*%\s*([a-z]\w*)\s*%([^()]*)\)$/i;
+  var VAR_RE = /^\[\s*([a-z]\w*)$/i;
+  var CH_RE = /^_c_\s*/i;
+  var MAX_VAR = 60;     // lines a named text may run before its "]"
+  function isVarOpen(l) { var m = VAR_RE.exec(l); return (m && !/^pop/i.test(m[1])) ? m[1].toLowerCase() : ''; }
+  function varClose(L, i) {
+    for (var j = i + 1; j < L.length && j <= i + MAX_VAR; j++) {
+      if (L[j] === ']') return j;
+      if (isVarOpen(L[j])) return -1;
+    }
+    return -1;
+  }
+  function placeOf(s) { var m = /\b(top|bottom)\b/i.exec(s); return m ? m[1].toLowerCase() : 'center'; }
+  function numsOf(s) {
+    return String(s).split(/[\s,]+/).filter(function (w) { return /^\d+(\.\d+)?[s%]?$/i.test(w); }).map(parseFloat);
+  }
+  function clearOf(n) { return n == null || !isFinite(n) ? 0 : Math.max(0, Math.min(100, n)); }
+  function readPopv(l) {
+    var m = POPVAR_RE.exec(note(l));
+    if (!m) return null;
+    var o = m[1] + ' ' + m[3];
+    return { vname: m[2].toLowerCase(), pos: placeOf(o), alpha: clearOf(numsOf(o)[0]) };
+  }
+  function readOvtxt(l) {
+    var m = OVTXT_RE.exec(note(l));
+    if (!m) return null;
+    var n = numsOf(m[2]);
+    return { vname: m[1].toLowerCase(), pos: placeOf(m[2]), fromEnd: n.length ? n[0] : 5, alpha: clearOf(n[1]) };
+  }
+  // one line of a named text → an item of a box
+  function varItem(raw) {
+    var t = note(raw);
+    if (!t) return { kind: 'gap' };
+    if (!CH_RE.test(t)) return { kind: 'text', text: t };
+    var body = t.replace(CH_RE, ''), k = body.lastIndexOf(',');
+    var label = k >= 0 ? body.slice(0, k).trim() : body, act = k >= 0 ? body.slice(k + 1).trim() : '';
+    var u = /^\[?\s*(?:UID\s*)?(\d[\w-]*)\s*\]?$/i.exec(act);
+    if (u) return { kind: 'uid', uid: u[1], text: label || ('UID ' + u[1]) };
+    if (/^(start|play|go|continue)$/i.test(act)) return { kind: 'start', text: label || act };
+    if (/^(repeat|replay|again|play again)$/i.test(act)) return { kind: 'repeat', text: label || act };
+    if (/^(end|close|exit|done|quit|leave)$/i.test(act)) return { kind: 'end', text: label || act };
+    return { kind: 'start', text: body };   // no action named: it starts the video
+  }
 
   // ftext → its lines as plain words, empty lines kept (they are gaps in the popup)
   function lines(html) {
     var ta = document.createElement('textarea');
     ta.innerHTML = String(html)
+      .replace(/<u\b[^>]*>(?:\s|<[^>]+>)*c(?:\s|<[^>]+>)*<\/u>/gi, ' _c_ ')   // (dev1309) the underlined c of a choice
       .replace(/<br\s*\/?>/gi, '\n')
       .replace(/<\/(p|div|h[1-6]|li|blockquote|pre)>/gi, '\n')
       .replace(/<[^>]+>/g, '');
@@ -7269,16 +7335,67 @@ function gridWriteToT() {
   // popup and end-choices line it met, with its line numbers: off = switched
   // off with ";", used = the one the viewer acts on (only the first of each).
   function scan(L) {
-    var out = { open: null, end: [], src: [], targets: [], found: [] };
+    var out = { open: null, end: [], endText: null, src: [], targets: [], found: [] };
+    // (dev1309) the named texts first: their lines are not commands themselves
+    var vars = {}, skip = {}, vi, vj, vn;
+    for (vi = 0; vi < L.length; vi++) {
+      vn = isVarOpen(L[vi]);
+      if (!vn) continue;
+      vj = varClose(L, vi);
+      if (vj < 0) continue;
+      var vf = { kind: 'var', name: vn, i0: vi, i1: vj, off: false, used: false, dupName: !!vars[vn] };
+      out.found.push(vf);
+      if (!vars[vn]) vars[vn] = { f: vf, src: L.slice(vi, vj + 1), items: null, sent: false };
+      for (var vk = vi; vk <= vj; vk++) skip[vk] = 1;
+      vi = vj;
+    }
+    // the items of a named text, or null (no such text, or nothing in it)
+    var useVar = function (name) {
+      var V = vars[name];
+      if (!V) return null;
+      if (!V.items) {
+        var it = V.src.slice(1, -1).map(varItem);
+        while (it.length && it[0].kind === 'gap') it.shift();
+        while (it.length && it[it.length - 1].kind === 'gap') it.pop();
+        V.items = it;
+      }
+      if (!V.items.length) return null;
+      V.f.used = true;
+      if (!V.sent) {
+        V.sent = true;
+        out.src = out.src.concat(V.src);
+        V.items.forEach(function (x) { if (x.kind === 'uid') out.targets.push(x.uid); });
+      }
+      return V.items;
+    };
     for (var i = 0; i < L.length; i++) {
       var l = L[i];
-      if (!l) continue;
+      if (!l || skip[i]) continue;
       if (l.charAt(0) === ';') {                 // switched off: skip it, block and all
-        var l2 = l.replace(/^;\s*/, '');
+        var l2 = l.replace(/^;\s*/, ''), g2;
         if (OPEN_RE.test(l2)) {
           var z = closeAt(L, i);
           if (z >= 0) { out.found.push({ kind: 'popup', i0: i, i1: z, off: true, used: false }); i = z; }
         } else if (ENDOPT_RE.test(l2)) out.found.push({ kind: 'end', i0: i, i1: i, off: true, used: false });
+        else if ((g2 = readPopv(l2))) out.found.push({ kind: 'popup', i0: i, i1: i, off: true, used: false, v: g2 });
+        else if ((g2 = readOvtxt(l2))) out.found.push({ kind: 'ovtxt', i0: i, i1: i, off: true, used: false, v: g2 });
+        continue;
+      }
+      // (dev1309) [popup, center, %a%] and (OverlayAtEnd: %x%, 3.3, 80, centered)
+      var pv = readPopv(l), tv = pv ? null : readOvtxt(l);
+      if (pv || tv) {
+        var nf = { kind: pv ? 'popup' : 'ovtxt', i0: i, i1: i, off: false, used: false, v: pv || tv };
+        out.found.push(nf);
+        if (pv ? !out.open : !out.endText) {
+          var its = useVar((pv || tv).vname);
+          if (!its) nf.why = 'there is no text named ' + (pv || tv).vname + ' (a line "[' + (pv || tv).vname + '", its lines, then a line "]")';
+          else {
+            if (pv) out.open = { pos: pv.pos, alpha: pv.alpha, items: its };
+            else out.endText = { pos: tv.pos, alpha: tv.alpha, fromEnd: tv.fromEnd, items: its };
+            out.src.push(l);
+            nf.used = true;
+          }
+        }
         continue;
       }
       var m = OPEN_RE.exec(l);
@@ -7335,8 +7452,9 @@ function gridWriteToT() {
     var src = typeof ftext === 'string' ? ftext : '';
     if (!HAS_RE.test(src)) return null;
     if (cache.has(src)) return cache.get(src);
-    var out = scan(lines(src));
-    if (!out.open && !out.end.length) out = null;
+    // (dev1309) what lies under a cut line of the editor is not read
+    var out = scan(lines(typeof _salApplyCutBelow === 'function' ? _salApplyCutBelow(src) : src));
+    if (!out.open && !out.end.length && !out.endText) out = null;
     if (cache.size > 500) cache.clear();
     cache.set(src, out);
     return out;
@@ -7365,7 +7483,17 @@ function gridWriteToT() {
           continue;
         }
       }
-      if (ENDOPT_RE.test(t) || OVEND_RE.test(t)) kids[i].parentNode.removeChild(kids[i]);
+      // (dev1309) a named text, and the two lines that show one
+      if (isVarOpen(t)) {
+        var vz = varClose(T, i);
+        if (vz >= 0) {
+          for (var q = i; q <= vz; q++) kids[q].parentNode.removeChild(kids[q]);
+          i = vz;
+          continue;
+        }
+      }
+      var tn = note(t);
+      if (ENDOPT_RE.test(t) || OVEND_RE.test(tn) || POPVAR_RE.test(tn) || OVTXT_RE.test(tn)) kids[i].parentNode.removeChild(kids[i]);
     }
     return tpl.innerHTML;
   };
@@ -7391,7 +7519,9 @@ function gridWriteToT() {
       '.sal-vc-btn:hover{background:#1d4ed8}' +
       '.sal-vc-bar{pointer-events:auto;display:none;gap:.8em;flex-wrap:wrap;justify-content:center;' +
       'margin:16vh auto auto;font-size:clamp(15px,2.4vw,26px)}' +
-      '.sal-vc-bar .sal-vc-btn{margin:0}';
+      '.sal-vc-bar .sal-vc-btn{margin:0}' +
+      '.sal-vc-bar.sal-vc-under{margin:.8em auto 0;flex:none}' +   // (dev1309) under the text shown at the end
+      '.sal-vc-box{flex:0 1 auto;min-height:0}';
     document.head.appendChild(s);
   }
   function rowOf(uid) {
@@ -7446,10 +7576,49 @@ function gridWriteToT() {
       if (!t) { if (typeof toast === 'function') toast('No row UID' + uid, 1400); return; }
       if (typeof api.openRow === 'function') api.openRow(t, atEnd);
     };
+    var setPos = function (pos) {
+      ['top', 'bottom', 'center'].forEach(function (p) { layer.classList.toggle('sal-vc-' + p, p === pos); });
+    };
     var hideOpen = function () {
       if (!S.opening) return;
       S.opening = false;
       if (S.box) { S.box.remove(); S.box = null; }
+      if (c.endText) setPos(c.endText.pos);
+    };
+    // (dev1309) The lines of a box. atEnd = it is the text shown at the end,
+    // where "start" plays the video again. clear = how see-through (0-100).
+    var fillBox = function (box, items, atEnd, clear) {
+      var btns = 0;
+      items.forEach(function (it) {
+        if (it.kind === 'gap' || it.kind === 'text') {
+          var d = document.createElement('div');
+          if (it.kind === 'gap') d.className = 'sal-vc-gap'; else d.textContent = it.text;
+          box.appendChild(d);
+          return;
+        }
+        btns++;
+        box.appendChild(mkBtn(it.text, function () {
+          if (it.kind === 'uid') openUid(it.uid, atEnd);
+          else if (it.kind === 'end') { if (typeof api.end === 'function') api.end(); }
+          else if (it.kind === 'repeat' || atEnd) again();
+          else start();
+        }));
+      });
+      if (clear > 0) {
+        box.style.background = 'rgba(12,14,20,' + (Math.round((100 - clear) * 0.9) / 100) + ')';
+        if (clear >= 40) {
+          box.style.boxShadow = 'none';
+          box.style.textShadow = '0 0 4px #000,0 0 4px #000,0 1px 2px #000';
+          box.style.borderColor = 'rgba(255,255,255,' + (clear >= 80 ? 0.12 : 0.2) + ')';
+        }
+      }
+      return btns;
+    };
+    var again = function () {
+      hideOpen();
+      S.resume = false; setBar(false);
+      if (typeof api.replay === 'function') api.replay();
+      else { try { vid.currentTime = 0; } catch (_) {} start(); }
     };
     var start = function () {
       hideOpen();
@@ -7469,13 +7638,7 @@ function gridWriteToT() {
       var box = document.createElement('div');
       box.className = 'sal-vc-box';
       shield(box);
-      c.open.items.forEach(function (it) {
-        if (it.kind === 'uid') { box.appendChild(mkBtn(it.text, function () { openUid(it.uid, false); })); return; }
-        if (it.kind === 'start') { box.appendChild(mkBtn(it.text, start)); return; }
-        var d = document.createElement('div');
-        if (it.kind === 'gap') d.className = 'sal-vc-gap'; else d.textContent = it.text;
-        box.appendChild(d);
-      });
+      fillBox(box, c.open.items, false, c.open.alpha || 0);
       layer.appendChild(box);
       S.box = box;
       vid.autoplay = false;
@@ -7483,14 +7646,28 @@ function gridWriteToT() {
       on('play', hideOpen);
     }
 
+    // (dev1309) The text shown at the end: in the layer from the start, out of
+    // sight until the last seconds (tick). A box with no button in it lets
+    // presses through to the video.
+    if (c.endText) {
+      var ebox = document.createElement('div');
+      ebox.className = 'sal-vc-box';
+      ebox.style.display = 'none';
+      if (fillBox(ebox, c.endText.items, true, c.endText.alpha || 0)) shield(ebox);
+      else ebox.style.pointerEvents = 'none';
+      layer.appendChild(ebox);
+      S.ebox = ebox; S.eboxOn = false;
+      if (!S.opening) setPos(c.endText.pos);
+    }
+
     // The choices at the end.
     if (c.end.length) {
       var bar = document.createElement('div');
-      bar.className = 'sal-vc-bar';
+      bar.className = 'sal-vc-bar' + (c.endText ? ' sal-vc-under' : '');
       shield(bar);
       c.end.forEach(function (o) {
         bar.appendChild(mkBtn(o.label, function () {
-          if (o.kind === 'repeat') { S.resume = false; setBar(false); if (typeof api.replay === 'function') api.replay(); }
+          if (o.kind === 'repeat') again();
           else if (o.kind === 'end') { if (typeof api.end === 'function') api.end(); }
           else openUid(o.uid, true);
         }));
@@ -7521,6 +7698,12 @@ function gridWriteToT() {
       if (!layer.isConnected || !vid.isConnected) { close(); return; }
       var hb = host.style.bottom || '0px';   // the room V leaves for its toolbar
       if (hb !== S.hb) { S.hb = hb; layer.style.bottom = hb; }
+      if (S.ebox) {
+        var du = vid.duration;
+        var eon = !S.opening && (S.resume || vid.ended
+          || (du > 0 && isFinite(du) && vid.currentTime >= du - c.endText.fromEnd));
+        if (eon !== S.eboxOn) { S.eboxOn = eon; S.ebox.style.display = eon ? '' : 'none'; }
+      }
       if (S.bar) {
         var at = (typeof api.onceAt === 'function') ? api.onceAt() : null;
         setBar(!S.opening && (vid.ended || (vid.paused
@@ -7679,7 +7862,64 @@ function gridWriteToT() {
       }
     }
   };
-  var KIND_ORDER = ['ov', 'ovend', 'end', 'popup'];
+  // (dev1309) the three kinds that work with a named text
+  var NAME_OK = /^[a-z]\w*$/i;
+  var PLACE_W = { center: 'center', top: 'top', bottom: 'bottom' };
+  function cbNameErr(v) {
+    if (!NAME_OK.test(v.name) || /^pop/i.test(v.name)) return { err: 'Name: a letter or a short word, like a or credits', at: 'name' };
+    return null;
+  }
+  function cbClearErr(v) {
+    if (v.alpha !== '' && !(/^\d+$/.test(v.alpha) && +v.alpha <= 100)) return { err: 'See-through: 0 (solid) to 100 (clear), or empty', at: 'alpha' };
+    return null;
+  }
+  KIND.var = {
+    name: 'Named text, with choices', eg: '[a  …lines…  ]',
+    help: 'Words kept under a name, for a popup or for the end of the video. One line each. A line that starts with _c_ is a choice (a button); what it does comes after its last comma: start, a row number, repeat or end. Written into the text, _c_ becomes an underlined c.',
+    blank: function () { return { name: 'a', text: '_c_ Click here to start the video, start' }; },
+    read: function (c) { return { name: c.f.name, text: c.text.slice(1, -1).join('\n') }; },
+    make: function (v) {
+      var e = cbNameErr(v);
+      if (e) return e;
+      var B = String(v.text).split('\n').map(cbTidy);
+      while (B.length && !B[0]) B.shift();
+      while (B.length && !B[B.length - 1]) B.pop();
+      if (!B.length) return { err: 'Type the lines of the text', at: 'text' };
+      if (B.length > MAX_VAR - 2) return { err: 'Too long: at most ' + (MAX_VAR - 2) + ' lines', at: 'text' };
+      for (var i = 0; i < B.length; i++) {
+        if (B[i] === ']' || isVarOpen(B[i])) return { err: 'Line ' + (i + 1) + ' cannot be a bracket alone', at: 'text' };
+      }
+      return { lines: ['[' + v.name.toLowerCase()].concat(B, [']']) };
+    }
+  };
+  KIND.popv = {
+    name: 'Opening popup showing a named text', eg: '[popup, center, %a%]',
+    help: 'Before the video starts, a box over the picture shows the text with this name; the video waits. The choices in that text are its buttons.',
+    blank: function () { return { name: 'a', pos: 'center', alpha: '' }; },
+    read: function (c) { return { name: c.f.v.vname, pos: c.f.v.pos, alpha: c.f.v.alpha ? String(c.f.v.alpha) : '' }; },
+    make: function (v) {
+      var e = cbNameErr(v) || cbClearErr(v);
+      if (e) return e;
+      return { lines: ['[popup, ' + PLACE_W[v.pos] + ', %' + v.name.toLowerCase() + '%'
+        + (+v.alpha > 0 ? ', ' + v.alpha + ' {see-through, 0 = solid}' : '') + ']'] };
+    }
+  };
+  KIND.ovtxt = {
+    name: 'Named text shown at the end', eg: '(OverlayAtEnd: %x%, 3.3, 80, centered)',
+    help: 'The text with this name comes up this many seconds before the video ends and stays until it plays again. Good for credits.',
+    blank: function () { return { name: 'x', secs: '5', pos: 'center', alpha: '' }; },
+    read: function (c) { return { name: c.f.v.vname, secs: String(c.f.v.fromEnd), pos: c.f.v.pos, alpha: c.f.v.alpha ? String(c.f.v.alpha) : '' }; },
+    make: function (v) {
+      var e = cbNameErr(v);
+      if (e) return e;
+      if (!/^\d+(\.\d+)?$/.test(v.secs)) return { err: 'Seconds before the end: a number, like 5', at: 'secs' };
+      e = cbClearErr(v);
+      if (e) return e;
+      return { lines: ['(OverlayAtEnd: %' + v.name.toLowerCase() + '%, ' + v.secs + ' {seconds from end}, '
+        + (v.alpha === '' ? '0' : v.alpha) + ' {see-through, 0 = solid}, ' + (v.pos === 'center' ? 'centered' : v.pos) + ')'] };
+    }
+  };
+  var KIND_ORDER = ['ov', 'ovend', 'end', 'popup', 'var', 'popv', 'ovtxt'];
 
   // The text lines of an editor document, each with where it sits. from / to
   // are positions in the document; raw has exactly one character per position
@@ -7690,13 +7930,20 @@ function gridWriteToT() {
     doc.descendants(function (node, pos) {
       if (!node.isTextblock) return true;
       var base = pos + 1, end = pos + node.nodeSize, raw = '', from = base, first = true;
+      var cho = false, head = true;   // (dev1309) cho = the line starts with an underlined c: a choice
       node.forEach(function (ch, off) {
         if (ch.type.name === 'hardBreak') {
-          out.push({ raw: raw, from: from, to: base + off, bpos: pos, bend: end, first: first, last: false });
-          raw = ''; from = base + off + ch.nodeSize; first = false;
-        } else raw += ch.isText ? ch.text : new Array(ch.nodeSize + 1).join('￼');
+          out.push({ raw: raw, from: from, to: base + off, bpos: pos, bend: end, first: first, last: false, cho: cho });
+          raw = ''; from = base + off + ch.nodeSize; first = false; cho = false; head = true;
+        } else {
+          if (head && ch.isText && ch.text.trim()) {
+            head = false;
+            cho = ch.text.trim().toLowerCase() === 'c' && ch.marks.some(function (m) { return m.type.name === 'underline'; });
+          }
+          raw += ch.isText ? ch.text : new Array(ch.nodeSize + 1).join('￼');
+        }
       });
-      out.push({ raw: raw, from: from, to: end - 1, bpos: pos, bend: end, first: first, last: true });
+      out.push({ raw: raw, from: from, to: end - 1, bpos: pos, bend: end, first: first, last: true, cho: cho });
       return false;
     });
     return out;
@@ -7707,18 +7954,24 @@ function gridWriteToT() {
   // second end choices: only the first counts), bad + why (it looks like a
   // command but the viewer does not understand it), noform (no form can mend it).
   function docCmds(doc) {
-    var DL = docLines(doc), L = DL.map(function (d) { return cbNorm(d.raw); });
+    var DL = docLines(doc), L = DL.map(function (d) {
+      var t = cbNorm(d.raw);
+      return d.cho ? t.replace(/^c\s*/i, '_c_ ') : t;   // as lines() gives it to the viewer
+    });
     var cmds = [], taken = {}, seen = {};
     var lead = function (d) { var n = d.raw.search(/[^\s￼]/); return n < 0 ? 0 : n; };
     scan(L).found.forEach(function (f) {
       for (var k = f.i0; k <= f.i1; k++) taken[k] = 1;
-      var c = { kind: f.kind, i0: f.i0, i1: f.i1, off: f.off, whole: true, scanned: true,
+      // (dev1309) popv = the popup that shows a named text; var = a named text;
+      // ovtxt = a named text shown at the end. f = what the reader made of it.
+      var c = { kind: (f.kind === 'popup' && f.v) ? 'popv' : f.kind, f: f, i0: f.i0, i1: f.i1, off: f.off, whole: true, scanned: true,
         a: DL[f.i0].from + lead(DL[f.i0]), b: DL[f.i1].to, text: L.slice(f.i0, f.i1 + 1),
-        t: f.kind === 'popup' ? -1 : 4e9 };
-      if (!f.off) {
+        t: f.kind === 'popup' ? -1 : (f.kind === 'var' ? 4.5e9 + f.i0 : (f.kind === 'ovtxt' ? 3e9 - f.v.fromEnd : 4e9)) };
+      if (f.kind === 'var') { c.dup = f.dupName; c.idle = !f.used && !f.dupName; }
+      else if (!f.off) {
         if (f.used) seen[f.kind] = true;
         else if (seen[f.kind]) c.dup = true;
-        else { c.bad = true; c.why = f.kind === 'popup' ? 'it holds no lines' : 'no button understood'; }
+        else { c.bad = true; c.why = f.why || (f.kind === 'popup' ? 'it holds no lines' : 'no button understood'); }
       }
       cmds.push(c);
     });
@@ -7765,14 +8018,21 @@ function gridWriteToT() {
     return cs.filter(function (c) { return pos >= c.a && pos <= c.b; })[0] || cs[0] || null;
   }
 
+  // (dev1309) A line written as "_c_ words" goes in as an underlined c and the words.
+  function cbText(sch, t) {
+    if (!t) return [];
+    var m = /^_c_\s*(.*)$/i.exec(t), u = sch.marks && sch.marks.underline;
+    if (!m || !u) return [sch.text(t)];
+    return [sch.text('c', [u.create()]), sch.text(' ' + m[1])];
+  }
   function cbParas(sch, L) {
-    return L.map(function (t) { return sch.nodes.paragraph.create(null, t ? sch.text(t) : null); });
+    return L.map(function (t) { return sch.nodes.paragraph.create(null, cbText(sch, t)); });
   }
   function cbInline(sch, L) {
     var out = [], hb = sch.nodes.hardBreak;
     L.forEach(function (t, i) {
       if (i && hb) out.push(hb.create());
-      if (t) out.push(sch.text(t));
+      out = out.concat(cbText(sch, t));
     });
     return out;
   }
@@ -7918,7 +8178,9 @@ function gridWriteToT() {
   }
   function cbWhen(c) {
     if (c.bad) return '?';
-    if (c.kind === 'popup') return 'start';
+    if (c.kind === 'popup' || c.kind === 'popv') return 'start';
+    if (c.kind === 'var') return 'text ' + c.f.name;
+    if (c.kind === 'ovtxt') return 'last ' + c.f.v.fromEnd + ' s';
     if (c.kind === 'end') return 'at the end';
     if (c.kind === 'ovend') return 'last ' + c.ov.fromEnd + ' s';
     return c.ov.ts ? c.ov.ts[0] + '–' + c.ov.ts[1] : cbT(c.ov.t0) + '–' + cbT(c.ov.t1);
@@ -7928,6 +8190,13 @@ function gridWriteToT() {
     if (c.kind === 'popup') {
       var pv = KIND.popup.read(c), n = pv.text.split('\n').filter(Boolean).length;
       return 'Opening popup, ' + n + ' line' + (n === 1 ? '' : 's') + (pv.pos !== 'center' ? ', ' + pv.pos : '');
+    }
+    if (c.kind === 'popv') return 'Opening popup: the text named ' + c.f.v.vname + (c.f.v.pos !== 'center' ? ', ' + c.f.v.pos : '');
+    if (c.kind === 'ovtxt') return 'The text named ' + c.f.v.vname + (c.f.v.alpha ? ', ' + c.f.v.alpha + ' see-through' : '');
+    if (c.kind === 'var') {
+      var vl = c.text.slice(1, -1).filter(Boolean), vc = vl.filter(function (x) { return CH_RE.test(x); }).length;
+      return 'Named text ' + c.f.name + ': ' + vl.length + ' line' + (vl.length === 1 ? '' : 's')
+        + (vc ? ', ' + vc + ' choice' + (vc === 1 ? '' : 's') : '');
     }
     if (c.kind === 'end') return 'Choices: ' + KIND.end.read(c).text.split('\n').join(' · ');
     var x = c.ov, a = ['row ' + x.uid, x.cell === 'full' ? 'whole picture' : 'cell ' + x.cell + (x.free ? '-' : '')];
@@ -7941,6 +8210,7 @@ function gridWriteToT() {
     if (c.bad) return { text: 'Not understood: ' + c.why, warn: true };
     if (c.off) return { text: 'switched off', warn: false };
     if (c.dup) return { text: 'Ignored: only the first one counts', warn: true };
+    if (c.idle) return { text: 'not shown: no popup or end line names it', warn: false };
     if (c.ov) {
       var r = rowOf(c.ov.uid);
       return r ? { text: cbRowName(r), warn: false } : { text: 'There is no row ' + c.ov.uid, warn: true };
@@ -8123,7 +8393,8 @@ function gridWriteToT() {
     cbReset('form');
     S.kind = kind; S.cmd = cmd || null;
     var v = S.vals = cbVals(kind, cmd, inV ? T : null);
-    var hasCell = kind === 'ov' || kind === 'ovend', words = kind === 'end' || kind === 'popup';
+    var hasCell = kind === 'ov' || kind === 'ovend', words = kind === 'end' || kind === 'popup' || kind === 'var';
+    var named = kind === 'var' || kind === 'popv' || kind === 'ovtxt';
     W.appendChild(cbHead(K.name, cmd ? (cmd.bad ? 'not understood as written: fill it in again' : 'change') : 'new'));
     W.appendChild(cbEl('div', 'sal-cb-note', K.help));
     if (inV && hasCell) W.appendChild(cbNowLine());
@@ -8228,6 +8499,25 @@ function gridWriteToT() {
       row('Place', chip('z', function () { return v.pos; }, function () { return v.pos !== 'center'; },
         function () { v.pos = places[(places.indexOf(v.pos) + 1) % 3]; }));
       area(9, 'one line of the popup per line');
+    } else if (named) {
+      // (dev1309) the name; for the two lines that SHOW a text, whether it exists
+      var has = cbEl('span', 'sal-cb-note', ''), lower = function (s) { return s.toLowerCase(); };
+      row(kind === 'var' ? 'Name' : 'Text', box('name', 'words', '7em', kind === 'ovtxt' ? 'x' : 'a', lower), has);
+      if (kind === 'var') {
+        has.textContent = 'show it with "Opening popup showing a named text" or "Named text shown at the end"';
+        area(11, '_c_ Click here to start, start');
+      } else {
+        S.paint.push(function () {
+          var ok = docCmds(T.editor.state.doc).some(function (x) { return x.kind === 'var' && x.f.name === v.name; });
+          has.textContent = !v.name ? '' : (ok ? 'that text is in this row' : 'no text named ' + v.name + ' yet: add a "Named text" too');
+          has.className = 'sal-cb-note' + (v.name && !ok ? ' sal-cb-warn' : '');
+        });
+        if (kind === 'ovtxt') row('Seconds', box('secs', 'num', '6em', '5'), cbEl('span', 'sal-cb-note', 'before the end of the video'));
+        row('Clear', box('alpha', 'num', '6em', '0'), cbEl('span', 'sal-cb-note', 'how see-through the box is: 0 solid, 100 clear'));
+        var places2 = ['center', 'top', 'bottom'];
+        row('Place', chip('z', function () { return v.pos; }, function () { return v.pos !== 'center'; },
+          function () { v.pos = places2[(places2.indexOf(v.pos) + 1) % 3]; }));
+      }
     } else {
       area(5, 'one button per line');
     }
@@ -8246,7 +8536,7 @@ function gridWriteToT() {
 
     var bar = cbEl('div', 'sal-cb-row');
     bar.appendChild(cbBtn(words ? 'Ctrl+Enter' : 'Enter', 'Write it', cbWrite, 'go'));
-    if (cmd && !cmd.bad) {
+    if (cmd && !cmd.bad && kind !== 'var') {
       S.keys.t = cbTurn;
       bar.appendChild(cbBtn('T', cmd.off ? 'Switch on' : 'Switch off', cbTurn));
     }
@@ -8263,7 +8553,7 @@ function gridWriteToT() {
     if (rn) W.appendChild(rn);
     cbPaint();
     // Xe: straight into the first box. V: only a new overlay needs typing (its row number).
-    var first = hasCell ? S.focusMap.uid : S.focusMap.text;
+    var first = hasCell ? S.focusMap.uid : (kind === 'var' && cmd ? S.focusMap.text : (S.focusMap.name || S.focusMap.text));
     if (first && (!inV || !cmd || words)) { try { first.focus(); if (cmd && first.select && hasCell) first.select(); } catch (_) {} }
   }
   function cbBack() {

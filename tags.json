@@ -9690,5 +9690,17 @@
     "kind": "topic",
     "parents": [],
     "aliases": []
+  },
+  {
+    "id": "pylochelidae",
+    "label": "Pylochelidae",
+    "kind": "taxon",
+    "parents": [
+      "decapoda"
+    ],
+    "aliases": [],
+    "rank": "family",
+    "authority": "Spence Bate, 1888",
+    "common": "Symmetric hermit crab"
   }
 ]
