@@ -6149,6 +6149,14 @@ async function _wmSnapshot(PROXY) {
   } catch (_) { return null; }
 }
 
+// (dev1314) One message for both Housekeeping items when this tab is stale.
+function _wmStaleStop(what) {
+  try { toast('\u26a0 ' + what + ': NOTHING ADDED. Another SLAM tab saved ml.json after this tab\n'
+    + 'loaded it, so this tab cannot save. Reload it (Ctrl+R), then run\n'
+    + 'Housekeeping \u25b8 Add Watermarked Media: files already uploaded are added then.', 12000); } catch (_) {}
+  try { setFsaStatus('\u26a0 ml.json is newer on disk - reload this tab (Ctrl+R)', true); } catch (_) {}
+}
+
 async function housekeepingWatermarkNew() {
   const PROXY = 'http://127.0.0.1:8081';
   if (_wmWatch) {
@@ -6161,6 +6169,9 @@ async function housekeepingWatermarkNew() {
     return;
   }
 
+  // (dev1314) A STALE tab can't save the rows this run ends with: save() refuses
+  // (dev1185 guard) and the new rows vanish on reload. Say so before starting.
+  if (await _mlDiskIsNewer()) { _wmStaleStop('Watermark & Upload New Media'); return; }
   const before = await _wmSnapshot(PROXY);
   if (!before) {
     toast('\u26a0 Watermark run: proxy not reachable on 8081 — start proxy.js', 4000);
@@ -6331,6 +6342,10 @@ async function housekeepingAddWatermarked(opts) {
   }
   const files = Array.isArray(list.files) ? list.files : [];
   if (!files.length) { if (!auto) toast('No media found in ' + list.dir, 3000); return; }
+  // (dev1314) 2026-12-09: two barnacle clips reached R2 but never ml.json. The
+  // tab was stale, so the rows were pushed into memory, save() refused, and
+  // the "Added" toast below covered the NOT SAVED one. Check first, add nothing.
+  if (await _mlDiskIsNewer()) { _wmStaleStop('Add Watermarked Media'); return; }
   const now = isoNow();
 
   // (dev1008) A folder's _link.txt names the page its media came from (the
