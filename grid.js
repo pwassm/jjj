@@ -6882,7 +6882,7 @@ function gridWriteToT() {
       }
       if (!pz) continue;
       var s2 = semi(m.index);
-      out.push({ pause: true, ta: ta, t0: pz.t0, dur: pz.dur, t1: pz.t1, ts: pz.ts, items: pz.items, src: whole.replace(/\s+/g, " "),
+      out.push({ pause: true, ta: ta, t0: pz.t0, dur: pz.dur, t1: pz.t1, ts: pz.ts, items: pz.items, msg: pz.msg, src: whole.replace(/\s+/g, " "),
         idx: m.index, len: whole.length, off: s2 >= 0, sidx: s2 >= 0 ? s2 : m.index });
     }
     return out;
@@ -6920,6 +6920,13 @@ function gridWriteToT() {
   var PZ_COLORS = ["white", "yellow", "red", "black", "grey"];
   var PZ_TEXT = 0.04;   // the usual letters of a text box: this part of the picture's height
   function pzNum(n, lo, hi) { return Math.max(lo, Math.min(hi, n)); }
+  // (dev1318) the message's words: " // " in the line = a new line
+  var PZ_GO_ON = "Spacebar or tap to continue";   // the message of a wait 0 that has none of its own
+  function pzLines(s) {
+    // a web address's "//" has no space before it, so it stays
+    return String(s || "").split(/\s+\/\/(?=\s|$)/).map(function (l) { return l.replace(/\s+/g, " ").trim(); })
+      .join("\n").replace(/^\n+|\n+$/g, "");
+  }
   // What stands between "(Pause" and ")" → { t0, dur, ts, items } or null.
   // (dev1316) ta = it is a TextArrow: { t0, dur (0 when it plays on), t1
   // (null when it waits), ts, items }.
@@ -6942,7 +6949,8 @@ function gridWriteToT() {
           else return null;
         }
         dur = ovSecs(ds);
-        if (!isFinite(t0) || !(dur > 0)) return null;
+        // (dev1318) pause0 = waits until the viewer goes on (Space or a tap)
+        if (!isFinite(t0) || !(dur >= 0)) return null;
       }
     } else {
       var hw = parts[0].split(/[\s,]+/).filter(Boolean), tk = hw.filter(isT);
@@ -6952,9 +6960,17 @@ function gridWriteToT() {
       ts = tk[0].replace(/s$/i, ""); ds = tk[1].replace(/s$/i, ""); t0 = ovSecs(ts); dur = ovSecs(ds);
       if (!isFinite(t0) || !(dur > 0)) return null;
     }
-    var items = [];
+    var items = [], msg = null;
     parts.slice(1).forEach(function (p) {
       p = p.replace(/\s+/g, " ").trim();
+      // (dev1318) | message size130 Words // next line   the message box at the
+      // bottom of the picture; " // " = a new line (a line of ftext has none)
+      var mm = /^(?:message|msg)\b\s*(?:size\s*(\d+(?:\.\d+)?)%?\s+)?(.*)$/i.exec(p);
+      if (mm) {
+        var mt = pzLines(mm[2]);
+        if (mt) msg = { text: mt, size: mm[1] ? pzNum(+mm[1], 20, 600) : 100 };
+        return;
+      }
       var m = /^(arrow|ring|text)\b\s*(.*)$/i.exec(p);
       if (!m) return;
       var kind = m[1].toLowerCase(), rest = m[2];
@@ -6979,12 +6995,14 @@ function gridWriteToT() {
       a.x1 = pts[0][0]; a.y1 = pts[0][1]; a.x2 = pts[1][0]; a.y2 = pts[1][1];
       items.push(a);
     });
-    return { t0: t0, dur: dur, t1: t1, ts: t1 != null ? [ts, te] : [ts, ds], items: items };
+    return { t0: t0, dur: dur, t1: t1, ts: t1 != null ? [ts, te] : [ts, ds], items: items, msg: msg };
   }
   // One of them as it is written in the line.
   function pzWord(it) {
     var n = function (v) { return String(Math.round(v * 10) / 10); };
     var sz = Math.round(it.size || 100) === 100 ? "" : " size" + Math.round(it.size);
+    if (it.type === "msg") return "message" + sz + " " + String(it.text).split(/\n/)   // (dev1318)
+      .map(function (l) { return l.replace(/\s+/g, " ").trim(); }).join(" // ");
     if (it.type === "text") return "text " + n(it.x) + "," + n(it.y) + sz + " " + String(it.text).replace(/\s+/g, " ").trim();
     return (it.style === "ring" ? "ring " : "arrow " + it.style + " ") + it.color + " "
       + n(it.x1) + "," + n(it.y1) + " " + n(it.x2) + "," + n(it.y2) + sz + (it.style === "curve" && it.bend === -1 ? " flip" : "");
@@ -7004,13 +7022,21 @@ function gridWriteToT() {
   }
   // Draws them into box, which is W × H pixels and lies on the picture.
   // Returns the thing made for each one (an SVG group, or the box of words).
-  function pzDraw(box, items, W, H) {
+  // (dev1318) msg = { text, size } or null: the message box at the bottom
+  function pzDraw(box, items, W, H, msg) {
     var NS = "http://www.w3.org/2000/svg", els = [];
     box.textContent = "";
     var svg = document.createElementNS(NS, "svg");
     svg.setAttribute("viewBox", "0 0 " + W + " " + H);
     svg.setAttribute("class", "sal-pz-svg");
     box.appendChild(svg);
+    if (msg && msg.text) {
+      var md = document.createElement("div");
+      md.className = "sal-pz-msg";
+      md.textContent = msg.text;
+      md.style.fontSize = Math.max(11, H * PZ_TEXT * 1.1 * (msg.size || 100) / 100).toFixed(1) + "px";
+      box.appendChild(md);
+    }
     (items || []).forEach(function (it, i) {
       if (it.type === "text") {
         var d = document.createElement("div");
@@ -7045,8 +7071,19 @@ function gridWriteToT() {
       + ".sal-pz-text{position:absolute;max-width:70%;box-sizing:border-box;padding:.22em .6em;border-radius:.35em;"
       + "background:rgba(12,14,20,.8);color:#fff;border:1px solid rgba(255,255,255,.35);line-height:1.3;"
       + "font-family:system-ui,Segoe UI,Arial,sans-serif;white-space:pre-wrap;overflow-wrap:anywhere;"
-      + "box-shadow:0 3px 12px rgba(0,0,0,.55);}";
+      + "box-shadow:0 3px 12px rgba(0,0,0,.55);}"
+      // (dev1318) the message: across the bottom of the picture, as long as it needs
+      + ".sal-pz-msg{position:absolute;left:50%;bottom:4%;transform:translateX(-50%);max-width:90%;max-height:80%;overflow:hidden;"
+      + "box-sizing:border-box;padding:.35em .9em;border-radius:.45em;background:rgba(12,14,20,.84);color:#fff;"
+      + "border:1px solid rgba(255,255,255,.35);line-height:1.35;text-align:center;pointer-events:none;"
+      + "font-family:system-ui,Segoe UI,Arial,sans-serif;white-space:pre-wrap;overflow-wrap:anywhere;box-shadow:0 3px 12px rgba(0,0,0,.55);}";
     document.head.appendChild(s);
+  }
+  // (dev1318) the message a TextArrow shows: its own, or for a wait 0 the
+  // "Spacebar or tap to continue" line
+  function pzMsg(P) {
+    if (P.msg && P.msg.text) return P.msg;
+    return (P.t1 == null && P.dur === 0) ? { text: PZ_GO_ON, size: 100 } : null;
   }
   // For the command builder (grid.js VIDEO COMMANDS section).
   window._salPz = { read: pzRead, word: pzWord, box: pzBox, draw: pzDraw, css: pzCss, kinds: PZ_KINDS, colors: PZ_COLORS,
@@ -7054,7 +7091,7 @@ function gridWriteToT() {
     // (dev1316) the builder draws its own copy while the video stands still:
     // the viewer's drawing stays out of sight meanwhile
     quiet: function (on) { if (ov) ov.quiet = !!on; },
-    wait: PZ_WAIT };
+    wait: PZ_WAIT, msg: pzMsg, goOn: PZ_GO_ON };
   // HTML → its words with the line ends kept, so ";" only switches off a
   // command on its own line.
   function ovPlain(html) {
@@ -7150,10 +7187,10 @@ function gridWriteToT() {
     // (dev1311) the Pause lines are kept apart: they have no cell
     var list = all.filter(function (x) { return !x.pause; });
     var pauses = all.filter(function (x) { return x.pause && x.t1 == null; })
-      .map(function (x) { return { t0: x.t0, dur: x.dur, items: x.items, armed: true }; });
+      .map(function (x) { return { t0: x.t0, dur: x.dur, items: x.items, msg: x.msg, armed: true }; });
     // (dev1316) TextArrows that show from-to while the video plays on
     var shows = all.filter(function (x) { return x.pause && x.t1 != null; })
-      .map(function (x, i) { return { t0: x.t0, t1: x.t1, items: x.items, id: i }; });
+      .map(function (x, i) { return { t0: x.t0, t1: x.t1, items: x.items, msg: x.msg, id: i }; });
     if (!list.length && !pauses.length && !shows.length) return false;
     // (dev1310) row.pv = the line the command builder is working on: its place,
     // size and transparency may change while it is up (_salOvTweak), so this
@@ -7246,8 +7283,9 @@ function gridWriteToT() {
       pzKey = key;
       pzEl.style.left = b.x + "px"; pzEl.style.top = b.y + "px";
       pzEl.style.width = b.w + "px"; pzEl.style.height = b.h + "px";
-      pzDraw(pzEl, P.items, b.w, b.h);
+      pzDraw(pzEl, P.items, b.w, b.h, pzMsg(P));
     };
+    var pzHas = function (P) { return !!(P.items.length || pzMsg(P)); };   // (dev1318) anything to show
     var pzShowing = "";   // (dev1316) the from-to TextArrows up now ("" = none)
     var pzMake = function () {
       if (!pzEl) { pzCss(); pzEl = document.createElement("div"); pzEl.className = "sal-pz"; layer.appendChild(pzEl); }
@@ -7255,11 +7293,12 @@ function gridWriteToT() {
     var btnFix = function () { try { if (typeof vpUpdatePlayBtn === "function") vpUpdatePlayBtn(); } catch (_) {} };
     var holdStart = function (P) {
       P.armed = false;
-      S.hold = { p: P, until: performance.now() + P.dur * 1000 };
+      // (dev1318) a wait of 0 = until the viewer goes on: Space, a tap or any key
+      S.hold = { p: P, until: P.dur > 0 ? performance.now() + P.dur * 1000 : Infinity };
       try { vid.pause(); } catch (_) {}
       btnFix();
       pzShowing = "";
-      if (!P.items.length) { if (pzEl) pzEl.style.opacity = "0"; return; }
+      if (!pzHas(P)) { if (pzEl) pzEl.style.opacity = "0"; return; }
       pzMake();
       pzKey = "";
       pzPlace(P, "hold");
@@ -7274,10 +7313,40 @@ function gridWriteToT() {
         btnFix();
       }
     };
+    // (dev1318) what the viewer did to go on from a wait 0 is kept as their
+    // choice: window._salCoChoices (newest last), window._salCoChoice, and a
+    // "salCoChoice" event on window. key = the key's name ("Space", "a", "Enter"…)
+    // or "tap" (anything else that played the video). Nothing uses it yet.
+    var choose = function (P, key) {
+      var c = { key: key, t: P.t0, uid: row.UID != null ? String(row.UID) : "", at: Date.now() };
+      try {
+        (window._salCoChoices = window._salCoChoices || []).push(c);
+        window._salCoChoice = c;
+        window.dispatchEvent(new CustomEvent("salCoChoice", { detail: c }));
+      } catch (_) {}
+    };
     if (pauses.length) {
       S.hold = null; S.lastT = null;
-      on("play", function () { holdEnd(false); });
+      on("play", function () {
+        if (S.hold && S.hold.until === Infinity) choose(S.hold.p, "tap");
+        holdEnd(false);
+      });
       on("seeking", function () { holdEnd(false); });
+      // (dev1318) a wait 0: any key goes on (and is the choice). Esc, keys
+      // with Ctrl / Alt / Win, F1-F12 and typing in a box keep their own work.
+      var anyKey = function (e) {
+        if (ov !== S || !S.hold || S.hold.until !== Infinity) return;
+        var k = e.key || "", tg = e.target, tn = tg && tg.tagName;
+        if (!k || k === "Escape" || e.ctrlKey || e.altKey || e.metaKey) return;
+        if (/^(Shift|Control|Alt|Meta|CapsLock|NumLock|ScrollLock|Fn|OS|Dead|Unidentified|F\d{1,2})$/.test(k)) return;
+        if (tn === "INPUT" || tn === "TEXTAREA" || tn === "SELECT" || (tg && tg.isContentEditable)) return;
+        e.preventDefault(); e.stopImmediatePropagation();
+        var P = S.hold.p;
+        choose(P, k === " " ? "Space" : k);
+        holdEnd(true);
+      };
+      window.addEventListener("keydown", anyKey, true);
+      S.off.push(function () { window.removeEventListener("keydown", anyKey, true); });
     }
     var tick = function () {
       if (ov !== S) return;
@@ -7286,7 +7355,7 @@ function gridWriteToT() {
       if (pauses.length) {
         if (S.hold) {
           if (performance.now() >= S.hold.until) holdEnd(true);
-          else if (pzEl && S.hold.p.items.length) {
+          else if (pzEl && pzHas(S.hold.p)) {
             pzPlace(S.hold.p, "hold");                                  // the window changed size
             pzEl.style.opacity = S.quiet ? "0" : "1";
           }
@@ -7310,9 +7379,9 @@ function gridWriteToT() {
         if (aid) {
           pzMake();
           if (aid !== pzShowing) { pzShowing = aid; pzKey = ""; }
-          var its = [];
-          act.forEach(function (q) { its = its.concat(q.items); });
-          pzPlace({ items: its }, "s" + aid);
+          var its = [], ams = null;
+          act.forEach(function (q) { its = its.concat(q.items); if (q.msg) ams = q.msg; });   // (dev1318) the last message wins
+          pzPlace({ items: its, msg: ams, t1: 1 }, "s" + aid);
           pzEl.style.opacity = S.quiet ? "0" : "1";
         } else if (pzShowing) {
           pzShowing = "";
@@ -8609,14 +8678,16 @@ function gridWriteToT() {
   // while they show from Start to End. Its id stays 'pause'.
   KIND.pause = {
     name: 'TextArrow: arrows and text boxes', eg: '(TextArrow 45.2 pause4 | arrow block yellow 30,40 50,60 | text 10,80 Look here)',
-    help: 'Arrows and boxes of words on the picture. Either the video stops at Start and waits these seconds (Space or a tap goes on at once), or they show from Start to End while the video plays on.',
+    help: 'Arrows and boxes of words on the picture. Either the video stops at Start and waits these seconds (Space or a tap goes on at once; Wait 0 = until the viewer presses a key or taps), or they show from Start to End while the video plays on. A Message is a box of words across the bottom.',
     blank: function (tgt) {
       var now = tgt && tgt.now ? tgt.now() : null, ok = now != null && isFinite(now);
-      return { t0: ok ? cbT(now) : '', dur: String(PZ_WAIT_B), t1: ok ? cbT(now + PZ_WAIT_B) : '', plays: false, items: [], sel: -1 };
+      return { t0: ok ? cbT(now) : '', dur: String(PZ_WAIT_B), t1: ok ? cbT(now + PZ_WAIT_B) : '', plays: false, items: [], sel: -1,
+        msg: '', msgSize: 100 };
     },
     read: function (c) {
       var x = c.ov, plays = x.t1 != null;
       return { t0: x.ts ? x.ts[0] : cbT(x.t0), plays: plays,
+        msg: x.msg ? x.msg.text : '', msgSize: x.msg ? x.msg.size : 100,   // (dev1318)
         dur: plays ? String(PZ_WAIT_B) : String(Math.round(x.dur * 100) / 100),
         t1: plays ? (x.ts ? x.ts[1] : cbT(x.t1)) : cbT(x.t0 + (x.dur || PZ_WAIT_B)),
         sel: x.items.length ? 0 : -1,
@@ -8629,8 +8700,12 @@ function gridWriteToT() {
       if (v.plays) {
         if (!TIME_TOK.test(v.t1)) return { err: 'End: seconds of the video, like 49.2 or 1:06', at: 't1' };
         if (!(cbSecs(v.t1) > cbSecs(v.t0))) return { err: 'End has to be later than Start', at: 't1' };
-      } else if (!/^\d+(\.\d+)?$/.test(v.dur) || !(parseFloat(v.dur) > 0)) return { err: 'Wait: how many seconds the video waits, like 4', at: 'dur' };
+      } else if (!/^\d+(\.\d+)?$/.test(v.dur) || !(parseFloat(v.dur) >= 0)) return { err: 'Wait: how many seconds the video waits, like 4 (0 = until the viewer goes on)', at: 'dur' };
       var parts = [];
+      // (dev1318) the message box: its lines are joined with " // " in the line
+      var mw = String(v.msg || '').split('\n').map(cbTidy).join('\n').replace(/^\n+|\n+$/g, '');
+      if (mw.indexOf('|') >= 0) return { err: 'Message: the words cannot hold the | character', at: 'msg' };
+      if (/(^|\s)\/\/(\s|$)/.test(mw)) return { err: 'Message: " // " is how a new line is written; press Enter for a new line instead', at: 'msg' };
       for (var i = 0; i < v.items.length; i++) {
         var it = v.items[i];
         if (it.type === 'text') {
@@ -8640,6 +8715,7 @@ function gridWriteToT() {
         }
         parts.push(Z.word(it));
       }
+      if (mw) parts.push(Z.word({ type: 'msg', text: mw, size: v.msgSize || 100 }));
       var head = v.plays ? v.t0 + '-' + v.t1 : v.t0 + ' pause' + v.dur;
       return { lines: ['(TextArrow ' + head + parts.map(function (p) { return ' | ' + p; }).join('') + ')'] };
     }
@@ -8971,8 +9047,10 @@ function gridWriteToT() {
     if (c.kind === 'end') return 'Choices: ' + KIND.end.read(c).text.split('\n').join(' · ');
     if (c.kind === 'pause') {                    // (dev1311)
       var na = c.ov.items.filter(function (q) { return q.type === 'arrow'; }).length, nt = c.ov.items.length - na;
-      return 'TextArrow, ' + (c.ov.t1 != null ? 'video plays on' : 'waits ' + (Math.round(c.ov.dur * 100) / 100) + ' s')
-        + (na ? ' · ' + na + ' arrow' + (na === 1 ? '' : 's') : '') + (nt ? ' · ' + nt + ' text box' + (nt === 1 ? '' : 'es') : '');
+      return 'TextArrow, ' + (c.ov.t1 != null ? 'video plays on' : (c.ov.dur === 0 ? 'waits for the viewer'   // (dev1318)
+        : 'waits ' + (Math.round(c.ov.dur * 100) / 100) + ' s'))
+        + (na ? ' · ' + na + ' arrow' + (na === 1 ? '' : 's') : '') + (nt ? ' · ' + nt + ' text box' + (nt === 1 ? '' : 'es') : '')
+        + (c.ov.msg ? ' · a message' : '');
     }
     var x = c.ov, a = [x.vname ? 'picture ' + x.vname : 'row ' + x.uid];
     // (dev1316) where it is: x y, or (an older line) its cell
@@ -9569,11 +9647,18 @@ function gridWriteToT() {
           v.plays = !v.plays;
           if (v.plays && !(TIME_TOK.test(v.t1) && pzT0() != null && cbSecs(v.t1) > pzT0())) v.t1 = cbT((pzT0() || 0) + PZ_WAIT_B);
         }));
-      var durRow = row('Wait', box('dur', 'num', '6em', String(PZ_WAIT_B)), cbEl('span', 'sal-cb-note', 'seconds the video waits · wheel: 0.5 s'));
+      var durNote = cbEl('span', 'sal-cb-note', '');
+      var durRow = row('Wait', box('dur', 'num', '6em', String(PZ_WAIT_B)), durNote);
       wheel(durRow, function (n) {
         var d = parseFloat(v.dur);
-        if (!(d > 0)) d = PZ_WAIT_B;
-        v.dur = String(Math.round(Math.max(0.5, Math.min(600, d + n * 0.5)) * 10) / 10);
+        if (!(d >= 0)) d = PZ_WAIT_B;
+        v.dur = String(Math.round(Math.max(0, Math.min(600, d + n * 0.5)) * 10) / 10);   // (dev1318) down to 0
+      });
+      // (dev1318) 0 = it waits until the viewer presses a key or taps
+      var waitsForViewer = function () { return !v.plays && parseFloat(v.dur) === 0; };
+      S.paint.push(function () {
+        durNote.textContent = waitsForViewer() ? 'until the viewer presses a key or taps (the key is kept as their choice) · wheel: 0.5 s'
+          : 'seconds the video waits; 0 = until the viewer goes on · wheel: 0.5 s';
       });
       var nowE = function () { v.t1 = cbT(T.now()); cbPaint(); };
       if (inV) S.keys.e = function () { if (v.plays) nowE(); };
@@ -9581,6 +9666,27 @@ function gridWriteToT() {
         cbEl('span', 'sal-cb-note', 'wheel: 0.1 s'));
       wheel(endRow, tWheel('t1'));
       S.paint.push(function () { durRow.style.display = v.plays ? 'none' : ''; endRow.style.display = v.plays ? '' : 'none'; });
+
+      // (dev1318) MESSAGE: a box of words across the bottom of the picture, as
+      // many lines as wanted (Enter = a new line, Ctrl+Enter writes the command).
+      // Empty + Wait 0 = "Spacebar or tap to continue".
+      if (v.msgSize == null) v.msgSize = 100;
+      if (v.msg == null) v.msg = '';
+      var mta = cbEl('textarea');
+      mta.rows = 3; mta.value = v.msg; mta.spellcheck = false;
+      mta.setAttribute('data-kind', 'words');
+      mta.style.width = '100%'; mta.style.boxSizing = 'border-box';
+      mta.addEventListener('input', function () { v.msg = mta.value; fastP(); });
+      S.focusMap.msg = mta;
+      var msgChip = chip('l', function () { return 'letters: ' + Math.round(v.msgSize) + '%'; }, function () { return Math.round(v.msgSize) !== 100; },
+        function () { var k = 0; while (k < PZ_STEPS.length && PZ_STEPS[k] <= Math.round(v.msgSize)) k++; v.msgSize = PZ_STEPS[k % PZ_STEPS.length]; });
+      wheel(msgChip, function (n) { v.msgSize = Math.max(20, Math.min(600, Math.round(v.msgSize) + n * 10)); });
+      row('Message', msgChip, cbEl('span', 'sal-cb-note', 'at the bottom · wheel: 10% a notch'));
+      W.appendChild(mta);
+      S.paint.push(function () {
+        if (mta.value !== v.msg) mta.value = v.msg;
+        mta.placeholder = waitsForViewer() ? 'Empty = "' + (Z ? Z.goOn : 'Spacebar or tap to continue') + '"' : 'Words at the bottom of the picture (Enter = a new line)';
+      });
 
       W.appendChild(cbEl('div', 'sal-cb-note', inV
         ? 'On the picture: drag an arrow or a text box to move it; drag the two round ends of the picked arrow to turn or stretch it.'
@@ -9705,7 +9811,10 @@ function gridWriteToT() {
           boxKey = [b.x, b.y, b.w, b.h].map(Math.round).join(',');
           pbox.style.left = b.x + 'px'; pbox.style.top = b.y + 'px';
           pbox.style.width = b.w + 'px'; pbox.style.height = b.h + 'px';
-          var els = Z.draw(pbox, v.items, b.w, b.h);
+          // (dev1318) the message too, as the viewer will show it
+          var mt = String(v.msg || '').split('\n').map(cbTidy).join('\n').replace(/^\n+|\n+$/g, '');
+          var els = Z.draw(pbox, v.items, b.w, b.h, Z.msg ? Z.msg({ msg: mt ? { text: mt, size: v.msgSize || 100 } : null,
+            t1: v.plays ? 1 : null, dur: parseFloat(v.dur) }) : null);
           v.items.forEach(function (it, i) {
             if (!els[i]) return;
             grab(els[i], i, 'move');
