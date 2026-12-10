@@ -2451,6 +2451,29 @@ function gridOpenFullscreen(row, contained) {
         if (ev.deltaY <= 0) return;
         vpClose();
       }, { passive: false });
+
+      // (dev1332) A PLAIN wheel in the text never reached the window's row
+      // wheel (_salRowWheel): the text is its own document, so V was "stuck"
+      // on a text row (3289). A text that still scrolls the way the wheel
+      // turns keeps the wheel; otherwise it is handed on as a wheel over the
+      // frame itself (next / previous row, or the CO command if the panel is up).
+      doc.addEventListener('wheel', function (ev) {
+        if (ev.defaultPrevented || ev.ctrlKey || ev.altKey || ev.shiftKey || ev.metaKey) return;
+        const t = ev.target;
+        if (t && t.closest && t.closest('input,textarea,select')) return;
+        const se = doc.scrollingElement || doc.documentElement;
+        if (ev.deltaY > 0 && se.scrollTop + se.clientHeight < se.scrollHeight - 1) return;
+        if (ev.deltaY < 0 && se.scrollTop > 0) return;
+        for (let n = t; n && n.nodeType === 1 && n !== doc.body; n = n.parentElement) {
+          const cs = doc.defaultView.getComputedStyle(n);
+          if ((cs.overflowY === 'auto' || cs.overflowY === 'scroll') && n.scrollHeight > n.clientHeight + 1) return;
+        }
+        _salRowWheel({
+          defaultPrevented: false, altKey: false, ctrlKey: false, shiftKey: false, metaKey: false,
+          target: iframe, deltaMode: ev.deltaMode, deltaY: ev.deltaY, timeStamp: performance.now(),
+          preventDefault: function () { ev.preventDefault(); }, stopPropagation: function () {}
+        });
+      }, { passive: false });
     }
 
     const loadIframe = (html, after) => {

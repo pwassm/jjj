@@ -2528,7 +2528,10 @@ window._salLinkTextRow = function (row, maxChars) {
   if (/\.(jpe?g|png|gif|webp|svg|bmp|tiff?|avif)(\?|#|$)/i.test(row.link)) return false;
   const ft = String(row.ftext || '').trim();
   if (!ft || ft[0] === '[' || ft[0] === '{') return false;
-  if (/<(img|video|iframe|audio|source|embed|object)[\s>]/i.test(ft)) return false;
+  // (dev1332) V (no cap) reads a saved ARTICLE with pictures as text too (3286,
+  // a time.com page): the link is a web page, so the picture branch could only
+  // show it broken. G keeps its label for such rows (pictures in a cell = a smudge).
+  if (maxChars && /<(img|video|iframe|audio|source|embed|object)[\s>]/i.test(ft)) return false;
   const chars = ft.replace(/<[^>]*>/g, ' ').replace(/&[a-z#0-9]+;/gi, 'x').replace(/\s+/g, ' ').trim().length;
   return chars > 0 && (!maxChars || chars <= maxChars);
 };
