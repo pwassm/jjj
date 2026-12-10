@@ -261,6 +261,13 @@ window.addEventListener('keydown', function(e) {
       tNewRowXe();
       return false;
     }
+    // (dev1323) Alt+V = the focused row in V with the ControlOverlay panel
+    // beside it, on its first overlay (vp.js _vpOpenCoFromT)
+    if (e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && e.code === 'KeyV') {
+      e.preventDefault(); e.stopPropagation();
+      if (typeof window._vpOpenCoFromT === 'function') window._vpOpenCoFromT();
+      return false;
+    }
     // (dev0357→0358) Alt+F was tried as "unfilter" but the browser still opened
     // its native Alt+F menu on some setups — removed per user. Shift+F (handled
     // below in the bare-key dispatcher) remains the clear-all-filters hotkey.

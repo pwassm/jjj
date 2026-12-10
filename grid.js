@@ -6534,11 +6534,16 @@ function gridWriteToT() {
       }
       // (dev1311) fade: in over its first seconds, out over its last (only an
       // overlay line of the viewer carries one; a show's cells have none)
-      if (want && want.uid && want.fade > 0) {
+      // (dev1322) how far along a line that travels is (0 at From, 1 at To)
+      var M = want && want.mv, q = 0;
+      if (M) { var sp = M.t1 - M.t0; q = sp > 0 ? Math.max(0, Math.min(1, (t - M.t0) / sp)) : 0; }
+      // (dev1323) …its transparency goes from the start's to the end's
+      if (want && want.uid && (want.fade > 0 || M)) {
         // (dev1317) a video standing still shows it whole: G and a click on a
         // time land ON its first frame, where the fade would still be at 0
-        var fk = canWarm ? Math.min(1, (t - want.t0) / want.fade, (want.t1 - t) / want.fade) : 1;
-        var fo = (1 - (want.alpha > 0 ? want.alpha : 0) / 100) * (fk > 0 ? fk : 0);
+        var fk = (canWarm && want.fade > 0) ? Math.min(1, (t - want.t0) / want.fade, (want.t1 - t) / want.fade) : 1;
+        var fa = M ? M.a0 + (M.a1 - M.a0) * q : (want.alpha > 0 ? want.alpha : 0);
+        var fo = (1 - (fa > 0 ? fa : 0) / 100) * (fk > 0 ? fk : 0);
         var fs = fo >= 0.999 ? "" : String(Math.round(fo * 1000) / 1000);
         if (S.cells[cell].style.opacity !== fs) S.cells[cell].style.opacity = fs;
       }
@@ -6547,8 +6552,7 @@ function gridWriteToT() {
       // its largest, so this only ever makes it smaller). Never left / top /
       // width per frame: that would lay the page out again every frame.
       var ce = S.cells[cell];
-      if (want && want.mv && S.layer) {
-        var M = want.mv, sp = M.t1 - M.t0, q = sp > 0 ? Math.max(0, Math.min(1, (t - M.t0) / sp)) : 0;
+      if (want && M && S.layer) {
         var lw = S.layer.clientWidth, lh = S.layer.clientHeight;
         var tf = "translate(" + ((M.x1 - M.x0) * q * lw / 100).toFixed(1) + "px," + ((M.y1 - M.y0) * q * lh / 100).toFixed(1)
           + "px) scale(" + ((M.s0 + (M.s1 - M.s0) * q) / (M.big || 1)).toFixed(4) + ")";
@@ -6802,22 +6806,23 @@ function gridWriteToT() {
   }
   // (dev1322) TRAVEL: (2873 x0 y0 size80 10.7-20.1 to x60 y20 size150) = it
   // starts at x0 y0 at 80 % and goes in a straight line, at an even speed, to
-  // x60 y20 at 150 % by 20.1 s. After "to": where it ends (x, y, size; one not
-  // said = as at the start). s = the words of a line without its time →
-  // { s: the words without the end ones, end: { x, y, scale } or null }.
+  // x60 y20 at 150 % by 20.1 s. After "to": how it ends (x, y, size and
+  // (dev1323) transparency; one not said = as at the start). s = the words of
+  // a line without its time → { s: the words without the end ones, end:
+  // { x, y, scale, alpha } or null }.
   var OV_TO_RE = /(^|[\s,])to(?=[\s,]|$)/i;
   function ovTo(s) {
     s = String(s).replace(/\{[^{}]*\}/g, " ");
     var m = OV_TO_RE.exec(s);
     if (!m) return { s: s, end: null };
-    var tail = s.slice(m.index + m[0].length), e = { x: null, y: null, scale: 0 };
+    var tail = s.slice(m.index + m[0].length), e = { x: null, y: null, scale: 0, alpha: null };
     var take = function (re) {
       var k = re.exec(tail);
       if (!k) return null;
       tail = tail.slice(0, k.index) + k[1] + " " + tail.slice(k.index + k[0].length);
       return parseFloat(k[2]);
     };
-    var z = take(OV_SIZE_RE), x = take(OV_X_RE), y = take(OV_Y_RE);
+    var a = take(OV_CLEAR_RE), z = take(OV_SIZE_RE), x = take(OV_X_RE), y = take(OV_Y_RE);
     if (z == null) {
       var dm = /(^|[\s,])(double|2x|triple|3x)(?=[\s,]|$)/i.exec(tail);
       if (dm) { z = /^(double|2x)$/i.test(dm[2]) ? 200 : 300; tail = tail.slice(0, dm.index) + dm[1] + " " + tail.slice(dm.index + dm[0].length); }
@@ -6825,7 +6830,8 @@ function gridWriteToT() {
     if (x != null) e.x = Math.min(100, x);
     if (y != null) e.y = Math.min(100, y);
     if (z != null && z > 0) e.scale = Math.max(0.1, Math.min(10, z / 100));
-    return { s: s.slice(0, m.index) + m[1] + " " + tail, end: (e.x != null || e.y != null || e.scale) ? e : null };
+    if (a != null) e.alpha = Math.max(0, Math.min(100, a));
+    return { s: s.slice(0, m.index) + m[1] + " " + tail, end: (e.x != null || e.y != null || e.scale || e.alpha != null) ? e : null };
   }
   // A box of one cell's size with its top-left corner at x % / y % of the layer.
   function ovAt(el, x, y) {
@@ -6881,8 +6887,9 @@ function gridWriteToT() {
       // (dev1322) travel needs a place to start from (x y); an end the same as the start is none
       var to = null;
       if (tw.end && po.x != null) {
-        to = { x: tw.end.x != null ? tw.end.x : po.x, y: tw.end.y != null ? tw.end.y : po.y, scale: tw.end.scale || sc0 };
-        if (to.x === po.x && to.y === po.y && to.scale === sc0) to = null;
+        to = { x: tw.end.x != null ? tw.end.x : po.x, y: tw.end.y != null ? tw.end.y : po.y, scale: tw.end.scale || sc0,
+          alpha: tw.end.alpha != null ? tw.end.alpha : po.alpha };   // (dev1323)
+        if (to.x === po.x && to.y === po.y && to.scale === sc0 && to.alpha === po.alpha) to = null;
       }
       out.push({
         uid: vn ? "%" + vn + "%" : m[1], vname: vn, cell: cellLess ? "" : m[2] + m[3].toLowerCase(),
@@ -7209,7 +7216,8 @@ function gridWriteToT() {
   // (dev1322) the largest size a line has, and how it travels (null = it stays)
   function ovBig(x) { return x.to ? Math.max(x.scale, x.to.scale) : x.scale; }
   function ovMv(x, to, sc) {
-    return to ? { x0: x.x, y0: x.y, s0: sc, x1: to.x, y1: to.y, s1: to.scale, t0: x.t0, t1: x.t1, big: Math.max(sc, to.scale) } : null;
+    return to ? { x0: x.x, y0: x.y, s0: sc, x1: to.x, y1: to.y, s1: to.scale, t0: x.t0, t1: x.t1, big: Math.max(sc, to.scale),
+      a0: x.alpha || 0, a1: to.alpha != null ? to.alpha : (x.alpha || 0) } : null;   // (dev1323) transparency too
   }
   // For core.js _mlPublicRows: the overlay lines of an ftext, as written. They
   // are the part of a video row's ftext the public file has to keep.
@@ -7470,7 +7478,7 @@ function gridWriteToT() {
     if (!S || S.pvI < 0 || !o) return false;
     var x = S.list[S.pvI], key = x.x != null ? "@" + S.pvI : x.cell, el = S.cells[key];
     var sc = o.scale > 0 ? o.scale : 1, al = o.alpha > 0 ? Math.min(100, o.alpha) : 0;
-    // (dev1322) o.to = where it ends ({ x, y, scale }) or null: it stays
+    // (dev1322) o.to = how it ends ({ x, y, scale, alpha }) or null: it stays
     var to = o.to && o.x != null ? o.to : null;
     if (!el || (o.x != null) !== (x.x != null) || !!to !== !!x.to) return false;
     var big = to ? Math.max(sc, to.scale) : sc;
@@ -8560,15 +8568,25 @@ function gridWriteToT() {
   var CB_FADE = 0.1;
   function cbFadeNum(n) { return Math.round(Math.max(0, Math.min(30, +n || 0)) * 10) / 10; }
   function cbFadeTok(v) { var f = cbFadeNum(v.fade); return f === CB_FADE ? '' : 'fade' + f; }
-  // (dev1322) Where an overlay ends up (x2 y2 size2 of the form) → { x, y,
-  // size } or null: it stays where it starts ('' or the same as the start).
+  // (dev1322) How an overlay ends up (x2 y2 size2 alpha2 of the form) → what
+  // of it differs from the start { x, y, size, alpha }, or null: it stays as
+  // it starts. (dev1323) Each end value is '' until it is set itself, and
+  // then it no longer follows the start.
+  function cbSet(s) { return s != null && s !== '' && isFinite(+s); }
   function cbTo(v) {
-    if (v.x2 == null || v.x2 === '' || v.y2 === '' || v.x === '' || v.y === '') return null;
-    var ok = function (s) { return /^\d+(\.\d+)?$/.test(String(s)) && +s <= 100; };
-    if (!ok(v.x2) || !ok(v.y2)) return null;
-    var s1 = Math.round(+v.size || 100), s2 = Math.round(+v.size2 || s1);
-    if (+v.x2 === +v.x && +v.y2 === +v.y && s2 === s1) return null;
-    return { x: +v.x2, y: +v.y2, size: s2 };
+    if (v.x2 == null || v.x === '' || v.y === '') return null;
+    var ok = function (s) { return /^\d+(\.\d+)?$/.test(String(s)) && +s <= 100; }, o = {}, any = false;
+    if (ok(v.x2) && ok(v.y2) && (+v.x2 !== +v.x || +v.y2 !== +v.y)) { o.x = +v.x2; o.y = +v.y2; any = true; }
+    if (cbSet(v.size2) && +v.size2 > 0 && Math.round(+v.size2) !== Math.round(+v.size || 100)) { o.size = Math.round(+v.size2); any = true; }
+    if (cbSet(v.alpha2) && Math.round(+v.alpha2) !== Math.round(+v.alpha || 0)) { o.alpha = Math.max(0, Math.min(100, Math.round(+v.alpha2))); any = true; }
+    return any ? o : null;
+  }
+  // The "to …" words of an overlay line (dev1323: only what differs)
+  function cbToTok(v) {
+    var o = cbTo(v);
+    if (!o) return '';
+    return 'to' + (o.x != null ? ' x' + cbPct(o.x) + ' y' + cbPct(o.y) : '') + (o.size != null ? ' size' + o.size : '')
+      + (o.alpha != null ? ' transparency' + o.alpha : '');
   }
   // (dev1322) The last moment an overlay from t0 to t1 still shows: inside the
   // last frame that starts before t1. Chrome shows the frame with the largest
@@ -8582,9 +8600,10 @@ function gridWriteToT() {
   }
   // What of an overlay form the picture can follow at once (_salOvTweak)…
   function cbLive(v) {
-    var loc = v.x !== '' && v.y !== '', to = cbTo(v);
-    return { x: loc ? +v.x : null, y: loc ? +v.y : null, scale: (+v.size || 100) / 100, alpha: +v.alpha || 0, fade: cbFadeNum(v.fade),
-      to: to ? { x: to.x, y: to.y, scale: to.size / 100 } : null };   // (dev1322)
+    var loc = v.x !== '' && v.y !== '', to = cbTo(v), sc = (+v.size || 100) / 100, al = +v.alpha || 0;
+    return { x: loc ? +v.x : null, y: loc ? +v.y : null, scale: sc, alpha: al, fade: cbFadeNum(v.fade),
+      to: to ? { x: to.x != null ? to.x : +v.x, y: to.y != null ? to.y : +v.y,   // (dev1322)
+        scale: to.size != null ? to.size / 100 : sc, alpha: to.alpha != null ? to.alpha : al } : null };
   }
   // …and all the rest of it as one string: while that stays the same, the
   // picture on the video need not be put in again.
@@ -8593,7 +8612,7 @@ function gridWriteToT() {
     for (var k in v) c[k] = v[k];
     c.x = loc ? '1' : ''; c.y = loc ? '1' : ''; c.size = 100; c.alpha = 0; c.fade = CB_FADE;
     // (dev1322) travel or not is part of the shape; where it ends is not
-    if ('x2' in v) { c.x2 = tr ? '2' : ''; c.y2 = tr ? '2' : ''; c.size2 = 100; }
+    if ('x2' in v) { c.x2 = tr ? '2' : ''; c.y2 = tr ? '2' : ''; c.size2 = ''; c.alpha2 = ''; }
     var r = KIND[kind].make(c);
     return r.lines ? r.lines[0] : '';
   }
@@ -8612,7 +8631,7 @@ function gridWriteToT() {
         // (dev1322) x2 y2 size2 = where it ends ('' = where it starts); side =
         // which of the two dragging and the size set (not written)
         var v = { uid: '', size: 100, alpha: 0, fade: CB_FADE, x: '0', y: '0', t0: '', t1: '', muted: false, once: false,
-          x2: '', y2: '', size2: 100, side: 'start' };
+          x2: '', y2: '', size2: '', alpha2: '', side: 'start' };   // (dev1323) alpha2; '' = as at the start
         var now = tgt && tgt.now ? tgt.now() : null, dur = tgt && tgt.dur ? tgt.dur() : 0;
         if (now != null && isFinite(now)) {
           v.t0 = cbT(now);
@@ -8623,12 +8642,19 @@ function gridWriteToT() {
       read: function (c) {
         // (dev1316) an older line with a cell: the cell's corner becomes the Location
         var x = c.ov, at = cbCellAt(x.cell);
-        return { uid: x.uid, size: Math.round((x.scale || 1) * 100), alpha: Math.round(x.alpha || 0),
+        var r = { uid: x.uid, size: Math.round((x.scale || 1) * 100), alpha: Math.round(x.alpha || 0),
           fade: x.fade != null ? cbFadeNum(x.fade) : CB_FADE,
           x: x.x != null ? cbPct(x.x) : (at ? cbPct(at.x) : '0'), y: x.y != null ? cbPct(x.y) : (at ? cbPct(at.y) : '0'),
           t0: x.ts ? x.ts[0] : cbT(x.t0), t1: x.ts ? x.ts[1] : cbT(x.t1), muted: !x.sound, once: !!x.noloop,
-          x2: x.to ? cbPct(x.to.x) : '', y2: x.to ? cbPct(x.to.y) : '',   // (dev1322)
-          size2: Math.round(((x.to && x.to.scale) || x.scale || 1) * 100), side: 'start' };
+          side: 'start' };
+        // (dev1322) how it ends; (dev1323) an end value the same as the start's
+        // reads as not set, so it follows the start
+        var T2 = x.to, sw = Math.round((x.scale || 1) * 100), aw = Math.round(x.alpha || 0);
+        var mv = T2 && (T2.x !== x.x || T2.y !== x.y);
+        r.x2 = mv ? cbPct(T2.x) : ''; r.y2 = mv ? cbPct(T2.y) : '';
+        r.size2 = T2 && Math.round(T2.scale * 100) !== sw ? Math.round(T2.scale * 100) : '';
+        r.alpha2 = T2 && Math.round(T2.alpha || 0) !== aw ? Math.round(T2.alpha || 0) : '';
+        return r;
       },
       make: function (v) {
         // (dev1310) a row number, or the name of a picture kept in this text
@@ -8640,16 +8666,11 @@ function gridWriteToT() {
         var loc = cbLoc(v);
         if (loc.err) return loc;
         if (!loc.tok) return { err: 'Place: x and y, per cent of the screen across and down', at: 'x' };
-        // (dev1322) where it ends, written after the time: to x60 y20 size150
-        // (size always said there, so a start of 200 can end at 100)
-        var to = cbTo(v);
-        if (v.x2 !== '' && v.x2 != null && !to && !(+v.x2 === +v.x && +v.y2 === +v.y)) {
-          return { err: 'End: x and y are 0 to 100, per cent of the screen', at: 'x' };
-        }
         // (dev1316) no cell any more: x y, then the rest
+        // (dev1323) how it ends LAST: every word after "to" is the end's
+        // (to x60 y20 size150 transparency40, only what differs from the start)
         return { lines: ['(' + [pn ? '%' + pn + '%' : v.uid, loc.tok, cbSizeWord(v.size), v.t0 + '-' + v.t1,
-          to ? 'to x' + cbPct(to.x) + ' y' + cbPct(to.y) + ' size' + to.size : '',
-          v.muted ? 'muted' : '', v.once ? 'noloop' : '', cbClearTok(v), cbFadeTok(v)].filter(Boolean).join(' ') + ')'] };
+          v.muted ? 'muted' : '', v.once ? 'noloop' : '', cbClearTok(v), cbFadeTok(v), cbToTok(v)].filter(Boolean).join(' ') + ')'] };
       }
     },
     ovend: {
@@ -9192,7 +9213,8 @@ function gridWriteToT() {
     else a.push(x.cell === 'full' ? 'whole picture' : 'cell ' + x.cell + (x.free ? '-' : ''));
     var sp = Math.round((x.scale || 1) * 100);
     if (sp !== 100) a.push(sp === 200 ? 'double' : (sp === 300 ? 'triple' : sp + '%'));
-    if (x.to) a.push('travels to ' + cbPct(x.to.x) + ', ' + cbPct(x.to.y) + ' ' + Math.round(x.to.scale * 100) + '%');   // (dev1322)
+    if (x.to) a.push('ends at ' + cbPct(x.to.x) + ', ' + cbPct(x.to.y) + ' ' + Math.round(x.to.scale * 100) + '%'   // (dev1322)
+      + (Math.round(x.to.alpha || 0) !== Math.round(x.alpha || 0) ? ' ' + Math.round(x.to.alpha || 0) + '% transparent' : ''));   // (dev1323)
     if (x.alpha > 0) a.push(Math.round(x.alpha) + '% transparent');
     if (x.fade != null && cbFadeNum(x.fade) !== CB_FADE) a.push(cbFadeNum(x.fade) ? 'fade ' + cbFadeNum(x.fade) + ' s' : 'no fade');   // (dev1311)
     if (!x.sound) a.push('muted');
@@ -9338,6 +9360,14 @@ function gridWriteToT() {
   function cbPreviewSoon() {
     var S = cb;
     if (!S || S.mode !== 'v' || (S.kind !== 'ov' && S.kind !== 'ovend' && S.kind !== 'pause')) return;
+    // (dev1323) a form the playing video opened (cbFollow): the row's own
+    // picture is right as it is. Putting it in again would start its clips
+    // over and end a TextArrow's wait, so nothing until a change is made.
+    if (S.pvKeep != null) {
+      var pk = S.made && S.made.lines ? S.made.lines.join('\n') : '';
+      if (pk === S.pvKeep) return;
+      S.pvKeep = null;
+    }
     clearTimeout(S.pvT);
     var ok = !!(S.made && S.made.lines) && !(S.cmd && S.cmd.off);
     // (dev1316) a TextArrow: the viewer gets the line being built too, so it
@@ -9398,6 +9428,7 @@ function gridWriteToT() {
     S.kind = ''; S.cmd = null; S.vals = null; S.made = null; S.err = false;
     S.nowEl = null; S.nowTxt = ''; S.moveCell = null; S.onDelete = null; S.list = null;
     S.moveLoc = null; S.pics = null; S.pvFast = false;   // (dev1310)
+    S.pvKeep = null;                                     // (dev1323)
     if (S.pzOff) { try { S.pzOff(); } catch (_) {} }     // (dev1311) the Pause form's drawing on the picture
     S.pzOff = null; S.pzTick = null;
     if (S.pick) { S.pick.remove(); S.pick = null; }
@@ -9528,6 +9559,7 @@ function gridWriteToT() {
     S.kind = kind; S.cmd = cmd || null;
     var v = S.vals = (opt && opt.vals) ? opt.vals : cbVals(kind, cmd, inV ? T : null);
     var hasCell = kind === 'ov' || kind === 'ovend', words = kind === 'end' || kind === 'popup' || kind === 'var';
+    if (opt && opt.follow) { var mk0 = K.make(v); S.pvKeep = mk0.lines ? mk0.lines.join('\n') : ''; }   // (dev1323)
     var named = kind === 'var' || kind === 'popv' || kind === 'ovtxt';
     // (dev1320) its number in the list, before the heading
     var num = 0;
@@ -9647,7 +9679,8 @@ function gridWriteToT() {
       var hasLoc = function () { return v.x !== '' && v.y !== '' && isFinite(+v.x) && isFinite(+v.y); };
       var fast = function () { S.pvFast = true; cbPaint(); S.pvFast = false; };
       var endSide = function () { return kind === 'ov' && v.side === 'end'; };
-      var endInit = function () { if (v.x2 == null || v.x2 === '' || v.y2 === '') { v.x2 = v.x; v.y2 = v.y; v.size2 = v.size; } };
+      // (dev1323) only the place: the end's size and transparency are set on their own cards
+      var endInit = function () { if (v.x2 == null || v.x2 === '' || v.y2 === '') { v.x2 = v.x; v.y2 = v.y; } };
       var placeOf = function () {
         if (endSide() && v.x2 !== '' && v.y2 !== '') return { x: +v.x2, y: +v.y2 };
         return hasLoc() ? { x: +v.x, y: +v.y } : null;
@@ -9656,21 +9689,26 @@ function gridWriteToT() {
         px = cbPct(Math.max(0, Math.min(100, px))); py = cbPct(Math.max(0, Math.min(100, py)));
         if (endSide()) { endInit(); v.x2 = px; v.y2 = py; } else { v.x = px; v.y = py; }
       };
-      var szGet = function () { return endSide() && v.x2 !== '' ? (+v.size2 || 100) : v.size; };
-      var szSet = function (n) { if (endSide()) { endInit(); v.size2 = n; } else v.size = n; };
+      // (dev1323) size and transparency of the start or of the end (end = the
+      // side D picks when not said); an end value not set is the start's
+      var szGet = function (end) { if (end == null) end = endSide(); return end && cbSet(v.size2) ? +v.size2 : v.size; };
+      var szSet = function (n, end) { if (end == null) end = endSide(); if (end) v.size2 = n; else v.size = n; };
+      var alGet = function (end) { if (end == null) end = endSide(); return end && cbSet(v.alpha2) ? +v.alpha2 : v.alpha; };
+      var alSet = function (n, end) { if (end == null) end = endSide(); if (end) v.alpha2 = n; else v.alpha = n; };
+      var szStep = function (sz) { return sz >= 300 ? 100 : (sz >= 200 ? 300 : 200); };
+      var alStep = function (a) { return a >= 75 ? 0 : (Math.floor(a / 25) + 1) * 25; };
       var noLoc = function () { v.x = ''; v.y = ''; cbPaint(); };
       if (kind === 'ovend') S.keys.r = noLoc;
       if (inV) {
         var placeNote = cbEl('span', 'sal-cb-note', '');
         row('Place', placeNote, kind === 'ovend' ? cbBtn('R', 'whole picture', noLoc) : null);
         S.paint.push(function () {
-          var tr = kind === 'ov' ? cbTo(v) : null;
+          var tr = kind === 'ov' ? cbTo(v) : null, mvs = !!(tr && tr.x != null);
           placeNote.textContent = !hasLoc() ? 'the whole picture · drag it to put it somewhere'
-            : (tr ? 'starts at ' : 'at ') + v.x + ', ' + v.y + ' · ' + v.size + '%'
-              + (tr ? ' → ends at ' + cbPct(tr.x) + ', ' + cbPct(tr.y) + ' · ' + tr.size + '%' : '');
+            : (mvs ? 'starts at ' : 'at ') + v.x + ', ' + v.y + (mvs ? ' → ends at ' + cbPct(tr.x) + ', ' + cbPct(tr.y) : '');
         });
         if (kind === 'ov') {
-          var noTravel = function () { v.x2 = ''; v.y2 = ''; v.size2 = v.size; v.side = 'start'; fast(); };
+          var noTravel = function () { v.x2 = ''; v.y2 = ''; v.size2 = ''; v.alpha2 = ''; v.side = 'start'; fast(); };
           S.keys.r = noTravel;
           row('Travel', chip('d', function () { return v.side === 'end' ? 'setting where it ENDS (at To)' : 'setting where it STARTS (at From)'; },
             function () { return v.side === 'end'; }, function () { v.side = v.side === 'end' ? 'start' : 'end'; }),
@@ -9798,20 +9836,54 @@ function gridWriteToT() {
       // (dev1310) Size and Transparency: the mouse wheel over the card, 10 %
       // and 5 % a notch. Z and E step through the round values.
       // (dev1316) the picture is always whole now: no "whole picture" card
-      // (dev1322) Size is the start's or the end's, as D says
-      var whole = function () {};
-      var sizeChip = chip('z', function () {
-        var sz = szGet(), lead = endSide() ? 'size at the end: ' : (kind === 'ov' && cbTo(v) ? 'size at the start: ' : 'size: ');
-        return lead + sz + '%' + (sz === 100 ? ' (a fifth of the screen)' : (sz === 200 ? ' (double)' : (sz === 300 ? ' (triple)' : '')));
-      }, function () { return szGet() !== 100; },
-        function () { var sz = szGet(); szSet(sz >= 300 ? 100 : (sz >= 200 ? 300 : 200)); whole(); });
-      wheel(sizeChip, function (n) { szSet(Math.max(10, Math.min(1000, szGet() + n * 10))); whole(); });
-      var clearChip = chip('e', function () { return 'transparency: ' + v.alpha + '%'; }, function () { return v.alpha > 0; },
-        function () { v.alpha = v.alpha >= 75 ? 0 : (Math.floor(v.alpha / 25) + 1) * 25; });
-      wheel(clearChip, function (n) { v.alpha = Math.max(0, Math.min(100, v.alpha + n * 5)); });
-      row('Size', sizeChip, cbEl('span', 'sal-cb-note', 'mouse wheel: 10% a notch'));
-      row('Transparency', clearChip, cbEl('span', 'sal-cb-note', 'mouse wheel: 5% a notch, 0 = solid'))
-        .firstChild.style.width = 'auto';   // a longer word than the other labels
+      // (dev1323) An overlay during the video, in V: a Start row and an End row,
+      // each with its own Size and Transparency card (Phil). Wheel over a card
+      // = that card; Z / E step the side D picks (its row label is yellow). An
+      // end card says "as at the start" until it is set itself.
+      var szTxt = function (sz) { return sz + '%' + (sz === 100 ? ' (a fifth of the screen)' : (sz === 200 ? ' (double)' : (sz === 300 ? ' (triple)' : ''))); };
+      if (inV && kind === 'ov') {
+        var card = function (cap, text, isOn, click) {
+          var c = cbEl('div', 'sal-cb-chip'), k = cbCap(cap), tx = cbEl('span', '', '');
+          c.setAttribute('role', 'button');
+          c.appendChild(k); c.appendChild(tx);
+          c.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); click(); fast(); });
+          S.paint.push(function () { c.classList.toggle('on', !!isOn()); tx.textContent = text(); });
+          return { el: c, cap: k };
+        };
+        var sideRow = function (end) {
+          var szc = card('Z', function () {
+            return 'size: ' + (end && !cbSet(v.size2) ? 'as at the start (' + szGet(end) + '%)' : szTxt(szGet(end)));
+          }, function () { return szGet(end) !== 100; }, function () { szSet(szStep(szGet(end)), end); });
+          wheel(szc.el, function (n) { szSet(Math.max(10, Math.min(1000, szGet(end) + n * 10)), end); });
+          var alc = card('E', function () {
+            return 'transparency: ' + (end && !cbSet(v.alpha2) ? 'as at the start (' + alGet(end) + '%)' : alGet(end) + '%');
+          }, function () { return alGet(end) > 0; }, function () { alSet(alStep(alGet(end)), end); });
+          wheel(alc.el, function (n) { alSet(Math.max(0, Math.min(100, alGet(end) + n * 5)), end); });
+          var r = row(end ? 'End' : 'Start', szc.el, alc.el);
+          S.paint.push(function () {
+            var mine = (v.side === 'end') === end;
+            r.firstChild.style.color = mine ? '#ffe98a' : '';
+            szc.cap.style.opacity = alc.cap.style.opacity = mine ? '' : '.35';
+          });
+        };
+        sideRow(false);
+        sideRow(true);
+        S.keys.z = function () { szSet(szStep(szGet())); fast(); };
+        S.keys.e = function () { alSet(alStep(alGet())); fast(); };
+        W.appendChild(cbEl('div', 'sal-cb-note', 'Start = at From, End = at To; it changes evenly between them. Mouse wheel over a card: '
+          + 'size 10%, transparency 5% a notch (0 = solid). Z / E step the yellow side (D switches it).'));
+      } else {
+        var whole = function () {};
+        var sizeChip = chip('z', function () { return 'size: ' + szTxt(szGet()); }, function () { return szGet() !== 100; },
+          function () { szSet(szStep(szGet())); whole(); });
+        wheel(sizeChip, function (n) { szSet(Math.max(10, Math.min(1000, szGet() + n * 10))); whole(); });
+        var clearChip = chip('e', function () { return 'transparency: ' + alGet() + '%'; }, function () { return alGet() > 0; },
+          function () { alSet(alStep(alGet())); });
+        wheel(clearChip, function (n) { alSet(Math.max(0, Math.min(100, alGet() + n * 5))); });
+        row('Size', sizeChip, cbEl('span', 'sal-cb-note', 'mouse wheel: 10% a notch'));
+        row('Transparency', clearChip, cbEl('span', 'sal-cb-note', 'mouse wheel: 5% a notch, 0 = solid'))
+          .firstChild.style.width = 'auto';   // a longer word than the other labels
+      }
       // (dev1311) Fade: the seconds it takes to come up and to go. The mouse
       // wheel over the card = 0.1 s a notch; F steps 0, 0.1, 0.5, 1.
       var fadeChip = chip('f', function () { return 'fade: ' + cbFadeNum(v.fade) + ' s' + (cbFadeNum(v.fade) ? '' : ' (none)'); },
@@ -10452,7 +10524,57 @@ function gridWriteToT() {
   }
   // tgt = what only the viewer can give: { row, host, vid, live(), now(), dur(),
   // togglePlay(), seek(t), remount(kind) }.
-  function cbOpenV(tgt) {
+  // (dev1323) FOLLOW. While the video plays (or a TextArrow holds it), the
+  // panel shows the form of the overlay that is up; with none up it shows the
+  // numbered list. Two or more up at once: the one that came up last (latest
+  // start; Phil: "newest opened one is the one that shows"). Left alone: a
+  // new command being made, the list of kinds, typing in a box, a row that
+  // cannot be written. A form keeps its place while its own overlay is up or
+  // less than 3 s ahead (the TextArrow form's P plays from 2 s before).
+  // Windows: an overlay From-To; a TextArrow that plays on Start-End, one that
+  // waits from its moment for 0.3 s (the video stands there while it waits);
+  // the end ones from their seconds before the end on.
+  function cbTimeline(doc, d) {
+    var out = [];
+    docCmds(doc).forEach(function (c) {
+      if (c.off || c.bad || c.dup || c.hasImg) return;
+      var a = null, b = null;
+      if (c.kind === 'ov') { a = c.ov.t0; b = c.ov.t1; }
+      else if (c.kind === 'pause') { a = c.ov.t1 != null ? c.ov.t0 : c.ov.t0 - 0.02; b = c.ov.t1 != null ? c.ov.t1 : c.ov.t0 + 0.3; }
+      else if ((c.kind === 'ovend' || c.kind === 'ovtxt') && d > 0 && isFinite(d)) {
+        var fe = c.kind === 'ovend' ? c.ov.fromEnd : (c.f && c.f.v ? c.f.v.fromEnd : null);
+        if (fe != null && isFinite(fe)) { a = Math.max(0, d - fe); b = d + 1; }
+      }
+      if (a != null && b > a) out.push({ c: c, a: a, b: b });
+    });
+    return out;
+  }
+  function cbFollow(S) {
+    var T = S.tgt, vd = T.vid, Z = window._salPz;
+    if (!vd || !(!vd.paused || (Z && Z.holding && Z.holding()))) return;
+    if (S.view === 'pick' || S.lock || (S.view === 'form' && !S.cmd)) return;
+    var ae = document.activeElement;
+    if (ae && S.wrap.contains(ae) && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA')) return;
+    var doc = T.editor.state.doc, d = T.dur ? T.dur() : 0;
+    if (!S.fw || S.fw.doc !== doc || S.fw.d !== d) S.fw = { doc: doc, d: d, list: cbTimeline(doc, d) };
+    var t = vd.currentTime, best = null, cur = S.view === 'form' ? S.cmd : null;
+    S.fw.list.forEach(function (w) {
+      if (t >= w.a && t < w.b && (!best || w.a > best.a || (w.a === best.a && w.c.a > best.c.a))) best = w;
+    });
+    if (best) {
+      if (!cur || !cbSame(cur, best.c)) cbForm(best.c.kind, best.c, { follow: true });
+      return;
+    }
+    if (S.view !== 'form') return;
+    if (cur) {
+      var own = S.fw.list.filter(function (w) { return cbSame(w.c, cur); })[0];
+      if (own && t >= own.a - 3 && t < own.b) return;
+    }
+    cbListView();
+  }
+  // (dev1323) opt.first = open on the first overlay of the row (time order),
+  // if it has one (Alt+V)
+  function cbOpenV(tgt, opt) {
     cbClose();
     var X = window.XE2, row = tgt && tgt.row;
     var fs = document.getElementById('gridFullscreen'), content = tgt && tgt.host && tgt.host.parentNode;
@@ -10497,8 +10619,17 @@ function gridWriteToT() {
         if (hb !== S.pickHb) { S.pickHb = hb; S.pick.style.bottom = hb; }
       }
       if (S.pzTick) { try { S.pzTick(); } catch (_) {} }   // (dev1311)
+      try { cbFollow(S); } catch (e) { console.warn('[cb] follow', e); }   // (dev1323)
+      if (cb !== S) return;
       S.raf = requestAnimationFrame(tick);
     };
+    // (dev1323) Alt+V: straight into the row's first overlay, the video there
+    if (opt && opt.first && !S.lock) {
+      var c1 = docCmds(api.editor.state.doc).filter(function (c) {
+        return !c.off && !c.bad && !c.dup && !c.hasImg && (c.kind === 'ov' || c.kind === 'pause' || c.kind === 'ovend' || c.kind === 'ovtxt');
+      }).sort(function (a, b) { return a.t - b.t; })[0];
+      if (c1) cbEdit(c1);
+    }
     tick();
     return true;
   }

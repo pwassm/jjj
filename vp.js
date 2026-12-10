@@ -3473,7 +3473,8 @@ function _vpVcMountRow(host, vid, row, resume, skipOpen, retRow) {
 // (dev1308) Alt+V = the video commands panel (grid.js COMMAND BUILDER): beside
 // the video, this row's commands in time order, to add, change, switch off and
 // remove. Dev only, and only on a video FILE (the commands are read nowhere else).
-function _vpCmdPanel() {
+// (dev1323) opt.first = open on the row's first overlay (Alt+V)
+function _vpCmdPanel(opt) {
   const cbx = window.salCb;
   if (!cbx || typeof cbx.openV !== 'function') return;
   if (cbx.isOpen()) { cbx.close(); return; }
@@ -3514,8 +3515,38 @@ function _vpCmdPanel() {
       if (!live()) return;
       _vpVcMountRow(host, vid, r || row, false, !!skipOpen, row);
     }
-  });
+  }, opt || null);
 }
+
+// (dev1323) Alt+V on T: the focused row opens in V with the ControlOverlay
+// panel beside it, on the row's first overlay (the panel waits on its list
+// when there is none). Phil: no V first. The panel needs the video element,
+// so it waits for V to have mounted it (3 s at most).
+function _vpOpenCoFromT() {
+  let row = null;
+  if (typeof focus !== 'undefined' && focus !== null && typeof vr === 'function') {
+    const di = vr(focus.r);
+    if (di >= 0 && di < data.length) row = data[di];
+  }
+  if (!row) { if (typeof toast === 'function') toast('Select a row first', 1500); return; }
+  const gOvl = document.getElementById('gridOverlay');
+  if (gOvl && gOvl.style.display !== 'flex') {
+    gOvl.style.display = 'flex';
+    window._vpForcedGridFromT = true;   // as V does: vpClose hides it again
+  }
+  gridOpenFullscreen(row);
+  let n = 0;
+  const wait = () => {
+    const st = _vpState, el = st && st.player && st.player.el;
+    if (st && st.row === row && (st.isYT || st.imageMode || el)) {
+      if (window.salCb && !window.salCb.isOpen()) _vpCmdPanel({ first: true });
+      return;
+    }
+    if (++n < 180 && document.getElementById('gridFullscreen').style.display === 'flex') requestAnimationFrame(wait);
+  };
+  requestAnimationFrame(wait);
+}
+window._vpOpenCoFromT = _vpOpenCoFromT;
 
 // (dev1319) On a video FILE in V:
 //   Ctrl+Alt+wheel = one frame on (down) / back (up), the video paused.
@@ -3749,7 +3780,7 @@ function vpKeyHandler(e) {
     const _t = e.target, _tag = _t && _t.tagName;
     if (!(_tag === 'INPUT' || _tag === 'TEXTAREA' || (_t && _t.isContentEditable))) {
       e.preventDefault(); e.stopImmediatePropagation();
-      _vpCmdPanel();
+      _vpCmdPanel({ first: true });   // (dev1323) on the first overlay
       return;
     }
   }
