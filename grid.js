@@ -10971,6 +10971,8 @@ function gridWriteToT() {
   window.salCb = {
     openXe: cbOpenXe, openV: cbOpenV, close: cbClose, step: cbStep,   // (dev1319) step
     isOpen: function () { return !!cb; },
+    mode: function () { return cb ? cb.mode : ''; },   // (dev1327) 'v' = the panel beside V, 'xe' = the box in Xe
+    sheetUp: function () { return !!(cb && cb.rec); },   // (dev1327) the recent-rows sheet is up
     // for the headless check of the reading and writing
     _docLines: docLines, _docCmds: docCmds, _put: cbPut, _drop: cbDrop, _flip: cbFlip, _kinds: KIND,
     _xeAt: cbXeAt, _vAt: cbVAt, _find: cbFind, _atCursor: cbAtCursor

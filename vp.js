@@ -3602,7 +3602,23 @@ function _vpAltWheelKeyUp(e) {
 // A wheel over something that scrolls (a long text, the CO panel, a list) or
 // over a box that uses the wheel itself stays theirs. One row a notch, at
 // most one every 0.3 s. Not from G, not in a slideshow, not in user mode.
+// (dev1327) Context first (Phil):
+//   CO panel open in V -> the wheel = the next / previous CO command (as
+//                         Alt+wheel), not the next row; a long list in the
+//                         panel still scrolls, the recent-rows sheet too.
+//   Xe                 -> the wheel scrolls a long text only once it has been
+//                         CLICKED IN since this row opened (Xe puts the caret
+//                         there by itself, so focus alone says nothing); a
+//                         click elsewhere in Xe but the toolbar ends that.
+//                         Not clicked in: the wheel over the text = rows.
 let _salRwAcc = 0, _salRwLast = 0, _salRwAt = 0;
+let _salXeTextOv = null;   // (dev1327) the Xe overlay whose text was last clicked in
+window.addEventListener('pointerdown', function (e) {
+  const t = e.target, xo = document.getElementById('xe2Overlay');
+  if (!xo || !t || !t.closest || !xo.contains(t)) return;
+  if (t.closest('#xe2Editor')) _salXeTextOv = xo;
+  else if (!t.closest('#xe2Toolbar')) _salXeTextOv = null;
+}, true);
 function _salWheelScrolls(t, stop) {
   for (let n = t; n && n.nodeType === 1; n = n.parentElement) {
     if (n.matches('input,textarea,select')) return true;
@@ -3623,14 +3639,23 @@ function _salRowWheel(e) {
   const xo = document.getElementById('xe2Overlay');
   const eo = document.getElementById('video-editor-overlay');
   const fs = document.getElementById('gridFullscreen');
-  let ctx = '', stop = null;
+  const cbx = window.salCb;
+  let ctx = '', stop = null, skipScroll = false;
   if (xo && xo.contains(t)) {
     if (fromG || !window.XE2 || typeof window.XE2.currentRow !== 'function' || !window.XE2.currentRow()) return;
-    if (document.getElementById('teSlideOverlay') || (window.salCb && window.salCb.isOpen())) return;
+    if (document.getElementById('teSlideOverlay') || (cbx && cbx.isOpen())) return;
+    // (dev1327) over the text: clicked in = a long text scrolls (as before);
+    // not clicked in = the row wheel, however long the text
+    if (t.closest('#xe2Editor') && _salXeTextOv !== xo) skipScroll = true;
     ctx = 'xe'; stop = xo;
   } else if (eo && eo.contains(t) && eo.style.display !== 'none') {
     if (fromG || typeof eo._veStep !== 'function') return;
     ctx = 'e'; stop = eo;
+  } else if (fs && fs.style.display === 'flex' && fs.contains(t)
+             && cbx && cbx.isOpen() && typeof cbx.mode === 'function' && cbx.mode() === 'v') {
+    // (dev1327) the CO panel is open: the wheel steps its commands
+    if (typeof cbx.step !== 'function' || (cbx.sheetUp && cbx.sheetUp())) return;
+    ctx = 'co'; stop = fs;
   } else if (fs && fs.style.display === 'flex' && fs.contains(t)) {
     if (window._fromShareableMenu || window._vpReturnTo || t.closest('.sal-cb')) return;
     const fromT = !!window._vpForcedGridFromT;
@@ -3640,7 +3665,7 @@ function _salRowWheel(e) {
     if (!cur || cur._userLink) return;
     ctx = fromT ? 'v' : 'ie'; stop = fs;
   } else return;
-  if (!(ctx === 'e' && t.id === 've-swipe-catcher') && _salWheelScrolls(t, stop)) return;
+  if (!skipScroll && !(ctx === 'e' && t.id === 've-swipe-catcher') && _salWheelScrolls(t, stop)) return;
   const px = e.deltaMode === 1 ? e.deltaY * 33 : (e.deltaMode === 2 ? e.deltaY * 100 : e.deltaY);
   if (!px) return;
   e.preventDefault(); e.stopPropagation();
@@ -3654,6 +3679,7 @@ function _salRowWheel(e) {
   _salRwLast = e.timeStamp;
   if (!dir || e.timeStamp - _salRwAt < 300) return;
   _salRwAt = e.timeStamp;
+  if (ctx === 'co') { cbx.step(dir); return; }   // (dev1327)
   if (ctx === 'e') { eo._veStep(dir); return; }
   // the row of T next to the one up now
   const cur = ctx === 'xe' ? window.XE2.currentRow() : window._vpCurrentRow;
