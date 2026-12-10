@@ -3166,6 +3166,8 @@ function gridOpenFullscreen(row, contained) {
   
   // Keyboard handler
   document.addEventListener('keydown', vpKeyHandler, true);
+  window.addEventListener('wheel', _vpAltWheel, { capture: true, passive: false });   // (dev1319)
+  window.addEventListener('keyup', _vpAltWheelKeyUp, true);
 }
 
 // (dev1254) The site's front page, for a locked share link's way out:
@@ -3515,6 +3517,50 @@ function _vpCmdPanel() {
   });
 }
 
+// (dev1319) On a video FILE in V:
+//   Ctrl+Alt+wheel = one frame on (down) / back (up), the video paused.
+//   Alt+wheel = the next (down) / previous (up) ControlOverlay command of this
+//   row, opened in the panel (the panel opens if it is shut), the video at its
+//   place. AutoHotkey's own Ctrl+Alt+wheel lets it through in the SLAM tab.
+// A touchpad's many small moves add up to one notch.
+let _vpAwAcc = 0, _vpAwLast = 0, _vpAwAlt = false;
+function _vpAltWheel(e) {
+  if (!e.altKey || e.shiftKey || e.metaKey) return;
+  const fs = document.getElementById('gridFullscreen');
+  if (!fs || fs.style.display !== 'flex') return;
+  const st = _vpState, vid = st && st.player && st.player.el;
+  if (!st || st.isYT || !vid || vid.tagName !== 'VIDEO') return;
+  const px = e.deltaMode === 1 ? e.deltaY * 33 : (e.deltaMode === 2 ? e.deltaY * 100 : e.deltaY);
+  if (!px) return;
+  e.preventDefault(); e.stopImmediatePropagation();   // not the page zoom of Ctrl+wheel
+  _vpAwAlt = true;
+  let dir = 0;
+  if (Math.abs(px) >= 30) { dir = px > 0 ? 1 : -1; _vpAwAcc = 0; }
+  else {
+    if (e.timeStamp - _vpAwLast > 400) _vpAwAcc = 0;
+    _vpAwAcc += px;
+    if (Math.abs(_vpAwAcc) >= 60) { dir = _vpAwAcc > 0 ? 1 : -1; _vpAwAcc = 0; }
+  }
+  _vpAwLast = e.timeStamp;
+  if (!dir) return;
+  if (e.ctrlKey) {
+    if (_vpIsPlaying()) _vpPauseNow();
+    vpSeekRelative(dir * _vpFrameSec());
+    return;
+  }
+  if (typeof _isUserMode === 'function' && _isUserMode()) return;
+  const cbx = window.salCb;
+  if (!cbx || typeof cbx.step !== 'function') return;
+  if (!cbx.isOpen()) { _vpCmdPanel(); if (!cbx.isOpen()) return; }
+  cbx.step(dir);
+}
+// Alt let go after a wheel: not the browser's "Alt alone = its menu"
+function _vpAltWheelKeyUp(e) {
+  if (e.key !== 'Alt' || !_vpAwAlt) return;
+  _vpAwAlt = false;
+  e.preventDefault();
+}
+
 function vpCloseX() {
   if (window._vpReturnTo) { vpClose(); return; }   // (dev1293) back to the slide that opened this row
   if (!window._lockedUid) { vpClose(); return; }
@@ -3670,6 +3716,8 @@ function vpClose() {
     window._vpForcedGridFromT = false;
   }
   document.removeEventListener('keydown', vpKeyHandler, true);
+  window.removeEventListener('wheel', _vpAltWheel, { capture: true });   // (dev1319)
+  window.removeEventListener('keyup', _vpAltWheelKeyUp, true);
   // (dev0644) Re-sync sectioned grid cells to the reader's last page
   // (_salSectIdxByUid) so ↓/Esc lands with the t cell "back in frame".
   if (typeof window._gridSectionSyncAll === 'function') window._gridSectionSyncAll();

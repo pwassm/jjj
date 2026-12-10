@@ -6965,10 +6965,15 @@ function gridWriteToT() {
       p = p.replace(/\s+/g, " ").trim();
       // (dev1318) | message size130 Words // next line   the message box at the
       // bottom of the picture; " // " = a new line (a line of ftext has none)
-      var mm = /^(?:message|msg)\b\s*(?:size\s*(\d+(?:\.\d+)?)%?\s+)?(.*)$/i.exec(p);
+      // (dev1319) | message x5 y70 size130 Words   x y = its top-left corner,
+      // per cent of the picture (moved there by a drag in the builder); not
+      // said = across the bottom, in the middle. Words with only a place = the
+      // "Spacebar or tap to continue" of a wait 0, put there.
+      var mm = /^(?:message|msg)\b\s*(?:x(-?\d+(?:\.\d+)?)\s+y(-?\d+(?:\.\d+)?)(?:\s+|$))?(?:size\s*(\d+(?:\.\d+)?)%?(?:\s+|$))?(.*)$/i.exec(p);
       if (mm) {
-        var mt = pzLines(mm[2]);
-        if (mt) msg = { text: mt, size: mm[1] ? pzNum(+mm[1], 20, 600) : 100 };
+        var mt = pzLines(mm[4]), mxy = mm[1] != null && mm[2] != null;
+        if (mt || mxy) msg = { text: mt, size: mm[3] ? pzNum(+mm[3], 20, 600) : 100,
+          x: mxy ? pzNum(+mm[1], 0, 100) : null, y: mxy ? pzNum(+mm[2], 0, 100) : null };
         return;
       }
       var m = /^(arrow|ring|text)\b\s*(.*)$/i.exec(p);
@@ -7001,8 +7006,9 @@ function gridWriteToT() {
   function pzWord(it) {
     var n = function (v) { return String(Math.round(v * 10) / 10); };
     var sz = Math.round(it.size || 100) === 100 ? "" : " size" + Math.round(it.size);
-    if (it.type === "msg") return "message" + sz + " " + String(it.text).split(/\n/)   // (dev1318)
-      .map(function (l) { return l.replace(/\s+/g, " ").trim(); }).join(" // ");
+    if (it.type === "msg") return ("message" + (it.x != null && it.y != null ? " x" + n(it.x) + " y" + n(it.y) : "")   // (dev1319) its place
+      + sz + " " + String(it.text || "").split(/\n/)   // (dev1318)
+      .map(function (l) { return l.replace(/\s+/g, " ").trim(); }).join(" // ")).trim();
     if (it.type === "text") return "text " + n(it.x) + "," + n(it.y) + sz + " " + String(it.text).replace(/\s+/g, " ").trim();
     return (it.style === "ring" ? "ring " : "arrow " + it.style + " ") + it.color + " "
       + n(it.x1) + "," + n(it.y1) + " " + n(it.x2) + "," + n(it.y2) + sz + (it.style === "curve" && it.bend === -1 ? " flip" : "");
@@ -7035,6 +7041,10 @@ function gridWriteToT() {
       md.className = "sal-pz-msg";
       md.textContent = msg.text;
       md.style.fontSize = Math.max(11, H * PZ_TEXT * 1.1 * (msg.size || 100) / 100).toFixed(1) + "px";
+      if (msg.x != null && msg.y != null) {   // (dev1319) put where it was dragged
+        md.style.left = msg.x + "%"; md.style.top = msg.y + "%";
+        md.style.bottom = "auto"; md.style.transform = "none";
+      }
       box.appendChild(md);
     }
     (items || []).forEach(function (it, i) {
@@ -7073,9 +7083,10 @@ function gridWriteToT() {
       + "font-family:system-ui,Segoe UI,Arial,sans-serif;white-space:pre-wrap;overflow-wrap:anywhere;"
       + "box-shadow:0 3px 12px rgba(0,0,0,.55);}"
       // (dev1318) the message: across the bottom of the picture, as long as it needs
-      + ".sal-pz-msg{position:absolute;left:50%;bottom:4%;transform:translateX(-50%);max-width:90%;max-height:80%;overflow:hidden;"
+      // (dev1319) words to the left; as wide as its longest line (not squeezed by left:50%)
+      + ".sal-pz-msg{position:absolute;left:50%;bottom:4%;transform:translateX(-50%);width:max-content;max-width:90%;max-height:80%;overflow:hidden;"
       + "box-sizing:border-box;padding:.35em .9em;border-radius:.45em;background:rgba(12,14,20,.84);color:#fff;"
-      + "border:1px solid rgba(255,255,255,.35);line-height:1.35;text-align:center;pointer-events:none;"
+      + "border:1px solid rgba(255,255,255,.35);line-height:1.35;text-align:left;pointer-events:none;"
       + "font-family:system-ui,Segoe UI,Arial,sans-serif;white-space:pre-wrap;overflow-wrap:anywhere;box-shadow:0 3px 12px rgba(0,0,0,.55);}";
     document.head.appendChild(s);
   }
@@ -7083,7 +7094,8 @@ function gridWriteToT() {
   // "Spacebar or tap to continue" line
   function pzMsg(P) {
     if (P.msg && P.msg.text) return P.msg;
-    return (P.t1 == null && P.dur === 0) ? { text: PZ_GO_ON, size: 100 } : null;
+    var m0 = P.msg || {};   // (dev1319) a message with only a place puts this line there
+    return (P.t1 == null && P.dur === 0) ? { text: PZ_GO_ON, size: m0.size || 100, x: m0.x, y: m0.y } : null;
   }
   // For the command builder (grid.js VIDEO COMMANDS section).
   window._salPz = { read: pzRead, word: pzWord, box: pzBox, draw: pzDraw, css: pzCss, kinds: PZ_KINDS, colors: PZ_COLORS,
@@ -8373,6 +8385,9 @@ function gridWriteToT() {
       if (!layer.isConnected || !vid.isConnected) { close(); return; }
       var hb = host.style.bottom || '0px';   // the room V leaves for its toolbar
       if (hb !== S.hb) { S.hb = hb; layer.style.bottom = hb; }
+      // (dev1319) the opening popup goes once the video is off its first
+      // frame (a step, a jump, a wheel), not only when it plays
+      if (S.opening && vid.currentTime >= 0.03) hideOpen();
       if (S.ebox) {
         var du = vid.duration;
         var eon = !S.opening && (S.resume || vid.ended
@@ -8682,12 +8697,13 @@ function gridWriteToT() {
     blank: function (tgt) {
       var now = tgt && tgt.now ? tgt.now() : null, ok = now != null && isFinite(now);
       return { t0: ok ? cbT(now) : '', dur: String(PZ_WAIT_B), t1: ok ? cbT(now + PZ_WAIT_B) : '', plays: false, items: [], sel: -1,
-        msg: '', msgSize: 100 };
+        msg: '', msgSize: 100, msgX: null, msgY: null };
     },
     read: function (c) {
       var x = c.ov, plays = x.t1 != null;
       return { t0: x.ts ? x.ts[0] : cbT(x.t0), plays: plays,
         msg: x.msg ? x.msg.text : '', msgSize: x.msg ? x.msg.size : 100,   // (dev1318)
+        msgX: x.msg && x.msg.x != null ? x.msg.x : null, msgY: x.msg && x.msg.y != null ? x.msg.y : null,   // (dev1319)
         dur: plays ? String(PZ_WAIT_B) : String(Math.round(x.dur * 100) / 100),
         t1: plays ? (x.ts ? x.ts[1] : cbT(x.t1)) : cbT(x.t0 + (x.dur || PZ_WAIT_B)),
         sel: x.items.length ? 0 : -1,
@@ -8715,7 +8731,10 @@ function gridWriteToT() {
         }
         parts.push(Z.word(it));
       }
-      if (mw) parts.push(Z.word({ type: 'msg', text: mw, size: v.msgSize || 100 }));
+      // (dev1319) its place, when dragged; a place alone is kept for a wait 0's "Spacebar or tap" line
+      var mxy = v.msgX != null && v.msgY != null;
+      if (mw || (mxy && !v.plays && parseFloat(v.dur) === 0))
+        parts.push(Z.word({ type: 'msg', text: mw, size: v.msgSize || 100, x: mxy ? v.msgX : null, y: mxy ? v.msgY : null }));
       var head = v.plays ? v.t0 + '-' + v.t1 : v.t0 + ' pause' + v.dur;
       return { lines: ['(TextArrow ' + head + parts.map(function (p) { return ' | ' + p; }).join('') + ')'] };
     }
@@ -8986,6 +9005,7 @@ function gridWriteToT() {
       '.sal-cb-pz{position:absolute;inset:0;z-index:62;pointer-events:none}' +
       '.sal-cb-pzbox{transition:none}' +
       '.sal-cb-pzbox .sal-pz-text{pointer-events:auto;cursor:move;user-select:none;touch-action:none}' +
+      '.sal-cb-pzbox .sal-pz-msg{pointer-events:auto;cursor:move;user-select:none;touch-action:none}' +   // (dev1319)
       '.sal-cb-pzbox .sal-pz-text.sal-cb-pzsel{outline:2px dashed #ffe98a;outline-offset:2px}' +
       '.sal-cb-pzbox g{cursor:move;touch-action:none}' +
       '.sal-cb-pzh{position:absolute;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;pointer-events:auto;' +
@@ -9681,7 +9701,17 @@ function gridWriteToT() {
       var msgChip = chip('l', function () { return 'letters: ' + Math.round(v.msgSize) + '%'; }, function () { return Math.round(v.msgSize) !== 100; },
         function () { var k = 0; while (k < PZ_STEPS.length && PZ_STEPS[k] <= Math.round(v.msgSize)) k++; v.msgSize = PZ_STEPS[k % PZ_STEPS.length]; });
       wheel(msgChip, function (n) { v.msgSize = Math.max(20, Math.min(600, Math.round(v.msgSize) + n * 10)); });
-      row('Message', msgChip, cbEl('span', 'sal-cb-note', 'at the bottom · wheel: 10% a notch'));
+      // (dev1319) dragged on the picture = put there; R = back to the bottom
+      var msgHome = function () { v.msgX = null; v.msgY = null; };
+      S.keys.r = function () { msgHome(); cbPaint(); };
+      var msgR = cbBtn('R', 'back to the bottom', S.keys.r);
+      var msgNote = cbEl('span', 'sal-cb-note', '');
+      row('Message', msgChip, msgR, msgNote);
+      S.paint.push(function () {
+        var placed = v.msgX != null && v.msgY != null;
+        msgR.style.display = placed ? '' : 'none';
+        msgNote.textContent = (placed ? 'where you put it' : 'at the bottom') + (inV ? ' · drag it on the picture' : '') + ' · wheel: 10% a notch';
+      });
       W.appendChild(mta);
       S.paint.push(function () {
         if (mta.value !== v.msg) mta.value = v.msg;
@@ -9813,8 +9843,24 @@ function gridWriteToT() {
           pbox.style.width = b.w + 'px'; pbox.style.height = b.h + 'px';
           // (dev1318) the message too, as the viewer will show it
           var mt = String(v.msg || '').split('\n').map(cbTidy).join('\n').replace(/^\n+|\n+$/g, '');
-          var els = Z.draw(pbox, v.items, b.w, b.h, Z.msg ? Z.msg({ msg: mt ? { text: mt, size: v.msgSize || 100 } : null,
+          var mxy = v.msgX != null && v.msgY != null;   // (dev1319) and where it was put
+          var els = Z.draw(pbox, v.items, b.w, b.h, Z.msg ? Z.msg({ msg: (mt || mxy) ? { text: mt, size: v.msgSize || 100,
+            x: mxy ? v.msgX : null, y: mxy ? v.msgY : null } : null,
             t1: v.plays ? 1 : null, dur: parseFloat(v.dur) }) : null);
+          // (dev1319) the message box is dragged like a text box
+          var mEl = pbox.querySelector('.sal-pz-msg');
+          if (mEl) {
+            shield(mEl);
+            mEl.title = 'Drag it where it should be. R puts it back at the bottom';
+            mEl.addEventListener('pointerdown', function (e) {
+              if (e.button) return;
+              e.preventDefault();
+              var r = pbox.getBoundingClientRect(), m = mEl.getBoundingClientRect();
+              if (!(r.width > 0 && r.height > 0)) return;
+              drag = { mode: 'msg', x: e.clientX, y: e.clientY, w: r.width, h: r.height,
+                o: { x: (m.left - r.left) / r.width * 100, y: (m.top - r.top) / r.height * 100 } };
+            });
+          }
           v.items.forEach(function (it, i) {
             if (!els[i]) return;
             grab(els[i], i, 'move');
@@ -9833,6 +9879,14 @@ function gridWriteToT() {
         };
         var mv = function (e) {
           if (!drag) return;
+          if (drag.mode === 'msg') {   // (dev1319)
+            if (cb !== S) { drag = null; return; }
+            e.preventDefault();
+            v.msgX = lim(drag.o.x + (e.clientX - drag.x) / drag.w * 100);
+            v.msgY = lim(drag.o.y + (e.clientY - drag.y) / drag.h * 100);
+            fastP();
+            return;
+          }
           var it = v.items[drag.i], o = drag.o;
           if (cb !== S || !it) { drag = null; return; }
           e.preventDefault();
@@ -9958,6 +10012,34 @@ function gridWriteToT() {
     var first = hasCell ? S.focusMap.uid : (kind === 'var' && cmd ? S.focusMap.text : (S.focusMap.name || S.focusMap.text));
     if (kind === 'pause') first = inV ? null : S.focusMap.t0;   // (dev1311) in V nothing has to be typed
     if (first && (!inV || !cmd || words)) { try { first.focus(); if (cmd && first.select && hasCell) first.select(); } catch (_) {} }
+    // (dev1319) a command opened in V takes the video to its place at once
+    // (what G does), so the picture shows it
+    if (inV && cmd && !cmd.bad && S.keys.g) { try { S.keys.g(); } catch (_) {} }
+  }
+  // (dev1319) Alt+wheel in V: the next (dir 1) / previous (-1) command of this
+  // row in time order, opened in its form (which goes to its place). From the
+  // list: the first one after / before where the video stands.
+  function cbStep(dir) {
+    var S = cb;
+    if (!S || S.mode !== 'v') return;
+    var T = S.tgt;
+    var cmds = docCmds(T.editor.state.doc).slice().sort(function (a, b) { return a.t - b.t; })
+      .filter(function (c) { return !c.bad && !c.noform && !c.hasImg; });
+    if (!cmds.length) { cbToast('This row has no commands yet'); return; }
+    var i = -1;
+    if (S.view === 'form' && S.cmd) {
+      for (var k = 0; k < cmds.length; k++) if (cbSame(cmds[k], S.cmd)) { i = k; break; }
+    }
+    var n;
+    if (i >= 0) n = i + dir;
+    else {
+      var now = T.now ? T.now() : 0;
+      n = -1;
+      if (dir > 0) { for (var a = 0; a < cmds.length; a++) if (cmds[a].t > now + 0.05) { n = a; break; } if (n < 0) n = cmds.length; }
+      else { for (var b2 = cmds.length - 1; b2 >= 0; b2--) if (cmds[b2].t < now - 0.05) { n = b2; break; } }
+    }
+    if (n < 0 || n >= cmds.length) { cbToast(dir > 0 ? 'That was the last command' : 'That was the first command'); return; }
+    cbEdit(cmds[n]);
   }
   function cbBack() {
     var S = cb;
@@ -10213,7 +10295,7 @@ function gridWriteToT() {
   };
 
   window.salCb = {
-    openXe: cbOpenXe, openV: cbOpenV, close: cbClose,
+    openXe: cbOpenXe, openV: cbOpenV, close: cbClose, step: cbStep,   // (dev1319) step
     isOpen: function () { return !!cb; },
     // for the headless check of the reading and writing
     _docLines: docLines, _docCmds: docCmds, _put: cbPut, _drop: cbDrop, _flip: cbFlip, _kinds: KIND,
