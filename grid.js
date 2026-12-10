@@ -6542,6 +6542,18 @@ function gridWriteToT() {
         var fs = fo >= 0.999 ? "" : String(Math.round(fo * 1000) / 1000);
         if (S.cells[cell].style.opacity !== fs) S.cells[cell].style.opacity = fs;
       }
+      // (dev1322) a line that travels: ONE transform a frame moves its box from
+      // where it starts to where it ends and sizes it (the box is laid out at
+      // its largest, so this only ever makes it smaller). Never left / top /
+      // width per frame: that would lay the page out again every frame.
+      var ce = S.cells[cell];
+      if (want && want.mv && S.layer) {
+        var M = want.mv, sp = M.t1 - M.t0, q = sp > 0 ? Math.max(0, Math.min(1, (t - M.t0) / sp)) : 0;
+        var lw = S.layer.clientWidth, lh = S.layer.clientHeight;
+        var tf = "translate(" + ((M.x1 - M.x0) * q * lw / 100).toFixed(1) + "px," + ((M.y1 - M.y0) * q * lh / 100).toFixed(1)
+          + "px) scale(" + ((M.s0 + (M.s1 - M.s0) * q) / (M.big || 1)).toFixed(4) + ")";
+        if (ce._salTf !== tf) { ce._salTf = tf; ce.style.transformOrigin = "0 0"; ce.style.transform = tf; }
+      } else if (ce._salTf) { ce._salTf = ""; ce.style.transform = ""; }
       if (S.cur[cell]) ytTick(S, S.cur[cell], S.cells[cell]);
     });
   }
@@ -6788,6 +6800,33 @@ function gridWriteToT() {
     if (x != null && y != null) { o.x = Math.min(100, x); o.y = Math.min(100, y); }
     return o;
   }
+  // (dev1322) TRAVEL: (2873 x0 y0 size80 10.7-20.1 to x60 y20 size150) = it
+  // starts at x0 y0 at 80 % and goes in a straight line, at an even speed, to
+  // x60 y20 at 150 % by 20.1 s. After "to": where it ends (x, y, size; one not
+  // said = as at the start). s = the words of a line without its time →
+  // { s: the words without the end ones, end: { x, y, scale } or null }.
+  var OV_TO_RE = /(^|[\s,])to(?=[\s,]|$)/i;
+  function ovTo(s) {
+    s = String(s).replace(/\{[^{}]*\}/g, " ");
+    var m = OV_TO_RE.exec(s);
+    if (!m) return { s: s, end: null };
+    var tail = s.slice(m.index + m[0].length), e = { x: null, y: null, scale: 0 };
+    var take = function (re) {
+      var k = re.exec(tail);
+      if (!k) return null;
+      tail = tail.slice(0, k.index) + k[1] + " " + tail.slice(k.index + k[0].length);
+      return parseFloat(k[2]);
+    };
+    var z = take(OV_SIZE_RE), x = take(OV_X_RE), y = take(OV_Y_RE);
+    if (z == null) {
+      var dm = /(^|[\s,])(double|2x|triple|3x)(?=[\s,]|$)/i.exec(tail);
+      if (dm) { z = /^(double|2x)$/i.test(dm[2]) ? 200 : 300; tail = tail.slice(0, dm.index) + dm[1] + " " + tail.slice(dm.index + dm[0].length); }
+    }
+    if (x != null) e.x = Math.min(100, x);
+    if (y != null) e.y = Math.min(100, y);
+    if (z != null && z > 0) e.scale = Math.max(0.1, Math.min(10, z / 100));
+    return { s: s.slice(0, m.index) + m[1] + " " + tail, end: (e.x != null || e.y != null || e.scale) ? e : null };
+  }
   // A box of one cell's size with its top-left corner at x % / y % of the layer.
   function ovAt(el, x, y) {
     var side = "calc(" + (100 / OV_N) + "% - " + (2 * (OV_N - 1) / OV_N) + "px)";
@@ -6830,18 +6869,26 @@ function gridWriteToT() {
       if (!tm || (m[2] && (+m[2] > OV_N || m[3].toLowerCase().charCodeAt(0) - 96 > OV_N))) continue;
       var t0 = ovSecs(tm[1]), t1 = ovSecs(tm[2]);
       if (!(t1 > t0)) continue;
-      var po = ovOpts(m[5].replace(tm[0], " "));                     // (dev1310) x, y, size, transparency
+      var tw = ovTo(m[5].replace(tm[0], " "));                       // (dev1322) "to …" = where it ends
+      var po = ovOpts(tw.s);                                         // (dev1310) x, y, size, transparency
       if (!m[2] && po.x == null) continue;                           // (dev1316) no cell: a Location is a must
       var cellLess = !m[2];
       var words = po.rest.toLowerCase().split(/\s+/);
       var has = function (re) { return words.some(function (w) { return re.test(w); }); };
       var s0 = semi(m.index);
       var vn = m[1].charAt(0) === "%" ? m[1].replace(/[%\s]/g, "").toLowerCase() : "";   // (dev1310) %p%
+      var sc0 = po.scale || (has(/^(double|2x)$/) ? 2 : (has(/^(triple|3x)$/) ? 3 : 1));
+      // (dev1322) travel needs a place to start from (x y); an end the same as the start is none
+      var to = null;
+      if (tw.end && po.x != null) {
+        to = { x: tw.end.x != null ? tw.end.x : po.x, y: tw.end.y != null ? tw.end.y : po.y, scale: tw.end.scale || sc0 };
+        if (to.x === po.x && to.y === po.y && to.scale === sc0) to = null;
+      }
       out.push({
         uid: vn ? "%" + vn + "%" : m[1], vname: vn, cell: cellLess ? "" : m[2] + m[3].toLowerCase(),
         free: cellLess || m[4] === "-", t0: t0, t1: t1,
         sound: !has(/^(muted?|silent)$/), noloop: has(/^(noloop|once)$/),
-        scale: po.scale || (has(/^(double|2x)$/) ? 2 : (has(/^(triple|3x)$/) ? 3 : 1)),
+        scale: sc0, to: to,
         x: po.x, y: po.y, alpha: po.alpha, fade: po.fade,
         src: m[0].replace(/\s+/g, " "),
         ts: [tm[1], tm[2]], idx: m.index, len: m[0].length, off: s0 >= 0, sidx: s0 >= 0 ? s0 : m.index
@@ -7150,11 +7197,19 @@ function gridWriteToT() {
       // (dev1310) a line with x y has a box of its own ("@" + its number, made
       // in salOvMount); li = which line, for _salOvTweak
       var key = x.x != null ? "@" + i : x.cell;
+      // (dev1322) one that travels is laid out at its largest size and made
+      // smaller by a transform (syncCells), so a picture that grows stays sharp
       (by[key] = by[key] || []).push({ t0: t0, t1: t1, uid: x.uid, sound: x.sound,
-        noloop: x.noloop, free: x.free, scale: x.scale, alpha: x.alpha || 0, link: x.link, vname: x.vname, li: i,
-        fade: x.fade != null ? x.fade : OV_FADE });   // (dev1311)
+        noloop: x.noloop, free: x.free, scale: ovBig(x), alpha: x.alpha || 0, link: x.link, vname: x.vname, li: i,
+        fade: x.fade != null ? x.fade : OV_FADE,   // (dev1311)
+        mv: ovMv(x, x.to, x.scale) });
     });
     return noOverlap(by);
+  }
+  // (dev1322) the largest size a line has, and how it travels (null = it stays)
+  function ovBig(x) { return x.to ? Math.max(x.scale, x.to.scale) : x.scale; }
+  function ovMv(x, to, sc) {
+    return to ? { x0: x.x, y0: x.y, s0: sc, x1: to.x, y1: to.y, s1: to.scale, t0: x.t0, t1: x.t1, big: Math.max(sc, to.scale) } : null;
   }
   // For core.js _mlPublicRows: the overlay lines of an ftext, as written. They
   // are the part of a video row's ftext the public file has to keep.
@@ -7415,20 +7470,46 @@ function gridWriteToT() {
     if (!S || S.pvI < 0 || !o) return false;
     var x = S.list[S.pvI], key = x.x != null ? "@" + S.pvI : x.cell, el = S.cells[key];
     var sc = o.scale > 0 ? o.scale : 1, al = o.alpha > 0 ? Math.min(100, o.alpha) : 0;
-    if (!el || (o.x != null) !== (x.x != null)) return false;
-    if (sc !== x.scale && el.querySelector("iframe")) return false;
+    // (dev1322) o.to = where it ends ({ x, y, scale }) or null: it stays
+    var to = o.to && o.x != null ? o.to : null;
+    if (!el || (o.x != null) !== (x.x != null) || !!to !== !!x.to) return false;
+    var big = to ? Math.max(sc, to.scale) : sc;
+    if (big !== ovBig(x) && el.querySelector("iframe")) return false;
     if (o.x != null) { x.x = o.x; x.y = o.y; ovAt(el, x.x, x.y); }
     var fd = (o.fade != null && isFinite(o.fade) && o.fade >= 0) ? o.fade : OV_FADE;   // (dev1311)
-    x.scale = sc; x.alpha = al; x.fade = fd;
+    x.scale = sc; x.alpha = al; x.fade = fd; x.to = to;
+    el._salTf = "?";   // (dev1322) the next frame puts its transform right
     (S.events[key] || []).forEach(function (ev) {
       if (ev.li !== S.pvI) return;
-      ev.scale = sc; ev.alpha = al; ev.fade = fd;
+      ev.scale = big; ev.alpha = al; ev.fade = fd; ev.mv = ovMv(x, to, sc);
       if (S.shown[key] !== ev) return;
       el.style.opacity = al > 0 ? String(1 - al / 100) : "";
       var n = el.querySelector("img,video");
       if (n && typeof n._salFit === "function") n._salFit();
     });
     return true;
+  };
+  // (dev1322) For the command builder's drag frame: the box on the picture of
+  // the line it is working on → { el (its box), node (the picture in it),
+  // shown (up now) }, or null. src = that line as written: after a write the
+  // row itself is up (no row.pv), so the line is found by its words, or else
+  // by its row and times.
+  window._salOvPv = function (src, uid, ts) {
+    var S = ov;
+    if (!S) return null;
+    var i = S.pvI, j;
+    if (i < 0 && src) for (j = S.list.length - 1; j >= 0; j--) if (S.list[j].src === src) { i = j; break; }
+    if (i < 0 && uid && ts) {
+      for (j = S.list.length - 1; j >= 0; j--) {
+        var y = S.list[j];
+        if (String(y.uid) === String(uid) && (y.fromEnd != null ? ts === "end" : (y.ts && y.ts[0] === ts[0] && y.ts[1] === ts[1]))) { i = j; break; }
+      }
+    }
+    if (i < 0) return null;
+    var x = S.list[i], el = S.cells[x.x != null ? "@" + i : x.cell];
+    if (!el) return null;
+    var ev = S.shown[x.x != null ? "@" + i : x.cell];
+    return { el: el, node: el.querySelector("img,video,iframe,.ss-note"), shown: !!(ev && ev.uid && ev.li === i) };
   };
 
   // gridShow hook: a C config whose 1a holds a show row opens the show, once
@@ -8430,9 +8511,10 @@ function gridWriteToT() {
   //
   // (dev1310) The overlay forms: G sends the video to From and leaves it
   // waiting there. The Row box also takes the name of a picture kept in the
-  // text (p writes %p%). Location = a small screen; the mouse held down on it
-  // puts the overlay's top-left corner anywhere (x.. y.. in the line, the cell
-  // stays). The mouse wheel over the Size card = 10 % a notch (size130), over
+  // text (p writes %p%). (dev1322) The overlay is dragged on the picture to
+  // put its top-left corner anywhere (x.. y.. in the line; the small Location
+  // screen is gone), and D + drag sets where it ends (to x.. y.. size..).
+  // The mouse wheel over the Size card = 10 % a notch (size130), over
   // the Transparency card = 5 % a notch (transparency25). While only those
   // three change, the picture on the video follows at once (_salOvTweak).
   var CB_COLS = 'abcde';
@@ -8469,8 +8551,8 @@ function gridWriteToT() {
   function cbLoc(v) {
     if (v.x === '' && v.y === '') return { tok: '' };
     var ok = function (s) { return /^\d+(\.\d+)?$/.test(s) && +s <= 100; };
-    if (!ok(v.x)) return { err: 'Location: x is 0 to 100, per cent of the screen across (or empty both)', at: 'x' };
-    if (!ok(v.y)) return { err: 'Location: y is 0 to 100, per cent of the screen down (or empty both)', at: 'y' };
+    if (!ok(v.x)) return { err: 'Place: x is 0 to 100, per cent of the screen across (or empty both)', at: 'x' };
+    if (!ok(v.y)) return { err: 'Place: y is 0 to 100, per cent of the screen down (or empty both)', at: 'y' };
     return { tok: 'x' + v.x + ' y' + v.y };
   }
   function cbClearTok(v) { return +v.alpha > 0 ? 'transparency' + Math.min(100, Math.round(+v.alpha)) : ''; }
@@ -8478,17 +8560,40 @@ function gridWriteToT() {
   var CB_FADE = 0.1;
   function cbFadeNum(n) { return Math.round(Math.max(0, Math.min(30, +n || 0)) * 10) / 10; }
   function cbFadeTok(v) { var f = cbFadeNum(v.fade); return f === CB_FADE ? '' : 'fade' + f; }
+  // (dev1322) Where an overlay ends up (x2 y2 size2 of the form) → { x, y,
+  // size } or null: it stays where it starts ('' or the same as the start).
+  function cbTo(v) {
+    if (v.x2 == null || v.x2 === '' || v.y2 === '' || v.x === '' || v.y === '') return null;
+    var ok = function (s) { return /^\d+(\.\d+)?$/.test(String(s)) && +s <= 100; };
+    if (!ok(v.x2) || !ok(v.y2)) return null;
+    var s1 = Math.round(+v.size || 100), s2 = Math.round(+v.size2 || s1);
+    if (+v.x2 === +v.x && +v.y2 === +v.y && s2 === s1) return null;
+    return { x: +v.x2, y: +v.y2, size: s2 };
+  }
+  // (dev1322) The last moment an overlay from t0 to t1 still shows: inside the
+  // last frame that starts before t1. Chrome shows the frame with the largest
+  // start at or below the time, and the overlay is up while the time is below
+  // t1, so a seek to t1 itself lands where it has just gone.
+  function cbLastShown(t0, t1) {
+    var fs = typeof _vpFrameSec === 'function' ? _vpFrameSec() : 1 / 30;
+    if (!(fs > 0 && fs < 1)) fs = 1 / 30;
+    var f = (Math.ceil(t1 / fs - 1e-6) - 1) * fs;
+    return Math.max(t0, Math.min(t1 - 1e-4, f + Math.min(fs / 2, (t1 - f) / 2)));
+  }
   // What of an overlay form the picture can follow at once (_salOvTweak)…
   function cbLive(v) {
-    var loc = v.x !== '' && v.y !== '';
-    return { x: loc ? +v.x : null, y: loc ? +v.y : null, scale: (+v.size || 100) / 100, alpha: +v.alpha || 0, fade: cbFadeNum(v.fade) };
+    var loc = v.x !== '' && v.y !== '', to = cbTo(v);
+    return { x: loc ? +v.x : null, y: loc ? +v.y : null, scale: (+v.size || 100) / 100, alpha: +v.alpha || 0, fade: cbFadeNum(v.fade),
+      to: to ? { x: to.x, y: to.y, scale: to.size / 100 } : null };   // (dev1322)
   }
   // …and all the rest of it as one string: while that stays the same, the
   // picture on the video need not be put in again.
   function cbShape(kind, v) {
-    var c = {}, loc = v.x !== '' && v.y !== '';
+    var c = {}, loc = v.x !== '' && v.y !== '', tr = !!cbTo(v);
     for (var k in v) c[k] = v[k];
     c.x = loc ? '1' : ''; c.y = loc ? '1' : ''; c.size = 100; c.alpha = 0; c.fade = CB_FADE;
+    // (dev1322) travel or not is part of the shape; where it ends is not
+    if ('x2' in v) { c.x2 = tr ? '2' : ''; c.y2 = tr ? '2' : ''; c.size2 = 100; }
     var r = KIND[kind].make(c);
     return r.lines ? r.lines[0] : '';
   }
@@ -8502,9 +8607,12 @@ function gridWriteToT() {
   var KIND = {
     ov: {
       name: 'Overlay during the video', eg: '(2842 1d 32.5-36.6 muted)',
-      help: 'A picture or clip of another row, or a picture kept in this text under a name, laid over the video at a place of your own during these seconds. Size 100% = a fifth of the screen.',
+      help: 'A picture or clip of another row, or a picture kept in this text under a name, laid over the video during these seconds. Drag it on the picture to put it in place. Size 100% = a fifth of the screen.',
       blank: function (tgt) {
-        var v = { uid: '', size: 100, alpha: 0, fade: CB_FADE, x: '0', y: '0', t0: '', t1: '', muted: false, once: false };
+        // (dev1322) x2 y2 size2 = where it ends ('' = where it starts); side =
+        // which of the two dragging and the size set (not written)
+        var v = { uid: '', size: 100, alpha: 0, fade: CB_FADE, x: '0', y: '0', t0: '', t1: '', muted: false, once: false,
+          x2: '', y2: '', size2: 100, side: 'start' };
         var now = tgt && tgt.now ? tgt.now() : null, dur = tgt && tgt.dur ? tgt.dur() : 0;
         if (now != null && isFinite(now)) {
           v.t0 = cbT(now);
@@ -8518,7 +8626,9 @@ function gridWriteToT() {
         return { uid: x.uid, size: Math.round((x.scale || 1) * 100), alpha: Math.round(x.alpha || 0),
           fade: x.fade != null ? cbFadeNum(x.fade) : CB_FADE,
           x: x.x != null ? cbPct(x.x) : (at ? cbPct(at.x) : '0'), y: x.y != null ? cbPct(x.y) : (at ? cbPct(at.y) : '0'),
-          t0: x.ts ? x.ts[0] : cbT(x.t0), t1: x.ts ? x.ts[1] : cbT(x.t1), muted: !x.sound, once: !!x.noloop };
+          t0: x.ts ? x.ts[0] : cbT(x.t0), t1: x.ts ? x.ts[1] : cbT(x.t1), muted: !x.sound, once: !!x.noloop,
+          x2: x.to ? cbPct(x.to.x) : '', y2: x.to ? cbPct(x.to.y) : '',   // (dev1322)
+          size2: Math.round(((x.to && x.to.scale) || x.scale || 1) * 100), side: 'start' };
       },
       make: function (v) {
         // (dev1310) a row number, or the name of a picture kept in this text
@@ -8529,15 +8639,22 @@ function gridWriteToT() {
         if (!(cbSecs(v.t1) > cbSecs(v.t0))) return { err: 'To has to be later than From', at: 't1' };
         var loc = cbLoc(v);
         if (loc.err) return loc;
-        if (!loc.tok) return { err: 'Location: click the small screen to put it somewhere', at: 'x' };
+        if (!loc.tok) return { err: 'Place: x and y, per cent of the screen across and down', at: 'x' };
+        // (dev1322) where it ends, written after the time: to x60 y20 size150
+        // (size always said there, so a start of 200 can end at 100)
+        var to = cbTo(v);
+        if (v.x2 !== '' && v.x2 != null && !to && !(+v.x2 === +v.x && +v.y2 === +v.y)) {
+          return { err: 'End: x and y are 0 to 100, per cent of the screen', at: 'x' };
+        }
         // (dev1316) no cell any more: x y, then the rest
         return { lines: ['(' + [pn ? '%' + pn + '%' : v.uid, loc.tok, cbSizeWord(v.size), v.t0 + '-' + v.t1,
+          to ? 'to x' + cbPct(to.x) + ' y' + cbPct(to.y) + ' size' + to.size : '',
           v.muted ? 'muted' : '', v.once ? 'noloop' : '', cbClearTok(v), cbFadeTok(v)].filter(Boolean).join(' ') + ')'] };
       }
     },
     ovend: {
       name: 'Overlay at the end', eg: '(OverlayAtEnd: 2873, 5)',
-      help: 'A picture or clip of another row that comes up this many seconds before the video ends and stays until it plays again. With no Location it takes the whole picture.',
+      help: 'A picture or clip of another row that comes up this many seconds before the video ends and stays until it plays again. Until you drag it somewhere it takes the whole picture.',
       blank: function () { return { uid: '', size: 100, alpha: 0, fade: CB_FADE, x: '', y: '', secs: '5', muted: false, once: false }; },
       read: function (c) {
         // (dev1316) an older line with a cell: the cell's corner becomes the Location
@@ -8992,14 +9109,11 @@ function gridWriteToT() {
       'font:600 13px/1 ui-monospace,Consolas,monospace;padding:4px;text-shadow:0 0 3px #000,0 0 3px #000}' +
       '.sal-cb-pick div:hover{background:rgba(255,233,138,.14)}' +
       '.sal-cb-pick div.on{border:2px solid #ffe98a;background:rgba(255,233,138,.18);color:#ffe98a}' +
-      // (dev1310) the small screen of Location, ruled 5 × 5, and the overlay's box on it
-      '.sal-cb-pad{position:relative;flex:none;overflow:hidden;cursor:crosshair;touch-action:none;background-color:#0b0f17;' +
-      'border:1px solid #6b7c96;border-radius:3px;background-size:20% 20%;' +
-      'background-image:linear-gradient(to right,rgba(255,255,255,.1) 1px,transparent 1px),' +
-      'linear-gradient(to bottom,rgba(255,255,255,.1) 1px,transparent 1px)}' +
-      '.sal-cb-pad:hover{border-color:#ffe98a}' +
-      '.sal-cb-pad-box{position:absolute;pointer-events:none;border:1px dashed #8fa3c0;background:rgba(159,176,200,.14)}' +
-      '.sal-cb-pad-box.on{border:2px solid #ffe98a;background:rgba(255,233,138,.24)}' +
+      // (dev1322) the frame over an overlay on the picture, dragged to place it
+      // (the small Location screen of dev1310 is gone)
+      '.sal-cb-ovd{position:absolute;box-sizing:border-box;pointer-events:auto;cursor:move;touch-action:none;user-select:none;' +
+      'border:2px dashed #ffe98a;box-shadow:0 0 0 1px rgba(0,0,0,.65)}' +
+      '.sal-cb-ovd:hover{background:rgba(255,233,138,.12)}' +
       // (dev1311) the Pause form: the picked one in its list, and its drawing on the picture
       '.sal-cb-item.sal-cb-sel{background:#1f2a3d;border-color:#ffe98a}' +
       '.sal-cb-pz{position:absolute;inset:0;z-index:62;pointer-events:none}' +
@@ -9078,6 +9192,7 @@ function gridWriteToT() {
     else a.push(x.cell === 'full' ? 'whole picture' : 'cell ' + x.cell + (x.free ? '-' : ''));
     var sp = Math.round((x.scale || 1) * 100);
     if (sp !== 100) a.push(sp === 200 ? 'double' : (sp === 300 ? 'triple' : sp + '%'));
+    if (x.to) a.push('travels to ' + cbPct(x.to.x) + ', ' + cbPct(x.to.y) + ' ' + Math.round(x.to.scale * 100) + '%');   // (dev1322)
     if (x.alpha > 0) a.push(Math.round(x.alpha) + '% transparent');
     if (x.fade != null && cbFadeNum(x.fade) !== CB_FADE) a.push(cbFadeNum(x.fade) ? 'fade ' + cbFadeNum(x.fade) + ' s' : 'no fade');   // (dev1311)
     if (!x.sound) a.push('muted');
@@ -9429,7 +9544,13 @@ function gridWriteToT() {
     var vDur = function () { var d = inV && T.dur ? T.dur() : 0; return d > 0 && isFinite(d) ? d : null; };
     var isNum = function (x) { return /^\d+(\.\d+)?$/.test(String(x)); };
     if (inV && typeof T.seek === 'function') {
-      if (kind === 'ov' || kind === 'pause') S.goAt = function () { return TIME_TOK.test(v.t0) ? cbSecs(v.t0) : null; };
+      // (dev1322) an overlay being set where it ENDS: the last frame it shows
+      if (kind === 'ov') S.goAt = function () {
+        if (!TIME_TOK.test(v.t0)) return null;
+        var a = cbSecs(v.t0);
+        return v.side === 'end' && TIME_TOK.test(v.t1) && cbSecs(v.t1) > a ? cbLastShown(a, cbSecs(v.t1)) : a;
+      };
+      else if (kind === 'pause') S.goAt = function () { return TIME_TOK.test(v.t0) ? cbSecs(v.t0) : null; };
       else if (kind === 'ovend') S.goAt = function () { var d = vDur(); return d != null && isNum(v.secs) ? Math.max(0, d - parseFloat(v.secs)) : null; };
       else if (kind === 'ovtxt') S.goAt = function () { var d = vDur(); return d != null && isNum(v.secs) ? Math.max(0, Math.min(d, d - parseFloat(v.secs) + 0.05)) : null; };
       else if (kind === 'end') S.goAt = function () { return vDur(); };
@@ -9515,97 +9636,152 @@ function gridWriteToT() {
         nm.textContent = n == null ? 'There is no row ' + v.uid : n;
         nm.className = 'sal-cb-note' + (n == null ? ' sal-cb-warn' : '');
       });
-      // (dev1316) No cell picker any more (Phil): the place is the Location.
-      // (dev1310) LOCATION: a small picture of the screen. Hold the mouse down
-      // on it and the top-left corner of the overlay goes where the pointer
-      // is, for as long as it is held. (dev1316) A double-click puts it in the
-      // fifth of the screen under the pointer, one fifth in size (what a cell was).
-      var ar = 16 / 9;
-      if (inV && T.host && T.host.clientWidth > 40 && T.host.clientHeight > 40) ar = T.host.clientWidth / T.host.clientHeight;
-      var padW = ar >= 1 ? 200 : Math.max(60, Math.round(150 * ar));
-      var pad = cbEl('div', 'sal-cb-pad'), mark = cbEl('div', 'sal-cb-pad-box');
-      pad.style.width = padW + 'px';
-      pad.style.height = Math.round(padW / ar) + 'px';
-      pad.title = 'Hold the mouse down here and move: the top-left corner of the overlay follows';
-      pad.appendChild(mark);
+      // (dev1322) PLACE (Phil): no Location screen any more. In V the overlay
+      // itself is dragged on the picture: a yellow frame lies over it whenever
+      // it shows and the video stands still (_salOvPv says where its box is).
+      // A double-click on it puts it in that fifth of the screen at 100%; the
+      // mouse wheel over it is its size, 10% a notch. In Xe (no picture there)
+      // x and y are typed. TRAVEL (an overlay during the video): D says whether
+      // dragging and the size set where it STARTS (the video stands at From) or
+      // where it ENDS (the video stands on the last frame it shows before To).
       var hasLoc = function () { return v.x !== '' && v.y !== '' && isFinite(+v.x) && isFinite(+v.y); };
       var fast = function () { S.pvFast = true; cbPaint(); S.pvFast = false; };
-      var held = false, lastDown = null;
-      var padPt = function (e) {
-        var r = pad.getBoundingClientRect();
-        if (!(r.width > 0 && r.height > 0)) return null;
-        return { x: Math.max(0, Math.min(100, (e.clientX - r.left) / r.width * 100)),
-          y: Math.max(0, Math.min(100, (e.clientY - r.top) / r.height * 100)) };
+      var endSide = function () { return kind === 'ov' && v.side === 'end'; };
+      var endInit = function () { if (v.x2 == null || v.x2 === '' || v.y2 === '') { v.x2 = v.x; v.y2 = v.y; v.size2 = v.size; } };
+      var placeOf = function () {
+        if (endSide() && v.x2 !== '' && v.y2 !== '') return { x: +v.x2, y: +v.y2 };
+        return hasLoc() ? { x: +v.x, y: +v.y } : null;
       };
-      var padTo = function (e) {
-        var p = padPt(e);
-        if (!p) return;
-        v.x = cbPct(p.x); v.y = cbPct(p.y);
-        fast();
+      var placeTo = function (px, py) {
+        px = cbPct(Math.max(0, Math.min(100, px))); py = cbPct(Math.max(0, Math.min(100, py)));
+        if (endSide()) { endInit(); v.x2 = px; v.y2 = py; } else { v.x = px; v.y = py; }
       };
-      // (dev1316) double-click: into that fifth of the screen, one fifth in size
-      var padSnap = function (e) {
-        var p = padPt(e);
-        if (!p) return;
-        v.x = cbPct(Math.min(4, Math.floor(p.x / 20)) * 20);
-        v.y = cbPct(Math.min(4, Math.floor(p.y / 20)) * 20);
-        v.size = 100;
-        fast();
-      };
-      pad.addEventListener('pointerdown', function (e) {
-        if (e.button) return;
-        e.preventDefault();
-        // two presses close together in time and place = a double-click (the
-        // browser's own dblclick is not relied on: the press is taken here)
-        var dbl = !!lastDown && e.timeStamp - lastDown.t < 400 && Math.abs(e.clientX - lastDown.x) < 8 && Math.abs(e.clientY - lastDown.y) < 8;
-        lastDown = dbl ? null : { t: e.timeStamp, x: e.clientX, y: e.clientY };
-        if (dbl) { held = false; padSnap(e); return; }
-        try { pad.setPointerCapture(e.pointerId); } catch (_) {}
-        held = true;
-        padTo(e);
-      });
-      pad.addEventListener('pointermove', function (e) { if (held) { e.preventDefault(); padTo(e); } });
-      var padUp = function (e) { held = false; try { pad.releasePointerCapture(e.pointerId); } catch (_) {} };
-      pad.addEventListener('pointerup', padUp);
-      pad.addEventListener('pointercancel', padUp);
-      S.paint.push(function () {
-        var loc = hasLoc();
-        // (dev1316) no Location: the whole picture (at the end), or nowhere yet
-        mark.style.display = (loc || kind === 'ovend') ? '' : 'none';
-        mark.className = 'sal-cb-pad-box' + (loc ? ' on' : '');
-        if (!loc) {
-          if (kind === 'ovend') { mark.style.left = '0'; mark.style.top = '0'; mark.style.width = '100%'; mark.style.height = '100%'; }
-          return;
-        }
-        var side = Math.max(3, Math.min(100, 20 * (+v.size || 100) / 100));
-        mark.style.left = v.x + '%'; mark.style.top = v.y + '%';
-        mark.style.width = side + '%'; mark.style.height = side + '%';
-      });
-      row('Location', pad);
+      var szGet = function () { return endSide() && v.x2 !== '' ? (+v.size2 || 100) : v.size; };
+      var szSet = function (n) { if (endSide()) { endInit(); v.size2 = n; } else v.size = n; };
       var noLoc = function () { v.x = ''; v.y = ''; cbPaint(); };
       if (kind === 'ovend') S.keys.r = noLoc;
-      row('', cbEl('span', 'sal-cb-note', 'x'), box('x', 'loc', '3.8em', '–'), cbEl('span', 'sal-cb-note', 'y'), box('y', 'loc', '3.8em', '–'),
-        kind === 'ovend' ? cbBtn('R', 'whole picture', noLoc) : null);
-      W.appendChild(cbEl('div', 'sal-cb-note', 'Hold the mouse down on the small screen and move it: the top-left corner follows. '
-        + 'A double-click puts it in that fifth of the screen at 100% size. '
-        + 'x and y are per cent of the screen, across and down; the arrow keys in those boxes move it by half a per cent.'
-        + (kind === 'ovend' ? ' No Location = the whole picture.' : '')));
-      S.moveLoc = function (dx, dy) {
-        var at = hasLoc() ? { x: +v.x, y: +v.y } : { x: 0, y: 0 };
-        v.x = cbPct(Math.max(0, Math.min(100, at.x + dx * 0.5)));
-        v.y = cbPct(Math.max(0, Math.min(100, at.y + dy * 0.5)));
-        fast();
-      };
+      if (inV) {
+        var placeNote = cbEl('span', 'sal-cb-note', '');
+        row('Place', placeNote, kind === 'ovend' ? cbBtn('R', 'whole picture', noLoc) : null);
+        S.paint.push(function () {
+          var tr = kind === 'ov' ? cbTo(v) : null;
+          placeNote.textContent = !hasLoc() ? 'the whole picture · drag it to put it somewhere'
+            : (tr ? 'starts at ' : 'at ') + v.x + ', ' + v.y + ' · ' + v.size + '%'
+              + (tr ? ' → ends at ' + cbPct(tr.x) + ', ' + cbPct(tr.y) + ' · ' + tr.size + '%' : '');
+        });
+        if (kind === 'ov') {
+          var noTravel = function () { v.x2 = ''; v.y2 = ''; v.size2 = v.size; v.side = 'start'; fast(); };
+          S.keys.r = noTravel;
+          row('Travel', chip('d', function () { return v.side === 'end' ? 'setting where it ENDS (at To)' : 'setting where it STARTS (at From)'; },
+            function () { return v.side === 'end'; }, function () { v.side = v.side === 'end' ? 'start' : 'end'; }),
+            cbBtn('R', 'no travel', noTravel));
+        }
+        W.appendChild(cbEl('div', 'sal-cb-note', 'Drag the overlay on the picture to put it in place (its top-left corner is the place, per cent of the screen). '
+          + 'A double-click on it puts it in that fifth of the screen at 100%. The mouse wheel over it = its size.'
+          + (kind === 'ov' ? ' D, then drag or size it: where it ends. It goes there in a straight line at an even speed, From to To.' : '')));
+      } else {
+        row('Place', cbEl('span', 'sal-cb-note', 'x'), box('x', 'loc', '3.8em', '–'), cbEl('span', 'sal-cb-note', 'y'), box('y', 'loc', '3.8em', '–'),
+          kind === 'ovend' ? cbBtn('R', 'whole picture', noLoc) : null);
+        W.appendChild(cbEl('div', 'sal-cb-note', 'x and y: the top-left corner, per cent of the screen across and down; the arrow keys in those boxes move it by half a per cent.'
+          + ' In V it is dragged on the picture.' + (kind === 'ovend' ? ' Both empty = the whole picture.' : '')));
+        S.moveLoc = function (dx, dy) {
+          var at = hasLoc() ? { x: +v.x, y: +v.y } : { x: 0, y: 0 };
+          v.x = cbPct(Math.max(0, Math.min(100, at.x + dx * 0.5)));
+          v.y = cbPct(Math.max(0, Math.min(100, at.y + dy * 0.5)));
+          fast();
+        };
+      }
+      // (dev1322) the frame over the overlay on the picture, dragged
+      if (inV && S.content && typeof window._salOvPv === 'function') {
+        var lay = cbEl('div', 'sal-cb-pz'), fr = cbEl('div', 'sal-cb-ovd');
+        lay.appendChild(fr);
+        S.content.appendChild(lay);
+        shield(fr);
+        var drag = null, frOn = null, frKey = '', lastDn = null;
+        var ovInfo = function () {
+          var ln = S.made && S.made.lines ? S.made.lines[0] : null;
+          var pn = UID_TOK.test(v.uid) ? '' : cbPicName(v.uid);
+          try { return window._salOvPv(ln, pn ? '%' + pn + '%' : v.uid, kind === 'ovend' ? 'end' : [v.t0, v.t1]); } catch (_) { return null; }
+        };
+        var hostPt = function (e) {
+          var r = T.host.getBoundingClientRect();
+          return (r.width > 0 && r.height > 0)
+            ? { x: (e.clientX - r.left) / r.width * 100, y: (e.clientY - r.top) / r.height * 100, w: r.width, h: r.height } : null;
+        };
+        fr.addEventListener('pointerdown', function (e) {
+          if (e.button) return;
+          e.preventDefault();
+          var p = hostPt(e);
+          if (!p) return;
+          // two presses close together in time and place = a double-click
+          var dbl = !!lastDn && e.timeStamp - lastDn.t < 400 && Math.abs(e.clientX - lastDn.x) < 8 && Math.abs(e.clientY - lastDn.y) < 8;
+          lastDn = dbl ? null : { t: e.timeStamp, x: e.clientX, y: e.clientY };
+          if (dbl) {
+            drag = null;
+            placeTo(Math.min(4, Math.floor(p.x / 20)) * 20, Math.min(4, Math.floor(p.y / 20)) * 20);
+            szSet(100);
+            fast();
+            return;
+          }
+          var at = placeOf();
+          if (!at) { at = { x: p.x, y: p.y }; placeTo(at.x, at.y); fast(); }   // the whole picture (at the end): it gets a place
+          drag = { x: e.clientX, y: e.clientY, w: p.w, h: p.h, o: at };
+        });
+        var mv = function (e) {
+          if (!drag) return;
+          if (cb !== S) { drag = null; return; }
+          e.preventDefault();
+          placeTo(drag.o.x + (e.clientX - drag.x) / drag.w * 100, drag.o.y + (e.clientY - drag.y) / drag.h * 100);
+          fast();
+        };
+        var up = function () { drag = null; };
+        window.addEventListener('pointermove', mv, true);
+        window.addEventListener('pointerup', up, true);
+        window.addEventListener('pointercancel', up, true);
+        wheel(fr, function (n) { szSet(Math.max(10, Math.min(1000, szGet() + n * 10))); });
+        fr.title = 'Drag it where it should be · double-click: into that fifth of the screen at 100% · mouse wheel: its size';
+        S.pzOff = function () {
+          window.removeEventListener('pointermove', mv, true);
+          window.removeEventListener('pointerup', up, true);
+          window.removeEventListener('pointercancel', up, true);
+          lay.remove();
+        };
+        // each frame (cbOpenV's tick): over the overlay while it shows and the
+        // video stands still; kept on the screen when the picture runs past it
+        S.pzTick = function () {
+          var i = ovInfo(), on = !!i && (!!drag || (!!T.vid.paused && i.shown));
+          if (on) {
+            var r = i.node && i.node.getBoundingClientRect();
+            if (!r || !(r.width > 1 && r.height > 1)) r = i.el.getBoundingClientRect();
+            var H = T.host.getBoundingClientRect(), L = lay.getBoundingClientRect();
+            var x0 = Math.max(r.left, H.left), y0 = Math.max(r.top, H.top);
+            var w = Math.max(24, Math.min(r.right, H.right) - x0), h = Math.max(24, Math.min(r.bottom, H.bottom) - y0);
+            x0 = Math.min(x0, H.right - w); y0 = Math.min(y0, H.bottom - h);
+            var k = [x0 - L.left, y0 - L.top, w, h].map(Math.round).join(',');
+            if (k !== frKey) {
+              frKey = k;
+              fr.style.left = Math.round(x0 - L.left) + 'px'; fr.style.top = Math.round(y0 - L.top) + 'px';
+              fr.style.width = Math.round(w) + 'px'; fr.style.height = Math.round(h) + 'px';
+            }
+          }
+          if (on !== frOn) { frOn = on; fr.style.display = on ? '' : 'none'; }
+        };
+      }
       if (kind === 'ov') {
         var now = function (key) { return function () { v[key] = cbT(T.now()); cbPaint(); }; };
         // (dev1321) mouse wheel over From / To: 0.1 s a notch, the video follows
+        // (dev1322) …to From, or for To to the last frame the overlay still
+        // shows (at To itself it has just gone)
         var ovWheel = function (key) {
           return function (n) {
             var s0 = TIME_TOK.test(v[key]) ? cbSecs(v[key]) : (inV ? T.now() : 0), d = vDur();
             s0 = Math.max(0, Math.round((s0 + n * 0.1) * 10) / 10);
             if (d != null) s0 = Math.min(s0, Math.floor(d * 10) / 10);
             v[key] = cbT(s0);
-            if (inV && typeof T.seek === 'function') T.seek(s0);
+            if (inV && typeof T.seek === 'function') {
+              var a = TIME_TOK.test(v.t0) ? cbSecs(v.t0) : null;
+              T.seek(key === 't1' && a != null && s0 > a ? cbLastShown(a, s0) : s0);
+            }
           };
         };
         wheel(row('From', box('t0', 'num', '6em', 'seconds'), inV ? cbBtn('Q', 'is now', now('t0')) : null,
@@ -9622,12 +9798,14 @@ function gridWriteToT() {
       // (dev1310) Size and Transparency: the mouse wheel over the card, 10 %
       // and 5 % a notch. Z and E step through the round values.
       // (dev1316) the picture is always whole now: no "whole picture" card
+      // (dev1322) Size is the start's or the end's, as D says
       var whole = function () {};
       var sizeChip = chip('z', function () {
-        return 'size: ' + v.size + '%' + (v.size === 100 ? ' (a fifth of the screen)' : (v.size === 200 ? ' (double)' : (v.size === 300 ? ' (triple)' : '')));
-      }, function () { return v.size !== 100; },
-        function () { v.size = v.size >= 300 ? 100 : (v.size >= 200 ? 300 : 200); whole(); });
-      wheel(sizeChip, function (n) { v.size = Math.max(10, Math.min(1000, v.size + n * 10)); whole(); });
+        var sz = szGet(), lead = endSide() ? 'size at the end: ' : (kind === 'ov' && cbTo(v) ? 'size at the start: ' : 'size: ');
+        return lead + sz + '%' + (sz === 100 ? ' (a fifth of the screen)' : (sz === 200 ? ' (double)' : (sz === 300 ? ' (triple)' : '')));
+      }, function () { return szGet() !== 100; },
+        function () { var sz = szGet(); szSet(sz >= 300 ? 100 : (sz >= 200 ? 300 : 200)); whole(); });
+      wheel(sizeChip, function (n) { szSet(Math.max(10, Math.min(1000, szGet() + n * 10))); whole(); });
       var clearChip = chip('e', function () { return 'transparency: ' + v.alpha + '%'; }, function () { return v.alpha > 0; },
         function () { v.alpha = v.alpha >= 75 ? 0 : (Math.floor(v.alpha / 25) + 1) * 25; });
       wheel(clearChip, function (n) { v.alpha = Math.max(0, Math.min(100, v.alpha + n * 5)); });
