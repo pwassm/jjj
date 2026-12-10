@@ -2285,9 +2285,19 @@ function gridOpenFullscreen(row, contained) {
       + 'display:flex;align-items:center;justify-content:space-between;'
       + 'padding:0 14px;background:#3a4d75;border-bottom:2px solid #6af;z-index:60;'
       + 'touch-action:none;user-select:none;';
-    topBar.innerHTML = '<span id="vp-html-hint" style="font-family:monospace;font-size:13px;color:#cde;'
-      + 'pointer-events:none;">← Swipe right-to-left on this bar to return · Esc</span>'
-      + '<span style="display:flex;gap:8px;align-items:center;">'
+    // (dev1334) Aa = the text card (two columns, long page scrolls), _salTextCard.
+    // (dev1336) No ‹ › in this bar. dev1334 put them here on a phone and hid the
+    // floating ones: Phil could not turn a page ("usual arrows have
+    // disappeared"). The floating ‹ › ✕ are the way to page, on every screen.
+    topBar.innerHTML = '<span style="display:flex;gap:6px;align-items:center;min-width:0;">'
+      + '<span id="vp-html-hint" style="font-family:monospace;font-size:13px;color:#cde;'
+      + 'pointer-events:none;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">'
+      + '← Swipe right-to-left on this bar to return · Esc</span></span>'
+      + '<span style="display:flex;gap:8px;align-items:center;flex:0 0 auto;">'
+      + '<button id="vp-html-text" style="display:none;background:#1a2e4a;'
+      + 'border:1px solid #6af;color:#9cf;padding:4px 10px;border-radius:4px;'
+      + 'cursor:pointer;font-family:monospace;font-size:13px;" title="Text layout on this'
+      + ' device: two columns, and whether a long page scrolls">Aa</button>'
       + '<button id="vp-html-cbmode" style="display:none;background:#1a2e4a;'
       + 'border:1px solid #6af;color:#9cf;padding:4px 12px;border-radius:4px;'
       + 'cursor:pointer;font-family:monospace;font-size:13px;">\u2610 Boxes</button>'
@@ -2314,10 +2324,40 @@ function gridOpenFullscreen(row, contained) {
     // sandbox (opaque origin, no storage) and most sites break on arrival.
     iframe.setAttribute('sandbox', 'allow-scripts allow-forms allow-same-origin allow-modals allow-downloads allow-popups allow-popups-to-escape-sandbox');
     content.appendChild(iframe);
+    // (dev1334) A SMALL SCREEN gets a thinner bar. A phone's frame is always
+    // wide and short (held upright, #rotateWrap turns the site sideways), and
+    // the 48 px bar plus the page's 24 px margins took a quarter of its height.
+    // The page's own margins and spacing are trimmed by _smallCss below, on the
+    // same test from inside the frame.
+    const _rdSmall = () => {
+      const v = (typeof window.salViewport === 'function') ? window.salViewport()
+        : { w: window.innerWidth, h: window.innerHeight };
+      return v.h <= 530 || v.w <= 500;   // 530 - the 30 px bar = the frame's 500
+    };
+    const _rdBar = () => {
+      const sm = _rdSmall();
+      const bh = sm ? 30 : 48;
+      topBar.style.height = bh + 'px';
+      topBar.style.padding = sm ? '0 8px' : '0 14px';
+      iframe.style.top = bh + 'px';
+      iframe.style.height = 'calc(100% - ' + bh + 'px)';
+      return sm;
+    };
+    _rdBar();
+    // (dev1334) THE TEXT CARD (Aa in the bar). Two switches to try, kept on this
+    // device (vp.js _salReaderOpts): two columns, and "long page scrolls"
+    // (letters never below 13 px; a page that still does not fit scrolls). The
+    // page re-fits at once, and the card says what size the letters came out.
+    // It stays up from page to page and row to row until it is closed.
+    const _txtBtn = topBar.querySelector('#vp-html-text');
+    // (dev1336) The card itself is _salTextCard below, shared with the Xs preview.
+    const _rdCard = _salTextCard(content, () => topBar.offsetHeight + 6, () => window._vpFitCtl);
+    _txtBtn.addEventListener('click', e => { e.stopPropagation(); _rdCard.toggle(); });
     // (dev0350) The srcdoc HTML grabs keyboard focus, so a top-level Esc never
     // reaches vpKeyHandler and Xs (the slide an X-cell swipe opens from G) felt
     // stuck. Forward Esc from inside the same-origin iframe to vpClose so Escape
     // returns to G (or wherever V opened from), matching video/image fullscreen.
+    let _rdSwipeAt = 0;   // (dev1336) when a swipe last turned the page or closed (pointer or touch)
     iframe.addEventListener('load', function () {
       try {
         var idoc = iframe.contentDocument;
@@ -2349,16 +2389,62 @@ function gridOpenFullscreen(row, contained) {
             if (!_ss) return;
             var dx = ev.clientX - _ss.x, dy = ev.clientY - _ss.y, ms = Date.now() - _ss.t;
             _ss = null;
+            if (Date.now() - _rdSwipeAt < 400) return;   // (dev1336) the touch path took it
             if (dy > 60 && Math.abs(dx) < Math.abs(dy) && ms < 400) {
               ev.preventDefault();
+              _rdSwipeAt = Date.now();
               vpClose();
               return;
             }
             if (Math.abs(dx) > 55 && Math.abs(dy) < Math.abs(dx) && ms < 800 && window._vpSectNav) {
               ev.preventDefault();
+              _rdSwipeAt = Date.now();
               window._vpSectNav(dx < 0 ? 1 : -1);
             }
           }, true);
+          // (dev1336) THE SIDEWAYS SWIPE FROM TOUCH EVENTS TOO. Phil on the
+          // phone: "swipe is not working". A browser that takes the finger for
+          // its own scrolling ends the pointer events there (pointercancel, no
+          // pointerup), so the swipe above never ran: always in some browsers,
+          // and in the others as soon as the page can scroll. Touch events go
+          // on to the lift, so the page turn is read from them as well
+          // (_rdSwipeAt stops the two paths both turning it). One finger, and:
+          //   - not while the page is magnified (a drag moves it then),
+          //   - not where the swipe is a sideways scroll of the page or of a
+          //     box in it (a wide table),
+          //   - only the page turn. The rapid swipe down that closes stays
+          //     with the pointer events: on a page that scrolls, a quick
+          //     flick down is how the page is scrolled back up.
+          let _ts = null;
+          const _scrollsX = (t) => {
+            const se = idoc.scrollingElement || idoc.documentElement;
+            const rx = idoc.defaultView.getComputedStyle(idoc.documentElement).overflowX;
+            if (rx !== 'hidden' && rx !== 'clip' && se.scrollWidth > se.clientWidth + 1) return true;
+            for (let n = t; n && n.nodeType === 1 && n !== idoc.body; n = n.parentElement) {
+              const cs = idoc.defaultView.getComputedStyle(n);
+              if ((cs.overflowX === 'auto' || cs.overflowX === 'scroll') && n.scrollWidth > n.clientWidth + 1) return true;
+            }
+            return false;
+          };
+          idoc.addEventListener('touchstart', function (ev) {
+            const t = ev.touches;
+            _ts = (t.length === 1) ? { x: t[0].clientX, y: t[0].clientY, t: Date.now(), el: ev.target } : null;
+          }, { capture: true, passive: true });
+          idoc.addEventListener('touchcancel', function () { _ts = null; }, { capture: true, passive: true });
+          idoc.addEventListener('touchend', function (ev) {
+            const g = _ts; _ts = null;
+            const c = ev.changedTouches && ev.changedTouches[0];
+            if (!g || !c || ev.touches.length) return;
+            if (Date.now() - _rdSwipeAt < 400 || !window._vpSectNav) return;
+            if (window._vpReaderMedia && window._vpReaderMedia.zoomed && window._vpReaderMedia.zoomed()) return;
+            // a drag along a player's own time bar, or in a text box, is not a page turn
+            if (g.el && g.el.closest && g.el.closest('video[controls],audio,input,textarea,select')) return;
+            const dx = c.clientX - g.x, dy = c.clientY - g.y, ms = Date.now() - g.t;
+            if (!(Math.abs(dx) > 55 && Math.abs(dy) < Math.abs(dx) && ms < 800)) return;
+            if (_scrollsX(g.el)) return;
+            _rdSwipeAt = Date.now();
+            window._vpSectNav(dx < 0 ? 1 : -1);
+          }, { capture: true, passive: true });
         }
       } catch (_) {}
     });
@@ -2703,6 +2789,23 @@ function gridOpenFullscreen(row, contained) {
           + 'font-size:clamp(16px, 1.15vw + 9px, 25px);'
           + 'max-width:min(1180px, 94vw);margin:0 auto;padding:24px;'
           + 'box-sizing:border-box;}';
+        // (dev1334) A SMALL SCREEN (the frame under 500 px high or wide, so a
+        // phone either way up): thin top and bottom margins, tighter lines and
+        // smaller gaps, so more of the screen is words. Goes last, to win over
+        // _ftStyles.
+        // (dev1336) 48 px at the sides, where the words began before: the
+        // floating ‹ › ✕ (46 px, 10 px in) stay on every screen and must not
+        // sit on the words. dev1334 ran the words to the edges (10 px) and
+        // moved the arrows into the bar instead; that is what went wrong.
+        const _smallCss = '@media (max-height:500px),(max-width:500px){'
+          + 'body{max-width:100%;padding:8px 48px;line-height:1.38;}'
+          + 'p{margin:0.45em 0;}li p{margin:0.15em 0;}'
+          + 'ul,ol{margin:0.35em 0;padding-left:1.4em;}'
+          + 'h1,h2,h3,h4,h5,h6{margin:0 0 4px;}'
+          + 'hr{margin:6px 0;}'
+          + 'table{margin:6px 0;}th,td{padding:3px 6px;}'
+          + '.sal-xall-bar{margin:0 0 8px;gap:8px;}'
+          + '}';
         if (ftLink.includes('<html')) {
           // Full-document ftext can't be sectioned (splitting would strip its
           // head/body scaffold) — show it whole, as before.
@@ -2755,8 +2858,21 @@ function gridOpenFullscreen(row, contained) {
           // so they sit above a designation page's media viewer too; the
           // top-of-open reset removes them on every gridOpenFullscreen, so the
           // media path re-adds them after its re-entry returns.
+          // (dev1334) What the bar shows for the page that is up: its height
+          // (thin on a small screen) and Aa, which is there on a text page that
+          // is fitted. _rdText = a text page is showing.
+          // (dev1336) It no longer touches the floating ‹ › ✕ (see the bar).
+          let _rdText = false;
+          const _rdChrome = () => {
+            _rdBar();
+            const fits = _rdText && !(row.ltype === 'w' && row.link);
+            _txtBtn.style.display = fits ? '' : 'none';
+            if (fits && window._vpTextCardOpen) _rdCard.show();
+            const card = _rdCard.el();
+            if (card) card.style.display = fits ? 'flex' : 'none';
+          };
           const _addSectArrows = () => {
-            if (fs.querySelector('#vpSectArrows')) return;
+            if (fs.querySelector('#vpSectArrows')) { _rdChrome(); return; }
             const holder = document.createElement('div');
             holder.id = 'vpSectArrows';
             holder.style.cssText = 'position:absolute;inset:0;pointer-events:none;z-index:70;';
@@ -2792,8 +2908,10 @@ function gridOpenFullscreen(row, contained) {
               'background:rgba(60,0,0,0.65);border-color:#f44;color:#f88;font-size:20px;')
               .addEventListener('click', e => { e.stopPropagation(); vpCloseX(); });   // (dev1254)
             fs.appendChild(holder);
+            _rdChrome();   // (dev1334)
           };
           const showSect = () => {
+            _rdText = false;   // (dev1334) set again below when this page is text
             const spec = (typeof window._salSectCellSpec === 'function')
               ? window._salSectCellSpec(sects[sIdx]) : null;
             const dRow = (spec && spec !== 'G' && typeof getRowByCellForGrid === 'function')
@@ -2820,9 +2938,12 @@ function gridOpenFullscreen(row, contained) {
               // through. Top bar stays for the counter / swipe-back.
               fs.style.background = 'transparent';
               iframe.style.visibility = 'hidden';
+              _rdChrome();   // (dev1334)
             } else {
               fs.style.background = '#000';
               iframe.style.visibility = '';
+              _rdText = true;   // (dev1334)
+              _rdChrome();
               // (dev0882) A page whose points are collapsed is the whole idea
               // — you try to remember before you open one — but it needs a way
               // to open them all at once, and expecting the AUTHOR to place an
@@ -2864,7 +2985,7 @@ function gridOpenFullscreen(row, contained) {
               if (window._vpFitCtl) { window._vpFitCtl.destroy(); window._vpFitCtl = null; }   // (dev1294)
               const _pIdx = sIdx;
               loadIframe('<!DOCTYPE html><html><head><meta charset="UTF-8">'
-                + '<style>' + _bodyCss + _ftStyles + '</style></head>'
+                + '<style>' + _bodyCss + _ftStyles + _smallCss + '</style></head>'
                 + '<body>' + _xbar + sects[sIdx] + '</body></html>', (idoc) => {
                   // (dev1293) [popup ...] lines (_salSlidePopups above).
                   if (!idoc || !idoc.body) return;
@@ -2877,7 +2998,8 @@ function gridOpenFullscreen(row, contained) {
                     const cs = idoc.defaultView.getComputedStyle(idoc.body);
                     return idoc.documentElement.clientHeight
                       - (parseFloat(cs.paddingTop) || 0) - (parseFloat(cs.paddingBottom) || 0);
-                  });
+                  }, (i) => _rdCard.sync(i));   // (dev1334) the Aa card shows the letter size
+                  _rdCard.sync();
                   window._salPopDoneV = window._salPopDoneV || {};
                   window._vpPopCtl = window._salSlidePopups(idoc.body, {
                     key: row.UID + ':' + _pIdx, done: window._salPopDoneV,
@@ -2899,9 +3021,11 @@ function gridOpenFullscreen(row, contained) {
               // long key would have to be retranslated whenever the counter or
               // the gesture list changed.
               const _Tp = (typeof window.T === 'function') ? window.T : (x => x);
+              // (dev1334) a small screen: the counter alone (the thin bar has
+              // little room, and the keys are no use on a phone)
               hintEl.textContent = _Tp('Page') + ' ' + (sIdx + 1) + '/' + sects.length
-                + ' · → ' + _Tp('next') + ' · ← ' + _Tp('prev')
-                + ' · ' + _Tp('Esc / swipe ← on this bar to return');
+                + (_rdSmall() ? '' : ' · → ' + _Tp('next') + ' · ← ' + _Tp('prev')
+                + ' · ' + _Tp('Esc / swipe ← on this bar to return'));
             }
           };
           if (sects.length > 1) {
@@ -3348,7 +3472,8 @@ function _salSlidePopups(root, opts) {
 window._salSlidePopups = _salSlidePopups;
 // (dev1294) FIT THE PAGE TO THE WINDOW (Xs preview and the V reader). A page
 // taller than the room it has is shrunk (scaled around its top centre) until it
-// all shows, never below 30% (past that it scrolls). It re-fits when it changes
+// all shows, never below 30% (past that it scrolls). (dev1334: it is re-wrapped
+// as it shrinks, see _salSlideFit below.) It re-fits when it changes
 // height: a collapsible opened, a picture or video loaded, the window resized.
 // A line that is only [mayscroll] (hidden) leaves THAT page at full size,
 // scrolling as before. availFn() = the height the page may use, in px.
@@ -3401,7 +3526,114 @@ function _salDetailThumbs(root) {
   });
 }
 window._salDetailThumbs = _salDetailThumbs;
-function _salSlideFit(root, availFn) {
+// (dev1334) RE-WRAP. The dev1294 fit shrank the page as one piece, its width
+// too, so a long page became small letters in the middle of the screen with a
+// blank strip each side (worst on a phone, whose frame is wide and short). Now
+// the page is laid out WIDER by the same factor it is shrunk by, so the lines
+// wrap again and the shrunk page still fills the width: the same page fits at
+// clearly larger letters. Pictures sized in % of the line do not get smaller
+// that way, so the old plain shrink is still worked out and the one that gives
+// the LARGER letters wins (never smaller than dev1294).
+// Two options a reader can switch on, per device (the Aa card in the V reader,
+// localStorage 'sal-reader-opts'):
+//   cols   = two columns on a wide page of words only (no picture, video, table)
+//   scroll = letters never below _SAL_FIT_MIN_PX; a page that still does not
+//            fit scrolls instead (a "more" mark shows while there is more below)
+// onFit(info) is called after every fit: { s, px, cols, scrolls }.
+const _SAL_FIT_MIN_PX = 13;
+function _salReaderOpts() {
+  let o = null;
+  try { o = JSON.parse(localStorage.getItem('sal-reader-opts') || 'null'); } catch (_) {}
+  return { cols: !!(o && o.cols), scroll: !!(o && o.scroll) };
+}
+function _salReaderOptSet(key, on) {
+  const o = _salReaderOpts();
+  o[key] = !!on;
+  try { localStorage.setItem('sal-reader-opts', JSON.stringify(o)); } catch (_) {}
+  return o;
+}
+window._salReaderOpts = _salReaderOpts;
+window._salReaderOptSet = _salReaderOptSet;
+// (dev1336) THE TEXT CARD, one for the V reader and the Xs preview (Aa in each
+// one's top bar opens it). host = the element it is put in: it sits at the top
+// right of it, topFn() px down. getCtl() = the fit controller of the page that
+// is showing. Open or shut is remembered in window._vpTextCardOpen, so the card
+// stays up from page to page and row to row until its ✕ (or Aa again).
+function _salTextCard(host, topFn, getCtl) {
+  const find = () => host.querySelector(':scope > .sal-textcard');
+  const sync = (info) => {
+    const c = find();
+    if (!c) return;
+    const o = _salReaderOpts();
+    const set = (sel, on, label) => {
+      const b = c.querySelector(sel);
+      b.textContent = label + ': ' + (on ? 'on' : 'off');
+      b.style.background = on ? '#2563eb' : '#1a2e4a';
+      b.style.color = on ? '#fff' : '#9cf';
+    };
+    set('.sal-tc-cols', o.cols, 'Two columns');
+    set('.sal-tc-scroll', o.scroll, 'Long page scrolls');
+    const ctl = getCtl();
+    const i = info || ((ctl && ctl.info) ? ctl.info() : null);
+    c.querySelector('.sal-tc-info').textContent = i
+      ? ('letters ' + i.px + ' px' + (i.cols ? ' · 2 columns' : '') + (i.scrolls ? ' · scrolls' : ''))
+      : 'this page is kept at full size';
+  };
+  const hide = () => { const c = find(); if (c) c.remove(); };
+  const show = () => {
+    if (find()) return;
+    const c = document.createElement('div');
+    c.className = 'sal-textcard';
+    c.style.cssText = 'position:absolute;top:' + topFn() + 'px;right:8px;z-index:65;'
+      + 'display:flex;flex-wrap:wrap;gap:6px;align-items:center;max-width:calc(100% - 16px);'
+      + 'background:#16233c;border:1px solid #6af;border-radius:8px;padding:6px 8px;'
+      + 'font-family:monospace;font-size:13px;color:#cde;box-shadow:0 4px 14px rgba(0,0,0,0.5);'
+      + 'user-select:none;-webkit-user-select:none;';
+    const bcss = 'border:1px solid #6af;padding:4px 10px;border-radius:4px;cursor:pointer;'
+      + 'font-family:monospace;font-size:13px;touch-action:manipulation;';
+    c.innerHTML = '<button class="sal-tc-cols" style="' + bcss + '" title="A wide page of words only'
+      + ' (no picture, video or table) is set in two columns, where it then shows whole">Two columns</button>'
+      + '<button class="sal-tc-scroll" style="' + bcss + '" title="Letters are never made smaller than '
+      + _SAL_FIT_MIN_PX + ' px; a page that still does not fit scrolls">Long page scrolls</button>'
+      + '<span class="sal-tc-info"></span>'
+      + '<button class="sal-tc-x" style="' + bcss + 'background:#1a1a2e;border-color:#888;color:#ccc;"'
+      + ' title="Close this card">✕</button>';
+    c.addEventListener('pointerdown', e => e.stopPropagation());
+    const flip = (key) => {
+      _salReaderOptSet(key, !_salReaderOpts()[key]);
+      const ctl = getCtl();
+      if (ctl && ctl.refit) ctl.refit();
+      sync();
+    };
+    c.querySelector('.sal-tc-cols').addEventListener('click', e => { e.stopPropagation(); flip('cols'); });
+    c.querySelector('.sal-tc-scroll').addEventListener('click', e => { e.stopPropagation(); flip('scroll'); });
+    c.querySelector('.sal-tc-x').addEventListener('click', e => {
+      e.stopPropagation(); window._vpTextCardOpen = false; hide();
+    });
+    host.appendChild(c);
+    sync();
+  };
+  const toggle = () => {
+    window._vpTextCardOpen = !find();
+    if (window._vpTextCardOpen) show(); else hide();
+  };
+  return { show: show, hide: hide, sync: sync, toggle: toggle, el: find };
+}
+window._salTextCard = _salTextCard;
+function _salFitCss(doc) {
+  if (doc.getElementById('salFitCss')) return;
+  const st = doc.createElement('style');
+  st.id = 'salFitCss';
+  st.textContent = '.sal-fit.sal-cols{column-count:2;column-gap:2em;}'
+    + '.sal-fit.sal-cols :is(h1,h2,h3,h4,h5,h6,summary){break-after:avoid;break-inside:avoid;}'
+    + '.sal-fit.sal-cols li{break-inside:avoid;}'
+    + '.sal-fit.sal-cols .sal-xall-bar{column-span:all;}'
+    + '.sal-more{position:fixed;left:50%;bottom:6px;transform:translateX(-50%);z-index:50;'
+    + 'pointer-events:none;font:bold 12px/1 Arial,sans-serif;color:#fff;'
+    + 'background:rgba(37,99,235,0.88);padding:5px 12px;border-radius:999px;}';
+  (doc.head || doc.documentElement).appendChild(st);
+}
+function _salSlideFit(root, availFn, onFit) {
   const doc = root.ownerDocument || document;
   const win = doc.defaultView || window;
   let may = false;
@@ -3409,19 +3641,113 @@ function _salSlideFit(root, availFn) {
     if (el.querySelector('p,h1,h2,h3,h4,h5,h6,li,div,img,video,iframe')) return;
     if (_SAL_MAYSCROLL_RE.test(_salPopLineText(el))) { el.remove(); may = true; }
   });
-  if (may) return { destroy: () => {} };
+  if (may) return { destroy: () => {}, refit: () => {}, info: () => null };
+  _salFitCss(doc);
+  // box = what the page takes up on screen. While the page is laid out wider it
+  // clips sideways: the wider layout sticks out of it until the shrink brings it
+  // back, and must never give the page a sideways scroll. (Not clipped at other
+  // times, so a table wider than the page can still be scrolled to.)
+  const box = doc.createElement('div');
+  box.className = 'sal-fit-box';
+  box.style.cssText = 'display:flow-root;';
   const wrap = doc.createElement('div');
   wrap.className = 'sal-fit';
   wrap.style.cssText = 'display:flow-root;transform-origin:top center;';
   while (root.firstChild) wrap.appendChild(root.firstChild);
-  root.appendChild(wrap);
-  let raf = 0;
+  box.appendChild(wrap);
+  root.appendChild(box);
+  // The "more" mark, only where the page is the whole document (the V reader).
+  const isBody = (root === doc.body);
+  let more = null;
+  const moreSync = () => {
+    if (!more) return false;
+    const sc = doc.scrollingElement || doc.documentElement;
+    const on = (sc.scrollHeight - sc.scrollTop - sc.clientHeight) > 8;
+    more.style.display = on ? '' : 'none';
+    return on;
+  };
+  if (isBody) {
+    more = doc.createElement('div');
+    more.className = 'sal-more';
+    more.textContent = '▼ ' + ((typeof window.T === 'function') ? window.T('more') : 'more');
+    more.style.display = 'none';
+    root.appendChild(more);
+    doc.addEventListener('scroll', moreSync, { passive: true });
+  }
+  let raf = 0, last = null;
   const fit = () => {
     raf = 0;
-    const h = wrap.offsetHeight, a = availFn();
-    const s = (h > 0 && a > 0 && h > a) ? Math.max(0.3, a / h) : 1;
-    wrap.style.transform = s < 1 ? 'scale(' + s.toFixed(4) + ')' : '';
-    wrap.style.marginBottom = s < 1 ? (-(1 - s) * h).toFixed(1) + 'px' : '';
+    const o = _salReaderOpts();
+    const a = availFn();
+    const st = wrap.style;
+    st.transform = ''; st.width = ''; st.marginLeft = ''; st.marginBottom = '';
+    box.style.overflowX = '';
+    if (isBody) doc.documentElement.style.overflowX = '';
+    wrap.classList.remove('sal-cols');
+    const w0 = wrap.offsetWidth;
+    const h0 = wrap.offsetHeight;
+    const base = parseFloat(win.getComputedStyle(root).fontSize) || 16;
+    const floor = o.scroll ? Math.min(1, Math.max(0.3, _SAL_FIT_MIN_PX / base)) : 0.3;
+    // Laid out wider by 1/x, then shrunk by x. In % of the room it has, so a
+    // scrollbar coming or going cannot leave it too wide; -1 px so rounding
+    // never pokes out of the side.
+    const at = (x) => {
+      st.width = 'calc(' + (100 / x).toFixed(3) + '% - 1px)';
+      return wrap.offsetHeight;
+    };
+    // The size for the page as it is laid out now (one column or two); hNat =
+    // its height at full size. fits = it all shows at that size.
+    const plan = (hNat) => {
+      if (!(hNat > 0 && a > 0 && w0 > 0 && hNat > a)) return { s: 1, wide: false, fits: true };
+      const sOld = (a / hNat >= floor) ? a / hNat : 0;   // the page as it is, smaller (dev1294)
+      let sNew = 0;
+      if (floor * at(floor) <= a) {
+        let lo = floor, hi = 1;
+        for (let i = 0; i < 8; i++) {
+          const mid = (lo + hi) / 2;
+          if (mid * at(mid) <= a) lo = mid; else hi = mid;
+        }
+        sNew = lo;
+      }
+      if (sNew > 0 && sNew >= sOld) return { s: sNew, wide: true, fits: true };
+      if (sOld > 0) return { s: sOld, wide: false, fits: true };
+      return { s: floor, wide: o.scroll, fits: false };   // not at the smallest size either: it scrolls
+    };
+    let cols = false, p = null;
+    if (o.cols && a > 0 && w0 >= 560 && h0 > a * 0.6
+        && !wrap.querySelector('video,iframe,table')
+        && ![...wrap.querySelectorAll('img')].some(im => !im.closest('.sal-dthumbs'))) {
+      wrap.classList.add('sal-cols');
+      p = plan(wrap.offsetHeight);
+      // (dev1336) A page that scrolls is read straight down, so it stays one
+      // column: two columns only where the page then shows whole.
+      if (p.fits || !o.scroll) cols = true;
+      else { wrap.classList.remove('sal-cols'); st.width = ''; p = null; }
+    }
+    if (!p) p = plan(h0);
+    let s = p.s;
+    if (s < 1 || !p.fits) {
+      const wide = p.wide;
+      s = Math.floor(s * 1000) / 1000;
+      let h;
+      if (wide) {
+        h = at(s);
+        // centred: half of what it is wider than its room, to the left
+        st.marginLeft = 'calc(' + ((1 - 1 / s) * 50).toFixed(3) + '% + 0.5px)';
+        box.style.overflowX = 'clip';
+        // (dev1336) ...and the page itself cannot be pushed sideways by a
+        // finger, whatever a browser makes of the clip: a page that scrolls
+        // sideways is one the swipe does not turn (the reader's _scrollsX).
+        if (isBody) doc.documentElement.style.overflowX = 'hidden';
+      } else {
+        st.width = '';
+        h = wrap.offsetHeight;
+      }
+      st.transform = 'scale(' + s + ')';
+      st.marginBottom = (-(1 - s) * h).toFixed(1) + 'px';
+    }
+    last = { s: s, px: Math.round(base * s), cols: cols, scrolls: moreSync() };
+    if (typeof onFit === 'function') { try { onFit(last); } catch (_) {} }
   };
   const later = () => { if (!raf) raf = win.requestAnimationFrame(fit); };
   let ro = null;
@@ -3429,9 +3755,12 @@ function _salSlideFit(root, availFn) {
   win.addEventListener('resize', later);
   fit();
   return {
+    refit: () => { if (raf) { win.cancelAnimationFrame(raf); raf = 0; } fit(); },
+    info: () => last,
     destroy: () => {
       if (ro) ro.disconnect();
       win.removeEventListener('resize', later);
+      if (isBody) doc.removeEventListener('scroll', moreSync);
       if (raf) win.cancelAnimationFrame(raf);
     }
   };

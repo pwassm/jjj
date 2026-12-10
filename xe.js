@@ -2660,6 +2660,13 @@ function textEditorPreviewSlide(htmlOverride, xsOpts) {
         Esc to go back
       </span>
       <div style="display:flex;gap:8px;align-items:center;">
+        <!-- (dev1336) Aa = the text card of the V reader (two columns, long
+             page scrolls), vp.js _salTextCard. -->
+        <button id="teSlideText" style="background:rgba(0,40,80,0.45);border:1px solid #6af;color:#9cf;
+                padding:4px 10px;border-radius:4px;cursor:pointer;font-family:monospace;font-size:12px;"
+                title="Text layout on this device: two columns, and whether a long page scrolls">
+          Aa
+        </button>
         <!-- (dev0902) Tick-box view control. Hidden unless this slide
              actually carries boxes, so it never clutters an ordinary
              preview. Cycles off → shown → ticked-only; core.js owns both
@@ -2765,6 +2772,13 @@ function textEditorPreviewSlide(htmlOverride, xsOpts) {
   let _popRet = null;      // { cont } while a popup's UIDnnnn row is up
   let _popCtl = null;
   let _fitCtl = null;      // (dev1294)
+  // (dev1336) Aa in the bar opens the same text card as in the V reader (Phil
+  // looked for it here on 8080). The card and its two switches are vp.js's.
+  const _txtCard = (typeof window._salTextCard === 'function')
+    ? window._salTextCard(ov, () => 70, () => _fitCtl) : null;
+  const _txtBtn = ov.querySelector('#teSlideText');
+  if (_txtBtn && _txtCard) _txtBtn.onclick = (e) => { e.stopPropagation(); _txtCard.toggle(); };
+  else if (_txtBtn) _txtBtn.style.display = 'none';
   const _popDone = {};
   function _wirePopups() {
     if (_popCtl) { _popCtl.destroy(); _popCtl = null; }
@@ -2838,8 +2852,10 @@ function textEditorPreviewSlide(htmlOverride, xsOpts) {
     if (_fitCtl) { _fitCtl.destroy(); _fitCtl = null; }
     if (typeof window._salSlideFit === 'function') {
       _fitCtl = window._salSlideFit(_content, () =>
-        Math.min(window.innerHeight * 0.9, window.innerHeight - 144) - 80);
+        Math.min(window.innerHeight * 0.9, window.innerHeight - 144) - 80,
+        (i) => { if (_txtCard) _txtCard.sync(i); });   // (dev1336) the card shows the letter size
     }
+    if (_txtCard) { if (window._vpTextCardOpen) _txtCard.show(); _txtCard.sync(); }   // (dev1336)
     if (_media) _media.startOnOpen();   // (dev1267) Start-on-open videos, zoom back to 1x
     if (_hint && _sects.length > 1) {
       _hint.textContent = 'Page ' + (_sIdx + 1) + '/' + _sects.length
