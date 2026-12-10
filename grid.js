@@ -7402,11 +7402,15 @@ function gridWriteToT() {
     };
     if (pauses.length) {
       S.hold = null; S.lastT = null;
+      // (dev1324) where the video was last started or put: a wait does not
+      // hold a video started right at its moment (G, then Space)
+      S.playAt = null;
       on("play", function () {
+        S.playAt = vid.currentTime;
         if (S.hold && S.hold.until === Infinity) choose(S.hold.p, "tap");
         holdEnd(false);
       });
-      on("seeking", function () { holdEnd(false); });
+      on("seeking", function () { S.playAt = vid.currentTime; holdEnd(false); });
       // (dev1318) a wait 0: any key goes on (and is the choice). Esc, keys
       // with Ctrl / Alt / Win, F1-F12 and typing in a box keep their own work.
       var anyKey = function (e) {
@@ -7440,8 +7444,12 @@ function gridWriteToT() {
             var P = pauses[hi];
             if (!P.armed) { if (Math.abs(t - P.t0) > 0.3) P.armed = true; continue; }
             // (dev1316) only when it comes from BEFORE the moment: started right
-            // at it (G, then Space), the video plays on
-            if (go && S.lastT < P.t0 - 0.02 && t >= P.t0) { holdStart(P); break; }
+            // at it (G, then Space), the video plays on.
+            // (dev1324) That was "the frame before was over 0.02 s earlier",
+            // but frames come every 0.017 s, so a wait almost never held (Phil:
+            // "video is not pausing"). Now: it crosses the moment, and it was
+            // not started within 0.05 s of it.
+            if (go && S.lastT < P.t0 && t >= P.t0 && !(S.playAt != null && Math.abs(S.playAt - P.t0) < 0.05)) { holdStart(P); break; }
           }
         }
         S.lastT = t;
@@ -9511,11 +9519,13 @@ function gridWriteToT() {
     });
     var bar = cbEl('div', 'sal-cb-row');
     bar.appendChild(cbBtn('A', 'Add a command', cbAdd, 'go'));
+    if (S.mode === 'v') bar.appendChild(cbBtn('G', 'play from 2 s before', cbReview));   // (dev1324)
     if (S.undo.length) bar.appendChild(cbBtn('U', 'Undo', cbUndo));
     bar.appendChild(cbBtn('Esc', 'Close', cbClose));
     W.appendChild(bar);
     W.appendChild(cbEl('div', 'sal-cb-note', 'A number opens that command to change it. A click on a time goes there. '
-      + 'X / C / V: cut / copy the one the mouse is on (yellow edge), paste after it.'
+      + 'X / C / V: cut / copy the one the mouse is on (yellow edge), paste after it. '
+      + 'G plays from 2 s before it (no mouse on one: the next one from where the video is).'
       + (cbClip ? ' Copied: ' + cbClip.what : '')));
   }
   function cbEdit(c) {
@@ -9851,13 +9861,16 @@ function gridWriteToT() {
           return { el: c, cap: k };
         };
         var sideRow = function (end) {
+          // (dev1324) lit = the side D picks, the one the video shows now
+          // (Phil: a lit End card of 40% read as what the start showed)
+          var mineNow = function () { return (v.side === 'end') === end; };
           var szc = card('Z', function () {
             return 'size: ' + (end && !cbSet(v.size2) ? 'as at the start (' + szGet(end) + '%)' : szTxt(szGet(end)));
-          }, function () { return szGet(end) !== 100; }, function () { szSet(szStep(szGet(end)), end); });
+          }, mineNow, function () { szSet(szStep(szGet(end)), end); });
           wheel(szc.el, function (n) { szSet(Math.max(10, Math.min(1000, szGet(end) + n * 10)), end); });
           var alc = card('E', function () {
             return 'transparency: ' + (end && !cbSet(v.alpha2) ? 'as at the start (' + alGet(end) + '%)' : alGet(end) + '%');
-          }, function () { return alGet(end) > 0; }, function () { alSet(alStep(alGet(end)), end); });
+          }, mineNow, function () { alSet(alStep(alGet(end)), end); });
           wheel(alc.el, function (n) { alSet(Math.max(0, Math.min(100, alGet(end) + n * 5)), end); });
           var r = row(end ? 'End' : 'Start', szc.el, alc.el);
           S.paint.push(function () {
@@ -10268,6 +10281,8 @@ function gridWriteToT() {
 
     var bar = cbEl('div', 'sal-cb-row');
     bar.appendChild(cbBtn(words ? 'Ctrl+Enter' : 'Enter', inV && !S.lock ? 'Done' : 'Write it', cbWrite, 'go'));
+    // (dev1324) G = play it from 2 s before its start
+    if (inV && kind !== 'var') { S.keys.g = cbReview; bar.appendChild(cbBtn('G', 'play from 2 s before', cbReview)); }
     if (cmd && !cmd.bad && kind !== 'var') {
       S.keys.t = cbTurn;
       bar.appendChild(cbBtn('T', cmd.off ? 'Switch on' : 'Switch off', cbTurn));
@@ -10534,6 +10549,52 @@ function gridWriteToT() {
   // Windows: an overlay From-To; a TextArrow that plays on Start-End, one that
   // waits from its moment for 0.3 s (the video stands there while it waits);
   // the end ones from their seconds before the end on.
+  // (dev1324) G (Phil: "helps review"): the video from 2 s before where a
+  // command starts, playing. In a form: its command as the form has it (a
+  // change still waiting is written first, so it is what plays; a TextArrow
+  // form does its own P). In the list: the one the mouse is on, else the next
+  // one from where the video is. d = the video's length.
+  function cbStartOfCmd(c, d) {
+    if (!c || c.bad) return null;
+    if (c.kind === 'ov' || c.kind === 'pause') return c.ov.t0;
+    if (c.kind === 'popup' || c.kind === 'popv') return 0;
+    if (!(d > 0 && isFinite(d))) return null;
+    if (c.kind === 'ovend') return Math.max(0, d - c.ov.fromEnd);
+    if (c.kind === 'ovtxt') return c.f && c.f.v ? Math.max(0, d - c.f.v.fromEnd) : null;
+    if (c.kind === 'end') return d;
+    return null;
+  }
+  function cbStartOfVals(kind, v, d) {
+    var num = function (x) { return /^\d+(\.\d+)?$/.test(String(x)) ? parseFloat(x) : null; };
+    if (kind === 'ov' || kind === 'pause') return TIME_TOK.test(v.t0) ? cbSecs(v.t0) : null;
+    if (kind === 'popup' || kind === 'popv') return 0;
+    if (!(d > 0 && isFinite(d))) return null;
+    if ((kind === 'ovend' || kind === 'ovtxt') && num(v.secs) != null) return Math.max(0, d - num(v.secs));
+    if (kind === 'end') return d;
+    return null;
+  }
+  function cbReview() {
+    var S = cb;
+    if (!S || S.mode !== 'v') return;
+    var T = S.tgt, d = T.dur ? T.dur() : 0, at = null;
+    if (S.view === 'form') {
+      if (S.kind === 'pause' && S.keys.p) { S.keys.p(); return; }
+      if (S.aw && S.aw.t) { try { cbAutoWrite(); } catch (_) {} }
+      at = cbStartOfVals(S.kind, S.vals, d);
+    } else if (S.view === 'list') {
+      var c = S.active, now = T.now();
+      if (!c) {
+        (S.list || []).forEach(function (x) {
+          var a = cbStartOfCmd(x, d);
+          if (a != null && !x.off && a >= now - 0.05 && (!c || a < cbStartOfCmd(c, d))) c = x;
+        });
+      }
+      at = cbStartOfCmd(c, d);
+    }
+    if (at == null) { cbToast('Nothing here with a moment to play from', 2000); return; }
+    T.seek(Math.max(0, at - 2));
+    if (typeof T.play === 'function') T.play();
+  }
   function cbTimeline(doc, d) {
     var out = [];
     docCmds(doc).forEach(function (c) {
@@ -10623,10 +10684,12 @@ function gridWriteToT() {
       if (cb !== S) return;
       S.raf = requestAnimationFrame(tick);
     };
-    // (dev1323) Alt+V: straight into the row's first overlay, the video there
+    // (dev1323) Alt+V: straight into the row's first command, the video there.
+    // (dev1324) The first in the list (an opening popup = at the start), not
+    // the first overlay (Phil: it opened at the second one, not at the start).
     if (opt && opt.first && !S.lock) {
       var c1 = docCmds(api.editor.state.doc).filter(function (c) {
-        return !c.off && !c.bad && !c.dup && !c.hasImg && (c.kind === 'ov' || c.kind === 'pause' || c.kind === 'ovend' || c.kind === 'ovtxt');
+        return !c.off && !c.bad && !c.dup && !c.hasImg && !c.noform && c.kind !== 'var';
       }).sort(function (a, b) { return a.t - b.t; })[0];
       if (c1) cbEdit(c1);
     }
@@ -10720,6 +10783,7 @@ function gridWriteToT() {
       else if (letter === 'x') cbCopy(true);    // (dev1317)
       else if (letter === 'c') cbCopy(false);
       else if (letter === 'v') cbPaste();
+      else if (letter === 'g' && S.mode === 'v') cbReview();   // (dev1324)
     } else if (S.view === 'pick') {
       if (/^[1-9]$/.test(k) && KIND_ORDER[+k - 1]) cbForm(KIND_ORDER[+k - 1], null);
     } else if (S.view === 'form') {
