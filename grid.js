@@ -9153,7 +9153,19 @@ function gridWriteToT() {
       '.sal-cb-pzbox g{cursor:move;touch-action:none}' +
       '.sal-cb-pzh{position:absolute;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;pointer-events:auto;' +
       'cursor:crosshair;touch-action:none;background:#ffe98a;border:2px solid #000;box-shadow:0 0 0 1px #fff}' +
-      '.sal-cb-pzh.tail{background:#fff}';
+      '.sal-cb-pzh.tail{background:#fff}' +
+      // (dev1325) the sheet of recently opened rows (C in an overlay form)
+      '.sal-cb-recit{display:flex;gap:9px;align-items:flex-start;padding:5px;margin:2px 0;border-radius:6px;cursor:pointer;border:1px solid transparent}' +
+      '.sal-cb-recit:hover{background:#1f2a3d;border-color:#ffe98a}' +
+      '.sal-cb-recit.on{border-color:#4ade80}' +
+      '.sal-cb-recth{flex:none;width:128px;height:72px;background:#000;border-radius:4px;overflow:hidden;display:flex;' +
+      'align-items:center;justify-content:center;color:#6b7c96;font-size:11px;text-align:center}' +
+      '.sal-cb-recth img,.sal-cb-recth video{width:100%;height:100%;object-fit:contain;display:block;pointer-events:none}' +
+      '.sal-cb-rectx{flex:1;min-width:0;font-size:13px;line-height:1.3}' +
+      '.sal-cb-rectop{display:flex;align-items:center;gap:6px;flex-wrap:wrap;color:#9fb0c8;font-size:12px}' +
+      '.sal-cb-rectop b{color:#ffe98a;font-weight:600;font-size:13px}' +
+      '.sal-cb-rectt{margin-top:2px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}' +
+      '.sal-cb-rectx small{display:block;color:#9fb0c8;font-size:11.5px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}';
     document.head.appendChild(s);
   }
   function cbEl(tag, cls, text) {
@@ -9415,6 +9427,7 @@ function gridWriteToT() {
     cancelAnimationFrame(S.raf);
     S.off.forEach(function (f) { try { f(); } catch (_) {} });
     if (S.pick) S.pick.remove();
+    cbRecentOff(S);   // (dev1325)
     if (S.pzOff) { try { S.pzOff(); } catch (_) {} S.pzOff = null; S.pzTick = null; }   // (dev1311)
     S.wrap.remove();
     if (S.mode === 'v') {
@@ -9437,6 +9450,7 @@ function gridWriteToT() {
     S.nowEl = null; S.nowTxt = ''; S.moveCell = null; S.onDelete = null; S.list = null;
     S.moveLoc = null; S.pics = null; S.pvFast = false;   // (dev1310)
     S.pvKeep = null;                                     // (dev1323)
+    cbRecentOff(S);                                      // (dev1325)
     if (S.pzOff) { try { S.pzOff(); } catch (_) {} }     // (dev1311) the Pause form's drawing on the picture
     S.pzOff = null; S.pzTick = null;
     if (S.pick) { S.pick.remove(); S.pick = null; }
@@ -9560,6 +9574,161 @@ function gridWriteToT() {
     W.appendChild(cbEl('div', 'sal-cb-note', S.mode === 'v' ? 'Esc goes back to the list.'
       : 'The line is written under the line the cursor is on. Esc closes this.'));
   }
+  // (dev1325) RECENT ROWS (Phil): the video and picture rows opened in V / P,
+  // newest first, kept in this browser (localStorage, UIDs only). In an
+  // overlay form C (Alt+C in the Row box), or the card beside the Row box,
+  // opens a sheet of the latest 20: a thumbnail with its description beside
+  // it. A click, or its number key (0 = the 10th), puts that UID in the Row
+  // box. A slideshow running through its slides adds nothing.
+  var REC_KEY = 'sal-co-recent', REC_KEEP = 40, REC_SHOW = 20;
+  function recRead() {
+    try { var a = JSON.parse(localStorage.getItem(REC_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (_) { return []; }
+  }
+  window._salCoRecentAdd = function (row) {
+    try {
+      if (!row || row.UID == null || row.UID === '' || row._directVideoFile) return;
+      if (typeof _slideshowState !== 'undefined' && _slideshowState) return;
+      var k = typeof window.rowMediaKind === 'function' ? window.rowMediaKind(row) : '';
+      if (k !== 'video' && k !== 'image') return;
+      var u = String(row.UID), a = recRead().filter(function (x) { return x && String(x.u) !== u; });
+      a.unshift({ u: u, t: Date.now() });
+      localStorage.setItem(REC_KEY, JSON.stringify(a.slice(0, REC_KEEP)));
+    } catch (_) {}
+  };
+  function recKind(r) {
+    var link = String(r.link || ''), k = typeof window.rowMediaKind === 'function' ? window.rowMediaKind(r) : '';
+    if (k === 'image') return 'picture';
+    var w = 'video';
+    if (window.isYouTubeLink ? window.isYouTubeLink(link) : /youtu\.be|youtube\.com/i.test(link)) w = 'YouTube video';
+    else if (/vimeo\.com/i.test(link)) w = 'Vimeo video';
+    else if (window.isInstagramLink && window.isInstagramLink(link)) w = 'Instagram video';
+    else if (window.isTikTokLink && window.isTikTokLink(link)) w = 'TikTok video';
+    return w + (r.vidLength ? ' ' + r.vidLength : '');
+  }
+  function recDesc(r) {
+    var t = r.VidTitle || r.ttxt || r.n1 || '';
+    if (!t && r.ftext) { try { t = lines(r.ftext).filter(Boolean)[0] || ''; } catch (_) {} }
+    if (!t) {
+      var m = /([^\/?#]+)(?:[?#].*)?$/.exec(String(r.link || ''));
+      t = m ? m[1] : '';
+      try { t = decodeURIComponent(t); } catch (_) {}
+    }
+    t = String(t);
+    return t.length > 160 ? t.slice(0, 159) + '…' : t;
+  }
+  // the thumbnail's picture, put in only once it scrolls into view (load())
+  function recThumb(r) {
+    var link = String(r.link || ''), k = typeof window.rowMediaKind === 'function' ? window.rowMediaKind(r) : '';
+    var img = function (src) {
+      var m = cbEl('img');
+      m.alt = ''; m.decoding = 'async';
+      return { el: m, load: function () { if (src) m.src = src; } };
+    };
+    if (k === 'image') return img(link);
+    var id = typeof window.getYouTubeId === 'function' ? window.getYouTubeId(link) : '';
+    if (id) return img('https://img.youtube.com/vi/' + id + '/mqdefault.jpg');
+    if (/vimeo\.com/i.test(link) && typeof fetchVimeoThumb === 'function') {
+      var vm = img('');
+      vm.load = function () {
+        var c = typeof _vimeoThumbCache !== 'undefined' ? _vimeoThumbCache[link] : null;
+        if (c && c.state === 'ok') vm.el.src = c.src;
+        else fetchVimeoThumb(link, function (src) { if (src) vm.el.src = src; });
+      };
+      return vm;
+    }
+    if ((window.isDirectVideoLink && window.isDirectVideoLink(link)) || /\.(mp4|m4v|mov|webm|ogv)([?#]|$)/i.test(link)) {
+      // a frame half a second in (only the start of the file is fetched)
+      var vd = cbEl('video');
+      vd.muted = true; vd.playsInline = true; vd.preload = 'metadata';
+      return { el: vd, load: function () { vd.src = link.split('#')[0] + '#t=0.5'; } };
+    }
+    return null;
+  }
+  function cbRecentOff(S) {
+    var R = S && S.rec;
+    if (!R) return;
+    S.rec = null;
+    try { if (R.io) R.io.disconnect(); } catch (_) {}
+    Array.prototype.slice.call(R.el.querySelectorAll('video')).forEach(function (vd) {
+      try { vd.removeAttribute('src'); vd.load(); } catch (_) {}
+    });
+    R.el.remove();
+  }
+  function cbRecent() {
+    var S = cb;
+    if (!S || S.view !== 'form' || (S.kind !== 'ov' && S.kind !== 'ovend')) return;
+    if (S.rec) { cbRecentOff(S); return; }
+    var self = S.tgt && S.tgt.row && S.tgt.row.UID != null ? String(S.tgt.row.UID) : '';
+    var list = [], seen = {};
+    recRead().forEach(function (x) {
+      if (list.length >= REC_SHOW || !x) return;
+      var u = String(x.u);
+      if (u === self || seen[u]) return;
+      var r = rowOf(u);
+      if (!r) return;
+      seen[u] = 1;
+      list.push(r);
+    });
+    var inV = S.mode === 'v';
+    var el = cbEl('div', 'sal-cb sal-cb-rec ' + (inV ? 'sal-cb-panel' : 'sal-cb-float'));
+    el.style.zIndex = inV ? '71' : '35501';   // over the panel / the Xe box
+    shield(el);
+    var h = cbEl('div', 'sal-cb-h');
+    h.appendChild(document.createTextNode('Recent rows'));
+    h.appendChild(cbEl('span', '', 'pick the overlay’s row'));
+    var x = cbEl('div', 'sal-cb-x', '✕');
+    x.title = 'Close (C or Esc)';
+    x.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); cbRecentOff(S); });
+    h.appendChild(x);
+    el.appendChild(h);
+    el.appendChild(cbEl('div', 'sal-cb-note', list.length
+      ? 'The last ' + list.length + ' video and picture rows opened in V or P, newest first' + (self ? ' (this row left out)' : '')
+        + '. A click, or its number key (0 = the 10th), puts its UID in the Row box. C or Esc closes this.'
+      : 'No video or picture row opened in V or P yet. Open some (they are kept from dev1325 on) and they show here.'));
+    var R = { el: el, io: null, pick: null, loads: [] };
+    var pick = R.pick = function (i) {
+      var r = list[i];
+      if (!r || cb !== S || S.rec !== R || S.view !== 'form') return;
+      S.vals.uid = String(r.UID);
+      cbRecentOff(S);
+      S.pvFast = true; cbPaint(); S.pvFast = false;
+    };
+    list.forEach(function (r, i) {
+      var it = cbEl('div', 'sal-cb-recit' + (String(r.UID) === String(S.vals.uid) ? ' on' : ''));
+      var th = cbEl('div', 'sal-cb-recth'), m = null;
+      try { m = recThumb(r); } catch (_) { m = null; }
+      if (m) { th.appendChild(m.el); m.el.setAttribute('data-rec', String(R.loads.length)); R.loads.push(m.load); }
+      else th.textContent = 'no picture';
+      it.appendChild(th);
+      var tx = cbEl('div', 'sal-cb-rectx'), top = cbEl('div', 'sal-cb-rectop');
+      if (i < 10) top.appendChild(cbCap(String((i + 1) % 10)));
+      top.appendChild(cbEl('b', '', 'UID ' + r.UID));
+      top.appendChild(document.createTextNode(' · ' + recKind(r)));
+      tx.appendChild(top);
+      tx.appendChild(cbEl('div', 'sal-cb-rectt', recDesc(r)));
+      var more = [r.tags, r.VidAuthor].filter(Boolean).join(' · ');
+      if (more) tx.appendChild(cbEl('small', '', more));
+      it.appendChild(tx);
+      it.title = 'Put ' + r.UID + ' in the Row box';
+      it.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); pick(i); });
+      el.appendChild(it);
+    });
+    (inV ? S.wrap.parentNode : document.body).appendChild(el);
+    S.rec = R;
+    // a box that has the keyboard gives it up, so the number keys pick
+    var ae = document.activeElement;
+    if (ae && S.wrap.contains(ae) && typeof ae.blur === 'function') ae.blur();
+    // the pictures load as they scroll into view
+    var go = function (n) { var i = +n.getAttribute('data-rec'); if (R.loads[i]) { R.loads[i](); R.loads[i] = null; } };
+    var ms = el.querySelectorAll('[data-rec]');
+    if (typeof IntersectionObserver === 'function') {
+      R.io = new IntersectionObserver(function (es) {
+        es.forEach(function (e) { if (e.isIntersecting) { go(e.target); R.io.unobserve(e.target); } });
+      }, { root: el, rootMargin: '200px 0px' });
+      Array.prototype.forEach.call(ms, function (n) { R.io.observe(n); });
+    } else Array.prototype.forEach.call(ms, go);
+  }
+
   // The form of one command. cmd = the one being changed, or null for a new one.
   // (dev1321) opt = { vals, aw }: put back by Ctrl+Z / Ctrl+Shift+Z (the
   // values as they were, and the write history kept)
@@ -9661,7 +9830,9 @@ function gridWriteToT() {
     if (hasCell) {
       // the row to show, with its name beside it as a check on the number
       var nm = cbEl('span', 'sal-cb-note', '');
-      row('Row', box('uid', 'words', '7em', kind === 'ov' ? 'number or name' : 'row number'), nm);
+      // (dev1325) C = the sheet of recently opened video and picture rows
+      row('Row', box('uid', 'words', '7em', kind === 'ov' ? 'number or name' : 'row number'), cbBtn('C', 'recent rows', cbRecent), nm);
+      S.keys.c = cbRecent;
       try { S.pics = docCmds(T.editor.state.doc).pics || {}; } catch (_) { S.pics = {}; }
       S.paint.push(function () {
         if (!v.uid) { nm.textContent = ''; return; }
@@ -10527,7 +10698,7 @@ function gridWriteToT() {
     var S = cb = { mode: 'xe', tgt: { editor: editor, row: info && info.row }, wrap: wrap, off: [], raf: 0, undo: [],
       keys: {}, paint: [], view: '' };
     // a press anywhere else closes it
-    var away = function (e) { if (cb === S && !wrap.contains(e.target)) cbClose(); };
+    var away = function (e) { if (cb === S && !wrap.contains(e.target) && !(S.rec && S.rec.el.contains(e.target))) cbClose(); };   // (dev1325) the recent-rows sheet is part of it
     document.addEventListener('pointerdown', away, true);
     S.off.push(function () { document.removeEventListener('pointerdown', away, true); });
     // The text gives up the keyboard while the box is up (its cursor place is
@@ -10613,7 +10784,7 @@ function gridWriteToT() {
   function cbFollow(S) {
     var T = S.tgt, vd = T.vid, Z = window._salPz;
     if (!vd || !(!vd.paused || (Z && Z.holding && Z.holding()))) return;
-    if (S.view === 'pick' || S.lock || (S.view === 'form' && !S.cmd)) return;
+    if (S.view === 'pick' || S.lock || S.rec || (S.view === 'form' && !S.cmd)) return;   // (dev1325) not while a row is being picked
     var ae = document.activeElement;
     if (ae && S.wrap.contains(ae) && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA')) return;
     var doc = T.editor.state.doc, d = T.dur ? T.dur() : 0;
@@ -10712,6 +10883,11 @@ function gridWriteToT() {
     var letter = /^Key[A-Z]$/.test(e.code || '') ? e.code.slice(3).toLowerCase() : (k.length === 1 ? k.toLowerCase() : '');
     var eat = function () { e.preventDefault(); e.stopImmediatePropagation(); };
 
+    // (dev1325) the sheet of recent rows: Esc or C closes it, 1-9 and 0 pick
+    if (S.rec) {
+      if (k === 'Escape' || (letter === 'c' && !inBox && !ctrl)) { eat(); cbRecentOff(S); return; }
+      if (!inBox && !ctrl && !e.altKey && /^[0-9]$/.test(k)) { eat(); S.rec.pick(k === '0' ? 9 : +k - 1); return; }
+    }
     if (k === 'Escape') { eat(); cbBack(); return; }
     if (k === 'Enter') {
       if (S.view === 'form' && (ctrl || tag !== 'TEXTAREA')) { eat(); cbWrite(); return; }

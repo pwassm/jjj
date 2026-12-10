@@ -789,6 +789,8 @@ function gridOpenFullscreen(row, contained) {
   if (row && row.UID && typeof window.setLastUID === 'function') {
     window.setLastUID(row.UID);
   }
+  // (dev1325) the CO panel's list of recently opened video and picture rows (grid.js)
+  if (typeof window._salCoRecentAdd === 'function') { try { window._salCoRecentAdd(row); } catch (_) {} }
 
   const fs = document.getElementById('gridFullscreen');
   const content = document.getElementById('gridFsContent');

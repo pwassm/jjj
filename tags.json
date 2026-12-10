@@ -9702,5 +9702,13 @@
     "rank": "family",
     "authority": "Spence Bate, 1888",
     "common": "Symmetric hermit crab"
+  },
+  {
+    "id": "bob-dylan",
+    "label": "Bob Dylan",
+    "kind": "person",
+    "parents": [],
+    "aliases": [],
+    "common": ""
   }
 ]
