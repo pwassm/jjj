@@ -9286,8 +9286,9 @@ function gridWriteToT() {
     cbPopBack(S);   // (dev1317)
     S.wrap.textContent = '';
   }
-  function cbHead(title, sub) {
+  function cbHead(title, sub, num) {
     var h = cbEl('div', 'sal-cb-h');
+    if (num) { var nc = cbCap(String(num)); nc.style.marginRight = '.45em'; h.appendChild(nc); }   // (dev1320)
     h.appendChild(document.createTextNode(title));
     if (sub) h.appendChild(cbEl('span', '', sub));
     var x = cbEl('div', 'sal-cb-x', '✕');
@@ -9406,7 +9407,13 @@ function gridWriteToT() {
     var v = S.vals = cbVals(kind, cmd, inV ? T : null);
     var hasCell = kind === 'ov' || kind === 'ovend', words = kind === 'end' || kind === 'popup' || kind === 'var';
     var named = kind === 'var' || kind === 'popv' || kind === 'ovtxt';
-    W.appendChild(cbHead(K.name, cmd ? (cmd.bad ? 'not understood as written: fill it in again' : 'change') : 'new'));
+    // (dev1320) its number in the list, before the heading
+    var num = 0;
+    if (cmd && inV) {
+      docCmds(T.editor.state.doc).slice().sort(function (a, b) { return a.t - b.t; })
+        .forEach(function (c, i) { if (!num && cbSame(c, cmd)) num = i + 1; });
+    }
+    W.appendChild(cbHead(K.name, cmd ? (cmd.bad ? 'not understood as written: fill it in again' : 'change') : 'new', num));
     W.appendChild(cbEl('div', 'sal-cb-note', K.help));
     if (inV && hasCell) W.appendChild(cbNowLine());
     // (dev1310) G: the video goes to where this overlay comes up, and waits
@@ -9423,6 +9430,21 @@ function gridWriteToT() {
       var top = cbEl('div', 'sal-cb-row');
       top.appendChild(cbBtn('G', kind === 'ov' ? 'go to From, paused' : 'go to where it comes up, paused', goFrom));
       W.appendChild(top);
+    }
+    // (dev1320) G for the variable shown at the end (to where it comes up) and
+    // the choices at the end (to the end, where they show)
+    if (inV && (kind === 'ovtxt' || kind === 'end') && typeof T.seek === 'function') {
+      var goEnd = function () {
+        var d = T.dur ? T.dur() : 0;
+        if (!(d > 0 && isFinite(d))) { cbToast('The length of the video is not known yet'); return; }
+        if (kind === 'end') { T.seek(d); return; }
+        if (!/^\d+(\.\d+)?$/.test(v.secs)) { cbToast('Seconds is not a number yet'); return; }
+        T.seek(Math.max(0, Math.min(d, d - parseFloat(v.secs) + 0.05)));
+      };
+      S.keys.g = goEnd;
+      var topE = cbEl('div', 'sal-cb-row');
+      topE.appendChild(cbBtn('G', kind === 'end' ? 'go to the end, where they show' : 'go to where it comes up, paused', goEnd));
+      W.appendChild(topE);
     }
     // a mouse wheel over a card: up = more, down = less
     var wheel = function (el, step) {
@@ -9646,7 +9668,9 @@ function gridWriteToT() {
         top2.appendChild(cbBtn('P', 'play it from 2 s before', pzTry));
         W.appendChild(top2);
       }
-      var nowP = function () { v.t0 = cbT(T.now()); cbPaint(); };
+      // (dev1320) the video goes to the rounded time too, so the drawing (shown
+      // only at Start) stays up
+      var nowP = function () { v.t0 = cbT(T.now()); if (canSeek) T.seek(cbSecs(v.t0)); cbPaint(); };
       if (inV) S.keys.q = nowP;
       // the mouse wheel over a time row: 0.1 s a notch, the picture follows
       var tWheel = function (key) {
@@ -9919,6 +9943,13 @@ function gridWriteToT() {
           var hb = T.host.style.bottom || '0px';
           if (hb !== layHb) { layHb = hb; lay.style.bottom = hb; }
           var on = !!T.vid.paused && !(Z.holding && Z.holding());
+          // (dev1320) only where a viewer would see it: a wait at its Start (that
+          // one frame), a plays-on from Start to End
+          var pt = T.vid.currentTime, p0 = pzT0();
+          if (on && p0 != null) {
+            if (v.plays) { var p1 = TIME_TOK.test(v.t1) ? cbSecs(v.t1) : null; on = pt >= p0 - 0.005 && (p1 == null || pt < p1); }
+            else on = Math.abs(pt - p0) < 0.01;
+          }
           if (on !== layOn) { layOn = on; lay.style.display = on ? '' : 'none'; }
           // (dev1316) while this copy is up, the viewer's own drawing stays hidden
           if (Z.quiet) Z.quiet(on);
