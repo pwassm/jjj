@@ -7030,6 +7030,35 @@ function gridWriteToT() {
   var PZ_COLORS = ["white", "yellow", "red", "black", "grey"];
   var PZ_TEXT = 0.04;   // the usual letters of a text box: this part of the picture's height
   function pzNum(n, lo, hi) { return Math.max(lo, Math.min(hi, n)); }
+  // (dev1330) A TEXT BOX's look (Phil: "choice of fonts, sizes, and colors,
+  // transparency"). Words in the line, before the box's own words:
+  //   text 10,80 size130 font-book letters-yellow box-blue transparency60 Look here
+  // font-  plain (not written) · book (serif) · typewriter · hand · poster
+  // letters- / box-  one of PZ_TCOLORS; not said = white letters on a black box
+  // transparency = the BOX's (0 = solid, 100 = no box, the words alone with a
+  // glow of the box's colour around them); not said = 20, the look before
+  var PZ_FONTS = { plain: "system-ui,'Segoe UI',Arial,sans-serif", book: "Georgia,'Times New Roman',serif",
+    typewriter: "Consolas,'Courier New',monospace", hand: "'Segoe Print','Comic Sans MS','Bradley Hand',cursive",
+    poster: "Impact,'Arial Black',sans-serif" };
+  var PZ_FONT_ORDER = ["plain", "book", "typewriter", "hand", "poster"];
+  var PZ_TCOLORS = { white: [255, 255, 255], yellow: [255, 214, 0], orange: [255, 140, 0], red: [232, 50, 43],
+    green: [46, 190, 74], blue: [40, 120, 255], grey: [128, 128, 128], black: [12, 14, 20] };
+  var PZ_TCOLOR_ORDER = ["white", "yellow", "orange", "red", "green", "blue", "grey", "black"];
+  var PZ_BOX_T = 20;   // the box's transparency when not said
+  function pzRgba(name, a) { var c = PZ_TCOLORS[name] || PZ_TCOLORS.black; return "rgba(" + c.join(",") + "," + (Math.round(a * 1000) / 1000) + ")"; }
+  // The look words at the start of a text box's rest → { look, rest }
+  function pzLook(rest) {
+    var o = {}, w = String(rest).split(" "), i = 0, m;
+    for (; i < w.length; i++) {
+      var t = w[i].toLowerCase();
+      if ((m = /^size(\d+(?:\.\d+)?)%?$/.exec(t))) o.size = pzNum(+m[1], 20, 600);
+      else if ((m = /^font-([a-z]+)$/.exec(t)) && PZ_FONTS[m[1] === "serif" ? "book" : m[1]]) o.font = m[1] === "serif" ? "book" : m[1];
+      else if ((m = /^(letters|box)-([a-z]+)$/.exec(t)) && PZ_TCOLORS[m[2] === "gray" ? "grey" : m[2]]) o[m[1] === "box" ? "box" : "color"] = m[2] === "gray" ? "grey" : m[2];
+      else if ((m = /^(?:transparency|clear|see-through)(\d+(?:\.\d+)?)%?$/.exec(t))) o.alpha = pzNum(+m[1], 0, 100);
+      else break;
+    }
+    return { look: o, rest: w.slice(i).join(" ") };
+  }
   // (dev1318) the message's words: " // " in the line = a new line
   var PZ_GO_ON = "Spacebar or tap to continue";   // the message of a wait 0 that has none of its own
   function pzLines(s) {
@@ -7092,7 +7121,12 @@ function gridWriteToT() {
       if (kind === "text") {
         var tm = /^(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*(?:size\s*(\d+(?:\.\d+)?)%?\s+)?(\S.*)$/i.exec(rest);
         if (!tm) return;
-        items.push({ type: "text", x: +tm[1], y: +tm[2], size: tm[3] ? pzNum(+tm[3], 20, 600) : 100, text: tm[4] });
+        // (dev1330) its look (font, colours, transparency) before its words
+        var lk = pzLook(tm[4]), tl = lk.look;
+        if (!lk.rest) { tl = {}; lk.rest = tm[4]; }   // nothing after them: they are its words, as before
+        items.push({ type: "text", x: +tm[1], y: +tm[2], size: tl.size != null ? tl.size : (tm[3] ? pzNum(+tm[3], 20, 600) : 100),
+          font: tl.font || "plain", color: tl.color || "white", box: tl.box || "black", alpha: tl.alpha != null ? tl.alpha : PZ_BOX_T,
+          text: lk.rest });
         return;
       }
       var a = { type: "arrow", style: kind === "ring" ? "ring" : "block", color: "yellow", size: 100, bend: 1 }, pts = [];
@@ -7119,7 +7153,13 @@ function gridWriteToT() {
     if (it.type === "msg") return ("message" + (it.x != null && it.y != null ? " x" + n(it.x) + " y" + n(it.y) : "")   // (dev1319) its place
       + sz + " " + String(it.text || "").split(/\n/)   // (dev1318)
       .map(function (l) { return l.replace(/\s+/g, " ").trim(); }).join(" // ")).trim();
-    if (it.type === "text") return "text " + n(it.x) + "," + n(it.y) + sz + " " + String(it.text).replace(/\s+/g, " ").trim();
+    if (it.type === "text") return "text " + n(it.x) + "," + n(it.y) + sz
+      // (dev1330) its look, only what differs from white words on a black box
+      + (it.font && it.font !== "plain" && PZ_FONTS[it.font] ? " font-" + it.font : "")
+      + (it.color && it.color !== "white" && PZ_TCOLORS[it.color] ? " letters-" + it.color : "")
+      + (it.box && it.box !== "black" && PZ_TCOLORS[it.box] ? " box-" + it.box : "")
+      + (it.alpha != null && Math.round(it.alpha) !== PZ_BOX_T ? " transparency" + Math.round(it.alpha) : "")
+      + " " + String(it.text).replace(/\s+/g, " ").trim();
     return (it.style === "ring" ? "ring " : "arrow " + it.style + " ") + it.color + " "
       + n(it.x1) + "," + n(it.y1) + " " + n(it.x2) + "," + n(it.y2) + sz + (it.style === "curve" && it.bend === -1 ? " flip" : "");
   }
@@ -7164,6 +7204,15 @@ function gridWriteToT() {
         d.textContent = it.text;
         d.style.left = it.x + "%"; d.style.top = it.y + "%";
         d.style.fontSize = Math.max(9, H * PZ_TEXT * (it.size || 100) / 100).toFixed(1) + "px";
+        // (dev1330) its look: font, letters, box and how see-through the box is
+        var bt = it.alpha != null ? pzNum(+it.alpha, 0, 100) : PZ_BOX_T, bo = 1 - bt / 100, bx = it.box || "black";
+        d.style.fontFamily = PZ_FONTS[it.font] || PZ_FONTS.plain;
+        d.style.color = pzRgba(it.color || "white", 1);
+        d.style.background = pzRgba(bx, bo);
+        d.style.borderColor = bx === "black" ? "rgba(255,255,255," + (0.35 * bo).toFixed(3) + ")" : pzRgba(bx, bo);
+        d.style.boxShadow = bo > 0.02 ? "0 3px 12px rgba(0,0,0," + (0.55 * bo).toFixed(3) + ")" : "none";
+        // the clearer the box, the more its colour lies around the letters, so they still read
+        d.style.textShadow = bt > 0 ? "0 0 .2em " + pzRgba(bx, bt / 100) + ",0 .05em .12em " + pzRgba(bx, bt / 100) : "none";
         box.appendChild(d);
         els[i] = d;
         return;
@@ -7213,7 +7262,9 @@ function gridWriteToT() {
     // (dev1316) the builder draws its own copy while the video stands still:
     // the viewer's drawing stays out of sight meanwhile
     quiet: function (on) { if (ov) ov.quiet = !!on; },
-    wait: PZ_WAIT, msg: pzMsg, goOn: PZ_GO_ON };
+    wait: PZ_WAIT, msg: pzMsg, goOn: PZ_GO_ON,
+    fonts: PZ_FONT_ORDER, tcolors: PZ_TCOLOR_ORDER, boxT: PZ_BOX_T, rgba: pzRgba,   // (dev1330) a text box's look
+    fontCss: function (f) { return PZ_FONTS[f] || PZ_FONTS.plain; } };
   // HTML → its words with the line ends kept, so ";" only switches off a
   // command on its own line.
   function ovPlain(html) {
@@ -8891,7 +8942,15 @@ function gridWriteToT() {
   function cbPzNew(v, type) {
     var n = v.items.length, d = (n % 5) * 4, last = null;
     for (var i = n - 1; i >= 0 && !last; i--) if (v.items[i].type === 'arrow') last = v.items[i];
-    if (type === 'text') return { type: 'text', x: 30 + d, y: 70 - d, size: 100, text: 'Text' };
+    if (type === 'text') {
+      // (dev1330) a new text box looks like the last one
+      var lt = null;
+      for (var j = n - 1; j >= 0 && !lt; j--) if (v.items[j].type === 'text') lt = v.items[j];
+      var bt = window._salPz ? window._salPz.boxT : 20;
+      return { type: 'text', x: 30 + d, y: 70 - d, size: lt ? lt.size : 100, text: 'Text',
+        font: lt && lt.font ? lt.font : 'plain', color: lt && lt.color ? lt.color : 'white', box: lt && lt.box ? lt.box : 'black',
+        alpha: lt && lt.alpha != null ? lt.alpha : bt };
+    }
     return { type: 'arrow', style: last ? last.style : 'block', color: last ? last.color : 'yellow', size: last ? last.size : 100,
       bend: 1, x1: 35 + d, y1: 30 + d, x2: 48 + d, y2: 46 + d };
   }
@@ -8899,7 +8958,7 @@ function gridWriteToT() {
   // while they show from Start to End. Its id stays 'pause'.
   KIND.pause = {
     name: 'TextArrow: arrows and text boxes', eg: '(TextArrow 45.2 pause4 | arrow block yellow 30,40 50,60 | text 10,80 Look here)',
-    help: 'Arrows and boxes of words on the picture. Either the video stops at Start and waits these seconds (Space or a tap goes on at once; Wait 0 = until the viewer presses a key or taps), or they show from Start to End while the video plays on. A Message is a box of words across the bottom.',
+    help: 'Arrows and boxes of words on the picture. Either the video stops at Start and waits these seconds (Space or a tap goes on at once; Wait 0 = until the viewer presses a key or taps), or they show from Start to End while the video plays on. A text box (B) is put anywhere and has its own font, colours and transparency; the Message is one box of words of its own, across the bottom unless dragged, the place for a caption or a "press a key" line.',
     blank: function (tgt) {
       var now = tgt && tgt.now ? tgt.now() : null, ok = now != null && isFinite(now);
       return { t0: ok ? cbTDown(now) : '', dur: String(PZ_WAIT_B), t1: ok ? cbT(now + PZ_WAIT_B) : '', plays: false, items: [], sel: -1,
@@ -9210,6 +9269,7 @@ function gridWriteToT() {
       '.sal-cb-pzbox .sal-pz-text{pointer-events:auto;cursor:move;user-select:none;touch-action:none}' +
       '.sal-cb-pzbox .sal-pz-msg{pointer-events:auto;cursor:move;user-select:none;touch-action:none}' +   // (dev1319)
       '.sal-cb-pzbox .sal-pz-text.sal-cb-pzsel{outline:2px dashed #ffe98a;outline-offset:2px}' +
+      '.sal-cb-sw{display:inline-block;width:.9em;height:.9em;margin-left:.45em;border-radius:.2em;border:1px solid rgba(255,255,255,.5);vertical-align:-.1em}' +   // (dev1330) a colour card's colour
       '.sal-cb-pzbox g{cursor:move;touch-action:none}' +
       '.sal-cb-pzh{position:absolute;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;pointer-events:auto;' +
       'cursor:crosshair;touch-action:none;background:#ffe98a;border:2px solid #000;box-shadow:0 0 0 1px #fff}' +
@@ -9509,6 +9569,7 @@ function gridWriteToT() {
     if (S.aw && S.aw.t && S.view === 'form') { try { cbAutoWrite(); } catch (_) {} }   // (dev1321) a change still waiting
     if (S.aw) clearTimeout(S.aw.t);
     S.aw = null; S.go = null; S.goAt = null; S.goLast = undefined;
+    S.goEnd = null; S.goEndLast = undefined;   // (dev1330)
     if (S.view === 'list' && S.wrap) S.listTop = S.wrap.scrollTop;   // (dev1329) where the list was scrolled to
     S.view = view; S.keys = {}; S.paint = []; S.focusMap = {}; S.names = {};
     S.kind = ''; S.cmd = null; S.vals = null; S.made = null; S.err = false;
@@ -9893,6 +9954,24 @@ function gridWriteToT() {
       else if (kind === 'ovend') S.goAt = function () { var d = vDur(); return d != null && isNum(v.secs) ? Math.max(0, d - parseFloat(v.secs)) : null; };
       else if (kind === 'ovtxt') S.goAt = function () { var d = vDur(); return d != null && isNum(v.secs) ? Math.max(0, Math.min(d, d - parseFloat(v.secs) + 0.05)) : null; };
       else if (kind === 'end') S.goAt = function () { return vDur(); };
+      // (dev1330) THE END RULE (Phil: "should show as soon as end values are
+      // changed (video goes to that point and overlay shows), that should be the
+      // rule for all overlays"). S.goEnd() = the end time; when it changes, by
+      // typing, wheel or "is now", the video goes to the last frame the overlay
+      // still shows (at the end time itself it has just gone: cbLastShown).
+      if (kind === 'ov') S.goEnd = function () { return TIME_TOK.test(v.t1) ? cbSecs(v.t1) : null; };
+      else if (kind === 'pause') S.goEnd = function () { return v.plays && TIME_TOK.test(v.t1) ? cbSecs(v.t1) : null; };
+      // An overlay that travels: the side D sets (drag, size) follows the time
+      // changed last, so a drag moves what the picture shows. With no travel the
+      // side stays (a drag at the end would start one).
+      if (kind === 'ov') {
+        var sideT0 = v.t0, sideT1 = v.t1;
+        S.paint.push(function () {
+          if (v.t1 !== sideT1 && TIME_TOK.test(v.t1) && cbTo(v)) v.side = 'end';
+          else if (v.t0 !== sideT0 && TIME_TOK.test(v.t0)) v.side = 'start';
+          sideT0 = v.t0; sideT1 = v.t1;
+        });
+      }
     }
     // a mouse wheel over a card: up = more, down = less
     var wheel = function (el, step) {
@@ -10163,14 +10242,21 @@ function gridWriteToT() {
           // (dev1324) lit = the side D picks, the one the video shows now
           // (Phil: a lit End card of 40% read as what the start showed)
           var mineNow = function () { return (v.side === 'end') === end; };
+          // (dev1330) a change on a card = the video to that side (an End card:
+          // the last frame the overlay shows), so the change shows at once
+          var toSide = function () {
+            v.side = end ? 'end' : 'start';
+            var g = S.goAt ? S.goAt() : null;   // not there yet (the video was moved away): the paint takes it there
+            if (g != null && isFinite(g) && Math.abs(T.now() - g) > 0.02) S.goLast = NaN;
+          };
           var szc = card('Z', function () {
             return 'size: ' + (end && !cbSet(v.size2) ? 'as at the start (' + szGet(end) + '%)' : szTxt(szGet(end)));
-          }, mineNow, function () { szSet(szStep(szGet(end)), end); });
-          wheel(szc.el, function (n) { szSet(Math.max(10, Math.min(1000, szGet(end) + n * 10)), end); });
+          }, mineNow, function () { toSide(); szSet(szStep(szGet(end)), end); });
+          wheel(szc.el, function (n) { toSide(); szSet(Math.max(10, Math.min(1000, szGet(end) + n * 10)), end); });
           var alc = card('E', function () {
             return 'transparency: ' + (end && !cbSet(v.alpha2) ? 'as at the start (' + alGet(end) + '%)' : alGet(end) + '%');
-          }, mineNow, function () { alSet(alStep(alGet(end)), end); });
-          wheel(alc.el, function (n) { alSet(Math.max(0, Math.min(100, alGet(end) + n * 5)), end); });
+          }, mineNow, function () { toSide(); alSet(alStep(alGet(end)), end); });
+          wheel(alc.el, function (n) { toSide(); alSet(Math.max(0, Math.min(100, alGet(end) + n * 5)), end); });
           var r = row(end ? 'End' : 'Start', szc.el, alc.el);
           S.paint.push(function () {
             var mine = (v.side === 'end') === end;
@@ -10239,7 +10325,10 @@ function gridWriteToT() {
           s = Math.max(0, Math.round((s + n * 0.1) * 10) / 10);
           if (d > 0 && isFinite(d)) s = Math.min(s, Math.floor(d * 10) / 10);
           v[key] = cbT(s);
-          if (canSeek) T.seek(s);
+          // (dev1330) End: the paint takes the video to the last frame the drawing
+          // still shows (at End itself it had just gone: Phil's "should show as
+          // soon as end values are changed")
+          if (canSeek && key !== 't1') T.seek(s);
         };
       };
       wheel(row('Start', box('t0', 'num', '6em', 'seconds'), inV ? cbBtn('Q', 'is now', nowP) : null,
@@ -10322,7 +10411,7 @@ function gridWriteToT() {
       var pzBuild = function () {
         var old = S.focusMap.words, had = !!old && document.activeElement === old, caret = had ? old.selectionStart : 0;
         listEl.textContent = ''; selEl.textContent = ''; labels = [];
-        ['k', 'c', 'z', 'x', 'd', 'n', '1', '2', '3', '4', '5', '6', '7', '8', '9'].forEach(function (k) { delete S.keys[k]; });
+        ['k', 'c', 'z', 'x', 'd', 'n', 'f', 'o', '1', '2', '3', '4', '5', '6', '7', '8', '9'].forEach(function (k) { delete S.keys[k]; });   // (dev1330) f, o
         S.focusMap.words = null;
         if (v.sel >= v.items.length) v.sel = v.items.length - 1;
         if (v.sel < 0 && v.items.length) v.sel = 0;
@@ -10380,6 +10469,46 @@ function gridWriteToT() {
         }
         r2.appendChild(pzChip('d', 'remove it', function () { v.items.splice(v.sel, 1); }));
         selEl.appendChild(r1);
+        // (dev1330) a text box's LOOK (Phil: "choice of fonts, sizes, and colors,
+        // transparency"): F font, C letters, K box, O how see-through the box is.
+        // Click or the key = the next one; the mouse wheel over a card goes both ways.
+        if (it.type === 'text' && Z && Z.fonts) {
+          var cyc = function (list, cur, n) { var k = list.indexOf(cur); if (k < 0) k = 0; return list[((k + n) % list.length + list.length) % list.length]; };
+          var FN = { plain: 'plain', book: 'book (serif)', typewriter: 'typewriter', hand: 'handwriting', poster: 'poster' };
+          if (!it.font) it.font = 'plain';
+          if (!it.color) it.color = 'white';
+          if (!it.box) it.box = 'black';
+          if (it.alpha == null) it.alpha = Z.boxT;
+          var swatch = function (c, name) {
+            var s = cbEl('span', 'sal-cb-sw');
+            s.style.background = Z.rgba(name, 1);
+            c.appendChild(s);
+            return c;
+          };
+          var fC = pzChip('f', 'font: ' + (FN[it.font] || it.font), function () { it.font = cyc(Z.fonts, it.font, 1); });
+          fC.style.fontFamily = Z.fontCss(it.font);
+          wheel(fC, function (n) { it.font = cyc(Z.fonts, it.font, n); pzBuild(); });
+          var lC = swatch(pzChip('c', 'letters: ' + it.color, function () { it.color = cyc(Z.tcolors, it.color, 1); }), it.color);
+          wheel(lC, function (n) { it.color = cyc(Z.tcolors, it.color, n); pzBuild(); });
+          var bC = swatch(pzChip('k', 'box: ' + it.box, function () { it.box = cyc(Z.tcolors, it.box, 1); }), it.box);
+          wheel(bC, function (n) { it.box = cyc(Z.tcolors, it.box, n); pzBuild(); });
+          var aT = Math.round(it.alpha);
+          var aC = pzChip('o', 'transparency: ' + aT + '%' + (aT === 0 ? ' (solid)' : (aT === 100 ? ' (no box)' : '')), function () {
+            var st = [0, 20, 50, 80, 100], k = 0;
+            while (k < st.length && st[k] <= Math.round(it.alpha)) k++;
+            it.alpha = st[k % st.length];
+          });
+          wheel(aC, function (n) { it.alpha = Math.max(0, Math.min(100, Math.round(it.alpha) + n * 5)); pzBuild(); });
+          var lr = function (label) {
+            var r = cbEl('div', 'sal-cb-row');
+            r.appendChild(cbEl('label', '', label));
+            for (var q = 1; q < arguments.length; q++) r.appendChild(arguments[q]);
+            selEl.appendChild(r);
+          };
+          lr('Font', fC);
+          lr('Colours', lC, bC);
+          lr('Box', aC, cbEl('span', 'sal-cb-note', 'of the box; the words stay solid · wheel: 5%'));
+        }
         selEl.appendChild(r2);
       };
       var pzAdd = function (type) {
@@ -10570,8 +10699,20 @@ function gridWriteToT() {
       errEl.textContent = r.err || '';
       errEl.className = S.err ? 'sal-cb-err' : 'sal-cb-note';   // red once Enter has been tried
       cbPreviewSoon();
-      // (dev1321) the video follows a change of the command's time
-      if (S.goAt) {
+      // (dev1330) an END time changed: the video to the last frame the overlay
+      // still shows. The last good end is kept while one is being typed ("12."),
+      // so "12.5" still moves it; switching a TextArrow to "plays on" does not.
+      var e1 = S.goEnd ? S.goEnd() : null, endMoved = false;
+      if (e1 != null && isFinite(e1)) {
+        endMoved = S.goEndLast != null && e1 !== S.goEndLast;
+        S.goEndLast = e1;
+      }
+      var a0 = endMoved && TIME_TOK.test(v.t0) ? cbSecs(v.t0) : null;
+      if (endMoved && a0 != null && e1 > a0) {
+        if (S.goAt) S.goLast = S.goAt();   // the start rule below has nothing more to do
+        T.seek(cbLastShown(a0, e1));
+      } else if (S.goAt) {
+        // (dev1321) the video follows a change of the command's time
         var g = S.goAt();
         if (g != null && isFinite(g) && g !== S.goLast) { var was = S.goLast; S.goLast = g; if (was !== undefined) T.seek(g); }
       }
