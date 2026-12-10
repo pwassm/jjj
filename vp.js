@@ -3594,6 +3594,111 @@ function _vpAltWheelKeyUp(e) {
   e.preventDefault();
 }
 
+// (dev1326) ROW WHEEL (Phil). With T underneath, the plain mouse wheel = the
+// next (down) / previous (up) row of T's list (its filter and order):
+//   V opened from T  -> that row in V (any kind), T's focus follows;
+//   Ie, Xe and E     -> that row in the editor for its kind, as N / J and the
+//                       arrows do there (the arrows cannot in Xe: they move the cursor).
+// A wheel over something that scrolls (a long text, the CO panel, a list) or
+// over a box that uses the wheel itself stays theirs. One row a notch, at
+// most one every 0.3 s. Not from G, not in a slideshow, not in user mode.
+let _salRwAcc = 0, _salRwLast = 0, _salRwAt = 0;
+function _salWheelScrolls(t, stop) {
+  for (let n = t; n && n.nodeType === 1; n = n.parentElement) {
+    if (n.matches('input,textarea,select')) return true;
+    const s = getComputedStyle(n);
+    if ((s.overflowY === 'auto' || s.overflowY === 'scroll') && n.scrollHeight > n.clientHeight + 1) return true;
+    if (n === stop) break;
+  }
+  return false;
+}
+function _salRowWheel(e) {
+  if (e.defaultPrevented || e.altKey || e.ctrlKey || e.shiftKey || e.metaKey) return;
+  if (typeof _isUserMode === 'function' && _isUserMode()) return;
+  if (window._lockedUid || (typeof _slideshowState !== 'undefined' && _slideshowState)) return;
+  if (typeof data === 'undefined' || typeof brGetVisibleRows !== 'function') return;
+  const t = e.target;
+  if (!t || !t.closest) return;
+  const fromG = typeof _cameFromGrid !== 'undefined' && !!_cameFromGrid;
+  const xo = document.getElementById('xe2Overlay');
+  const eo = document.getElementById('video-editor-overlay');
+  const fs = document.getElementById('gridFullscreen');
+  let ctx = '', stop = null;
+  if (xo && xo.contains(t)) {
+    if (fromG || !window.XE2 || typeof window.XE2.currentRow !== 'function' || !window.XE2.currentRow()) return;
+    if (document.getElementById('teSlideOverlay') || (window.salCb && window.salCb.isOpen())) return;
+    ctx = 'xe'; stop = xo;
+  } else if (eo && eo.contains(t) && eo.style.display !== 'none') {
+    if (fromG || typeof eo._veStep !== 'function') return;
+    ctx = 'e'; stop = eo;
+  } else if (fs && fs.style.display === 'flex' && fs.contains(t)) {
+    if (window._fromShareableMenu || window._vpReturnTo || t.closest('.sal-cb')) return;
+    const fromT = !!window._vpForcedGridFromT;
+    const gOvl = document.getElementById('gridOverlay');
+    if (!fromT && (fromG || (gOvl && gOvl.style.display === 'flex'))) return;   // G is underneath
+    const cur = window._vpCurrentRow;
+    if (!cur || cur._userLink) return;
+    ctx = fromT ? 'v' : 'ie'; stop = fs;
+  } else return;
+  if (!(ctx === 'e' && t.id === 've-swipe-catcher') && _salWheelScrolls(t, stop)) return;
+  const px = e.deltaMode === 1 ? e.deltaY * 33 : (e.deltaMode === 2 ? e.deltaY * 100 : e.deltaY);
+  if (!px) return;
+  e.preventDefault(); e.stopPropagation();
+  let dir = 0;
+  if (Math.abs(px) >= 30) { dir = px > 0 ? 1 : -1; _salRwAcc = 0; }
+  else {                                            // a touchpad: many small moves
+    if (e.timeStamp - _salRwLast > 400) _salRwAcc = 0;
+    _salRwAcc += px;
+    if (Math.abs(_salRwAcc) >= 60) { dir = _salRwAcc > 0 ? 1 : -1; _salRwAcc = 0; }
+  }
+  _salRwLast = e.timeStamp;
+  if (!dir || e.timeStamp - _salRwAt < 300) return;
+  _salRwAt = e.timeStamp;
+  if (ctx === 'e') { eo._veStep(dir); return; }
+  // the row of T next to the one up now
+  const cur = ctx === 'xe' ? window.XE2.currentRow() : window._vpCurrentRow;
+  const rows = brGetVisibleRows();
+  window._brRows = rows;
+  const di = data.indexOf(cur), fi = di >= 0 ? rows.indexOf(di) : -1;
+  if (fi < 0) { if (typeof toast === 'function') toast('This row is not in T’s list (its filter?)', 1600); return; }
+  const target = fi + dir;
+  if (target < 0 || target >= rows.length) {
+    if (typeof toast === 'function') toast('No more rows ' + (dir > 0 ? 'below' : 'above') + '.', 1400);
+    return;
+  }
+  const next = data[rows[target]];
+  if (!next) return;
+  window._brIdx = target;
+  if (ctx === 'v') { _vpSwapRow(next); return; }
+  if (typeof window._veShowHopCover === 'function') window._veShowHopCover();
+  if (ctx === 'xe') window.XE2.close(); else vpClose();
+  if (typeof window.openEditorForRow === 'function') window.openEditorForRow(next);
+}
+window.addEventListener('wheel', _salRowWheel, { passive: false });
+// (dev1326) V shows another row in place (V stays up, nothing of T shows
+// through): the player that was up stops the way vpClose's "back to the row
+// that opened this one" does, then the row opens. T's focus goes with it.
+function _vpSwapRow(row) {
+  try { _vpRevStop(); } catch (_) {}
+  _vpSlimUndo = null;
+  window._vpSetFraming = null;
+  const st = _vpState;
+  if (st && st.interval) clearInterval(st.interval);
+  if (st && st.toolbarRO) { try { st.toolbarRO.disconnect(); } catch (_) {} st.toolbarRO = null; }
+  if (st && st.player) {
+    try {
+      if (st.isYT) { st.player.stopVideo(); st.player.destroy(); }
+      else if (typeof st.player.destroy === 'function') st.player.destroy();
+    } catch (_) {}
+  }
+  if (window.stopCellVideoLoop) { window.stopCellVideoLoop('grid-fs-video'); window.stopCellVideoLoop('vp-sf-host'); }
+  if (window._vpFSB && typeof window._vpFSB.cleanup === 'function') { try { window._vpFSB.cleanup(); } catch (_) {} window._vpFSB = null; }
+  if (window._vpPopCtl) { try { window._vpPopCtl.destroy(); } catch (_) {} window._vpPopCtl = null; }
+  if (window._vpFitCtl) { try { window._vpFitCtl.destroy(); } catch (_) {} window._vpFitCtl = null; }
+  if (typeof window._setFocusToRow === 'function') { window._setFocusToRow(row); window._vpRwMoved = true; }
+  gridOpenFullscreen(row);
+}
+
 function vpCloseX() {
   if (window._vpReturnTo) { vpClose(); return; }   // (dev1293) back to the slide that opened this row
   if (!window._lockedUid) { vpClose(); return; }
@@ -3747,6 +3852,14 @@ function vpClose() {
     const _gOvl = document.getElementById('gridOverlay');
     if (_gOvl) _gOvl.style.display = 'none';
     window._vpForcedGridFromT = false;
+    // (dev1326) the wheel moved V to other rows: T shows the last one
+    if (window._vpRwMoved) {
+      window._vpRwMoved = false;
+      try {
+        if (typeof render === 'function') render();
+        if (typeof focus !== 'undefined' && focus !== null && typeof _tScrollRowIntoView === 'function') _tScrollRowIntoView(focus.r);
+      } catch (_) {}
+    }
   }
   document.removeEventListener('keydown', vpKeyHandler, true);
   window.removeEventListener('wheel', _vpAltWheel, { capture: true });   // (dev1319)

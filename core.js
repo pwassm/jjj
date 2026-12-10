@@ -12552,6 +12552,18 @@ function runVEPostOpenSetup(di) {
     }
     document.addEventListener('keydown', veKeyHandler, true);
     _veActiveKeyHandler = veKeyHandler;
+    // (dev1326) The mouse wheel steps rows the way N / J do (vp.js _salRowWheel).
+    overlay._veStep = function (dir) {
+      const _curDi = (_brRows && _brIdx >= 0 && _brIdx < _brRows.length) ? _brRows[_brIdx] : -1;
+      _brRows = brGetVisibleRows();
+      let _curFi = _curDi >= 0 ? _brRows.indexOf(_curDi) : -1;
+      if (_curFi < 0) _curFi = _brIdx;
+      const target = _curFi + dir;
+      if (target < 0 || target >= _brRows.length) { toast(dir > 0 ? 'No more rows below.' : 'No more rows above.', 1500); return; }
+      _veGoToNextE = true;
+      _veTargetAfterClose = target;
+      const cb = overlay.querySelector('#v2close'); if (cb) cb.click();
+    };
 
     // (zip0133) Hide the brief T-flash during N/J row-hop.
     // Between closeEditor() removing the current overlay and the new

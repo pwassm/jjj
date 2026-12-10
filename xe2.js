@@ -3716,6 +3716,7 @@
     disable: disable,
     open: open,
     close: close,
+    currentRow: function () { return _ext ? null : _row; },   // (dev1326) the ml.json row open now, for the row wheel (vp.js)
     _nodes: { Details: Details, DetailsSummary: DetailsSummary, Small: Small, StyledImage: StyledImage, SlideSection: SlideSection },
     _applySectionColor: applySectionColor,
     _insertSectionBreak: insertSectionBreak,
