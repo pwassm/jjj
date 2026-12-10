@@ -9165,7 +9165,11 @@ function gridWriteToT() {
       '.sal-cb-rectop{display:flex;align-items:center;gap:6px;flex-wrap:wrap;color:#9fb0c8;font-size:12px}' +
       '.sal-cb-rectop b{color:#ffe98a;font-weight:600;font-size:13px}' +
       '.sal-cb-rectt{margin-top:2px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}' +
-      '.sal-cb-rectx small{display:block;color:#9fb0c8;font-size:11.5px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}';
+      '.sal-cb-rectx small{display:block;color:#9fb0c8;font-size:11.5px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}' +
+      // (dev1328) A / S / D / F filter bar; a text row's "thumbnail" = its first words
+      '.sal-cb-recf{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 4px}' +
+      '.sal-cb-rectxt{display:block;width:100%;height:100%;box-sizing:border-box;padding:4px 6px;background:#f4f1e8;color:#222;' +
+      'font:10.5px/1.25 Georgia,serif;overflow:hidden;text-align:left}';
     document.head.appendChild(s);
   }
   function cbEl(tag, cls, text) {
@@ -9580,24 +9584,33 @@ function gridWriteToT() {
   // opens a sheet of the latest 20: a thumbnail with its description beside
   // it. A click, or its number key (0 = the 10th), puts that UID in the Row
   // box. A slideshow running through its slides adds nothing.
-  var REC_KEY = 'sal-co-recent', REC_KEEP = 40, REC_SHOW = 20;
+  // (dev1328) TEXT rows too (a row with ftext and no video / picture link), opened
+  // in V or in Xe. On the sheet A all, S text, D video, F picture (Phil).
+  var REC_KEY = 'sal-co-recent', REC_KEEP = 100, REC_SHOW = 20;
+  var recFilter = 'a';   // the sheet's filter, kept while the page is open
   function recRead() {
     try { var a = JSON.parse(localStorage.getItem(REC_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (_) { return []; }
+  }
+  // 'video' | 'image' | 'text' | '' (not kept)
+  function recType(r) {
+    var k = typeof window.rowMediaKind === 'function' ? window.rowMediaKind(r) : '';
+    if (k === 'video' || k === 'image') return k;
+    return String(r.ftext || '').replace(/<[^>]*>/g, '').trim() ? 'text' : '';
   }
   window._salCoRecentAdd = function (row) {
     try {
       if (!row || row.UID == null || row.UID === '' || row._directVideoFile) return;
       if (typeof _slideshowState !== 'undefined' && _slideshowState) return;
-      var k = typeof window.rowMediaKind === 'function' ? window.rowMediaKind(row) : '';
-      if (k !== 'video' && k !== 'image') return;
+      if (!recType(row)) return;
       var u = String(row.UID), a = recRead().filter(function (x) { return x && String(x.u) !== u; });
       a.unshift({ u: u, t: Date.now() });
       localStorage.setItem(REC_KEY, JSON.stringify(a.slice(0, REC_KEEP)));
     } catch (_) {}
   };
   function recKind(r) {
-    var link = String(r.link || ''), k = typeof window.rowMediaKind === 'function' ? window.rowMediaKind(r) : '';
+    var link = String(r.link || ''), k = recType(r);
     if (k === 'image') return 'picture';
+    if (k === 'text') return 'text';   // (dev1328)
     var w = 'video';
     if (window.isYouTubeLink ? window.isYouTubeLink(link) : /youtu\.be|youtube\.com/i.test(link)) w = 'YouTube video';
     else if (/vimeo\.com/i.test(link)) w = 'Vimeo video';
@@ -9618,7 +9631,15 @@ function gridWriteToT() {
   }
   // the thumbnail's picture, put in only once it scrolls into view (load())
   function recThumb(r) {
-    var link = String(r.link || ''), k = typeof window.rowMediaKind === 'function' ? window.rowMediaKind(r) : '';
+    var link = String(r.link || ''), k = recType(r);
+    if (k === 'text') {   // (dev1328) its first words, as on a page
+      var tb = cbEl('div', 'sal-cb-rectxt', '');
+      return { el: tb, load: function () {
+        var w = '';
+        try { w = lines(r.ftext).filter(Boolean).slice(0, 6).join(' · '); } catch (_) {}
+        tb.textContent = w.length > 220 ? w.slice(0, 219) + '…' : w;
+      } };
+    }
     var img = function (src) {
       var m = cbEl('img');
       m.alt = ''; m.decoding = 'async';
@@ -9659,16 +9680,18 @@ function gridWriteToT() {
     if (!S || S.view !== 'form' || (S.kind !== 'ov' && S.kind !== 'ovend')) return;
     if (S.rec) { cbRecentOff(S); return; }
     var self = S.tgt && S.tgt.row && S.tgt.row.UID != null ? String(S.tgt.row.UID) : '';
-    var list = [], seen = {};
+    var all = [], seen = {};   // (dev1328) every kept row with its type; the filter picks 20
     recRead().forEach(function (x) {
-      if (list.length >= REC_SHOW || !x) return;
+      if (!x) return;
       var u = String(x.u);
       if (u === self || seen[u]) return;
-      var r = rowOf(u);
-      if (!r) return;
+      var r = rowOf(u), ty = r ? recType(r) : '';
+      if (!ty) return;
       seen[u] = 1;
-      list.push(r);
+      all.push({ r: r, ty: ty });
     });
+    var FIL = { a: { name: 'all', ty: '' }, s: { name: 'text', ty: 'text' }, d: { name: 'video', ty: 'video' }, f: { name: 'picture', ty: 'image' } };
+    var list = [];
     var inV = S.mode === 'v';
     var el = cbEl('div', 'sal-cb sal-cb-rec ' + (inV ? 'sal-cb-panel' : 'sal-cb-float'));
     el.style.zIndex = inV ? '71' : '35501';   // over the panel / the Xe box
@@ -9681,11 +9704,24 @@ function gridWriteToT() {
     x.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); cbRecentOff(S); });
     h.appendChild(x);
     el.appendChild(h);
-    el.appendChild(cbEl('div', 'sal-cb-note', list.length
-      ? 'The last ' + list.length + ' video and picture rows opened in V or P, newest first' + (self ? ' (this row left out)' : '')
-        + '. A click, or its number key (0 = the 10th), puts its UID in the Row box. C or Esc closes this.'
-      : 'No video or picture row opened in V or P yet. Open some (they are kept from dev1325 on) and they show here.'));
-    var R = { el: el, io: null, pick: null, loads: [] };
+    var note = cbEl('div', 'sal-cb-note', '');
+    el.appendChild(note);
+    // (dev1328) A all · S text · D video · F picture
+    var bar = cbEl('div', 'sal-cb-recf'), chips = {};
+    Object.keys(FIL).forEach(function (f) {
+      var n = FIL[f].ty ? all.filter(function (o) { return o.ty === FIL[f].ty; }).length : all.length;
+      var c = cbEl('div', 'sal-cb-chip');
+      c.setAttribute('role', 'button');
+      c.appendChild(cbCap(f.toUpperCase()));
+      c.appendChild(cbEl('span', '', FIL[f].name + ' (' + n + ')'));
+      c.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); R.filter(f); });
+      chips[f] = c;
+      bar.appendChild(c);
+    });
+    el.appendChild(bar);
+    var body = cbEl('div', '');
+    el.appendChild(body);
+    var R = { el: el, io: null, pick: null, loads: [], filter: null };
     var pick = R.pick = function (i) {
       var r = list[i];
       if (!r || cb !== S || S.rec !== R || S.view !== 'form') return;
@@ -9693,6 +9729,29 @@ function gridWriteToT() {
       cbRecentOff(S);
       S.pvFast = true; cbPaint(); S.pvFast = false;
     };
+    R.filter = function (f) {
+      if (!FIL[f]) return;
+      recFilter = f;
+      Object.keys(chips).forEach(function (k) { chips[k].classList.toggle('on', k === f); });
+      // the last filter's rows go: their videos stop fetching
+      try { if (R.io) R.io.disconnect(); } catch (_) {}
+      R.io = null;
+      Array.prototype.slice.call(body.querySelectorAll('video')).forEach(function (vd) {
+        try { vd.removeAttribute('src'); vd.load(); } catch (_) {}
+      });
+      body.innerHTML = '';
+      R.loads = [];
+      var ty = FIL[f].ty;
+      list = all.filter(function (o) { return !ty || o.ty === ty; }).slice(0, REC_SHOW).map(function (o) { return o.r; });
+      var what = ty ? FIL[f].name + ' rows' : 'rows (text, video and picture)';
+      note.textContent = list.length
+        ? 'The last ' + list.length + ' ' + what + ' opened in V, P or Xe, newest first' + (self ? ' (this row left out)' : '')
+          + '. A click, or its number key (0 = the 10th), puts its UID in the Row box. A S D F = all / text / video / picture. C or Esc closes this.'
+        : 'No ' + what + ' opened yet (text rows are kept from dev1328 on). A S D F = all / text / video / picture. C or Esc closes this.';
+      fill();
+      el.scrollTop = 0;
+    };
+    var fill = function () {
     list.forEach(function (r, i) {
       var it = cbEl('div', 'sal-cb-recit' + (String(r.UID) === String(S.vals.uid) ? ' on' : ''));
       var th = cbEl('div', 'sal-cb-recth'), m = null;
@@ -9711,22 +9770,24 @@ function gridWriteToT() {
       it.appendChild(tx);
       it.title = 'Put ' + r.UID + ' in the Row box';
       it.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); pick(i); });
-      el.appendChild(it);
+      body.appendChild(it);
     });
-    (inV ? S.wrap.parentNode : document.body).appendChild(el);
-    S.rec = R;
-    // a box that has the keyboard gives it up, so the number keys pick
-    var ae = document.activeElement;
-    if (ae && S.wrap.contains(ae) && typeof ae.blur === 'function') ae.blur();
     // the pictures load as they scroll into view
     var go = function (n) { var i = +n.getAttribute('data-rec'); if (R.loads[i]) { R.loads[i](); R.loads[i] = null; } };
-    var ms = el.querySelectorAll('[data-rec]');
+    var ms = body.querySelectorAll('[data-rec]');
     if (typeof IntersectionObserver === 'function') {
-      R.io = new IntersectionObserver(function (es) {
-        es.forEach(function (e) { if (e.isIntersecting) { go(e.target); R.io.unobserve(e.target); } });
+      var io = R.io = new IntersectionObserver(function (es) {
+        es.forEach(function (e) { if (e.isIntersecting) { go(e.target); io.unobserve(e.target); } });
       }, { root: el, rootMargin: '200px 0px' });
-      Array.prototype.forEach.call(ms, function (n) { R.io.observe(n); });
+      Array.prototype.forEach.call(ms, function (n) { io.observe(n); });
     } else Array.prototype.forEach.call(ms, go);
+    };
+    (inV ? S.wrap.parentNode : document.body).appendChild(el);
+    S.rec = R;
+    // a box that has the keyboard gives it up, so the number and filter keys work
+    var ae = document.activeElement;
+    if (ae && S.wrap.contains(ae) && typeof ae.blur === 'function') ae.blur();
+    R.filter(FIL[recFilter] ? recFilter : 'a');   // after it is in the page: the observer's root must be laid out
   }
 
   // The form of one command. cmd = the one being changed, or null for a new one.
@@ -10887,6 +10948,8 @@ function gridWriteToT() {
     if (S.rec) {
       if (k === 'Escape' || (letter === 'c' && !inBox && !ctrl)) { eat(); cbRecentOff(S); return; }
       if (!inBox && !ctrl && !e.altKey && /^[0-9]$/.test(k)) { eat(); S.rec.pick(k === '0' ? 9 : +k - 1); return; }
+      // (dev1328) A all · S text · D video · F picture
+      if (!inBox && !ctrl && !e.altKey && /^[asdf]$/.test(letter)) { eat(); S.rec.filter(letter); return; }
     }
     if (k === 'Escape') { eat(); cbBack(); return; }
     if (k === 'Enter') {

@@ -3428,6 +3428,8 @@
       if (!row) return false; // v1 handles row creation before delegating
       _row = row;
       _ext = (opts.onSave || opts.onClose) ? { onSave: opts.onSave, onClose: opts.onClose } : null;
+      // (dev1328) CO's recent rows (grid.js) keep text rows opened here too
+      if (!_ext && _field === 'ftext' && typeof window._salCoRecentAdd === 'function') { try { window._salCoRecentAdd(row); } catch (_) {} }
       // (dev1204) Remember the record as it is now, for ↶ Revert and the no-change skip.
       _openRaw = (typeof row[_field] === 'string') ? row[_field] : '';
       _openMeta = { mod: row.DateModified, vid: row.VidRange, hadVid: Object.prototype.hasOwnProperty.call(row, 'VidRange') };
