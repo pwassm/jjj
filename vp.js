@@ -2454,19 +2454,33 @@ function gridOpenFullscreen(row, contained) {
 
       // (dev1332) A PLAIN wheel in the text never reached the window's row
       // wheel (_salRowWheel): the text is its own document, so V was "stuck"
-      // on a text row (3289). A text that still scrolls the way the wheel
-      // turns keeps the wheel; otherwise it is handed on as a wheel over the
-      // frame itself (next / previous row, or the CO command if the panel is up).
+      // on a text row (3289). It is handed on as a wheel over the frame itself
+      // (next / previous row, or the CO command if the panel is up).
+      // (dev1333) Phil: the page scrolls "only when window clicked (active),
+      // and otherwise wheel goes to previous/next". A QUICK click in the page
+      // (not a held-button magnify, not a drag) makes it active until a press
+      // outside it in V or a new open; active = a page that still scrolls the
+      // way the wheel turns keeps the wheel (at its end it steps rows, as Xe).
+      doc.addEventListener('pointerdown', function (ev) {
+        doc._vpDown = ev.button === 0 ? { x: ev.clientX, y: ev.clientY, t: performance.now() } : null;
+      }, true);
+      doc.addEventListener('pointerup', function (ev) {
+        const d = doc._vpDown; doc._vpDown = null;
+        if (!d || performance.now() - d.t > 350 || Math.hypot(ev.clientX - d.x, ev.clientY - d.y) > 6) return;
+        window._vpReaderActive = iframe;
+      }, true);
       doc.addEventListener('wheel', function (ev) {
         if (ev.defaultPrevented || ev.ctrlKey || ev.altKey || ev.shiftKey || ev.metaKey) return;
         const t = ev.target;
         if (t && t.closest && t.closest('input,textarea,select')) return;
+        if (window._vpReaderActive === iframe) {
         const se = doc.scrollingElement || doc.documentElement;
         if (ev.deltaY > 0 && se.scrollTop + se.clientHeight < se.scrollHeight - 1) return;
         if (ev.deltaY < 0 && se.scrollTop > 0) return;
         for (let n = t; n && n.nodeType === 1 && n !== doc.body; n = n.parentElement) {
           const cs = doc.defaultView.getComputedStyle(n);
           if ((cs.overflowY === 'auto' || cs.overflowY === 'scroll') && n.scrollHeight > n.clientHeight + 1) return;
+        }
         }
         _salRowWheel({
           defaultPrevented: false, altKey: false, ctrlKey: false, shiftKey: false, metaKey: false,
@@ -2856,7 +2870,10 @@ function gridOpenFullscreen(row, contained) {
                   if (!idoc || !idoc.body) return;
                   try { _salDetailThumbs(idoc.body); } catch (_) {}   // (dev1297)
                   // (dev1294) the whole page in view unless it says [mayscroll]
-                  window._vpFitCtl = _salSlideFit(idoc.body, () => {
+                  // (dev1333) …or it is a web page's saved article (ltype w with a
+                  // link, 3286): shrunk to fit, its first picture filled the
+                  // window and the words were specks. It reads as a page instead.
+                  if (!(row.ltype === 'w' && row.link)) window._vpFitCtl = _salSlideFit(idoc.body, () => {
                     const cs = idoc.defaultView.getComputedStyle(idoc.body);
                     return idoc.documentElement.clientHeight
                       - (parseFloat(cs.paddingTop) || 0) - (parseFloat(cs.paddingBottom) || 0);
@@ -3637,6 +3654,8 @@ function _vpAltWheelKeyUp(e) {
 let _salRwAcc = 0, _salRwLast = 0, _salRwAt = 0;
 let _salXeTextOv = null;   // (dev1327) the Xe overlay whose text was last clicked in
 window.addEventListener('pointerdown', function (e) {
+  // (dev1333) a press in V outside the text frame: the V text page is no longer clicked in
+  if (window._vpReaderActive && e.target !== window._vpReaderActive) window._vpReaderActive = null;
   const t = e.target, xo = document.getElementById('xe2Overlay');
   if (!xo || !t || !t.closest || !xo.contains(t)) return;
   if (t.closest('#xe2Editor')) _salXeTextOv = xo;
