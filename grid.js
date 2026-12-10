@@ -6279,6 +6279,8 @@ function gridWriteToT() {
       + W + " .ss-rim:not(.ss-on) .ss-tag{display:none;}"
       + W + " .ss-note{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;"
       + "padding:8%;text-align:center;color:#9ab;font-size:15px;line-height:1.4;}"
+      // (dev1329) a text row as an overlay: its pictures stay in the text
+      + W + " .ss-cell .sal-ovtxt img{position:static;inset:auto;width:auto;height:auto;max-width:100%;object-fit:contain;}"
       + "#salShow .ss-start{position:absolute;inset:0;z-index:3;display:flex;align-items:center;justify-content:center;"
       + "background:rgba(0,0,0,0.45);cursor:pointer;}"
       + "#salShow .ss-start span{font-size:28px;color:#fff;border:2px solid #fff;border-radius:40px;padding:12px 30px;}"
@@ -6416,6 +6418,58 @@ function gridWriteToT() {
     if (hidden) node.style.opacity = "0";
     return node;
   }
+  // (dev1329) TEXT ROWS AS OVERLAYS (Phil). A row with words in its ftext and
+  // no video or picture link shows as a page: white (or the slide's own
+  // colours), the whole text scaled to fill the box, as G's text cells do. The
+  // box is one fifth of the screen times the line's size; the transparency,
+  // fade and travel work on it as on a picture.
+  function ovIsText(row) {
+    return typeof _gridIsTextRow === "function" && _gridIsTextRow(row) && !!String(row.ftext || "").trim();
+  }
+  function ovText(row, ev) {
+    var wrap = document.createElement("div");
+    wrap.className = "sal-ovtxt";
+    var size = function () {
+      var k = ev.free ? (ev.scale || 1) : 1;
+      wrap.style.width = wrap.style.height = (100 * k).toFixed(2) + "%";
+    };
+    wrap.style.cssText = "position:absolute;left:0;top:0;overflow:hidden;background:#fff;pointer-events:none;border-radius:4px";
+    size();
+    var inner = document.createElement("div");
+    inner.className = "grid-html-thumb";
+    inner.style.cssText = "position:absolute;top:0;left:0;width:600px;transform-origin:top left;"
+      + "font-family:Arial,sans-serif;color:#222;padding:16px;box-sizing:border-box;";
+    var src = typeof _rowFtext === "function" ? _rowFtext(row) : String(row.ftext || "");
+    try { inner.innerHTML = typeof renderFtext === "function" ? renderFtext(src) : src; } catch (_) { inner.textContent = src; }
+    // nothing in it plays (a video in the text would start in the box)
+    Array.prototype.forEach.call(inner.querySelectorAll("video,audio,iframe"), function (m) { m.remove(); });
+    try { _ensureGridThumbTableCss(); _gridThumbApplySlideColors(wrap, inner); } catch (_) {}
+    wrap.appendChild(inner);
+    // the canvas width whose words come out biggest in this box
+    var WS = [900, 680, 550, 465, 395, 335, 285, 240];
+    var fit = function () {
+      if (!wrap.isConnected) return;
+      var cw = wrap.clientWidth, ch = wrap.clientHeight;
+      if (!cw || !ch) return;
+      inner.style.transform = "";
+      var best = null;
+      WS.forEach(function (w) {
+        inner.style.width = w + "px";
+        var h = Math.max(1, inner.scrollHeight), sc = Math.min(cw / w, ch / h);
+        if (!best || sc > best.s + 1e-6) best = { w: w, h: h, s: sc };
+      });
+      inner.style.width = best.w + "px";
+      inner.style.transform = "scale(" + best.s + ")";
+      inner.style.left = Math.max(0, (cw - best.w * best.s) / 2) + "px";
+      inner.style.top = Math.max(0, (ch - best.h * best.s) / 2) + "px";
+    };
+    wrap._salFit = function () { size(); fit(); };   // _salOvTweak: its size changed
+    requestAnimationFrame(fit);
+    setTimeout(fit, 60);
+    setTimeout(fit, 500);   // pictures in the text that came in late
+    if (typeof ResizeObserver !== "undefined") { try { new ResizeObserver(fit).observe(wrap); } catch (_) {} }
+    return wrap;
+  }
   function fillCell(S, cell, ev) {
     var el = S.cells[cell];
     if (S.cur[cell]) { ytKill(S.cur[cell]); S.cur[cell] = null; }
@@ -6461,6 +6515,8 @@ function gridWriteToT() {
       node = document.createElement("div");
       node.className = "ss-note";
       node.textContent = "There is no picture named " + ev.vname + " in this text";
+    } else if (row && !ytId(link) && ovIsText(row)) {
+      node = ovText(row, ev);   // (dev1329) a TEXT row: its words, the whole text fitted into the box
     } else if (ytId(link) && S.simpleYt) {
       // (dev1223) Overlay lines in V: no warm-up, no two-copy player. One plain
       // YouTube player is put in at the line's moment, in its place, starting
@@ -7500,7 +7556,7 @@ function gridWriteToT() {
       ev.scale = big; ev.alpha = al; ev.fade = fd; ev.mv = ovMv(x, to, sc);
       if (S.shown[key] !== ev) return;
       el.style.opacity = al > 0 ? String(1 - al / 100) : "";
-      var n = el.querySelector("img,video");
+      var n = el.querySelector(".sal-ovtxt") || el.querySelector("img,video");   // (dev1329) a text box too
       if (n && typeof n._salFit === "function") n._salFit();
     });
     return true;
@@ -8549,6 +8605,10 @@ function gridWriteToT() {
     return p.length > 1 ? parseInt(p[0], 10) * 60 + parseFloat(p[1]) : parseFloat(p[0]);
   }
   function cbT(t) { return String(Math.round(t * 10) / 10); }
+  // (dev1329) a From taken from the video: rounded DOWN, so the frame on the
+  // screen is inside the overlay (12.36 was 12.4: the overlay began just after
+  // the standing video and showed only once played into)
+  function cbTDown(t) { return String(Math.floor(t * 10 + 1e-6) / 10); }
   function cbCellOk(c) { return /^[1-5][a-e]$/.test(c); }
   // (dev1316) the top-left corner of a cell, in % of the screen (null = not a cell)
   function cbCellAt(c) {
@@ -8642,7 +8702,7 @@ function gridWriteToT() {
           x2: '', y2: '', size2: '', alpha2: '', side: 'start' };   // (dev1323) alpha2; '' = as at the start
         var now = tgt && tgt.now ? tgt.now() : null, dur = tgt && tgt.dur ? tgt.dur() : 0;
         if (now != null && isFinite(now)) {
-          v.t0 = cbT(now);
+          v.t0 = cbTDown(now);   // (dev1329)
           v.t1 = cbT(dur > 0 && isFinite(dur) ? Math.min(dur, now + 5) : now + 5);
         }
         return v;
@@ -8842,7 +8902,7 @@ function gridWriteToT() {
     help: 'Arrows and boxes of words on the picture. Either the video stops at Start and waits these seconds (Space or a tap goes on at once; Wait 0 = until the viewer presses a key or taps), or they show from Start to End while the video plays on. A Message is a box of words across the bottom.',
     blank: function (tgt) {
       var now = tgt && tgt.now ? tgt.now() : null, ok = now != null && isFinite(now);
-      return { t0: ok ? cbT(now) : '', dur: String(PZ_WAIT_B), t1: ok ? cbT(now + PZ_WAIT_B) : '', plays: false, items: [], sel: -1,
+      return { t0: ok ? cbTDown(now) : '', dur: String(PZ_WAIT_B), t1: ok ? cbT(now + PZ_WAIT_B) : '', plays: false, items: [], sel: -1,
         msg: '', msgSize: 100, msgX: null, msgY: null };
     },
     read: function (c) {
@@ -9449,6 +9509,7 @@ function gridWriteToT() {
     if (S.aw && S.aw.t && S.view === 'form') { try { cbAutoWrite(); } catch (_) {} }   // (dev1321) a change still waiting
     if (S.aw) clearTimeout(S.aw.t);
     S.aw = null; S.go = null; S.goAt = null; S.goLast = undefined;
+    if (S.view === 'list' && S.wrap) S.listTop = S.wrap.scrollTop;   // (dev1329) where the list was scrolled to
     S.view = view; S.keys = {}; S.paint = []; S.focusMap = {}; S.names = {};
     S.kind = ''; S.cmd = null; S.vals = null; S.made = null; S.err = false;
     S.nowEl = null; S.nowTxt = ''; S.moveCell = null; S.onDelete = null; S.list = null;
@@ -9478,6 +9539,9 @@ function gridWriteToT() {
     var S = cb, d = cbEl('div', 'sal-cb-note');
     d.appendChild(document.createTextNode('The video is at '));
     S.nowEl = cbEl('b', '', '');
+    // (dev1329) always as wide: a time that grew and shrank as it played
+    // (12 s, 12.1 s) could wrap the line and move the list below up and down
+    S.nowEl.style.cssText = 'display:inline-block;min-width:4.6em;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums';
     d.appendChild(S.nowEl);
     d.appendChild(document.createTextNode('. Space and the arrows still work the video.'));
     return d;
@@ -9545,6 +9609,9 @@ function gridWriteToT() {
       + 'X / C / V: cut / copy the one the mouse is on (yellow edge), paste after it. '
       + 'G plays from 2 s before it (no mouse on one: the next one from where the video is).'
       + (cbClip ? ' Copied: ' + cbClip.what : '')));
+    // (dev1329) back to where it was scrolled (the playing video switches between
+    // the list and a form; the list no longer jumps to its top each time)
+    if (S.listTop) W.scrollTop = S.listTop;
   }
   function cbEdit(c) {
     var S = cb;
@@ -10048,7 +10115,7 @@ function gridWriteToT() {
         };
       }
       if (kind === 'ov') {
-        var now = function (key) { return function () { v[key] = cbT(T.now()); cbPaint(); }; };
+        var now = function (key) { return function () { v[key] = key === 't0' ? cbTDown(T.now()) : cbT(T.now()); cbPaint(); }; };   // (dev1329) From down
         // (dev1321) mouse wheel over From / To: 0.1 s a notch, the video follows
         // (dev1322) …to From, or for To to the last frame the overlay still
         // shows (at To itself it has just gone)
@@ -10162,7 +10229,7 @@ function gridWriteToT() {
       }
       // (dev1320) the video goes to the rounded time too, so the drawing (shown
       // only at Start) stays up
-      var nowP = function () { v.t0 = cbT(T.now()); if (canSeek) T.seek(cbSecs(v.t0)); cbPaint(); };
+      var nowP = function () { v.t0 = cbTDown(T.now()); if (canSeek) T.seek(cbSecs(v.t0)); cbPaint(); };   // (dev1329) down
       if (inV) S.keys.q = nowP;
       // the mouse wheel over a time row: 0.1 s a notch, the picture follows
       var tWheel = function (key) {
@@ -10543,6 +10610,13 @@ function gridWriteToT() {
       if (cmd && !cmd.bad && !opt) {
         try { if (S.go) S.go(); else if (S.goLast != null && isFinite(S.goLast)) T.seek(S.goLast); } catch (_) {}
       }
+      // (dev1329) a NEW overlay / TextArrow on a standing video: the video onto
+      // its From, so it shows on the picture as soon as it has a row (Phil: "it
+      // didn't show up immediately, though it did save and play later")
+      if (!cmd && (kind === 'ov' || kind === 'pause') && T.vid && T.vid.paused && typeof T.seek === 'function'
+          && S.goLast != null && isFinite(S.goLast) && Math.abs(T.now() - S.goLast) > 0.001) {
+        try { T.seek(S.goLast); } catch (_) {}
+      }
       if (!S.lock) {
         var st0 = { ftext: T.row.ftext || '', vals: cbCopyVals(v), cmd: S.cmd };
         S.aw = (opt && opt.aw) ? opt.aw : { hist: [], orig: st0, t: 0 };
@@ -10904,7 +10978,7 @@ function gridWriteToT() {
       if (cb !== S) return;
       if (!tgt.vid.isConnected || fs.style.display === 'none' || (tgt.live && !tgt.live())) { cbClose(); return; }
       if (S.nowEl) {
-        var t = cbT(tgt.now()) + ' s';
+        var t = (Math.round(tgt.now() * 10) / 10).toFixed(1) + ' s';   // (dev1329) one decimal always
         if (t !== S.nowTxt) { S.nowTxt = t; S.nowEl.textContent = t; }
       }
       if (S.pick) {
