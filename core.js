@@ -2994,6 +2994,7 @@ function _tWireScroll() {
     raf = requestAnimationFrame(() => { raf = 0; _tRenderWindow(force === true); });
   };
   wrap.addEventListener('scroll', () => schedule(false), { passive: true });
+  wrap.addEventListener('wheel', _tRowWheel, { passive: false });   // (dev1331) the wheel = the arrows
   window.addEventListener('resize', () => schedule(true));
   _tScrollWired = true;
 }
@@ -3978,6 +3979,89 @@ function cancelEdit() {
   td.textContent = oldVal; td.title = oldVal;
 }
 
+// (dev1331) One row up (dir -1) or down (+1) in T, as the arrow keys do;
+// the annotate panel, when open, goes along. Shared by ↑ / ↓ and the wheel.
+function _tStepFocus(dir) {
+    const anOpen = document.getElementById('browseOverlay')?.style.display === 'flex';
+    // Count visible rows (respecting filter and sort)
+    const visIdxs = []; // list of vi values that pass filter
+    for (let vi = 0; vi < data.length; vi++) {
+      const di = vr(vi);
+      if (rowMatchesFilter(data[di]))
+        visIdxs.push(vi);
+    }
+    if (!visIdxs.length) return;
+
+    const curVi = focus !== null ? focus.r : -1;
+    // Find position in visIdxs
+    let pos = visIdxs.indexOf(curVi);
+    if (pos < 0) pos = dir < 0 ? visIdxs.length : -1;
+    const newPos = dir < 0 ? Math.max(0, pos - 1) : Math.min(visIdxs.length - 1, pos + 1);
+    const newVi = visIdxs[newPos];
+    if (newVi === undefined) return;
+
+    focus = { r: newVi, c: focus !== null ? focus.c : 0 };
+    render();                    // rebuilds _tVisList + window at current scroll
+    _tScrollRowIntoView(newVi);  // (dev0327) bring the new focus row into the window
+
+    // If annotate panel is open, navigate it to the new row too
+    if (anOpen) {
+      const di = vr(newVi);
+      brSave();
+      const fi = _brRows.indexOf(di);
+      if (fi >= 0) {
+        brShow(fi);
+      } else {
+        // Row not in current set — refresh
+        _brRows = brGetVisibleRows();
+        const fi2 = _brRows.indexOf(di);
+        if (fi2 >= 0) brShow(fi2);
+      }
+    }
+}
+// (dev1331) Phil: "in T make wheelup and down change focused row instead of
+// scrolling screen". The wheel over T's table = ↑ / ↓, one row a notch (a
+// touchpad: one row per 60 px of its small moves). Scrolling further: the
+// scrollbar, PageUp / PageDown, Home / End. Left alone: Shift / Ctrl / Alt with
+// the wheel (sideways scroll, zoom), a sideways wheel, a cell being typed in,
+// and whenever the arrows would not move T's rows either. With no focused row
+// the first notch takes the top row on the screen.
+let _tWhAcc = 0, _tWhLast = 0;
+function _tArrowsBlocked() {
+  if (document.getElementById('overlay')?.classList.contains('open')) return true;
+  if (document.getElementById('gridOverlay')?.style.display === 'flex') return true;
+  if (document.getElementById('video-editor-overlay') || document.getElementById('textEditorOverlay')) return true;
+  for (const f of ['isStScreenOpen', 'isOScreenOpen', 'isIgScreenOpen', 'isXScreenOpen'])
+    if (typeof window[f] === 'function' && window[f]()) return true;
+  return false;
+}
+function _tRowWheel(e) {
+  if (e.defaultPrevented || e.ctrlKey || e.altKey || e.shiftKey || e.metaKey) return;
+  const px = e.deltaMode === 1 ? e.deltaY * 33 : (e.deltaMode === 2 ? e.deltaY * 100 : e.deltaY);
+  if (!px || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;   // sideways: the table's own scroll
+  if (_editing) return;
+  const t = e.target;
+  if (t && t.closest && t.closest('input,textarea,select,[contenteditable="true"]')) return;
+  if (_tArrowsBlocked()) return;
+  e.preventDefault();
+  let dir = 0;
+  if (Math.abs(px) >= 30) { dir = px > 0 ? 1 : -1; _tWhAcc = 0; }   // one notch of a wheel
+  else {                                                            // a touchpad: many small moves
+    if (e.timeStamp - _tWhLast > 400) _tWhAcc = 0;
+    _tWhAcc += px;
+    if (Math.abs(_tWhAcc) >= 60) { dir = _tWhAcc > 0 ? 1 : -1; _tWhAcc = 0; }
+  }
+  _tWhLast = e.timeStamp;
+  if (!dir) return;
+  if (focus === null) {   // no focused row yet: the top row on the screen
+    const wrap = document.getElementById('wrap');
+    const top = wrap ? wrap.getBoundingClientRect().top + ((document.getElementById('thead') || {}).offsetHeight || 0) : 0;
+    const tr = Array.from(document.querySelectorAll('#tbody tr[data-vrow]')).find(r => r.getBoundingClientRect().bottom > top + 2);
+    if (tr) { focus = { r: +tr.getAttribute('data-vrow'), c: 0 }; render(); return; }
+  }
+  _tStepFocus(dir);
+}
+
 // Global keydown: ONLY Escape to deselect (editing requires double-click)
 // Single letters G/T/E are handled by the hotkey capture above
 document.addEventListener('keydown', e => {
@@ -4013,41 +4097,7 @@ document.addEventListener('keydown', e => {
     if (anOpen && tag === 'SELECT') return;
     
     e.preventDefault();
-    // Count visible rows (respecting filter and sort)
-    const visIdxs = []; // list of vi values that pass filter
-    for (let vi = 0; vi < data.length; vi++) {
-      const di = vr(vi);
-      if (rowMatchesFilter(data[di]))
-        visIdxs.push(vi);
-    }
-    if (!visIdxs.length) return;
-
-    const curVi = focus !== null ? focus.r : -1;
-    // Find position in visIdxs
-    let pos = visIdxs.indexOf(curVi);
-    if (pos < 0) pos = e.key === 'ArrowUp' ? visIdxs.length : -1;
-    const newPos = e.key === 'ArrowUp' ? Math.max(0, pos - 1) : Math.min(visIdxs.length - 1, pos + 1);
-    const newVi = visIdxs[newPos];
-    if (newVi === undefined) return;
-
-    focus = { r: newVi, c: focus !== null ? focus.c : 0 };
-    render();                    // rebuilds _tVisList + window at current scroll
-    _tScrollRowIntoView(newVi);  // (dev0327) bring the new focus row into the window
-
-    // If annotate panel is open, navigate it to the new row too
-    if (anOpen) {
-      const di = vr(newVi);
-      brSave();
-      const fi = _brRows.indexOf(di);
-      if (fi >= 0) {
-        brShow(fi);
-      } else {
-        // Row not in current set — refresh
-        _brRows = brGetVisibleRows();
-        const fi2 = _brRows.indexOf(di);
-        if (fi2 >= 0) brShow(fi2);
-      }
-    }
+    _tStepFocus(e.key === 'ArrowUp' ? -1 : 1);   // (dev1331) shared with the mouse wheel
     return;
   }
 

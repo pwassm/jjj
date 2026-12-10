@@ -565,6 +565,10 @@ window.HOTKEYS = [
     impl: 'core.js window-capture + vp.js _vpOpenCoFromT (dev1323)',
     desc: 'The focused row opens in V with the ControlOverlay (CO) panel beside it, on the first command of its numbered list (dev1324: the opening popup when it has one, the video at the start); with no command the panel waits on its list. Video FILE rows only.' },
 
+  { label: 'Wheel', group: 'Table', scope: 'T', dev: false,
+    impl: 'core.js _tRowWheel → _tStepFocus (dev1331)',
+    desc: 'Over the table: mouse wheel down / up = the focused row moves one row down / up, as the arrow keys do (the annotate panel goes along), not a scroll of the screen. No focused row yet: the first notch takes the top row on the screen. To travel further: the scrollbar, PageUp / PageDown, Home / End. Shift+wheel and Ctrl+wheel are left to the browser.' },
+
   { label: 'Ctrl+V', group: 'Table', scope: 'T', dev: true,
     impl: 'core.js document paste listener (dev1243)',
     desc: 'On a highlighted (single-clicked) ftext cell: paste the clipboard straight into that row’s ftext — no double-click, no editor opens. Copied web text keeps its paragraphs and links (cleaned the same way as a paste inside Xe); plain text becomes one paragraph per line. An empty ftext is filled; a filled one gets the paste added at the end, so nothing already there is lost. A cell open for typing keeps its normal paste.' },
