@@ -9253,6 +9253,8 @@ function gridWriteToT() {
   function cbClose() {
     var S = cb;
     if (!S) return;
+    if (S.aw && S.aw.t && S.view === 'form') { try { cbAutoWrite(); } catch (_) {} }   // (dev1321)
+    if (S.aw) clearTimeout(S.aw.t);
     clearTimeout(S.pvT);
     if (S.mode === 'v' && S.pv && S.tgt.vid.isConnected) cbPreview(null);
     cbPopBack(S);   // (dev1317)
@@ -9274,6 +9276,9 @@ function gridWriteToT() {
   }
   function cbReset(view) {
     var S = cb;
+    if (S.aw && S.aw.t && S.view === 'form') { try { cbAutoWrite(); } catch (_) {} }   // (dev1321) a change still waiting
+    if (S.aw) clearTimeout(S.aw.t);
+    S.aw = null; S.go = null; S.goAt = null; S.goLast = undefined;
     S.view = view; S.keys = {}; S.paint = []; S.focusMap = {}; S.names = {};
     S.kind = ''; S.cmd = null; S.vals = null; S.made = null; S.err = false;
     S.nowEl = null; S.nowTxt = ''; S.moveCell = null; S.onDelete = null; S.list = null;
@@ -9400,11 +9405,13 @@ function gridWriteToT() {
       : 'The line is written under the line the cursor is on. Esc closes this.'));
   }
   // The form of one command. cmd = the one being changed, or null for a new one.
-  function cbForm(kind, cmd) {
+  // (dev1321) opt = { vals, aw }: put back by Ctrl+Z / Ctrl+Shift+Z (the
+  // values as they were, and the write history kept)
+  function cbForm(kind, cmd, opt) {
     var S = cb, T = S.tgt, K = KIND[kind], W = S.wrap, inV = S.mode === 'v';
     cbReset('form');
     S.kind = kind; S.cmd = cmd || null;
-    var v = S.vals = cbVals(kind, cmd, inV ? T : null);
+    var v = S.vals = (opt && opt.vals) ? opt.vals : cbVals(kind, cmd, inV ? T : null);
     var hasCell = kind === 'ov' || kind === 'ovend', words = kind === 'end' || kind === 'popup' || kind === 'var';
     var named = kind === 'var' || kind === 'popv' || kind === 'ovtxt';
     // (dev1320) its number in the list, before the heading
@@ -9416,35 +9423,16 @@ function gridWriteToT() {
     W.appendChild(cbHead(K.name, cmd ? (cmd.bad ? 'not understood as written: fill it in again' : 'change') : 'new', num));
     W.appendChild(cbEl('div', 'sal-cb-note', K.help));
     if (inV && hasCell) W.appendChild(cbNowLine());
-    // (dev1310) G: the video goes to where this overlay comes up, and waits
-    // there, so the picture shows what the form says
-    if (inV && hasCell && typeof T.seek === 'function') {
-      var goFrom = function () {
-        var t = null, d = T.dur ? T.dur() : 0;
-        if (kind === 'ov') { if (TIME_TOK.test(v.t0)) t = cbSecs(v.t0); }
-        else if (/^\d+(\.\d+)?$/.test(v.secs) && d > 0 && isFinite(d)) t = Math.max(0, d - parseFloat(v.secs));
-        if (t == null || !isFinite(t)) { cbToast(kind === 'ov' ? 'From is not a time yet' : 'Seconds is not a number yet'); return; }
-        T.seek(t);
-      };
-      S.keys.g = goFrom;
-      var top = cbEl('div', 'sal-cb-row');
-      top.appendChild(cbBtn('G', kind === 'ov' ? 'go to From, paused' : 'go to where it comes up, paused', goFrom));
-      W.appendChild(top);
-    }
-    // (dev1320) G for the variable shown at the end (to where it comes up) and
-    // the choices at the end (to the end, where they show)
-    if (inV && (kind === 'ovtxt' || kind === 'end') && typeof T.seek === 'function') {
-      var goEnd = function () {
-        var d = T.dur ? T.dur() : 0;
-        if (!(d > 0 && isFinite(d))) { cbToast('The length of the video is not known yet'); return; }
-        if (kind === 'end') { T.seek(d); return; }
-        if (!/^\d+(\.\d+)?$/.test(v.secs)) { cbToast('Seconds is not a number yet'); return; }
-        T.seek(Math.max(0, Math.min(d, d - parseFloat(v.secs) + 0.05)));
-      };
-      S.keys.g = goEnd;
-      var topE = cbEl('div', 'sal-cb-row');
-      topE.appendChild(cbBtn('G', kind === 'end' ? 'go to the end, where they show' : 'go to where it comes up, paused', goEnd));
-      W.appendChild(topE);
+    // (dev1321) No G any more (Phil): the video goes by itself to where the
+    // command shows, when it is opened and whenever its time changes.
+    // S.goAt() = that moment (null = not known yet).
+    var vDur = function () { var d = inV && T.dur ? T.dur() : 0; return d > 0 && isFinite(d) ? d : null; };
+    var isNum = function (x) { return /^\d+(\.\d+)?$/.test(String(x)); };
+    if (inV && typeof T.seek === 'function') {
+      if (kind === 'ov' || kind === 'pause') S.goAt = function () { return TIME_TOK.test(v.t0) ? cbSecs(v.t0) : null; };
+      else if (kind === 'ovend') S.goAt = function () { var d = vDur(); return d != null && isNum(v.secs) ? Math.max(0, d - parseFloat(v.secs)) : null; };
+      else if (kind === 'ovtxt') S.goAt = function () { var d = vDur(); return d != null && isNum(v.secs) ? Math.max(0, Math.min(d, d - parseFloat(v.secs) + 0.05)) : null; };
+      else if (kind === 'end') S.goAt = function () { return vDur(); };
     }
     // a mouse wheel over a card: up = more, down = less
     var wheel = function (el, step) {
@@ -9610,8 +9598,20 @@ function gridWriteToT() {
       };
       if (kind === 'ov') {
         var now = function (key) { return function () { v[key] = cbT(T.now()); cbPaint(); }; };
-        row('From', box('t0', 'num', '6em', 'seconds'), inV ? cbBtn('Q', 'is now', now('t0')) : null);
-        row('To', box('t1', 'num', '6em', 'seconds'), inV ? cbBtn('W', 'is now', now('t1')) : null);
+        // (dev1321) mouse wheel over From / To: 0.1 s a notch, the video follows
+        var ovWheel = function (key) {
+          return function (n) {
+            var s0 = TIME_TOK.test(v[key]) ? cbSecs(v[key]) : (inV ? T.now() : 0), d = vDur();
+            s0 = Math.max(0, Math.round((s0 + n * 0.1) * 10) / 10);
+            if (d != null) s0 = Math.min(s0, Math.floor(d * 10) / 10);
+            v[key] = cbT(s0);
+            if (inV && typeof T.seek === 'function') T.seek(s0);
+          };
+        };
+        wheel(row('From', box('t0', 'num', '6em', 'seconds'), inV ? cbBtn('Q', 'is now', now('t0')) : null,
+          cbEl('span', 'sal-cb-note', 'wheel: 0.1 s')), ovWheel('t0'));
+        wheel(row('To', box('t1', 'num', '6em', 'seconds'), inV ? cbBtn('W', 'is now', now('t1')) : null,
+          cbEl('span', 'sal-cb-note', 'wheel: 0.1 s')), ovWheel('t1'));
         if (inV) { S.keys.q = now('t0'); S.keys.w = now('t1'); }
       } else {
         row('Seconds', box('secs', 'num', '6em', '5'), cbEl('span', 'sal-cb-note', 'before the end of the video'));
@@ -9650,11 +9650,8 @@ function gridWriteToT() {
       var pzT0 = function () { return TIME_TOK.test(v.t0) ? cbSecs(v.t0) : null; };
       var canSeek = inV && typeof T.seek === 'function';
       if (inV) W.appendChild(cbNowLine());
-      var pzGo = null;
       if (canSeek) {
-        // (dev1316) G: to Start, paused; Space then plays from there (the
-        // wait does not catch a video that starts right at its moment)
-        pzGo = function () { var t = pzT0(); if (t == null) { cbToast('Start is not a time yet'); return; } T.seek(t); };
+        // (dev1321) no G: the video is at Start by itself
         // P: what a viewer will see, from 2 s before it
         var pzTry = function () {
           var r = K.make(v), t = pzT0();
@@ -9663,7 +9660,7 @@ function gridWriteToT() {
           T.seek(Math.max(0, t - 2));
           if (typeof T.play === 'function') T.play();
         };
-        S.keys.g = pzGo; S.keys.p = pzTry;
+        S.keys.p = pzTry;
         var top2 = cbEl('div', 'sal-cb-row');
         top2.appendChild(cbBtn('P', 'play it from 2 s before', pzTry));
         W.appendChild(top2);
@@ -9684,7 +9681,7 @@ function gridWriteToT() {
         };
       };
       wheel(row('Start', box('t0', 'num', '6em', 'seconds'), inV ? cbBtn('Q', 'is now', nowP) : null,
-        pzGo ? cbBtn('G', 'go there', pzGo) : null, cbEl('span', 'sal-cb-note', 'wheel: 0.1 s')), tWheel('t0'));
+        cbEl('span', 'sal-cb-note', 'wheel: 0.1 s')), tWheel('t0'));
       // (dev1316) the video waits, or plays on while they show (W flips it)
       row('Video', chip('w', function () { return v.plays ? 'plays on, shown Start to End' : 'waits at Start'; },
         function () { return v.plays; }, function () {
@@ -9959,12 +9956,7 @@ function gridWriteToT() {
       }
     } else if (kind === 'popup') {
       var places = ['center', 'top', 'bottom'];
-      if (inV && typeof T.vcShow === 'function') {   // (dev1317)
-        S.keys.g = cbPopGo;
-        var ptop = cbEl('div', 'sal-cb-row');
-        ptop.appendChild(cbBtn('G', 'go to the opening, show the popup', cbPopGo));
-        W.appendChild(ptop);
-      }
+      if (inV && typeof T.vcShow === 'function') S.go = cbPopGo;   // (dev1321) up by itself, no G
       row('Place', chip('z', function () { return v.pos; }, function () { return v.pos !== 'center'; },
         function () { v.pos = places[(places.indexOf(v.pos) + 1) % 3]; }));
       area(9, 'one line of the popup per line');
@@ -9993,11 +9985,8 @@ function gridWriteToT() {
         S.keys.v = toVar;
         var vtop = cbEl('div', 'sal-cb-row');
         vtop.appendChild(cbBtn('V', 'change this variable', toVar));
-        // (dev1317) G: the opening popup over the first frame, as this form has it
-        if (kind === 'popv' && inV && typeof T.vcShow === 'function') {
-          S.keys.g = cbPopGo;
-          vtop.insertBefore(cbBtn('G', 'go to the opening, show the popup', cbPopGo), vtop.firstChild);
-        }
+        // (dev1321) the opening popup over the first frame, as this form has it: by itself
+        if (kind === 'popv' && inV && typeof T.vcShow === 'function') S.go = cbPopGo;
         W.insertBefore(vtop, W.children[2] || null);
         if (kind === 'ovtxt') row('Seconds', box('secs', 'num', '6em', '5'), cbEl('span', 'sal-cb-note', 'before the end of the video'));
         row('Clear', box('alpha', 'num', '6em', '0'), cbEl('span', 'sal-cb-note', 'how see-through the box is: 0 solid, 100 clear'));
@@ -10019,10 +10008,16 @@ function gridWriteToT() {
       errEl.textContent = r.err || '';
       errEl.className = S.err ? 'sal-cb-err' : 'sal-cb-note';   // red once Enter has been tried
       cbPreviewSoon();
+      // (dev1321) the video follows a change of the command's time
+      if (S.goAt) {
+        var g = S.goAt();
+        if (g != null && isFinite(g) && g !== S.goLast) { var was = S.goLast; S.goLast = g; if (was !== undefined) T.seek(g); }
+      }
+      cbAwSoon();   // (dev1321) written by itself once the changes stop
     });
 
     var bar = cbEl('div', 'sal-cb-row');
-    bar.appendChild(cbBtn(words ? 'Ctrl+Enter' : 'Enter', 'Write it', cbWrite, 'go'));
+    bar.appendChild(cbBtn(words ? 'Ctrl+Enter' : 'Enter', inV && !S.lock ? 'Done' : 'Write it', cbWrite, 'go'));
     if (cmd && !cmd.bad && kind !== 'var') {
       S.keys.t = cbTurn;
       bar.appendChild(cbBtn('T', cmd.off ? 'Switch on' : 'Switch off', cbTurn));
@@ -10044,8 +10039,103 @@ function gridWriteToT() {
     if (kind === 'pause') first = inV ? null : S.focusMap.t0;   // (dev1311) in V nothing has to be typed
     if (first && (!inV || !cmd || words)) { try { first.focus(); if (cmd && first.select && hasCell) first.select(); } catch (_) {} }
     // (dev1319) a command opened in V takes the video to its place at once
-    // (what G does), so the picture shows it
-    if (inV && cmd && !cmd.bad && S.keys.g) { try { S.keys.g(); } catch (_) {} }
+    // (dev1321) and every change is written by itself; Ctrl+Z = back one
+    // change, Ctrl+Shift+Z = back to how it was when it was opened
+    if (inV) {
+      S.goLast = S.goAt ? S.goAt() : null;
+      if (cmd && !cmd.bad && !opt) {
+        try { if (S.go) S.go(); else if (S.goLast != null && isFinite(S.goLast)) T.seek(S.goLast); } catch (_) {}
+      }
+      if (!S.lock) {
+        var st0 = { ftext: T.row.ftext || '', vals: cbCopyVals(v), cmd: S.cmd };
+        S.aw = (opt && opt.aw) ? opt.aw : { hist: [], orig: st0, t: 0 };
+        S.aw.cur = st0; S.aw.key = cbAwKey(S);
+        W.appendChild(cbEl('div', 'sal-cb-note', 'Every change is written by itself. Ctrl+Z = back one change, Ctrl+Shift+Z = back to how it was when opened.'));
+      }
+    }
+  }
+  // (dev1321) AUTO-WRITE (V): the form's line goes into the row's text by
+  // itself, 0.45 s after the last change, when it reads right.
+  function cbCopyVals(v) { return JSON.parse(JSON.stringify(v)); }
+  function cbAwKey(S) { var r = KIND[S.kind].make(S.vals); return r.err ? null : r.lines.join('\n'); }
+  function cbAwSoon() {
+    var S = cb;
+    if (!S || !S.aw || S.view !== 'form') return;
+    clearTimeout(S.aw.t); S.aw.t = 0;
+    var k = cbAwKey(S);
+    if (k == null || k === S.aw.key) return;
+    S.aw.t = setTimeout(function () { if (cb === S) cbAutoWrite(); }, 450);
+  }
+  // The command of this kind that starts at or after `at` (where one was written).
+  function cbNear(ed, kind, at) {
+    var best = null;
+    docCmds(ed.state.doc).forEach(function (c) { if (c.kind === kind && c.a >= at - 1 && (!best || c.a < best.a)) best = c; });
+    return best;
+  }
+  function cbAutoWrite() {
+    var S = cb;
+    if (!S || !S.aw || S.view !== 'form') return;
+    clearTimeout(S.aw.t); S.aw.t = 0;
+    var kind = S.kind, r = KIND[kind].make(S.vals);
+    if (r.err) return;
+    var key = r.lines.join('\n');
+    if (key === S.aw.key) return;
+    var ed = S.tgt.editor, row = S.tgt.row, c = S.cmd, at;
+    try {
+      if (c) {
+        c = cbFind(ed, c);
+        if (!c) { cbToast('The text changed underneath. Esc, and open the command again', 3000); return; }
+        at = c.a;
+        cbPut(ed, c, r.lines, null);
+      } else {
+        var w;
+        try { w = cbVAt(ed); } catch (_) { var n = ed.state.doc.content.size; w = { from: n, to: n }; }
+        at = w.from;
+        cbPut(ed, null, r.lines, w);
+      }
+    } catch (e) {
+      console.warn('[cb] auto-write failed', e);
+      cbToast('Could not write the line: ' + ((e && e.message) || e), 3000);
+      return;
+    }
+    var prev = S.aw.cur, html = S.api.getFtext();
+    cbCommit(kind);
+    if ((row.ftext || '') !== html) return;   // not written (changed somewhere else): cbCommit said so
+    S.cmd = cbNear(ed, kind, at);
+    S.aw.hist.push(prev);
+    S.aw.cur = { ftext: row.ftext || '', vals: cbCopyVals(S.vals), cmd: S.cmd };
+    S.aw.key = key;
+  }
+  // Ctrl+Z (orig false) / Ctrl+Shift+Z (orig true)
+  function cbAwBack(orig) {
+    var S = cb;
+    if (!S || !S.aw || S.view !== 'form') return;
+    var aw = S.aw, pending = !!aw.t;
+    clearTimeout(aw.t); aw.t = 0;
+    var st;
+    if (orig) { st = aw.orig; aw.hist = []; }
+    else if (pending) st = aw.cur;                 // the change not written yet
+    else if (aw.hist.length) st = aw.hist.pop();
+    else { cbToast('Nothing to undo: this is how it was when opened'); return; }
+    var T = S.tgt, row = T.row, ed = T.editor;
+    if ((row.ftext || '') !== st.ftext) {
+      if ((row.ftext || '') !== S.base) { cbToast('This row’s text was changed somewhere else. Esc and open it again', 3500); return; }
+      S.undo.push({ ftext: row.ftext, mod: row.DateModified });
+      row.ftext = st.ftext;
+      S.base = row.ftext;
+      if (typeof isoNow === 'function') row.DateModified = isoNow();
+      S.wrote = true;
+      try { if (typeof window.save === 'function') window.save(); } catch (_) {}
+      try { S.api.editor.commands.setContent(row.ftext, false); } catch (_) {}
+      S.pv = false; S.pvLine = null; S.vcFake = false;
+      try { if (typeof T.remount === 'function') T.remount(S.kind); } catch (_) {}
+    }
+    var c = st.cmd ? (cbFind(ed, st.cmd) || cbNear(ed, st.cmd.kind, st.cmd.a)) : null;
+    aw.cur = st;
+    cbForm(S.kind, c, { vals: cbCopyVals(st.vals), aw: aw });
+    // the video to where it now is
+    try { if (S.go) S.go(); else if (S.goAt) { var g = S.goAt(); if (g != null) S.tgt.seek(g); } } catch (_) {}
+    cbToast(orig ? 'Back to how it was when opened' : 'Back one change', 1400);
   }
   // (dev1319) Alt+wheel in V: the next (dir 1) / previous (-1) command of this
   // row in time order, opened in its form (which goes to its place). From the
@@ -10111,6 +10201,7 @@ function gridWriteToT() {
   function cbWrite() {
     var S = cb;
     if (!S || S.view !== 'form') return;
+    if (S.aw) { clearTimeout(S.aw.t); S.aw.t = 0; }   // (dev1321) Enter writes it now
     var kind = S.kind, r = KIND[kind].make(S.vals), ed = S.tgt.editor, c = S.cmd;
     if (r.err) {
       S.err = true;
@@ -10138,6 +10229,7 @@ function gridWriteToT() {
   function cbChange(fn) {
     var S = cb;
     if (!S || S.view !== 'form' || !S.cmd) return;
+    if (S.aw) { clearTimeout(S.aw.t); S.aw.t = 0; }   // (dev1321)
     var kind = S.kind, c = cbFind(S.tgt.editor, S.cmd);
     if (!c) { cbToast('The text changed underneath. Close this and open the command again', 3000); return; }
     try { if (fn(S.tgt.editor, c) === false) return; }
@@ -10257,6 +10349,8 @@ function gridWriteToT() {
     }
     if (ctrl) {
       if (letter === 's') { eat(); return; }
+      // (dev1321) Ctrl+Z = back one change, Ctrl+Shift+Z = back to how it was when opened
+      if (letter === 'z' && S.mode === 'v' && S.view === 'form' && S.aw) { eat(); cbAwBack(!!e.shiftKey); return; }
       // (dev1317) Ctrl+X / C / V in the list = X / C / V
       if (S.mode === 'v' && S.view === 'list' && !inBox && /^[xcv]$/.test(letter)) {
         eat();
