@@ -4063,6 +4063,14 @@ function _salRowWheel(e) {
   if (!dir || e.timeStamp - _salRwAt < 300) return;
   _salRwAt = e.timeStamp;
   if (ctx === 'co') { cbx.step(dir); return; }   // (dev1327)
+  // (dev1352) What the FIRST notch is turned on counts for the whole run (Phil):
+  // begun in Xe, every row that has ftext opens in Xe, a video too, also on the
+  // way back; one without ftext opens in its own editor and the run goes on.
+  if (ctx !== 'v') {
+    const up = ctx === 'xe' ? window.XE2.currentRow()
+      : (ctx === 'ie' ? window._vpCurrentRow : data[(window._brRows || [])[window._brIdx]]);
+    if (!window._salXeRun || window._salXeRun.row !== up) window._salXeRun = { row: up, xe: ctx === 'xe' };
+  }
   if (ctx === 'e') { eo._veStep(dir); return; }
   // the row of T next to the one up now
   const cur = ctx === 'xe' ? window.XE2.currentRow() : window._vpCurrentRow;
@@ -16368,9 +16376,25 @@ function openIe(row) {
   }
 }
 
+// (dev1352) words, a picture or anything else to see in a row's ftext
+function _salHasFtext(row) {
+  const f = row && typeof row.ftext === 'string' ? row.ftext : '';
+  return !!f && (/<(?:img|video|iframe|table)\b/i.test(f) || !!f.replace(/<[^>]*>/g, '').replace(/&nbsp;|\s/g, ''));
+}
 function openEditorForRow(row) {
   // (zip0178) Shared E-screen router used by Xe/Ie arrow navigation.
   if (!row) return;
+  // (dev1352) a run of the wheel that began in Xe (_salRowWheel) stays in Xe
+  // wherever there is ftext. E pressed on T starts afresh (hotkeys.js).
+  const run = window._salXeRun;
+  if (run) {
+    run.row = row;
+    if (run.xe && _salHasFtext(row) && typeof gridOpenTextEditor === 'function') {
+      _cameFromGrid = false;
+      gridOpenTextEditor(row.cell || '', row);
+      return;
+    }
+  }
   // (dev0503) A VIDEO row wins first — before the text test. yt-dlp import auto-fills
   // ftext (the caption) on YouTube/Vimeo videos, and IG video rows carry ltype 'w';
   // the old text-first test mistook BOTH for slides and opened Xe, which is why
