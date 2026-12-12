@@ -1254,7 +1254,8 @@ function gridOpenFullscreen(row, contained) {
     })();
 
     // ── (dev0410) FLOATING STEP BUTTON (fsb) ─────────────────────────────
-    // Right-click the V video area pops ONE small floating panel AT THE CURSOR
+    // (dev1345) CTRL+right-click (was plain right-click, which kept popping it
+    // by accident) on the V video area pops ONE small floating panel AT THE CURSOR
     // (it never centers and never moves itself). It has NOTHING to do with the
     // A-B select feature — Row 3 carries its OWN start/duration. Rows:
     //   (dev1070) Set AB / Save AB on top are the one bridge, and one-way and
@@ -1845,7 +1846,15 @@ function gridOpenFullscreen(row, contained) {
         return f;
       };
 
+      // (dev1345) Opening takes Ctrl. Windows raises contextmenu on button
+      // RELEASE, so Ctrl is also noted at the press, in case it is let go first.
+      let _fsbCtrlDown = false;
+      content.addEventListener('pointerdown', e => {
+        _fsbCtrlDown = e.button === 2 && e.ctrlKey;
+      }, true);
       content.addEventListener('contextmenu', e => {
+        const withCtrl = e.ctrlKey || _fsbCtrlDown;
+        _fsbCtrlDown = false;
         // Only over an active video player; leave images/quiz/etc. alone.
         if (!_vpState || !_vpState.player) return;
         e.preventDefault(); e.stopPropagation();
@@ -1857,6 +1866,9 @@ function gridOpenFullscreen(row, contained) {
           removeFSB(true);                                       // right-click anywhere → dismiss + resume
           return;
         }
+        // (dev1345) A plain right-click opens nothing (and no browser menu). A
+        // phone's long-press has no Ctrl to hold, so it still opens the panel.
+        if (!withCtrl && e.pointerType !== 'touch') return;
         window._vpFSB = buildFSB(e.clientX, e.clientY);          // open AT the cursor
         _vpUpdateABLines();                                      // (dev1071) its window on the bar
         if (_vpIsPlaying()) _vpPauseNow();                       // pause so stepping shows

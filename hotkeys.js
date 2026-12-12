@@ -795,9 +795,9 @@ window.HOTKEYS = [
     impl: 'grid.js cut/swap',
     desc: 'Cut a cell, then swap it with the next cell you click' },
 
-  { label: 'R-click in V', group: 'Gestures', scope: 'V', dev: true, helpSection: 'Gestures',
+  { label: 'Ctrl+R-click in V', group: 'Gestures', scope: 'V', dev: true, helpSection: 'Gestures',
     impl: 'vp.js floating step button (dev0410)',
-    desc: 'Open the floating step-button panel (frame nudge, free-run wheel, ping-pong/loop); right-click again closes it. '
+    desc: 'Open the floating step-button panel (frame nudge, free-run wheel, ping-pong/loop, Set AB); any right-click closes it. (dev1345) Needs Ctrl now, a plain right-click opens nothing; on a phone, long-press. '
       + 'Wheel the rate box down to 0 = freeze frame; wheel the frames box down to 0 = hold the start frame (dev0555). '
       + 'Wheeling s or d stops play and shows the first / last frame (s keeps the end frame fixed: d changes to match); Set AB puts A/B on that window, Save AB saves it to My Loops (dev1070). While it is open the green/red pair on the timeline shows its window (dev1071)' },
 
