@@ -2756,7 +2756,8 @@ function _slideshowCaption(row) {
   if (typeof window._salFtextLead === 'function') ft = window._salFtextLead(ft).html;
   if (typeof window._salOvStrip === 'function') ft = window._salOvStrip(ft);
   if (typeof window._salCreditStrip === 'function') ft = window._salCreditStrip(ft);   // (dev1350) the other commands too
-  if (typeof window._salVcStrip === 'function') ft = window._salVcStrip(ft);
+  // (dev1351) only a video has those: a picture's sentence may begin with "Start popup …"
+  if (typeof window._salVcStrip === 'function' && /[.](mp4|mov|webm|ogv|ogg|avi|mkv|m4v)([?#]|$)/i.test(String(row.link || '').trim())) ft = window._salVcStrip(ft);
   const m = /<hr\b[^>]*>/i.exec(ft);
   const head = m ? ft.slice(0, m.index) : ft;
   const tpl = document.createElement('template');

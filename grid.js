@@ -7042,7 +7042,7 @@ function gridWriteToT() {
       if (N.when === "span" && !(N.f1 >= N.f0)) return "the last frame has to come after the first one";
       return N.when === "at" || N.when === "span" ? "like f3135 textarrow pause4 | text 10,80 Look here, or f3687-3860 textarrow | …" : "a TextArrow needs a frame, like f3135";
     }
-    if (N.type === "popup") return N.when === "start" ? "the name of the text goes between % signs, like start popup %a%" : "it has to be: start popup %a%";
+    if (N.type === "popup") return N.when === "start" ? "the name of the text comes first, between % signs, then its place, like start popup %a% top" : "it has to be: start popup %a%";
     if (N.type === "choices") return N.when === "end" ? "no button understood" : "it has to be: end choices Repeat, End";
     return "it has to be: start lock overlay, or start lock quiz";
   }
@@ -7134,6 +7134,9 @@ function gridWriteToT() {
       ph.idx = m.index; ph.len = whole.length; ph.off = s2 >= 0; ph.sidx = s2 >= 0 ? s2 : m.index;
       out.push(ph);
     }
+    // (dev1351) as they stand in the text: what comes later lies on top, in a
+    // row with older lines and one-line commands mixed too
+    out.sort(function (a, b) { return a.idx - b.idx; });
     return out;
   }
   // (dev1311) PAUSE. The video stops at a moment, waits, and goes on by itself:
@@ -7531,7 +7534,7 @@ function gridWriteToT() {
     var n = function (v) { return String(Math.round(v * 10) / 10); };
     return h.type + " [" + h.uid + "]" + (h.t != null && h.ts !== "" ? (h.frame ? " f" + h.ts + (qqFps(h) !== QQ_FPS ? "/" + qqFps(h) : "") : " t" + h.ts) : "")
       + (h.rect ? " " + n(h.rect.x1) + " " + n(h.rect.y1) + " " + n(h.rect.x2) + " " + n(h.rect.y2) : "")
-      + (h.type === "c" && h.tilt ? " tilt" + n(h.tilt) : "") + (h.type === "c" && h.shape === "oval" ? " oval" : "")
+      + (h.rect && h.tilt ? " tilt" + n(h.tilt) : "") + (h.rect && h.shape === "oval" ? " oval" : "")   // (dev1351) kept by m too: K back finds them
       + (h.tries === 1 ? " once" : (h.tries !== qqTriesOf(h.type) ? " tries" + h.tries : "")) + (h.note ? " " + h.note : "");
   }
   // The lines of one section → { q, items, … } (see qqParseOld), and for the
@@ -8793,9 +8796,8 @@ function gridWriteToT() {
       try { vid.pause(); } catch (_) {}
       btnFix();
       pzShowing = "";
-      if (P.ask) {                                          // (dev1343)
-        S.hold.until = Infinity;
-        // (dev1346) …and the video is put ON the spot: by the time it has
+      if (P.ask || pzHas(P)) {
+        // (dev1346) The video is put ON the spot: by the time it has
         // been stopped it is a frame or two past it, and a click zone was
         // drawn on that one frame. (The seeking this raises must not end the
         // hold: S.hold.snap says where it goes.)
@@ -8803,6 +8805,9 @@ function gridWriteToT() {
           S.hold.snap = P.t0;
           try { vid.currentTime = P.t0; } catch (_) {}
         }
+      }                                                     // (dev1351) …for a TextArrow that waits too
+      if (P.ask) {                                          // (dev1343)
+        S.hold.until = Infinity;
         if (pzHas(P)) { pzMake(); pzKey = ""; pzPlace(P, "hold"); pzEl.style.opacity = S.quiet ? "0" : "1"; }
         else if (pzEl) pzEl.style.opacity = "0";
         askOpen(P);
@@ -9769,12 +9774,13 @@ function gridWriteToT() {
   // …and the rows their buttons open, whose text has to be published too.
   window._salVcTargets = function (ftext) { var c = parse(ftext); return c ? c.targets.slice() : []; };
   // (dev1350) A row's ftext without any of its commands (overlays, questions,
-  // popup, choices, named texts, credits), for a place that shows or searches
-  // its WORDS. A row that is not a video file has none: as it is.
+  // popup, choices, named texts), for a place that shows or searches its
+  // WORDS. The credits stay (dev1351): they are what a search for a piece of
+  // music finds. A row that is not a video file has none: as it is.
   window._salCoWords = function (row) {
     var ft = row && typeof row.ftext === 'string' ? row.ftext : '';
     if (!ft || !/[.](mp4|mov|webm|ogv|ogg|avi|mkv|m4v)([?#]|$)/i.test(String(row.link || '').trim())) return ft;
-    ['_salVcStrip', '_salOvStrip', '_salCreditStrip'].forEach(function (f) {
+    ['_salVcStrip', '_salOvStrip'].forEach(function (f) {
       try { if (typeof window[f] === 'function') ft = window[f](ft); } catch (_) {}
     });
     return ft;
@@ -10237,7 +10243,7 @@ function gridWriteToT() {
           x2: '', y2: '', size2: '', alpha2: '', side: 'start' };   // (dev1323) alpha2; '' = as at the start
         var now = tgt && tgt.now ? tgt.now() : null, dur = tgt && tgt.dur ? tgt.dur() : 0;
         if (now != null && isFinite(now)) {   // (dev1350) the frame on the screen, for five seconds
-          v.f0 = cbFrOf(now, v.fps);
+          v.f0 = cbFrIn(now, v.fps, tgt);
           v.f1 = String(Math.max(+v.f0, Math.min(cbLastFr(dur, v.fps), +v.f0 + Math.round(5 * v.fps) - 1)));
         }
         return cbTimes('ov', v);
@@ -10535,6 +10541,8 @@ function gridWriteToT() {
   // boxes the line carries as well), wrote (it is in the question row), lk (the
   // frame its first line was last in step with). A question with its answers
   // written out in the video's line keeps the TextArrow form.
+  // (dev1351) …and never one after the video's last (it stands at its end)
+  function cbFrIn(now, fps, tgt) { return String(Math.min(cbLastFr(tgt && tgt.dur ? tgt.dur() : 0, fps), +cbFrOf(now, fps))); }
   function cbQqIs(r) { return !!r && String(r.ltype || '').trim().toLowerCase() === 'qq'; }
   // The video's frames a second, as far as V knows it (30 until it has asked)
   function cbFps() {
@@ -10544,7 +10552,7 @@ function gridWriteToT() {
     return Math.abs(f - Math.round(f)) < 0.005 ? Math.round(f) : f;
   }
   function cbFrSecs(fr, fps) { return String(Math.round((+fr + 0.5) / (fps > 1 ? fps : 30) * 10000) / 10000); }
-  function cbFrOf(secs, fps) { return String(Math.max(0, Math.floor(secs * (fps > 1 ? fps : 30) + 1e-6))); }
+  function cbFrOf(secs, fps) { return String(Math.max(0, Math.floor(secs * (fps > 1 ? fps : 30) + 0.01))); }
   // (dev1350) The questions a question row keeps for this video (their first
   // line names it) that no line of the video asks, also not a switched-off one:
   // the panel's list offers them. [{ ref, fr, fps, t0, q }]
@@ -10815,7 +10823,7 @@ function gridWriteToT() {
       hits.forEach(function (x) {
         if (!taken[i]) taken[i] = 2;
         cmds.push({ kind: x.pause ? 'pause' : (x.fromEnd != null ? 'ovend' : 'ov'), i0: i, i1: i, off: x.off, ov: x,
-          whole: !rawS.slice(0, x.sidx).trim() && !rawS.slice(x.idx + x.len).trim(),
+          whole: !d.raw.slice(0, x.sidx).trim() && !d.raw.slice(x.idx + x.len).trim(),   // (dev1351) a picture in the line counts
           a: d.from + x.sidx, b: d.from + x.idx + x.len, text: [x.src],
           t: x.fromEnd != null ? 3e9 - x.fromEnd : x.t0 });
       });
@@ -10901,11 +10909,31 @@ function gridWriteToT() {
     }
     return { from: a.bpos, to: b.bend, all: ($b.index() - $a.index() + 1) >= $a.parent.childCount };
   }
+  // (dev1351) A note in the line of command c ({ … }, or what follows " ;") stays in it.
+  function cbNotes(c, L) {
+    if (!c || L.length !== 1 || !(/^(ov|ovend|popv|ovtxt)$/.test(c.kind) || (c.ov && c.ov.ref))) return L;
+    var t = String(c.text[0] || '').replace(/^\s*;\s*/, ''), m = /\s;.*$/.exec(t), end = m ? m[0] : '';
+    var add = ((m ? t.slice(0, m.index) : t).match(/\{[^{}]*\}/g) || []).map(function (x) { return ' ' + x; });
+    if (end) add.push(end);
+    add = add.filter(function (x) { return L[0].indexOf(x.trim()) < 0; });
+    return add.length ? [L[0] + add.join('')] : L;
+  }
   // The lines L in place of command c; or, c = null, as a new command at `at`.
+  // → where it starts, when that is not where c did.
   function cbPut(ed, c, L, at) {
     var st = ed.state, sch = st.schema, tr = st.tr;
     if (c) {
+      L = cbNotes(c, L);
       if (c.off) L = [';' + L[0]].concat(L.slice(1));   // it stays switched off
+      // (dev1351) an older command that shares its line with words or another
+      // command: the new one is only read on a line of its own, so it gets one
+      if (!c.whole && c.i0 === c.i1 && L.length === 1 && window._salNl && window._salNl.split(L[0])) {
+        var e0 = st.doc.resolve(c.a).after();
+        tr.insert(e0, cbParas(sch, L));
+        tr.delete(c.a, c.b);
+        ed.view.dispatch(tr.scrollIntoView());
+        return e0 - (c.b - c.a);
+      }
       var bs = (L.length > 1 || c.i1 > c.i0) ? cbBlockSpan(st.doc, docLines(st.doc), c) : null;
       if (bs) tr.replaceWith(bs.from, bs.to, cbParas(sch, L));
       else if (L.length === 1) tr.insertText(L[0], c.a, c.b);
@@ -10981,10 +11009,12 @@ function gridWriteToT() {
   function cbPlace(ed, c, L, t) {
     var w, n;
     if (c) {
-      var A = t == null || !c.whole || c.i0 !== c.i1 || L.length !== 1 ? [] : cbTimed(ed.state.doc), i = -1, p, q;
+      // (dev1351) same time = same place: what lies on top is in the text's order
+      var A = t == null || Math.abs(t - c.t) < 0.02 || !c.whole || c.i0 !== c.i1 || L.length !== 1 ? [] : cbTimed(ed.state.doc), i = -1, p, q;
       A.forEach(function (x, k) { if (cbSame(x, c)) i = k; });
       p = A[i - 1]; q = A[i + 1];
-      if (i < 0 || ((!p || p.t <= t) && (!q || t <= q.t)) || !cbBlockSpan(ed.state.doc, docLines(ed.state.doc), c)) { cbPut(ed, c, L, null); return c.a; }
+      if (i < 0 || ((!p || p.t <= t) && (!q || t <= q.t)) || !cbBlockSpan(ed.state.doc, docLines(ed.state.doc), c)) { return cbPut(ed, c, L, null) || c.a; }
+      L = cbNotes(c, L);
       if (c.off) L = [';' + L[0]];   // it stays switched off
       cbDrop(ed, c);
     }
@@ -11295,10 +11325,21 @@ function gridWriteToT() {
       var N = window._salNl ? window._salNl.split(cmd.text[0]) : null, m;
       if (N) {
         if (N.when !== 'start') v.fps = N.fps;
+        // (dev1351) only its frames are wrong (one alone, or the wrong way
+        // round): the rest is read, and the frames stay as they were typed
+        if (N.f0 != null && (N.type === 'overlay' || N.type === 'textarrow') && (N.f1 == null || N.f1 < N.f0)) {
+          var f9 = N.f1 != null ? N.f1 : N.f0 + Math.round(5 * N.fps) - 1;
+          var hit = window._salOvScan('f' + Math.min(N.f0, f9) + '-' + Math.max(N.f0, f9) + (N.fps !== 30 ? '/' + N.fps : '') + ' ' + N.type + ' ' + N.body)[0];
+          if (hit) {
+            var v9 = K.read({ kind: kind, off: cmd.off, ov: hit, text: [hit.src] });
+            v9.f0 = String(N.f0); v9.f1 = String(f9);
+            return cbTimes(kind, v9);
+          }
+        }
         if (N.f0 != null && 'f0' in v) { v.f0 = String(N.f0); if ('f1' in v) v.f1 = String(N.f1 != null ? N.f1 : N.f0 + Math.round(5 * N.fps)); if (N.type === 'textarrow') v.plays = N.f1 != null; }
         if (N.fe != null && 'fe' in v) v.fe = String(N.fe);
         if ('uid' in v && (m = /^\[?\s*(?:UID\s*)?(\d[\w-]*|%\s*[a-z]\w*\s*%)/i.exec(N.body))) v.uid = m[1];
-        if ('name' in v && (m = /^%?\s*([a-z]\w*)/i.exec(N.body))) v.name = m[1].toLowerCase();
+        if ('name' in v && (m = /%\s*([a-z]\w*)\s*%/i.exec(N.body) || /^%?\s*([a-z]\w*)/i.exec(N.body))) v.name = m[1].toLowerCase();
         if (kind === 'end') v.text = N.body.split(',').map(cbTidy).filter(Boolean).join('\n') || v.text;
         if (v.qq) { if ((m = /(\d[\w-]*)(?:\s*\.\s*([\w-]+))?/.exec(N.body))) { v.qrow = m[1]; v.qn = m[2] || ''; } v.lk = v.f0 + '/' + v.fps; }
         return cbTimes(kind, v);
@@ -11575,7 +11616,7 @@ function gridWriteToT() {
     cbRecentOff(S);                                      // (dev1325)
     if (S.pzOff) { try { S.pzOff(); } catch (_) {} }     // (dev1311) the Pause form's drawing on the picture
     S.pzOff = null; S.pzTick = null;
-    S.qbox = null; S.qboxClose = null; S.qqFlush = null;   // (dev1344)
+    S.qbox = null; S.qboxClose = null; S.qqFlush = null; S.lkGo = null;   // (dev1344) (dev1351) lkGo
     S.capTick = null;                                                      // (dev1347)
     S.delPick = false; S.topEl = null; S.wrap.classList.remove('delpick');   // (dev1348)
     if (S.pick) { S.pick.remove(); S.pick = null; }
@@ -11993,7 +12034,12 @@ function gridWriteToT() {
     var askNew = kind === 'ask';
     if (askNew) kind = 'pause';
     var K = KIND[kind];
+    // (dev1351) what still waits is written now, and can move this command:
+    // it is found again by its words (the nth of those that say the same)
+    var like = function () { return docCmds(T.editor.state.doc).filter(function (c) { return c.kind === cmd.kind && c.text.join('\n') === cmd.text.join('\n'); }); }, nth = 0;
+    if (cmd) like().forEach(function (c, i) { if (cbSame(c, cmd)) nth = i; });
     cbReset('form');
+    if (cmd && !cbFind(T.editor, cmd)) cmd = like()[nth] || cmd;
     S.kind = kind; S.cmd = cmd || null;
     var v = S.vals = (opt && opt.vals) ? opt.vals : (askNew && !cmd ? KIND.ask.blank(inV ? T : null) : cbVals(kind, cmd, inV ? T : null));
     // its heading and help (dev1344) a question with its answers written in the line: the older form
@@ -12468,28 +12514,39 @@ function gridWriteToT() {
       var headsEdit = function (fn) {
         var P = parsed(), L = String(v.text || '').split('\n');
         if (P.form !== 2) return headEdit(fn);
-        P.heads.forEach(function (h) { var c = headCopy(h); fn(c); L[h.li] = QA.typeLine(c); });
+        P.heads.forEach(function (h) { var c = headCopy(h); fn(c, h === P.head); L[h.li] = QA.typeLine(c); });
         v.text = L.join('\n');
         return true;
       };
       // Start was moved: the first line that named this row at the old frame
-      // goes along (v.lk = the frame it was last in step with)
-      S.paint.push(function () {
+      // goes along (v.lk = the frame it was last in step with). (dev1351) In Xe
+      // only with Enter: Esc there leaves the question as it was.
+      S.lkGo = function () {
         if (!QA || !cbDig(v.f0)) return;
-        var now = (+v.f0) + '/' + cbRate(v), was = String(v.lk || '').split('/'), P, t, k = -1, L;
+        var now = (+v.f0) + '/' + cbRate(v), was = String(v.lk || '').split('/'), P, t, k = -1, kd = 1, L;
         if (now === v.lk) return;
-        v.lk = now;
         P = parsed();
+        // (dev1351) another place's first line stands on this frame (Start is
+        // only passing over it): ours goes along from the next frame on
+        if (P.form === 2 && P.heads.some(function (h) { var s2 = QA.secs(h); return sameRow(h.uid) && s2 != null && Math.abs(s2 - qT0()) < 0.02; })) return;
+        v.lk = now;
         t = cbDig(was[0]) ? window._salNl.mid(+was[0], +was[1] || 30) : null;
+        // (dev1351) …and it stays when another line of this video still asks the question there
+        if (t != null && cbAll(S).some(function (c) {
+          return c.ov && c.ov.ref && !cbSame(c, S.cmd) && String(c.ov.ref.uid).toLowerCase() === String(v.qrow).toLowerCase()
+            && String(c.ov.ref.n).toLowerCase() === String(v.qn).toLowerCase() && Math.abs(c.ov.t0 - t) < 0.02;
+        })) return;
         (P.form === 2 ? P.heads : []).forEach(function (h, i) {
           var s = QA.secs(h);
-          if (k < 0 && sameRow(h.uid) && (s == null || (t != null && Math.abs(s - t) < 0.05))) k = i;
+          var d = s == null ? 0.05 : (t != null ? Math.abs(s - t) : 1);   // (dev1351) the nearest, not the first near enough
+          if (sameRow(h.uid) && d <= 0.05 && d < kd) { k = i; kd = d; }
         });
         if (k < 0) return;
         L = String(v.text || '').split('\n');
         L[P.heads[k].li] = QA.typeLine(headMine(headCopy(P.heads[k])));
         v.text = L.join('\n');
-      });
+      };
+      if (inV) S.paint.push(S.lkGo);
       var zones = function () { return parsed().items.filter(function (it) { return it.type === 'area'; }); };
       var setLine = function (li, text) {
         var L = String(v.text || '').split('\n');
@@ -12532,7 +12589,7 @@ function gridWriteToT() {
         if (isNew) v.qn = cbQqNext(QQ);
         var bad = cbQqPut(QQ, v.qn, L);
         if (bad) { if (isNew) v.qn = ''; cbToast(bad, 4500); return false; }
-        v.wrote = true;
+        v.wrote = true; v.got = v.text;   // (dev1351) got: these are that number's words
         qqKey = qKeyOf(v.text);
         try { localStorage.setItem('sal-co-qqrow', String(QQ.row.UID)); } catch (_) {}
         S.wrote = true; S.pv = false; S.pvLine = null; S.pvKeep = null;   // the picture reads the question again
@@ -12568,12 +12625,12 @@ function gridWriteToT() {
         function () { return parsed().type === 'c'; },
         function () {
           var to = parsed().type === 'c' ? 'm' : 'c';
-          if (!headsEdit(function (h) {
+          if (!headsEdit(function (h, mine) {
             var usual = h.tries === QA.triesOf(h.type);   // (dev1348) the number of tries its kind has goes with the kind
             h.type = to;
             if (usual) h.tries = QA.triesOf(h.type);
-            if (h.type === 'c' && !h.rect) h.rect = { x1: 38, y1: 40, x2: 62, y2: 52 };
-            if (h.type === 'm') { h.tilt = 0; h.shape = 'rect'; }
+            // (dev1351) only this video's; another's is put in place there
+            if (h.type === 'c' && !h.rect && mine) h.rect = { x1: 38, y1: 40, x2: 62, y2: 52 };
           })) { cbToast('An older question: its kind follows from what is typed', 2600); return; }
           // (dev1347) its letters follow: q h a e ↔ bc ac
           var Pn = parsed();
@@ -12624,13 +12681,14 @@ function gridWriteToT() {
         i.style.width = width; i.placeholder = ph;
         i.addEventListener('input', function () {
           if (i.readOnly) return;
+          if (qqT) qWrite(true);   // (dev1351) the words belong to the number that was there
           v[key] = i.value.trim();
           v.pick = true;   // (dev1350) typed by hand: the boxes stay open (12 begins with a 1)
           if (key === 'qrow') qAttach();
           var has = qRowText();
           if (v.qn && has) { v.text = v.got = has; v.wrote = true; }
           else {
-            if (v.got != null && v.text === v.got) v.text = fresh();   // the words of the number typed before are not this one's
+            if (v.got != null) v.text = fresh();   // the words of the number typed before are not this one's
             v.got = null; v.wrote = false;
           }
           qqKey = qKeyOf(has);
@@ -12639,7 +12697,7 @@ function gridWriteToT() {
         S.focusMap[key] = i;
         S.paint.push(function () {
           if (i.value.trim() !== String(v[key])) i.value = v[key];
-          i.readOnly = !v.pick && (!!v.wrote || !!S.cmd);
+          i.readOnly = !v.pick && !!v.wrote;   // (dev1351) a number that is not there can be put right
           i.style.opacity = i.readOnly ? '.6' : '';
         });
         return i;
@@ -12749,6 +12807,8 @@ function gridWriteToT() {
           // (dev1346) the newer form: a further zone is a line right under the
           // first line (a wrong place with words of its own until Y makes it right)
           if (Pz.type !== 'c') { cbToast('Click zones belong to a click question: K changes the kind', 2800); return; }
+          // (dev1351) the first one is the right one, on the first line
+          if (!Pz.right && !Pz.head.rect) { headEdit(function (h) { h.rect = { x1: 38, y1: 40, x2: 62, y2: 52 }; }, true); v.zsel = 0; return; }
           var Lz = String(v.text || '').split('\n');
           Lz.splice(Pz.heads[Pz.heads.length - 1].li + 1, 0, nz);   // under the last of its first lines
           v.text = Lz.join('\n');
@@ -13617,7 +13677,10 @@ function gridWriteToT() {
     clearTimeout(S.aw.t); S.aw.t = 0;
     var k = cbAwKey(S);
     if (k == null || k === S.aw.key) return;
-    S.aw.t = setTimeout(function () { if (cb === S) cbAutoWrite(); }, 450);
+    // (dev1351) longer while a frame or a question's number is being typed
+    // (3, 31, 310): half a number would move the line, or ask another question
+    var ae = document.activeElement, F = S.focusMap, typing = !!ae && (ae === F.f0 || ae === F.f1 || ae === F.fe || ae === F.qn || ae === F.qrow);
+    S.aw.t = setTimeout(function () { if (cb === S) cbAutoWrite(); }, typing ? 1500 : 450);
   }
   // The command of this kind that starts at or after `at` (where one was written).
   function cbNear(ed, kind, at) {
@@ -13775,6 +13838,7 @@ function gridWriteToT() {
   function cbWrite() {
     var S = cb;
     if (!S || S.view !== 'form') return;
+    if (S.mode === 'xe' && S.kind === 'pause' && S.lkGo) { S.lkGo(); cbPaint(); }   // (dev1351) its first line goes along with Start
     if (S.qqFlush) { try { S.qqFlush(); } catch (_) {} }   // (dev1344) a question's words first: its line needs their number
     if (S.aw) { clearTimeout(S.aw.t); S.aw.t = 0; }   // (dev1321) Enter writes it now
     var kind = S.kind, r = KIND[kind].make(S.vals), ed = S.tgt.editor, c = S.cmd;
@@ -13785,6 +13849,8 @@ function gridWriteToT() {
       if (f) { try { f.focus(); if (f.tagName === 'INPUT') f.select(); } catch (_) {} }
       return;
     }
+    // (dev1351) nothing was changed: an older line stays as it is
+    if (S.mode === 'v' && c && !c.bad && S.aw && S.aw.key === r.lines.join('\n')) { cbDone(kind); return; }
     try {
       if (c) {
         c = cbFind(ed, c);
@@ -13803,6 +13869,7 @@ function gridWriteToT() {
     var S = cb;
     if (!S || S.view !== 'form' || !S.cmd) return;
     if (S.qqFlush) { try { S.qqFlush(); } catch (_) {} }   // (dev1350) words still waiting go to the question row
+    if (S.aw && S.aw.t) cbAutoWrite();                // (dev1351) a change still waiting is written first
     if (S.aw) { clearTimeout(S.aw.t); S.aw.t = 0; }   // (dev1321)
     var kind = S.kind, c = cbFind(S.tgt.editor, S.cmd);
     if (!c) { cbToast('The text changed underneath. Close this and open the command again', 3000); return; }
@@ -13874,6 +13941,27 @@ function gridWriteToT() {
     cbListView();
     cbSaid('Deleted: ' + name + (c.ov && c.ov.ref ? ', here. Its words stay in row ' + c.ov.ref.uid : '') + '. Ctrl+Z brings it back', c.ov && c.ov.ref ? 4200 : 3200);
   }
+  // (dev1351) A question's Start went back with Ctrl+Z in the list: its first
+  // line goes back too. was / now = the commands before and after.
+  function cbHeadsBack(S, was, now) {
+    var Z = window._salPz, lc = function (s) { return String(s).toLowerCase(); }, uid = lc(S.tgt.row.UID);
+    var key = function (c) { return lc(c.ov.ref.uid + '.' + c.ov.ref.n); };
+    var refs = function (A) { return A.filter(function (c) { return c.ov && c.ov.ref && c.ov.nl; }); };
+    var not = function (A, B) { return refs(A).filter(function (a) { return !refs(B).some(function (b) { return key(a) === key(b) && Math.abs(a.ov.t0 - b.ov.t0) < 0.02; }); }); };
+    var gone = not(was, now);
+    not(now, was).forEach(function (a) {
+      var b = gone.filter(function (g) { return key(g) === key(a); })[0], L = b && cbQqLines(a.ov.ref.uid, a.ov.ref.n), P = L && Z.qq.parse(L);
+      var h = P && P.form === 2 ? P.heads.filter(function (x) { var t = Z.qq.secs(x); return lc(x.uid) === uid && t != null && Math.abs(t - b.ov.t0) < 0.02; })[0] : null;
+      if (!h) return;
+      h.t = +a.ov.f0; h.ts = String(a.ov.f0); h.frame = true; h.fps = a.ov.fps === 30 ? 0 : a.ov.fps;
+      L[h.li] = Z.qq.typeLine(h);
+      var Q = cbQqOpen(S, a.ov.ref.uid);
+      if (Q.err) return;
+      if (!Q.lock) cbQqPut(Q, a.ov.ref.n, L);
+      try { Q.api.editor.destroy(); } catch (_) {}
+      Q.holder.remove();
+    });
+  }
   function cbUndo() {
     var S = cb, T = S.tgt, u = S.undo[S.undo.length - 1];
     if (!u) { cbToast('Nothing to undo'); return; }
@@ -13886,12 +13974,14 @@ function gridWriteToT() {
       cbToast('This row’s text was changed somewhere else, so nothing was undone', 4000);
       return;
     }
+    var was = cbAll(S);   // (dev1351)
     S.undo.pop();
     T.row.ftext = u.ftext == null ? '' : u.ftext;   // '' and not absent: an absent ftext reads as "stripped"
     S.base = T.row.ftext;
     T.row.DateModified = u.mod;
     try { if (typeof window.save === 'function') window.save(); } catch (_) {}
     try { S.api.editor.commands.setContent(T.row.ftext, false); } catch (_) {}
+    try { cbHeadsBack(S, was, cbAll(S)); } catch (e) { console.warn('[cb] first lines', e); }
     S.pv = false; S.pvLine = null;
     if (S.aw) { clearTimeout(S.aw.t); S.aw = null; }   // (Ctrl+Z from a form the video opened)
     cbRemountAll(S);   // (dev1348) the opening box does not come up in the middle of the video
@@ -13966,6 +14056,8 @@ function gridWriteToT() {
       while (e > 0 && B[e - 1].empty) e--;
       if (e > 0) at = B[e - 1].to;
       if (e > 0 && !B[e - 1].hr && hrT) n.push(hrT.create());
+      // (dev1351) a number a video still names is not used again
+      if (S.tgt.row) while (cbQqUses(S.tgt.row.UID, mx + 1).length) mx++;
       var L = ['[' + (mx + 1) + ']', type + ' [' + (uid || 'row') + '] f ; '
         + (type === 'c' ? 'row of the video, f + frame, four numbers = the zone to click, tilt17 turns it'
           : 'row of the video, f + frame, then four numbers = the box it is fitted into (optional)')]
