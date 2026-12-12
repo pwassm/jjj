@@ -1229,8 +1229,24 @@ const _ML_OVERLAY_VIDEO_RE = /[.](mp4|mov|webm|ogv|ogg|avi|mkv|m4v)([?#]|$)/i;
 function _mlOverlayOnly(row) {
   if (typeof window._salOvLines !== 'function') return '';
   if (!_ML_OVERLAY_VIDEO_RE.test(String(row.link || '').trim())) return '';
-  return window._salOvLines(row.ftext)
+  return window._salOvLines(row.ftext, row)   // (dev1346) the row too: questions kept for it in a question row go along
     .map(l => '<p>' + l.replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</p>').join('');
+}
+// (dev1346) A video FILE row whose WHOLE ftext is published (it has a route,
+// like a ttxt) still needs the QUESTIONS a question row (ltype qq) keeps for
+// it: the public file carries no question rows, so each goes out written in
+// full as a line of the video, "(Ask 104.2 tries3 | question ... )" (grid.js
+// _salQqLines). They are put in before an editor cut line, since what lies
+// under one is not read. '' = nothing to add.
+function _mlQqAdd(row) {
+  if (typeof window._salQqLines !== 'function') return '';
+  if (!_ML_OVERLAY_VIDEO_RE.test(String(row.link || '').trim())) return '';
+  let lines = [];
+  try { lines = window._salQqLines(row) || []; } catch (_) { lines = []; }
+  if (!lines.length) return '';
+  const add = lines.map(l => '<p>' + l.replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</p>').join('');
+  const ft = row.ftext, cut = ft.search(/<div\b[^>]*\bclass="[^"]*\bte-cut\b/i);
+  return cut >= 0 ? ft.slice(0, cut) + add + ft.slice(cut) : ft + add;
 }
 // (dev1277) Same for CREDIT lines, "credit: title | author | site" (grid.js
 // salCreditMount): the viewer shows them on the live site too. They go first,
@@ -1248,7 +1264,10 @@ function _mlPublicRows(rows, gridUids, plusUids) {
     // (dev1245) Ig (a photographer's Instagram name) is local-only: never published.
     if (r.Ig !== undefined) { r = Object.assign({}, r); delete r.Ig; }
     if (typeof r.ftext !== 'string' || !r.ftext) return r;
-    if (_mlFtextRoute(r, gridUids, plusUids)) return r;
+    if (_mlFtextRoute(r, gridUids, plusUids)) {
+      const qa = _mlQqAdd(r);   // (dev1346) questions kept for it in a question row
+      return qa ? Object.assign({}, r, { ftext: qa }) : r;
+    }
     const c = Object.assign({}, r);
     // (dev1218) lead directives first: _salFtextLead reads them from the start
     c.ftext = _mlLeadOnly(r, gridUids) + _mlCreditOnly(r) + _mlOverlayOnly(r) + _mlVcOnly(r);
