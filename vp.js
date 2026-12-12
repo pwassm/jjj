@@ -4470,7 +4470,11 @@ function vpKeyHandler(e) {
     const di = (curRow && typeof data !== 'undefined') ? data.indexOf(curRow) : -1;
     const curFi = di >= 0 ? rows.indexOf(di) : -1;
     const step = e.key === 'ArrowDown' ? 1 : -1;
-    const target = curFi + step;
+    let target = curFi + step;
+    // (dev1350) a viewer does not walk into a question row (it holds the answers)
+    if (typeof _isUserMode === 'function' && _isUserMode()) {
+      while (rows[target] != null && data[rows[target]] && String(data[rows[target]].ltype || '').trim().toLowerCase() === 'qq') target += step;
+    }
     if (target < 0 || target >= rows.length) {
       if (typeof toast === 'function')
         toast('No more rows ' + (step > 0 ? 'below' : 'above') + '.', 1400);

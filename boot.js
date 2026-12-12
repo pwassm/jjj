@@ -1155,7 +1155,8 @@ async function _showShareableMenu() {
       // (dev0855) salFold, not toLowerCase: the blob and the query are folded
       // with the SAME function so a viewer can type 'senorita' for 'señorita'.
       const staticBlob = window.salFold(['VidAuthor', 'VidTitle', 'VidComment'].map(f => String(r[f] || '')).join(' ')
-        + ' ' + String(r.ftext || '').replace(/<[^>]*>/g, ' '));
+        // (dev1350) its words, not its ControlOverlay lines ("f258 quiz 3307.4")
+        + ' ' + String((window._salCoWords ? window._salCoWords(r) : r.ftext) || '').replace(/<[^>]*>/g, ' '));
       const kind = window.rowMediaKind ? window.rowMediaKind(r) : 'other';
       const playable = _smPlayable(r);
       // (dev0400) Tag text is resolved LAZILY (see _smResolveTags) rather than
@@ -1208,7 +1209,7 @@ async function _showShareableMenu() {
   // VidTitle, image → first of VidComment.
   const _smResultLabel = r => {
     if (r.ftext && String(r.ftext).trim() && typeof _ftextFirstLine === 'function') {
-      const fl = _ftextFirstLine(r.ftext);
+      const fl = _ftextFirstLine(window._salCoWords ? window._salCoWords(r) : r.ftext);   // (dev1350) not a ControlOverlay line
       if (fl) return fl;
     }
     const kind = window.rowMediaKind ? window.rowMediaKind(r) : 'other';

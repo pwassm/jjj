@@ -1183,6 +1183,10 @@ function _mlFtextRoute(row, gridUids, plusUids) {
   const ft = typeof row.ftext === 'string' ? row.ftext : '';
   if (!ft) return '';
   if (/(^|>)\s*DRAFT\b/.test(ft)) return '';                        // (dev1282) a line that starts with DRAFT: not published until it is deleted
+  // (dev1350) a question row (grid.js, "QUESTIONS KEPT IN A ROW OF THEIR OWN"):
+  // the videos on the site that name its questions, "f258 quiz 3307.4", read them
+  // there. Menus and searches leave it out (no link, so it is not playable).
+  if (String(row.ltype || '').trim().toLowerCase() === 'qq') return 'qq';
   const nz = v => !!(v && String(v).trim());
   const t = ft.trim();
   if (t.startsWith('[') || t.startsWith('{')) return 'quiz';       // ftext IS the quiz
@@ -1220,7 +1224,8 @@ function _mlLeadOnly(row, gridUids) {
 }
 
 // (dev1218) A video FILE row with no route still publishes its OVERLAY LINES,
-// "(2842 1d 32.5-36.6 muted noloop)" (grid.js salOvMount): the regular
+// "f978-1106 overlay 3272 x0 y0 muted" and "f258 quiz 3307.4" (dev1350; the
+// older "(2842 1d 32.5-36.6 muted noloop)" too; grid.js salOvMount): the regular
 // viewer lays those rows over the video during those seconds, on the live site
 // too. It is how the baked video of a presentation gets its insets. Only those
 // lines, one <p> each: the rest of that ftext is a harvested description.
@@ -1229,24 +1234,8 @@ const _ML_OVERLAY_VIDEO_RE = /[.](mp4|mov|webm|ogv|ogg|avi|mkv|m4v)([?#]|$)/i;
 function _mlOverlayOnly(row) {
   if (typeof window._salOvLines !== 'function') return '';
   if (!_ML_OVERLAY_VIDEO_RE.test(String(row.link || '').trim())) return '';
-  return window._salOvLines(row.ftext, row)   // (dev1346) the row too: questions kept for it in a question row go along
+  return window._salOvLines(row.ftext)
     .map(l => '<p>' + l.replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</p>').join('');
-}
-// (dev1346) A video FILE row whose WHOLE ftext is published (it has a route,
-// like a ttxt) still needs the QUESTIONS a question row (ltype qq) keeps for
-// it: the public file carries no question rows, so each goes out written in
-// full as a line of the video, "(Ask 104.2 tries3 | question ... )" (grid.js
-// _salQqLines). They are put in before an editor cut line, since what lies
-// under one is not read. '' = nothing to add.
-function _mlQqAdd(row) {
-  if (typeof window._salQqLines !== 'function') return '';
-  if (!_ML_OVERLAY_VIDEO_RE.test(String(row.link || '').trim())) return '';
-  let lines = [];
-  try { lines = window._salQqLines(row) || []; } catch (_) { lines = []; }
-  if (!lines.length) return '';
-  const add = lines.map(l => '<p>' + l.replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</p>').join('');
-  const ft = row.ftext, cut = ft.search(/<div\b[^>]*\bclass="[^"]*\bte-cut\b/i);
-  return cut >= 0 ? ft.slice(0, cut) + add + ft.slice(cut) : ft + add;
 }
 // (dev1277) Same for CREDIT lines, "credit: title | author | site" (grid.js
 // salCreditMount): the viewer shows them on the live site too. They go first,
@@ -1264,13 +1253,11 @@ function _mlPublicRows(rows, gridUids, plusUids) {
     // (dev1245) Ig (a photographer's Instagram name) is local-only: never published.
     if (r.Ig !== undefined) { r = Object.assign({}, r); delete r.Ig; }
     if (typeof r.ftext !== 'string' || !r.ftext) return r;
-    if (_mlFtextRoute(r, gridUids, plusUids)) {
-      const qa = _mlQqAdd(r);   // (dev1346) questions kept for it in a question row
-      return qa ? Object.assign({}, r, { ftext: qa }) : r;
-    }
+    if (_mlFtextRoute(r, gridUids, plusUids)) return r;
     const c = Object.assign({}, r);
     // (dev1218) lead directives first: _salFtextLead reads them from the start
-    c.ftext = _mlLeadOnly(r, gridUids) + _mlCreditOnly(r) + _mlOverlayOnly(r) + _mlVcOnly(r);
+    const lead = _mlLeadOnly(r, gridUids), cmds = _mlCreditOnly(r) + _mlOverlayOnly(r) + _mlVcOnly(r);
+    c.ftext = lead && cmds ? '<p>' + lead + '</p>' + cmds : lead + cmds;   // (dev1350) a line of its own: a command starts its line
     return c;
   });
 }
@@ -10098,6 +10085,8 @@ function _salUidShow(uid, rect, frame) {
   const row = _salUidRow(uid);
   _salUidHide(true);
   if (!row) return;
+  // (dev1350) a question row holds the right answers: no card of it for a viewer
+  if (String(row.ltype || '').trim().toLowerCase() === 'qq' && typeof _isUserMode === 'function' && _isUserMode()) return;
   // The word's box in the top document.
   let L = rect.left, T = rect.top, B = rect.bottom;
   if (frame) { const f = frame.getBoundingClientRect(); L += f.left; T += f.top; B += f.top; }
