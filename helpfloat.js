@@ -1690,6 +1690,13 @@ window.addEventListener('keydown', function (e) {
           return !!(window._llcHelpToggle && window._llcHelpToggle());
         }, false);
       }
+      // (dev1347) …and so does a question over the video with a hint to show
+      // (or one with eight answers, where H is the eighth).
+      if (!cropTook) {
+        cropTook = probe(function () {
+          return !!(window._salPz && window._salPz.askKey && window._salPz.askKey(e));
+        }, false);
+      }
       if (!cropTook) hpToggle();
     }
     return false;

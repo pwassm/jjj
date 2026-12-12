@@ -7135,29 +7135,37 @@ function gridWriteToT() {
   //                                        question and its answers are fitted into
   //                                        (two corners, per cent of the picture;
   //                                        none = the middle of the picture)
-  //     Does a hermit crab have a nauplius stage?      the question: every line
-  //     Think carefully.                               up to the first empty one
-  //
-  //     No, it bypasses that stage // why would it?    the answers: one per line,
-  //     *Yes, in the egg                               * = right, " // " = what is said
-  //
-  //     Optional explanatory text                      shown after the right answer,
-  //     …of as many lines as it needs                  with a Next / Continue button
+  //     q                                              LETTERS part the sections
+  //     Does a hermit crab have a nauplius stage?      (dev1347), each alone on its
+  //     Think carefully.                               line. q = the question, as many
+  //     h                                              lines as it needs · h = a hint
+  //     Remember the usual order of the stages         (optional: a Hint button) ·
+  //     a                                              a = the answers: one per line,
+  //     No, it bypasses that stage // why would it?    * = right, " // " = what is said ·
+  //     *Yes, in the egg                               e = explanatory text (optional),
+  //     e                                              shown after the right answer,
+  //     Optional explanatory text                      with a Next / Continue button.
+  //                                                    An empty line parts nothing.
   //   ──────────────
   //     [2]
   //     c [3305] f3126 35.8 43.4 44.5 49.9 tilt17      c = click · the four numbers are
   //                                        the zone to click (a rectangle; tilt17 =
   //                                        turned 17 degrees; "oval" = the oval inside)
-  //     Click on the antennule                         the message: every line up to
-  //     Look closely for it!                           the first empty one
-  //
-  //     Yes, that is it                    then up to three lines: said when right
-  //     Not there, try again               · after a wrong click · when the tries
-  //     We will come back to this          are used up. A line left out, or one
-  //                                        holding only a { note }, = the usual words
-  //                                        (Correct / Try again / Come back to this
-  //                                        later). Text after one more empty line =
-  //                                        explanatory text, as above.
+  //     bc                                 before the click: the message
+  //     Click on the antennule
+  //     Look closely for it!
+  //     ac                                 after the click (optional), line by line:
+  //     Yes, that is it                    said when right
+  //     Not there, try again               · after a wrong click
+  //     We will come back to this          · when the tries are used up. An empty
+  //                                        line, a line left out, or one holding
+  //                                        only a { note } = the usual words (Correct
+  //                                        / Try again / Come back to this later).
+  //                                        h and e work in a click question too.
+  // What follows a letter after a ";" is a note ("q ; question"), and so is
+  // what follows " ;" at the end of any line here ("No // why? ; needs work").
+  // (dev1346's own first form, with EMPTY LINES between the sections instead of
+  // letters, is still read when a section has no letter line at all.)
   // The video row needs NO line of its own: playing it stops at that spot
   // because the question names it (qqFor). Two questions at one spot are
   // asked one after the other. Three wrong tries and the viewer is sent on
@@ -7169,6 +7177,128 @@ function gridWriteToT() {
   var QQ_TYPE = /^([mc])\s*\[\s*(\d[\w-]*)\s*\](.*)$/i;
   var QQ_OK = "Correct", QQ_AGAIN = "Try again", QQ_LATER = "Come back to this later", QQ_TRIES = 3;
   var QQ_HOLE = "\u0002";   // a line that held only a { note }: nothing typed there
+  var QQ_NOTE = /(?:^|\s)(;(?!-?\)).*)$/;   // (dev1347) a note at the end of a line (a ";)" is not one)
+  // (dev1347) THE LETTERS between the sections (Phil: "single letters between
+  // sections. I made a mistake with the blank lines"). For every line of L the
+  // letter it is, "" when it is none: q h a e bc ac alone on the line, or with
+  // a "; note" after it. What could also be an answer is not taken for one:
+  //   · once "a" has begun, a line that is just "a" ("a", "an", "the");
+  //   · a bare CAPITAL: it parts sections only as the first thing (Q, BC),
+  //     under another letter than a, or when that a was a capital itself;
+  //   · a bare letter among answers of one letter each (a, *e, h).
+  var QQ_MARK = /^(bc|ac|q|h|a|e)$/i, QQ_MARK_NOTE = /^(bc|ac|q|h|a|e)\s*;\s*(.*)$/i;
+  var QQ_ONE = /^\*?\s*[A-Za-z](?:\s+\/\/.*)?$/;   // an answer of one letter
+  function qqMarks(L) {
+    var T = (L || []).map(function (raw) { return String(raw == null ? "" : raw).replace(/\s+/g, " ").trim(); });
+    var is = function (l) { return QQ_MARK_NOTE.exec(l) || QQ_MARK.exec(l); };
+    var next = function (i) {   // the next line of words, past the notes and the letters
+      for (i++; i < T.length; i++) if (T[i] && T[i].charAt(0) !== ";" && !is(T[i])) return T[i];
+      return "";
+    };
+    var twice = function (i) {   // the same letter again as the next thing: then that one is the letter, this one an answer
+      for (var j = i + 1; j < T.length; j++) if (T[j] && T[j].charAt(0) !== ";") {
+        var x = is(T[j]);
+        return !!x && x[1].toLowerCase() === T[i].toLowerCase();
+      }
+      return false;
+    };
+    var cur = "", caps = false, prev = "";   // prev = the line of words before this one, in the same section
+    return T.map(function (l, i) {
+      var m = is(l), bare = !!m && l === m[1], big = bare && l !== l.toLowerCase();
+      var no = !m || (cur === "a" && bare && l.toLowerCase() === "a");
+      if (!no && big) no = cur ? cur === "a" && !caps : !/^(q|bc)$/i.test(l) || !!(prev && !qqHead(prev) && !QQ_SRC.test(prev) && !QQ_ZONE.test(prev));
+      if (!no && bare && l.length === 1) {
+        var n1 = QQ_ONE.test(next(i)), p1 = QQ_ONE.test(prev);
+        no = cur ? cur === "a" && p1 && (n1 || twice(i)) : !/^q$/i.test(l) && (n1 || p1);
+      }
+      if (no) { if (l && l.charAt(0) !== ";") prev = l; return ""; }
+      prev = "";
+      cur = m[1].toLowerCase();
+      if (cur === "a") caps = m[1] !== "a";   // ("A ; answers" is a capital too)
+      return cur;
+    });
+  }
+  // The words beside each letter in the builder's text box: GUIDES, put there
+  // when the text is shown and taken away before it is kept (Phil: "can strip
+  // off ; explanations"). A note of one's own after a letter stays.
+  var QQ_GUIDE = {
+    q: "question, as many lines as it needs",
+    h: "hint (optional)",
+    a: "answers, one per line: * before the right one, // before what is said",
+    e: "explanatory text (optional), shown after the right answer",
+    bc: "before the click: what to click on",
+    ac: "after the click (optional), line by line: right, wrong, tries used up. Empty = Correct, Try again, Come back to this later"
+  };
+  // …and the explanations as Phil wrote them in row 3303: taken for guides too
+  var QQ_GUIDE_HIS = {
+    q: "question", h: "hint (optional)", a: "answers * before correct answer, // is response", e: "optional explanatory text",
+    bc: "before click", ac: "after click, three optional lines, optional, defaults if no ac section -->>"
+  };
+  function qqGuided(text) {
+    var L = String(text == null ? "" : text).split("\n"), M = qqMarks(L);
+    return L.map(function (l, i) {
+      if (!M[i]) return l;
+      var w = l.indexOf(";") < 0 ? "" : l.slice(l.indexOf(";") + 1).replace(/\s+/g, " ").trim();
+      return !w || w === QQ_GUIDE_HIS[M[i]] ? M[i] + " ; " + QQ_GUIDE[M[i]] : l;
+    }).join("\n");
+  }
+  function qqBare(text) {
+    var L = String(text == null ? "" : text).split("\n"), M = qqMarks(L);
+    return L.map(function (l, i) {
+      var m = M[i] ? QQ_MARK_NOTE.exec(l.replace(/\s+/g, " ").trim()) : null;
+      if (!m) return M[i] || l;
+      var g = QQ_GUIDE[M[i]], w = m[2];
+      // words typed right behind the guide are not lost: they go on a line of
+      // their own (a comma or the like there = the guide made into a note: it stays)
+      if (w.slice(0, g.length) === g && !/^\s*[,;:.\/-]/.test(w.slice(g.length))) {
+        w = w.slice(g.length).trim();
+        return M[i] + (w ? "\n" + qqBare(w) : "");   // (that may be the next letter, its line joined to this one)
+      }
+      return g.slice(0, w.length) === w || w === QQ_GUIDE_HIS[M[i]] ? M[i] : l;   // (the first: the guide partly rubbed out)
+    }).join("\n");
+  }
+  // An empty question of a kind, to be typed into: its letters with an empty line under each.
+  var QQ_PARTS = { m: ["q", "h", "a", "e"], c: ["bc", "ac"] };
+  function qqBlank(type) { return QQ_PARTS[type === "c" ? "c" : "m"].map(function (id) { return id + "\n"; }).join("\n"); }
+  // The text of a lettered question for the other kind: q and bc change
+  // places, the letters the new kind lacks are put in, the empty ones it does
+  // not use go. Nothing that was typed is dropped (the answers of a question
+  // turned into a click stay there, unused, until it is turned back).
+  function qqTurn(text, type) {
+    var L = qqBare(text).split("\n"), M = qqMarks(L), want = QQ_PARTS[type === "c" ? "c" : "m"], i = 0, S = [];
+    if (!M.some(Boolean)) return L.join("\n");
+    while (!M[i]) i++;
+    var pre = L.slice(0, i);
+    for (; i < L.length; i++) {
+      if (M[i]) S.push({ id: M[i], L: [L[i]] }); else S[S.length - 1].L.push(L[i]);
+    }
+    S.forEach(function (s) {
+      if (s.id !== "q" && s.id !== "bc") return;
+      s.L[0] = s.L[0].replace(/^(\s*)(?:bc|q)/i, function (_, sp) { return sp + want[0]; });
+      s.id = want[0];
+    });
+    // a click zone typed under bc would be read as words under q: it goes in
+    // front of the letters, where it waits for the question to be a click again
+    if (want[0] === "q") S.forEach(function (s) {
+      if (s.id === "q") s.L = s.L.filter(function (l, k) {
+        var z = k ? QQ_ZONE.exec(l.replace(/\s+/g, " ").trim()) : null;
+        if (!z || !(z[1] || z[6])) return true;
+        pre.push(l);
+        return false;
+      });
+    });
+    S = S.filter(function (s) {   // (one with a note of his own beside its letter stays)
+      return want.indexOf(s.id) >= 0 || s.L[0].trim() !== s.id || s.L.slice(1).some(function (l) { return !!l.trim(); });
+    });
+    want.forEach(function (id, k) {
+      if (S.some(function (s) { return s.id === id; })) return;
+      var at = 0;
+      S.forEach(function (s, j) { if (k && s.id === want[k - 1]) at = j + 1; });
+      S.splice(at, 0, { id: id, L: [id, ""] });
+    });
+    S.forEach(function (s) { pre = pre.concat(s.L); });
+    return pre.join("\n");
+  }
   function pzTilt(d) {   // degrees, -90 < d <= 90 (a rectangle turned half round is itself)
     d = ((+d || 0) % 180 + 180) % 180;
     if (d > 90) d -= 180;
@@ -7266,16 +7396,23 @@ function gridWriteToT() {
   // newer form also form 2, type, heads (its first lines, each with li), head
   // (the one read: the first that names row `pick`, or number `pick` of them,
   // else the first), box (m: where it is fitted, or null), expl (explanatory
-  // text), okW / againW / laterW (what is said; "" = the usual words), tries.
+  // text), okW / againW / laterW (what is said; "" = the usual words), tries;
+  // (dev1347) with letters between its sections also what qqLettered adds.
   function qqParse(lines, pick) {
     var L = (lines || []).map(function (raw) { return String(raw == null ? "" : raw).replace(/\s+/g, " ").trim(); });
-    var f = 0;
+    var f = 0, M = qqMarks(L), lettered = M.some(Boolean);   // (dev1347)
     while (f < L.length && (!L[f] || L[f].charAt(0) === ";")) f++;
-    if (f >= L.length || !qqHead(L[f])) return qqParseOld(lines);
+    if (f >= L.length || !qqHead(L[f])) {
+      if (!lettered) return qqParseOld(lines);
+      // (dev1347) letters, but no first line: the words are read, no row asks it
+      var P1 = { form: 1, type: M.indexOf("bc") >= 0 && M.indexOf("a") < 0 ? "c" : "m", q: "", qli: -1, items: [], src: null, nAns: 0, nZone: 0, right: 0 };
+      return qqLettered(L, 0, M, P1, P1.type);
+    }
     var heads = [], li = f, h;
     for (; li < L.length; li++) {
       if (L[li].charAt(0) === ";") continue;
-      if (!L[li] || !(h = qqHead(L[li]))) break;
+      if (!L[li]) { if (lettered) continue; break; }   // (dev1347) with letters an empty line parts nothing
+      if (!(h = qqHead(L[li]))) break;
       h.li = li; heads.push(h);
     }
     var head = heads[0];
@@ -7286,11 +7423,20 @@ function gridWriteToT() {
     }
     var P = { form: 2, type: head.type, heads: heads, head: head, q: "", qli: -1, items: [], nAns: 0, nZone: 0, right: 0,
       src: { uid: head.uid, t: head.t, frame: head.frame, li: head.li }, box: null, expl: "", okW: "", againW: "", laterW: "", tries: head.tries };
+    if (head.type === "m" && head.rect) P.box = { x1: head.rect.x1, y1: head.rect.y1, x2: head.rect.x2, y2: head.rect.y2 };
+    // the zone to click is on the first line; it is the right one
+    if (head.type === "c" && head.rect) {
+      P.items.push({ type: "area", shape: head.shape, tilt: head.tilt, ok: true, star: true, head: true,
+        x1: head.rect.x1, y1: head.rect.y1, x2: head.rect.x2, y2: head.rect.y2, fb: "", li: head.li });
+      P.nZone++;
+    }
+    if (lettered) return qqLettered(L, li, M, P, head.type);   // (dev1347)
     // what is under the first lines: notes (;) left out, a line of nothing but a { note } = a hole
     var B = [];
     for (; li < L.length; li++) {
       var l = L[li];
       if (l.charAt(0) === ";") continue;
+      if (QQ_SRC.test(l) && !B.some(function (x) { return !!x.s; })) continue;   // (dev1347) an older question's picture line
       var s = l.replace(/\{[^{}]*\}/g, " ").replace(/\s+/g, " ").trim();
       B.push({ s: l && !s ? QQ_HOLE : s, li: li });
     }
@@ -7315,21 +7461,9 @@ function gridWriteToT() {
         else { qL = isStar(bl[0][0]) ? [] : [bl[0][0]]; aL = bl[0].slice(qL.length); rest = bl.slice(1); }
       }
       if (qL.length) { P.q = qL.map(function (x) { return pzLines(x.s); }).join("\n"); P.qli = qL[0].li; }
-      aL.forEach(function (x) {
-        var star = isStar(x), parts = (star ? x.s.slice(1) : x.s).split(/\s+\/\/(?=\s|$)/), w = parts[0].replace(/\s+/g, " ").trim();
-        if (!w) return;
-        P.items.push({ type: "ans", ok: star, x: null, y: null, size: 100, text: w, fb: pzLines(parts.slice(1).join(" // ")), li: x.li });
-        P.nAns++;
-      });
+      aL.forEach(function (x) { qqAnswer(P, x.s, x.li); });
       P.expl = words(rest);
-      if (head.rect) P.box = { x1: head.rect.x1, y1: head.rect.y1, x2: head.rect.x2, y2: head.rect.y2 };
     } else {
-      // the zone to click is on the first line; it is the right one
-      if (head.rect) {
-        P.items.push({ type: "area", shape: head.shape, tilt: head.tilt, ok: true, star: true, head: true,
-          x1: head.rect.x1, y1: head.rect.y1, x2: head.rect.x2, y2: head.rect.y2, fb: "", li: head.li });
-        P.nZone++;
-      }
       var k = 0, mL = [];
       while (k < B.length && B[k].s === "") k++;
       for (; k < B.length && B[k].s !== "" && B[k].s !== QQ_HOLE; k++) {
@@ -7347,6 +7481,69 @@ function gridWriteToT() {
       P.okW = fb[0] || ""; P.againW = fb[1] || ""; P.laterW = fb[2] || "";
       P.expl = words(blocks(k, false));
     }
+    P.items.forEach(function (it) { if (it.ok) P.right++; });
+    return P;
+  }
+  // A line as an answer of P: * = right, "Answer // what is said"
+  function qqAnswer(P, s, li) {
+    var star = s.charAt(0) === "*", parts = (star ? s.slice(1) : s).split(/\s+\/\/(?=\s|$)/), w = parts[0].replace(/\s+/g, " ").trim();
+    if (!w) return;
+    P.items.push({ type: "ans", ok: star, x: null, y: null, size: 100, text: w, fb: pzLines(parts.slice(1).join(" // ")), li: li });
+    P.nAns++;
+  }
+  // (dev1347) The sections between the letters, read into P (see qqParse). L =
+  // all lines, from = the first one under the first lines, M = their letters
+  // (qqMarks). q and bc are the same place, and so is what stands before the
+  // first letter. Also P.lettered, P.hint, P.extra (lines under ac past its
+  // three: not used) and P.idle (answers in a click question: not used).
+  function qqLettered(L, from, M, P, type) {
+    var sec = { q: [], h: [], a: [], e: [], ac: [] }, cur = "q", lead = true, starZ = false;
+    P.lettered = true; P.hint = ""; P.extra = 0; P.idle = false;
+    for (var i = from; i < L.length; i++) {
+      if (M[i]) { cur = M[i] === "bc" ? "q" : M[i]; lead = false; continue; }
+      var l = L[i];
+      if (l.charAt(0) === ";") continue;
+      if (lead && QQ_SRC.test(l)) continue;   // an older question's picture line
+      // Answer // {"Correct"} and so on: the usual words, and the rest a note
+      if (cur === "a") l = l.replace(/\s\/\/\s*\{\s*["“”][^{}]*\}.*$/, "");
+      var s = l.replace(/\{[^{}]*\}/g, " ").replace(/\s+/g, " ").trim(), nt = QQ_NOTE.exec(s);
+      if (nt) s = s.slice(0, nt.index).trim();
+      var z = cur === "q" && (type === "c" || lead) ? QQ_ZONE.exec(s) : null;
+      if (z) {
+        // a further click zone: * = right too, none = a wrong place with words
+        // of its own. (In a multiple choice they wait for K: click.)
+        if (type !== "c") continue;
+        var zi = qqZoneRead(z, i, P.form === 2);
+        if (nt) zi.note = nt[1];   // written back with it (qqZone)
+        P.items.push(zi); P.nZone++;
+        if (z[1]) starZ = true;
+        continue;
+      }
+      sec[cur].push({ s: L[i] && !s ? QQ_HOLE : s, li: i });
+    }
+    // a section's words: its lines, one empty line kept between two parts of it
+    var text = function (rows) {
+      var out = [], gap = false;
+      rows.forEach(function (x) {
+        if (x.s === QQ_HOLE) return;
+        if (!x.s) { gap = out.length > 0; return; }
+        if (gap) out.push("");
+        gap = false;
+        out.push(pzLines(x.s));
+      });
+      return out.join("\n");
+    };
+    var some = function (rows) { return rows.filter(function (x) { return x.s && x.s !== QQ_HOLE; }); };
+    P.q = text(sec.q); P.hint = text(sec.h); P.expl = text(sec.e);
+    if (P.q) P.qli = some(sec.q)[0].li;
+    if (type === "c") P.idle = some(sec.a).length > 0;
+    else some(sec.a).forEach(function (x) { qqAnswer(P, x.s, x.li); });
+    // line by line: said when right · after a wrong try · when the tries are used up
+    var fb = sec.ac.map(function (x) { return x.s === QQ_HOLE ? "" : pzLines(x.s); });
+    P.okW = fb[0] || ""; P.againW = fb[1] || ""; P.laterW = fb[2] || "";
+    P.extra = fb.slice(3).filter(Boolean).length;
+    // (an older question's zones: with no * on any, every one is right)
+    if (P.form === 1 && !starZ) P.items.forEach(function (it) { if (it.type === "area") it.ok = true; });
     P.items.forEach(function (it) { if (it.ok) P.right++; });
     return P;
   }
@@ -7402,7 +7599,7 @@ function gridWriteToT() {
     var n = function (v) { return String(Math.round(v * 10) / 10); };
     var fb = String(it.fb || "").split(/\n/).map(function (l) { return l.replace(/\s+/g, " ").trim(); }).filter(Boolean).join(" // ");
     return (star ? "*" : "") + n(it.x1) + " " + n(it.y1) + " " + n(it.x2) + " " + n(it.y2)
-      + (it.tilt ? " tilt" + n(it.tilt) : "") + (it.shape === "oval" ? " oval" : "") + (fb ? " // " + fb : "");
+      + (it.tilt ? " tilt" + n(it.tilt) : "") + (it.shape === "oval" ? " oval" : "") + (fb ? " // " + fb : "") + (it.note ? " " + it.note : "");
   }
   // What the viewer shows for it: with answer boxes the question heads their
   // column; with click zones alone it is the message at the bottom.
@@ -7417,7 +7614,8 @@ function gridWriteToT() {
       if (P.nAns) items.push({ type: "q", text: P.q });
       else msg = { text: P.q, size: 100, x: null, y: null };
     }
-    return { items: items.concat(P.items), msg: msg, say: P.form === 2 ? qqSay(P.okW, P.againW, P.laterW, P.expl, P.tries) : null };
+    if (P.hint) items.push({ type: "hint", text: P.hint });   // (dev1347)
+    return { items: items.concat(P.items), msg: msg, say: P.form === 2 || P.lettered ? qqSay(P.okW, P.againW, P.laterW, P.expl, P.tries) : null };
   }
   function qqSay(ok, again, later, expl, tries) {
     return { ok: ok || QQ_OK, again: again || QQ_AGAIN, later: later || QQ_LATER, expl: expl || "",
@@ -7480,7 +7678,17 @@ function gridWriteToT() {
         });
       });
     });
-    return out;
+    // (dev1347) THE SAME QUESTION, word for word, at the same spot (a question
+    // row that was copied): asked once, by the first. With all, the others are
+    // there too, with twin = the ref of the one that asks it.
+    var seen = {};
+    return out.filter(function (k) {
+      var id = JSON.stringify([k.t0 == null ? null : Math.round(k.t0 * 100), k.items, k.msg, k.say],
+        function (key, x) { return key === "li" || key === "note" ? undefined : x; });
+      if (!seen[id]) { seen[id] = k.ref; return true; }
+      k.twin = seen[id];
+      return !!all;
+    });
   }
   // A kept question written in full as a line of the video (for the public
   // file, which carries no question rows). q = what qqFind / qqFor gave; x =
@@ -7626,6 +7834,9 @@ function gridWriteToT() {
       // explanatory text
       var qb = ask ? /^box\s+(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)$/i.exec(p) : null;
       if (qb) { items.push({ type: "qbox", x1: +qb[1], y1: +qb[2], x2: +qb[3], y2: +qb[4] }); return; }
+      // (dev1347) its hint, shown when the viewer asks for it
+      var qn = ask ? /^hint\b\s*(\S.*)$/i.exec(p) : null;
+      if (qn) { items.push({ type: "hint", text: pzLines(qn[1]) }); return; }
       var qs2 = ask ? /^(ok|again|later|explain)\b\s*(.*)$/i.exec(p) : null;
       if (qs2) {
         var sk = qs2[1].toLowerCase(), sw = pzLines(qs2[2]);
@@ -7680,7 +7891,8 @@ function gridWriteToT() {
     if (it.type === "area") return ((it.ok ? "right " : "wrong ") + (it.shape === "rect" ? "box " : "")
       + n(it.x1) + "," + n(it.y1) + " " + n(it.x2) + "," + n(it.y2)
       + (it.tilt ? " tilt" + n(it.tilt) : "") + " " + fbW(it.fb)).trim();   // (dev1344) box, tilt
-    if (it.type === "q") return "question " + fbW(it.text);                  // (dev1344)
+    if (it.type === "q") return "question " + pzFlat(it.text);               // (dev1344) (dev1347) its empty lines too
+    if (it.type === "hint") return "hint " + pzFlat(it.text);                // (dev1347)
     if (it.type === "qbox") return "box " + n(it.x1) + "," + n(it.y1) + " " + n(it.x2) + "," + n(it.y2);   // (dev1346)
     if (it.type === "msg") return ("message" + (it.x != null && it.y != null ? " x" + n(it.x) + " y" + n(it.y) : "")   // (dev1319) its place
       + sz + " " + String(it.text || "").split(/\n/)   // (dev1318)
@@ -7718,7 +7930,7 @@ function gridWriteToT() {
   // builder's copy: the areas show (dashed, green = right, red = wrong).
   // Returns the thing made for each item, by its number.
   function pzAsk(box, items, W, H, st, ed) {
-    var els = [], stack = null, n = 0, marks = (st && st.marks) || {}, qb = null;
+    var els = [], stack = null, n = 0, marks = (st && st.marks) || {}, qb = null, hEl = null;
     var col = function () {
       if (!stack) { stack = document.createElement("div"); stack.className = "sal-pz-stack"; box.appendChild(stack); }
       return stack;
@@ -7747,6 +7959,23 @@ function gridWriteToT() {
         col().classList.add("hasq");
         stack.insertBefore(qd, stack.firstChild);
         els[i] = qd;
+        return;
+      }
+      // (dev1347) THE HINT: a button under the question; pressed, its words stand there
+      if (it.type === "hint") {
+        var open = !!(st && st.hint), hw = document.createElement("span");
+        hEl = document.createElement("div");
+        hEl.className = "sal-pz-hint" + (open ? " open" : "") + (st && st.done ? " dim" : "");
+        hEl.setAttribute("role", "button");
+        hEl.style.fontSize = Math.max(11, H * PZ_TEXT).toFixed(1) + "px";
+        if (open) {
+          var hb = document.createElement("b");
+          hb.textContent = "Hint";
+          hEl.appendChild(hb);
+          hw.textContent = it.text;
+        } else hw.textContent = "Hint";
+        hEl.appendChild(hw);
+        els[i] = hEl;
         return;
       }
       if (it.type === "area") {
@@ -7778,6 +8007,14 @@ function gridWriteToT() {
       }
       els[i] = d;
     });
+    // (dev1347) the hint right under the question, where what is said after a
+    // wrong try (at the bottom of the picture) does not cover it; with no column
+    // (a click question) in the top right corner, clear of the message
+    if (hEl) {
+      var hq = stack ? stack.querySelector(".sal-pz-q") : null;
+      if (stack) stack.insertBefore(hEl, hq ? hq.nextSibling : stack.firstChild);
+      else { hEl.classList.add("corner"); box.appendChild(hEl); }
+    }
     if (qb && stack) pzFit(stack, qb, W, H);
     return els;
   }
@@ -7845,7 +8082,7 @@ function gridWriteToT() {
       box.appendChild(md);
     }
     (items || []).forEach(function (it, i) {
-      if (it.type === "ans" || it.type === "area" || it.type === "q" || it.type === "qbox") return;   // (dev1343) pzAsk's (dev1344) q (dev1346) qbox
+      if (it.type === "ans" || it.type === "area" || it.type === "q" || it.type === "qbox" || it.type === "hint") return;   // (dev1343) pzAsk's (dev1344) q (dev1346) qbox (dev1347) hint
       if (it.type === "text") {
         var d = document.createElement("div");
         d.className = "sal-pz-text";
@@ -7927,6 +8164,17 @@ function gridWriteToT() {
       + ".sal-pz-stack.inbox{transform:none;max-width:none;max-height:none;box-sizing:border-box;}"
       + ".sal-pz-stack.inbox .sal-pz-q,.sal-pz-stack.inbox .sal-pz-ans{max-width:none;}"
       + ".sal-pz-qbox{position:absolute;box-sizing:border-box;pointer-events:none;}"
+      // (dev1347) the hint: a button, then its words
+      + ".sal-pz-hint{align-self:flex-start;box-sizing:border-box;max-width:34em;padding:.2em .8em;border-radius:.45em;"
+      + "background:rgba(12,14,20,.88);color:#ffe98a;border:1px solid #ffe98a;line-height:1.3;white-space:pre-wrap;overflow-wrap:anywhere;"
+      + "font-family:system-ui,Segoe UI,Arial,sans-serif;box-shadow:0 3px 12px rgba(0,0,0,.55);"
+      + "cursor:pointer;pointer-events:auto;user-select:none;-webkit-user-select:none;}"
+      + ".sal-pz-hint.open{color:#fff;}"
+      + ".sal-pz-hint.open b{color:#ffe98a;margin-right:.6em;}"
+      + ".sal-ask .sal-pz-hint:hover{border-color:#fff;}"
+      + ".sal-pz-hint.dim{opacity:.5;}"
+      + ".sal-pz-hint.corner{position:absolute;right:2%;top:max(4%,40px);max-width:45%;}"
+      + ".sal-pz-stack.inbox .sal-pz-hint{max-width:none;}"
       + ".sal-pz-fb.more{pointer-events:auto;max-height:70%;overflow:auto;cursor:default;}"
       + ".sal-pz-expl{margin-top:.5em;padding-top:.5em;border-top:1px solid rgba(255,255,255,.3);font-size:.92em;white-space:pre-wrap;}"
       + ".sal-pz-go{display:inline-block;margin-top:.6em;padding:.25em .9em;border-radius:.4em;background:#2563eb;color:#fff;font-weight:600;"
@@ -7956,9 +8204,16 @@ function gridWriteToT() {
     askOk: ASK_OK, askNo: ASK_NO, askMiss: ASK_MISS,   // (dev1343) what a question says when no words were given
     // (dev1344) questions kept in a row of their own
     qq: { sections: qqSections, parse: qqParse, items: qqItems, find: qqFind, zone: qqZone, tilt: pzTilt, head: QQ_HEAD,
+      // (dev1347) the letters between its sections, and the guides beside them
+      marks: qqMarks, guided: qqGuided, bare: qqBare, blank: qqBlank, turn: qqTurn,
       // (dev1346) the newer form: its first line read / written, the questions kept for a row, the usual words
       type: qqHead, typeLine: qqHeadLine, secs: qqHeadSecs, fps: qqFps, forRow: qqFor, inline: qqInlineOf, ok: QQ_OK, again: QQ_AGAIN, later: QQ_LATER, tries: QQ_TRIES },
     holding: function () { return !!(ov && ov.hold); },
+    // (dev1347) a key while a question is up: true = the question used it (an
+    // answer's letter or number, H or ? for the hint). asking = how many
+    // answers those letters stand for now (0 = none, or no question is up).
+    askKey: function (e) { return !!(ov && ov.hold && ov.hold.p.ask && ov.askKey && ov.askKey(e)); },
+    asking: function () { return ov && ov.askN ? ov.askN() : 0; },
     // (dev1316) the builder draws its own copy while the video stands still:
     // the viewer's drawing stays out of sight meanwhile
     quiet: function (on) { if (ov) ov.quiet = !!on; },
@@ -8313,6 +8568,7 @@ function gridWriteToT() {
           if (!st || !S.hold) return;
           e.preventDefault();
           if (st.done) { askOn(); return; }                 // a tap once it is over: on (dev1346: to the next question here, else the video)
+          if (e.target && e.target.closest && e.target.closest(".sal-pz-hint")) { askHint(); return; }   // (dev1347)
           var a = e.target && e.target.closest ? e.target.closest(".sal-pz-ans") : null;
           if (a) { askGive(+a.getAttribute("data-i"), null); return; }
           var r = askB.getBoundingClientRect();
@@ -8330,6 +8586,14 @@ function gridWriteToT() {
       askSt = { P: P, marks: {}, fb: null, miss: null, done: false, tries: 0 };
       askL.style.bottom = host.style.bottom || "0px";
       askL.style.display = S.quiet ? "none" : "block";
+      askDraw();
+    };
+    // (dev1347) the hint opened, or shut again
+    var askHint = function () {
+      var st = askSt;
+      if (!st || st.done) return;
+      st.hint = !st.hint;
+      if (st.hint) { st.hinted = true; st.fb = null; }   // what was said about the last try makes room for it
       askDraw();
     };
     // The viewer's answer: i = the item picked (an answer box or a click area),
@@ -8360,6 +8624,7 @@ function gridWriteToT() {
       var letter = isBox ? String.fromCharCode(65 + pzAnsList(P.items).indexOf(i)) : (it ? "area" : "miss");
       var rec = { ask: true, right: ok, tries: st.tries, answer: isBox ? it.text : (pt ? Math.round(pt.x) + "," + Math.round(pt.y) : "") };
       if (out) rec.gaveUp = true;                           // (dev1346) no tries left
+      if (st.hinted) rec.hint = true;                       // (dev1347) it was answered with the hint read
       if (P.ref) rec.q = P.ref.uid + "." + P.ref.n;         // (dev1346) which kept question it was
       choose(P, letter, rec);
       if (ok || out) {
@@ -8471,13 +8736,20 @@ function gridWriteToT() {
         // the video on (= no answer given).
         if (S.hold.p.ask) {
           // (dev1346) once it is answered, Enter goes on (as the button does)
-          if (askSt && askSt.done && !S.quiet && k === "Enter") { e.preventDefault(); e.stopImmediatePropagation(); askOn(); return; }
+          if (askSt && askSt.done && !S.quiet && k === "Enter") { e.preventDefault(); e.stopImmediatePropagation(); askOn(); return true; }
           if (!askSt || askSt.done || S.quiet) return;
-          var al = pzAnsList(S.hold.p.items), an = /^[a-h]$/i.test(k) ? k.toLowerCase().charCodeAt(0) - 97 : (/^[1-9]$/.test(k) ? +k - 1 : -1);
+          var al = pzAnsList(S.hold.p.items);
+          // (dev1347) H or ? = the hint (H is an answer's letter only when there are eight)
+          if ((k === "?" || (/^h$/i.test(k) && al.length < 8)) && S.hold.p.items.some(function (q) { return q.type === "hint"; })) {
+            e.preventDefault(); e.stopImmediatePropagation();
+            askHint();
+            return true;
+          }
+          var an = /^[a-h]$/i.test(k) ? k.toLowerCase().charCodeAt(0) - 97 : (/^[1-9]$/.test(k) ? +k - 1 : -1);
           if (an < 0 || an >= al.length) return;
           e.preventDefault(); e.stopImmediatePropagation();
           askGive(al[an], null);
-          return;
+          return true;
         }
         e.preventDefault(); e.stopImmediatePropagation();
         var P = S.hold.p;
@@ -8485,6 +8757,10 @@ function gridWriteToT() {
         holdEnd(true);
       };
       window.addEventListener("keydown", anyKey, true);
+      // (dev1347) helpfloat.js takes H, and the command panel every letter,
+      // before this listener has them: both ask the question first (_salPz.askKey)
+      S.askKey = anyKey;
+      S.askN = function () { return S.hold && S.hold.p.ask && askSt && !askSt.done && !S.quiet ? pzAnsList(S.hold.p.items).length : 0; };
       S.off.push(function () { window.removeEventListener("keydown", anyKey, true); });
     }
     var tick = function () {
@@ -10039,7 +10315,7 @@ function gridWriteToT() {
         if (own.some(function (c) { return !c.off && Math.abs(c.ov.t0 - k.t0) < 0.05 && (c.ov.ref.uid + '.' + c.ov.ref.n).toLowerCase() === id; })) return;
         out.push({ kind: 'pause', virt: true, i0: -1, i1: -1, a: -1, b: -1, off: false, whole: true, t: k.t0,
           text: ['[kept question ' + k.ref.uid + '.' + k.ref.n + ' #' + k.hi + ']'],
-          ov: { pause: true, ta: true, ask: true, kept: true, once: false, ref: k.ref, t0: k.t0, dur: 0, t1: null,
+          ov: { pause: true, ta: true, ask: true, kept: true, once: false, ref: k.ref, twin: k.twin || null, t0: k.t0, dur: 0, t1: null,
             ts: [k.frame ? 'f' + k.fr : k.ts, '0'], items: [], msg: null, src: '' } });
       });
     } catch (e) { console.warn('[cb] kept questions', e); }
@@ -10157,7 +10433,7 @@ function gridWriteToT() {
   }
   KIND.ask = {
     name: 'Question: the video waits for an answer', eg: 'm [3305] f3126 = multiple choice on frame 3126 of row 3305 (kept in a question row; nothing is written in the video)',
-    help: 'The video stops on the Start frame and waits for the viewer’s answer. The question lives in a question row (ltype qq), where its FIRST line says the kind (m = multiple choice, c = click), this row and the frame; the video’s own text gets no line. It is typed in a box over the picture (E, or a double-click on it). Multiple choice: the question (as many lines as it needs), an empty line, one answer per line with * in front of the right one, "Answer // words" = what the viewer is told; an empty line, then explanatory text shown after the right answer. Click: the message, an empty line, then up to three lines said when right / after a wrong click / when the tries are used up. A line starting with ; is a note. The yellow frame (B) is the box the question and answers are fitted into; a click zone is a rectangle not seen until it is hit: drag them, their corners size them, the green dot turns a zone. Three wrong tries and the viewer is sent on (J = one try). Two questions on the same frame are asked one after the other. Playing the video (Space) goes on without an answer.',
+    help: 'The video stops on the Start frame and waits for the viewer’s answer. The question lives in a question row (ltype qq), where its FIRST line says the kind (m = multiple choice, c = click), this row and the frame; the video’s own text gets no line. It is typed in a box over the picture (E, or a double-click on it), where letters alone on a line part the sections. Multiple choice: q the question, h a hint (optional: the viewer gets a Hint button, key H), a the answers, one per line with * in front of the right one, "Answer // words" = what the viewer is told, e explanatory text shown after the right answer (optional). Click: bc the message before the click, ac up to three lines said when right / after a wrong click / when the tries are used up (optional). What stands after a letter’s ; is only a guide. A line starting with ; is a note. The yellow frame (B) is the box the question and answers are fitted into; a click zone is a rectangle not seen until it is hit: drag them, their corners size them, the green dot turns a zone. Three wrong tries and the viewer is sent on (J = one try). Two questions on the same frame are asked one after the other. Playing the video (Space) goes on without an answer.',
     // (dev1346) a new question is a KEPT one, of the newer form: frame, not seconds
     blank: function (tgt) {
       var now = tgt && tgt.now ? tgt.now() : null, ok = now != null && isFinite(now), fps = cbFps();
@@ -10192,7 +10468,7 @@ function gridWriteToT() {
       var P = Z.qq.parse(String(v.text || '').split('\n'), v.kept ? v.forUid : undefined);
       if (v.kept && P.form !== 2) return { err: 'Its first line is missing: m [row] f(frame) for multiple choice, c [row] f(frame) and four numbers for a click', at: 'text' };
       if (!P.q && !P.items.length) return { err: 'No question yet: press E and type it', at: 'text' };
-      if (!P.items.length) return { err: v.kept && P.type === 'm' ? 'It has no answers yet: an empty line under the question, then one answer per line, * in front of the right one'
+      if (!P.items.length) return { err: v.kept && P.type === 'm' ? 'It has no answers yet: under the letter a, one answer per line, * in front of the right one'
         : 'It has no answers yet: one per line under the question, * in front of the right one (or H for a click zone)', at: 'text' };
       if (!P.right) return { err: 'No answer is marked right yet: put * in front of it', at: 'text' };
       if (!v.qn) return { err: 'Not kept in the question row yet', at: 'qrow' };
@@ -10424,6 +10700,10 @@ function gridWriteToT() {
       '.sal-cb-float{position:fixed;left:50%;top:84px;transform:translateX(-50%);z-index:35500;width:min(600px,94vw);' +
       'max-height:calc(100vh - 110px);overflow:auto;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.7);padding:12px 14px}' +
       '.sal-cb-panel{position:absolute;top:0;right:0;bottom:0;width:380px;z-index:70;overflow:auto;border-width:0 0 0 2px;padding:10px 12px}' +
+      // (dev1347) the Add card: at the top, and it stays there when the panel is
+      // scrolled (top:-10px = the panel's own padding, which would show above it)
+      '.sal-cb-top{position:sticky;top:-10px;z-index:5;display:flex;align-items:center;margin:-10px -12px 8px;padding:8px 12px;' +
+      'background:#141a26;border-bottom:1px solid #33425c}' +
       '.sal-cb-h{display:flex;align-items:baseline;gap:8px;margin:0 0 6px;font-weight:600;font-size:15px;color:#ffe98a}' +
       '.sal-cb-h span{font-weight:400;color:#9fb0c8;font-size:12px}' +
       '.sal-cb-x{margin-left:auto;cursor:pointer;color:#9fb0c8;padding:0 4px}' +
@@ -10619,6 +10899,7 @@ function gridWriteToT() {
     if (c.kind === 'pause' && c.ov.ref) {   // (dev1344) the question itself, or that it is not there
       var qz = window._salPz, qf = qz && qz.qq ? qz.qq.find(c.ov.ref) : null;
       if (!qf) return { text: 'Row ' + c.ov.ref.uid + ' has no question [' + c.ov.ref.n + '] with a right answer: the video plays on', warn: true };
+      if (c.ov.twin) return { text: 'the same as ' + c.ov.twin.uid + '.' + c.ov.twin.n + ', word for word: asked once, by that one', warn: true };   // (dev1347)
       var qw = cbTidy(qf.P.q || '');
       return qw ? { text: qw.length > 46 ? qw.slice(0, 45) + '…' : qw, warn: false } : null;
     }
@@ -10842,6 +11123,7 @@ function gridWriteToT() {
     if (S.pzOff) { try { S.pzOff(); } catch (_) {} }     // (dev1311) the Pause form's drawing on the picture
     S.pzOff = null; S.pzTick = null;
     S.qbox = null; S.qboxClose = null; S.qqFlush = null; S.qqOff = null;   // (dev1344) (dev1346) qqOff
+    S.capTick = null;                                                      // (dev1347)
     if (S.pick) { S.pick.remove(); S.pick = null; }
     clearTimeout(S.pvT);
     cbPreview(null);
@@ -10858,6 +11140,23 @@ function gridWriteToT() {
     x.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); cbClose(); });
     h.appendChild(x);
     return h;
+  }
+  // (dev1347) ADD AT THE TOP of the panel (Phil), over the list and over every
+  // form, and it stays there when the panel is scrolled. Its key is A; in the
+  // TextArrow form A is "add an arrow", so there it is Shift+A (which works
+  // everywhere). Leaving a form this way is like Esc: what was typed is kept.
+  function cbTopBar() {
+    var S = cb;
+    if (S.mode !== 'v') return;
+    var d = cbEl('div', 'sal-cb-top'), b = cbBtn('A', 'Add a command', cbAdd, 'go'), cap = b.firstChild;
+    d.appendChild(b);
+    S.wrap.appendChild(d);
+    // while a question waits for its answer here, A is that answer's letter
+    S.capTick = function () {
+      var Z = window._salPz, t = S.keys.a || (S.view === 'form' && Z && Z.asking && Z.asking() > 0) ? 'Shift+A' : 'A';
+      if (cap.textContent !== t) cap.textContent = t;
+    };
+    S.paint.push(S.capTick);
   }
   function cbNowLine() {
     var S = cb, d = cbEl('div', 'sal-cb-note');
@@ -10884,6 +11183,7 @@ function gridWriteToT() {
   function cbListView() {
     var S = cb, T = S.tgt, W = S.wrap;
     cbReset('list');
+    cbTopBar();   // (dev1347)
     W.appendChild(cbHead('ControlOverlay commands', 'row ' + T.row.UID));   // (dev1316) Phil's name for them
     W.appendChild(cbNowLine());
     if (S.lock) W.appendChild(cbEl('div', 'sal-cb-err', 'Nothing can be written from here: ' + S.lock));
@@ -10924,8 +11224,7 @@ function gridWriteToT() {
       });
       W.appendChild(it);
     });
-    var bar = cbEl('div', 'sal-cb-row');
-    bar.appendChild(cbBtn('A', 'Add a command', cbAdd, 'go'));
+    var bar = cbEl('div', 'sal-cb-row');   // (dev1347) Add is at the top now (cbTopBar)
     if (S.mode === 'v') bar.appendChild(cbBtn('G', 'play from 2 s before', cbReview));   // (dev1324)
     if (S.undo.length) bar.appendChild(cbBtn('U', 'Undo', cbUndo));
     bar.appendChild(cbBtn('Esc', 'Close', cbClose));
@@ -11207,6 +11506,7 @@ function gridWriteToT() {
       cbAll(S).sort(function (a, b) { return a.t - b.t; })
         .forEach(function (c, i) { if (!num && cbSame(c, cmd)) num = i + 1; });
     }
+    cbTopBar();   // (dev1347)
     W.appendChild(cbHead(KH.name, cmd ? (cmd.bad ? 'not understood as written: fill it in again' : 'change') : 'new', num));
     W.appendChild(cbEl('div', 'sal-cb-note', KH.help));
     if (inV && hasCell) W.appendChild(cbNowLine());
@@ -11635,9 +11935,19 @@ function gridWriteToT() {
       // choice, this row, the frame the video stands on
       var frWord = function () { return 'f' + v.fr + (v.fps > 1 && v.fps !== 30 ? '/' + v.fps : ''); };
       if (!cmd && !(opt && opt.vals) && !v.text && !v.qn && inV && T.row && T.row.UID != null) {
-        if (kept && /^\d+$/.test(String(v.fr))) v.text = 'm [' + T.row.UID + '] ' + frWord() + '\n';
+        // (dev1347) …and the letters of its sections, each with an empty line to type on
+        if (kept && /^\d+$/.test(String(v.fr))) v.text = 'm [' + T.row.UID + '] ' + frWord() + '\n' + QA.blank('m');
         else if (!kept && TIME_TOK.test(v.t0)) v.text = '[' + T.row.UID + '] ' + v.t0 + '\n';
       }
+      // (dev1347) Xe: the same lines (its frame follows once Start is typed)
+      if (kept && !cmd && !(opt && opt.vals) && !v.text && !v.qn && !inV && QA && T.row && T.row.UID != null) {
+        v.forUid = String(T.row.UID);
+        v.text = 'm [' + T.row.UID + ']\n' + QA.blank('m');
+      }
+      // the text as it is shown where it is typed (a guide beside each letter),
+      // and whether the box holds something else than the question does
+      var qShow = function () { return QA ? QA.guided(v.text) : v.text; };
+      var qOther = function (ta) { return QA ? QA.bare(ta.value) !== QA.bare(v.text) : ta.value !== v.text; };
       qAttach();
       // the words into the question row
       var qWrite = function (quiet) {
@@ -11645,7 +11955,12 @@ function gridWriteToT() {
         if (!QQ || QQ.err || QQ.lock || S.lock) return false;
         var L = qNorm(v.text), P = QA.parse(L, kept ? rowUid : undefined);
         // nothing typed yet (the first line alone, with or without its zone, is nothing)
-        if (!P.q && !P.items.some(function (it) { return !it.head; })) return false;
+        // (dev1347) a hint, explanatory text or the words said count as typed; and
+        // a question that is in the row already is changed there whatever it
+        // holds, as long as its first line stands (a box rubbed out altogether
+        // does not wipe it)
+        if (!(v.wrote && P.form === 2) && !P.q && !P.items.some(function (it) { return !it.head; })
+          && !(P.lettered && (P.hint || P.expl || P.okW || P.againW || P.laterW || P.extra || P.idle))) return false;
         var isNew = !v.qn;
         if (isNew) v.qn = cbQqNext(QQ);
         var bad = cbQqPut(QQ, v.qn, L);
@@ -11713,6 +12028,9 @@ function gridWriteToT() {
               if (h.type === 'c' && !h.rect) h.rect = { x1: 38, y1: 40, x2: 62, y2: 52 };
               if (h.type === 'm') { h.tilt = 0; h.shape = 'rect'; }
             })) cbToast('Its first line is missing: m [row] f(frame)', 2600);
+            // (dev1347) its letters follow: q h a e ↔ bc ac
+            var Pn = parsed();
+            if (Pn.form === 2) v.text = QA.turn(v.text, Pn.type);
             v.zsel = 0;
           }),
           chip('b', function () {
@@ -11770,8 +12088,8 @@ function gridWriteToT() {
               v.fps = Pk.head.frame ? QA.fps(Pk.head) : v.fps;
               v.fr = Pk.head.frame ? String(Pk.head.ts) : cbFrOf(Pk.head.t, v.fps);
               v.t0 = Pk.head.frame ? cbFrSecs(v.fr, v.fps) : String(Pk.head.ts);
-            } else if (Pk.form !== 2 && Pk.nAns && !Pk.nZone) {
-              v.text = 'm [' + rowUid + '] ' + frWord() + '\n' + has;
+            } else if (Pk.form !== 2 && (Pk.lettered || (Pk.nAns && !Pk.nZone))) {
+              v.text = (Pk.lettered ? Pk.type : 'm') + ' [' + rowUid + '] ' + frWord() + '\n' + has;   // (dev1347) lettered: its own kind
             }
           }
           qqKey = qKeyOf(has);
@@ -11837,14 +12155,14 @@ function gridWriteToT() {
         S.focusMap.text = { focus: function () { boxOpen(); }, tagName: '' };
       } else {
         var xta = cbEl('textarea');
-        xta.rows = 10; xta.value = v.text; xta.spellcheck = true;
+        xta.rows = 14; xta.value = qShow(); xta.spellcheck = true;
         xta.setAttribute('data-kind', 'words');
         xta.style.width = '100%'; xta.style.boxSizing = 'border-box';
-        xta.placeholder = 'The question\nA wrong answer\n*The right answer\n; a note';
-        xta.addEventListener('input', function () { v.text = xta.value; cbPaint(); });
+        xta.placeholder = kept ? 'm [row] f(frame)\nq\nThe question\na\nA wrong answer\n*The right answer\n; a note' : 'The question\nA wrong answer\n*The right answer\n; a note';
+        xta.addEventListener('input', function () { v.text = QA ? QA.bare(xta.value) : xta.value; cbPaint(); });
         S.focusMap.text = xta;
         W.appendChild(xta);
-        S.paint.push(function () { if (xta.value !== v.text) xta.value = v.text; });
+        S.paint.push(function () { if (qOther(xta)) xta.value = qShow(); });
         W.appendChild(sumEl);
       }
       S.paint.push(function () {
@@ -11865,9 +12183,13 @@ function gridWriteToT() {
           sumEl.appendChild(cbEl('div', 'sal-cb-note', 'right: ' + cbTidy(sy.ok) + ' · wrong: ' + cbTidy(sy.again) + ' · tries used up: ' + cbTidy(sy.later)));
         }
         else if (!P.items.length) sumEl.appendChild(cbEl('div', 'sal-cb-note', P.form === 2
-          ? 'no answers yet: an empty line under the question, then one answer per line, * in front of the right one'
+          ? 'no answers yet: under the letter a, one answer per line, * in front of the right one'
           : 'no answers yet: one per line under the question, * in front of the right one'));
         else if (!P.right) sumEl.appendChild(cbEl('div', 'sal-cb-warn', 'none is marked right: put * in front of the right one'));
+        // (dev1347) its hint, and what is typed but not used
+        if (P.hint) sumEl.appendChild(cbEl('div', 'sal-cb-note', 'hint: ' + cbTidy(P.hint)));
+        if (P.extra) sumEl.appendChild(cbEl('div', 'sal-cb-warn', 'under ac only the first three lines are used (right, wrong, tries used up)'));
+        if (P.idle) sumEl.appendChild(cbEl('div', 'sal-cb-note', 'the answers under a are kept, but a click question does not show them'));
         if (P.form === 2 && P.expl) {
           var xw = cbTidy(P.expl);
           sumEl.appendChild(cbEl('div', 'sal-cb-note', 'then, after the right answer: ' + (xw.length > 70 ? xw.slice(0, 69) + '…' : xw)));
@@ -11896,6 +12218,16 @@ function gridWriteToT() {
           Lz.splice(Pz.heads[Pz.heads.length - 1].li + 1, 0, nz);   // under the last of its first lines
           v.text = Lz.join('\n');
           v.zsel = zs.some(function (z) { return z.head; }) ? 1 : 0;
+          return;
+        }
+        if (Pz.lettered) {
+          // (dev1347) letters, but no first line: in front of the first letter
+          if (Pz.type !== 'c') { cbToast('Click zones belong to a click question (bc, ac)', 2800); return; }
+          var Ll = String(v.text || '').split('\n'), Ml = QA.marks(Ll), il = 0;
+          while (il < Ml.length && !Ml[il]) il++;
+          Ll.splice(il, 0, nz);
+          v.text = Ll.join('\n');
+          v.zsel = zs.filter(function (z) { return z.li < il; }).length;
           return;
         }
         var L = String(v.text || '').replace(/\n+$/, '');
@@ -11971,16 +12303,16 @@ function gridWriteToT() {
         }));
         if (it.head) {   // (dev1346) what is said for it are the lines under the message
           zSel.appendChild(r1); zSel.appendChild(r2);
-          zSel.appendChild(cbEl('div', 'sal-cb-note', 'What is said: up to three lines under the message, after an empty line (right · wrong click · tries used up). E opens the text.'));
+          zSel.appendChild(cbEl('div', 'sal-cb-note', 'What is said: up to three lines under the letter ac (right · wrong click · tries used up). E opens the text.'));
           return;
         }
         var rf = cbEl('div', 'sal-cb-row'), fi = cbEl('input');
         rf.appendChild(cbEl('label', '', 'Says'));
-        fi.type = 'text'; fi.value = String(it.fb || '').replace(/\n/g, ' // '); fi.spellcheck = false; fi.autocomplete = 'off';
+        fi.type = 'text'; fi.value = String(it.fb || '').replace(/\n/g, ' // ') + (it.note ? ' ' + it.note : ''); fi.spellcheck = false; fi.autocomplete = 'off';
         fi.setAttribute('data-kind', 'words');
         fi.style.flex = '1'; fi.style.minWidth = '0';
         fi.placeholder = 'Empty = "' + (it.ok ? Zq.askOk : Zq.askMiss) + '"';
-        fi.addEventListener('input', function () { var z = cur(); if (!z) return; z.fb = fi.value; zPut(z); fastQ(); });
+        fi.addEventListener('input', function () { var z = cur(); if (!z) return; z.fb = fi.value; z.note = ''; zPut(z); fastQ(); });   // (dev1347) its "; note" is typed here too
         rf.appendChild(fi);
         S.focusMap.fb = fi;
         zSel.appendChild(r1); zSel.appendChild(r2); zSel.appendChild(rf);
@@ -12058,9 +12390,8 @@ function gridWriteToT() {
           var hd = cbEl('div');
           hd.innerHTML = kept
             ? '<b>First line: m [row] f(frame)</b> = multiple choice, <b>c [row] f(frame) and four numbers</b> = click (the numbers follow what you drag on the picture). '
-              + '<b>m:</b> the question, an empty line, one answer per line (<b>*</b> = right, <b>Answer // words</b> = what is said), an empty line, explanatory text. '
-              + '<b>c:</b> the message, an empty line, up to three lines: said when right / after a wrong click / when the tries are used up. '
-              + 'A line starting with <b>;</b> is a note.<br>'
+              + 'Then type <b>under each letter</b>; the words after its <b>;</b> are only a guide. Leave empty what you do not need. '
+              + 'In the answers <b>*</b> = right and <b>Answer // words</b> = what is said. A line starting with <b>;</b> is a note.<br>'
               + 'Saved as you type. <b>Esc</b>, Ctrl+Enter or a click beside the box closes it.'
             : '<b>First line: the question.</b> Then one answer per line, <b>*</b> in front of the right one. '
             + '<b>Answer // words</b> = what the viewer is told on picking it. A line starting with <b>;</b> is a note. '
@@ -12068,19 +12399,36 @@ function gridWriteToT() {
             + '<b>[row] seconds</b> = the picture the question is from.<br>'
             + 'Saved as you type. <b>Esc</b>, Ctrl+Enter or a click beside the box closes it.';
           boxTa = cbEl('textarea');
-          boxTa.spellcheck = true; boxTa.value = v.text;
+          // (dev1347) a letter with nothing under it gets a line to type on
+          // (that alone is not a change to be written)
+          if (kept) {
+            var asWas = qKeyOf(v.text) === qqKey, Lm = v.text.split('\n'), Mm = QA.marks(Lm);
+            for (var im = Lm.length - 1; im >= 0; im--) if (Mm[im] && (im === Lm.length - 1 || Mm[im + 1])) Lm.splice(im + 1, 0, '');
+            v.text = Lm.join('\n');
+            if (asWas) qqKey = qKeyOf(v.text);
+          }
+          boxTa.spellcheck = true; boxTa.value = qShow();
           boxTa.setAttribute('data-kind', 'words');
-          boxTa.placeholder = kept ? 'm [' + rowUid + '] f3126\nDoes a hermit crab have a nauplius stage?\n\nNo, it bypasses that stage // why would it?\n*Yes, in the egg\n\nExplanatory text\n; a note for yourself'
+          boxTa.placeholder = kept ? 'm [' + rowUid + '] f3126\nq\nDoes a hermit crab have a nauplius stage?\nh\nA hint\na\nNo, it bypasses that stage // why would it?\n*Yes, in the egg\ne\nExplanatory text\n; a note for yourself'
             : 'Does a hermit crab have a nauplius stage?\nNo, it bypasses that stage\n*Yes, in the egg // Right: it is passed inside the egg\n; a note for yourself';
-          boxTa.addEventListener('input', function () { v.text = boxTa.value; fastQ(); });
+          boxTa.addEventListener('input', function () { v.text = QA.bare(boxTa.value); fastQ(); });
           boxEl.appendChild(hd); boxEl.appendChild(boxTa);
           layQ.appendChild(backEl); layQ.appendChild(boxEl);
           S.qbox = boxEl; S.qboxClose = boxClose;
           lOn = true; layQ.style.display = '';
           boxPlace();
-          try { boxTa.focus(); boxTa.setSelectionRange(boxTa.value.length, boxTa.value.length); } catch (_) {}
+          // (dev1347) the cursor: after the question's words (under q or bc), or
+          // on the empty line there; with no letters at the end, as before
+          var bL = boxTa.value.split('\n'), bM = QA.marks(bL), b0 = -1, bj, bAt = boxTa.value.length;
+          for (bj = 0; bj < bL.length && b0 < 0; bj++) if (bM[bj] === 'q' || bM[bj] === 'bc') b0 = bj;
+          if (b0 >= 0) {
+            var bEnd = Math.min(b0 + 1, bL.length - 1);
+            for (bj = b0 + 1; bj < bL.length && !bM[bj]; bj++) if (bL[bj].trim()) bEnd = bj;
+            bAt = bL.slice(0, bEnd + 1).join('\n').length;
+          }
+          try { boxTa.focus(); boxTa.setSelectionRange(bAt, bAt); } catch (_) {}
         };
-        S.paint.push(function () { if (boxTa && boxTa.value !== v.text) boxTa.value = v.text; });
+        S.paint.push(function () { if (boxTa && qOther(boxTa)) boxTa.value = qShow(); });
         var grabZ = function (el, zi, mode) {
           shield(el);
           el.addEventListener('pointerdown', function (e) {
@@ -12138,7 +12486,7 @@ function gridWriteToT() {
                 el.appendChild(h);
                 grabZ(h, 'box', q[0]);
               });
-            } else if (it.type === 'q' || it.type === 'ans') dblOpen(el);
+            } else if (it.type === 'q' || it.type === 'ans' || it.type === 'hint') dblOpen(el);   // (dev1347) hint
           });
           var mEl = pbq.querySelector('.sal-pz-msg');
           if (mEl) dblOpen(mEl);
@@ -12661,7 +13009,7 @@ function gridWriteToT() {
         vtop.appendChild(cbBtn('V', 'change this variable', toVar));
         // (dev1321) the opening popup over the first frame, as this form has it: by itself
         if (kind === 'popv' && inV && typeof T.vcShow === 'function') S.go = cbPopGo;
-        W.insertBefore(vtop, W.children[2] || null);
+        W.insertBefore(vtop, W.querySelector('.sal-cb-h').nextSibling.nextSibling);   // (dev1347) under the line below the heading
         if (kind === 'ovtxt') row('Seconds', box('secs', 'num', '6em', '5'), cbEl('span', 'sal-cb-note', 'before the end of the video'));
         row('Clear', box('alpha', 'num', '6em', '0'), cbEl('span', 'sal-cb-note', 'how see-through the box is: 0 solid, 100 clear'));
         var places2 = ['center', 'top', 'bottom'];
@@ -12977,9 +13325,71 @@ function gridWriteToT() {
     // The text gives up the keyboard while the box is up (its cursor place is
     // kept), so no key can land in it; closing the box hands it back.
     try { editor.view.dom.blur(); } catch (_) {}
+    if (S.tgt.row && cbQqIs(S.tgt.row)) { cbQqView(); return true; }   // (dev1347) no video here: a question is what it takes
     var c = cbAtCursor(editor);
     if (c) cbForm(c.kind, c); else cbPickView();
     return true;
+  }
+  // (dev1347) Alt+V in Xe on a QUESTION ROW (ltype qq): an empty question is put
+  // in at the end of its text, with the next number, the letters of its
+  // sections and the guides beside them (Phil: "Lines for me to insert quiz
+  // questions should have letters between sections (with ; explanation as
+  // guides)"). It is the editor's own text from then on: its undo and its save.
+  function cbQqView() {
+    var S = cb, W = S.wrap;
+    cbReset('qnew');
+    W.appendChild(cbHead('New question in this row', 'press its number'));
+    S.list = [['m', 'Multiple choice', 'q question · h hint · a answers · e explanatory text'],
+      ['c', 'Click on the picture', 'bc before the click · ac after it']].map(function (q, i) {
+      var it = cbEl('div', 'sal-cb-item'), what = cbEl('div', 'sal-cb-what', q[1]);
+      it.appendChild(cbCap(String(i + 1)));
+      what.appendChild(cbEl('small', '', q[2]));
+      it.appendChild(what);
+      it.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); cbQqNew(q[0]); });
+      W.appendChild(it);
+      return q[0];
+    });
+    W.appendChild(cbEl('div', 'sal-cb-note', 'It goes in at the end of the text, with the next number. Type under each letter; '
+      + 'what follows its ; is only a guide and can stay. Esc closes this.'));
+  }
+  function cbQqNew(type) {
+    var S = cb, ed = S.tgt.editor, Z = window._salPz;
+    if (!Z || !Z.qq) { cbToast('The question command did not load', 2800); return; }
+    try {
+      var st = ed.state, sch = st.schema, hrT = sch.nodes.horizontalRule, pT = sch.nodes.paragraph, mx = 0, uid = '', B = [], m, h;
+      st.doc.forEach(function (node, off) {
+        B.push({ to: off + node.nodeSize, hr: node.type === hrT, empty: node.type === pT && !node.content.size });
+        // the next number, and the row the last question was asked in
+        if (node.isTextblock) node.textBetween(0, node.content.size, '\n', '\n').split('\n').forEach(function (t) {
+          t = t.replace(/\s+/g, ' ').trim();
+          if ((m = Z.qq.head.exec(t)) && /^\d+$/.test(m[1])) mx = Math.max(mx, +m[1]);
+          if ((h = Z.qq.type(t))) uid = h.uid;
+        });
+      });
+      var e = B.length, at = 0, n = [], cur = 0;
+      while (e > 0 && B[e - 1].empty) e--;
+      if (e > 0) at = B[e - 1].to;
+      if (e > 0 && !B[e - 1].hr && hrT) n.push(hrT.create());
+      var L = ['[' + (mx + 1) + ']', type + ' [' + (uid || 'row') + '] f ; '
+        + (type === 'c' ? 'row of the video, f + frame, four numbers = the zone to click, tilt17 turns it'
+          : 'row of the video, f + frame, then four numbers = the box it is fitted into (optional)')]
+        .concat(Z.qq.guided(Z.qq.blank(type)).split('\n'));
+      L.forEach(function (t) { n.push(pT.create(null, t ? sch.text(t) : null)); });
+      // the cursor: on the first line, behind its f when the row is known, else in the empty line under q / bc
+      var pos = at, k = 0;
+      for (; k < n.length; k++) {
+        if (n[k].isTextblock && n[k].textContent === L[1]) { cur = pos + 1 + L[1].indexOf('] f') + 3; break; }
+        pos += n[k].nodeSize;
+      }
+      ed.view.dispatch(st.tr.insert(at, n));
+      ed.commands.setTextSelection(uid ? cur : { from: cur - 6, to: cur - 3 });   // (no row known yet: the word row, to be typed over)
+    } catch (err) {
+      console.warn('[cb] new question failed', err);
+      cbToast('Could not put the question in: ' + ((err && err.message) || err), 3500);
+      return;
+    }
+    cbClose();
+    try { ed.commands.scrollIntoView(); } catch (_) {}
   }
   // tgt = what only the viewer can give: { row, host, vid, live(), now(), dur(),
   // togglePlay(), seek(t), remount(kind) }.
@@ -13125,6 +13535,7 @@ function gridWriteToT() {
         if (hb !== S.pickHb) { S.pickHb = hb; S.pick.style.bottom = hb; }
       }
       if (S.pzTick) { try { S.pzTick(); } catch (_) {} }   // (dev1311)
+      if (S.capTick) S.capTick();                          // (dev1347)
       try { cbFollow(S); } catch (e) { console.warn('[cb] follow', e); }   // (dev1323)
       if (cb !== S) return;
       S.raf = requestAnimationFrame(tick);
@@ -13156,6 +13567,10 @@ function gridWriteToT() {
     var k = e.key || '', ctrl = e.ctrlKey || e.metaKey;
     var letter = /^Key[A-Z]$/.test(e.code || '') ? e.code.slice(3).toLowerCase() : (k.length === 1 ? k.toLowerCase() : '');
     var eat = function () { e.preventDefault(); e.stopImmediatePropagation(); };
+    // (dev1347) a letter in a form: A (Shift+A where the form has an A of its
+    // own) = Add a command, the card at the top; else the form's own button
+    var isAdd = function () { return letter === 'a' && S.mode === 'v' && (e.shiftKey || !S.keys.a); };
+    var press = function () { if (isAdd()) cbAdd(); else if (S.keys[letter]) S.keys[letter](); };
 
     // (dev1344) the question's text box over the picture: Esc (or Ctrl+Enter)
     // closes it; in it every key is typing (Enter = a new line, Ctrl+Z its own undo)
@@ -13170,6 +13585,11 @@ function gridWriteToT() {
       // (dev1328) A all · S text · D video · F picture
       if (!inBox && !ctrl && !e.altKey && /^[asdf]$/.test(letter)) { eat(); S.rec.filter(letter); return; }
     }
+    // (dev1347) a question is up and waits (P, or the video played into it):
+    // its answers' letters and numbers and H (the hint) are the question's, as
+    // for a viewer. Shift+A still adds a command.
+    if (S.mode === 'v' && S.view === 'form' && !S.qbox && !inBox && !ctrl && !e.altKey && k !== 'Enter'
+      && !(e.shiftKey && letter === 'a') && window._salPz && window._salPz.askKey && window._salPz.askKey(e)) return;
     if (k === 'Escape') { eat(); cbBack(); return; }
     if (k === 'Enter') {
       if (S.view === 'form' && (ctrl || tag !== 'TEXTAREA')) { eat(); cbWrite(); return; }
@@ -13192,7 +13612,7 @@ function gridWriteToT() {
     }
     if (e.altKey) {
       if (letter === 'v' && !(S.view === 'form' && S.keys.v)) { eat(); cbClose(); return; }   // (dev1317) a form's own V wins
-      if (S.view === 'form' && letter && S.keys[letter]) { eat(); S.keys[letter](); return; }
+      if (S.view === 'form' && letter && (S.keys[letter] || isAdd())) { eat(); press(); return; }
       e.stopImmediatePropagation();
       return;
     }
@@ -13225,7 +13645,7 @@ function gridWriteToT() {
       // a number or cell box takes no other letters: there they are the keys of the buttons
       if (k.length === 1 && /^[a-z]$/.test(letter) && !(dk === 'cell' && /^[a-e]$/.test(letter))) {
         e.preventDefault();
-        if (S.keys[letter]) S.keys[letter]();
+        press();
       }
       return;
     }
@@ -13244,8 +13664,10 @@ function gridWriteToT() {
       else if (letter === 'g' && S.mode === 'v') cbReview();   // (dev1324)
     } else if (S.view === 'pick') {
       if (/^[1-9]$/.test(k) && KIND_ORDER[+k - 1]) cbForm(KIND_ORDER[+k - 1], null);
+    } else if (S.view === 'qnew') {   // (dev1347)
+      if (/^[1-9]$/.test(k) && S.list && S.list[+k - 1]) cbQqNew(S.list[+k - 1]);
     } else if (S.view === 'form') {
-      if (letter && S.keys[letter]) S.keys[letter]();
+      if (letter && (S.keys[letter] || isAdd())) press();
       else if (k === 'Delete' && S.onDelete) S.onDelete();
     }
   };
