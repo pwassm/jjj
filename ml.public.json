@@ -1,7 +1,7 @@
 [
   {
     "_salMeta": true,
-    "_salPushTime": 1796957274759,
+    "_salPushTime": 1797055086419,
     "_salColWidths": {
       "VidRange": 123,
       "linkpage": 62,
@@ -98,7 +98,7 @@
     ],
     "_salHidden": [],
     "_salSort": {
-      "col": "UID",
+      "col": "DateAdded",
       "dir": "desc"
     },
     "_salGsize": 5,
@@ -621,7 +621,7 @@
       }
     },
     "_salActiveView": "lastmodtop2",
-    "_salSavedAt": 1796957274759
+    "_salSavedAt": 1797055086419
   },
   {
     "UID": "1",
@@ -69147,5 +69147,134 @@
     "ftextSize": "0",
     "FtextJunk": "0",
     "DictSize": "0"
+  },
+  {
+    "UID": "3295",
+    "link": "https://www.chinesefolksongs.com/jigraveng-yegrave-s299-quiet-night-thoughts.html",
+    "show": "1",
+    "DateAdded": "2026-12-12 00:42:16",
+    "DateModified": "2026-12-12 00:42:18",
+    "tags": [],
+    "ltype": "w",
+    "ftextSize": "8598",
+    "FtextJunk": "0",
+    "DictSize": "0",
+    "ftext": ""
+  },
+  {
+    "UID": "3296",
+    "link": "https://youtu.be/Hu1b9zj4D4Y",
+    "show": "1",
+    "DateAdded": "2026-12-12 00:50:11",
+    "DateModified": "2026-12-12 00:50:16",
+    "tags": [],
+    "Mute": "0",
+    "ftextSize": "281",
+    "FtextJunk": "27",
+    "DictSize": "0",
+    "VidTitle": "【古诗精选·五言绝句】第15节 唐·李白《静夜思》",
+    "VidAuthor": "@xueguoxue",
+    "Mode": "L",
+    "ftext": "",
+    "vidLength": "1:26"
+  },
+  {
+    "UID": "3297",
+    "link": "https://youtu.be/Yk1LwKWlQiE",
+    "show": "1",
+    "DateAdded": "2026-12-12 00:51:03",
+    "DateModified": "2026-12-12 00:51:07",
+    "tags": [],
+    "Mute": "0",
+    "ftextSize": "644",
+    "FtextJunk": "12",
+    "DictSize": "0",
+    "VidTitle": "【2015中秋晚会分段】朗诵《静夜思》朗诵：刘劲",
+    "VidAuthor": "@CCTV",
+    "Mode": "L",
+    "ftext": "",
+    "vidLength": "1:15"
+  },
+  {
+    "UID": "3298",
+    "link": "https://youtu.be/oS9PuoofSjc",
+    "show": "1",
+    "DateAdded": "2026-12-12 00:51:41",
+    "DateModified": "2026-12-12 00:51:44",
+    "tags": [],
+    "Mute": "0",
+    "ftextSize": "894",
+    "FtextJunk": "9",
+    "DictSize": "0",
+    "VidTitle": "李白《静夜思》 朗读 《一年级古诗》Tang Poetry （床前明月光，疑是地上霜。）",
+    "VidAuthor": "@ThreeSevenTwoShop",
+    "Mode": "L",
+    "ftext": "",
+    "vidLength": "0:19"
+  },
+  {
+    "UID": "3299",
+    "link": "https://youtu.be/lpdPe417wVI",
+    "show": "1",
+    "DateAdded": "2026-12-12 00:52:43",
+    "DateModified": "2026-12-12 00:52:47",
+    "tags": [],
+    "Mute": "0",
+    "ftextSize": "333",
+    "FtextJunk": "23",
+    "DictSize": "0",
+    "VidTitle": "\"Quiet Night Thoughts\" (Lǐ Bái) 静夜思 | Poetry Recital | Columbus School of Chinese",
+    "VidAuthor": "@columbusschoolofchinese9385",
+    "Mode": "L",
+    "ftext": "",
+    "FTLsaved": "9"
+  },
+  {
+    "UID": "3300",
+    "link": "https://youtu.be/KW8GX2n4qbY",
+    "show": "1",
+    "DateAdded": "2026-12-12 04:06:39",
+    "DateModified": "2026-12-12 04:06:43",
+    "tags": [],
+    "Mute": "0",
+    "ftextSize": "316",
+    "FtextJunk": "24",
+    "DictSize": "0",
+    "VidTitle": "(Hilarious) Andean flamingo mating dance | NATURE | \"Andes: The Dragon's Back\"",
+    "VidAuthor": "@fl4m1n90d4nc3",
+    "Mode": "L",
+    "ftext": ""
+  },
+  {
+    "UID": "3301",
+    "link": "https://youtu.be/7NXGqaSj_xI",
+    "show": "1",
+    "DateAdded": "2026-12-12 04:07:24",
+    "DateModified": "2026-12-12 04:07:29",
+    "tags": [],
+    "Mute": "0",
+    "ftextSize": "265",
+    "FtextJunk": "29",
+    "DictSize": "0",
+    "VidTitle": "Dancing Flamingos | Planet Earth - BBC",
+    "VidAuthor": "@SundownFilms",
+    "Mode": "L",
+    "ftext": ""
+  },
+  {
+    "UID": "3302",
+    "link": "https://youtu.be/QLV_K7DVeyU",
+    "show": "1",
+    "DateAdded": "2026-12-12 04:08:03",
+    "DateModified": "2026-12-12 04:08:07",
+    "tags": [],
+    "Mute": "0",
+    "ftextSize": "283",
+    "FtextJunk": "27",
+    "DictSize": "0",
+    "VidTitle": "These Flamingos Have Sweet Dance Moves | Wild Argentina",
+    "VidAuthor": "@NatGeoAnimals",
+    "Mode": "L",
+    "ftext": ""
   }
 ]

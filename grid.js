@@ -6987,15 +6987,17 @@ function gridWriteToT() {
     OV_PAUSE_RE.lastIndex = 0;
     while ((m = OV_PAUSE_RE.exec(txt))) {
       var ta = !/^pause$/i.test(m[1]), bd = m[2];   // (dev1316) TextArrow or the older Pause
-      var whole = m[0], pz = pzRead(bd, ta), k1 = bd.indexOf(")");
+      var askW = /^(ask|quiz)$/i.test(m[1]);         // (dev1343) a question
+      var whole = m[0], pz = pzRead(bd, ta, askW), k1 = bd.indexOf(")");
       if (!pz && k1 >= 0) {            // something else follows on its line: up to its first ")"
-        pz = pzRead(bd.slice(0, k1), ta);
+        pz = pzRead(bd.slice(0, k1), ta, askW);
         whole = m[0].slice(0, m[0].length - bd.length - 1) + bd.slice(0, k1) + ")";
         OV_PAUSE_RE.lastIndex = m.index + whole.length;
       }
       if (!pz) continue;
       var s2 = semi(m.index);
-      out.push({ pause: true, ta: ta, t0: pz.t0, dur: pz.dur, t1: pz.t1, ts: pz.ts, items: pz.items, msg: pz.msg, src: whole.replace(/\s+/g, " "),
+      out.push({ pause: true, ta: ta, ask: !!pz.ask, once: !!pz.once,   // (dev1343)
+        t0: pz.t0, dur: pz.dur, t1: pz.t1, ts: pz.ts, items: pz.items, msg: pz.msg, src: whole.replace(/\s+/g, " "),
         idx: m.index, len: whole.length, off: s2 >= 0, sidx: s2 >= 0 ? s2 : m.index });
     }
     return out;
@@ -7027,7 +7029,32 @@ function gridWriteToT() {
   //   (TextArrow 145.2-152 | …)       shown from 145.2 to 152 s while the video
   //                                   plays on (no wait)
   // (Pause 45.2 5 | …) is still read: = (TextArrow 45.2 pause5 | …).
-  var OV_PAUSE_RE = /\(\s*(pause|text\s*arrows?)\b\s*:?([^\n]*)\)/gi;
+  //
+  // (dev1343) ASK: a question. The video stops and waits for an answer.
+  //   (Ask 45.2 | text 30,20 Which animal built these plates?
+  //             | right 30,40 A barnacle // Yes, barnacles build plates
+  //             | wrong 30,52 A tube worm // Tube worms build tubes)
+  //   (Ask 62 | message Click on the megalopa | right 40,35 60,65 Yes, that is her
+  //           | wrong 10,10 30,30 That is the zoea)
+  // (written on ONE line). Each answer comes after a "|" and starts with right
+  // or wrong:
+  //     right 30,40 Words // What is said     an ANSWER BOX at that place (the
+  //                           letters A, B, C… go by the order written; the key
+  //                           picks it too). Words after " // " = what the
+  //                           viewer is told on picking it. No place = the boxes
+  //                           stand in a column in the middle. size130 as a text.
+  //     right 40,35 60,65 What is said        a CLICK AREA: the oval inside
+  //                           those two corners, not seen until it is hit. A
+  //                           click outside every area = "Not there".
+  // Arrows, text boxes and a message go with it as in a TextArrow. After a
+  // wrong answer the viewer tries again; the word "once" after the time =
+  // one try, then the right one is shown. Playing the video (Space, a tap
+  // beside the picture) goes on without an answer. Every answer is kept
+  // (window._salCoChoices: ask, right, tries, answer).
+  // An answer whose words start with a number like 10,000 needs its place first.
+  var OV_PAUSE_RE = /\(\s*(pause|text\s*arrows?|ask|quiz)\b\s*:?([^\n]*)\)/gi;
+  var ASK_OK = "Right!", ASK_NO = "Not that one.", ASK_MISS = "Not there.", ASK_AGAIN = "Try again.";
+  var ASK_SLACK = 1.2;   // a click this little outside an area's oval still counts
   var PZ_WAIT = 4;   // (dev1316) the seconds a TextArrow waits when not said
   var PZ_KINDS = ["block", "line", "curve", "ring"];
   var PZ_COLORS = ["white", "yellow", "red", "black", "grey"];
@@ -7072,10 +7099,20 @@ function gridWriteToT() {
   // What stands between "(Pause" and ")" → { t0, dur, ts, items } or null.
   // (dev1316) ta = it is a TextArrow: { t0, dur (0 when it plays on), t1
   // (null when it waits), ts, items }.
-  function pzRead(body, ta) {
+  function pzRead(body, ta, ask) {
     var parts = String(body).split("|"), isT = function (w) { return /^(?:\d+:)?\d+(?:\.\d+)?s?$/i.test(w); };
-    var ts, ds, t0, dur, t1 = null, te = null;
-    if (ta) {
+    var ts, ds, t0, dur, t1 = null, te = null, once = false, nAns = 0;
+    if (ask) {
+      // (dev1343) (Ask 45.2 [once] | …): a time, and nothing else but "once"
+      var hq = parts[0].replace(/\{[^{}]*\}/g, " ").split(/[\s,]+/).filter(Boolean);
+      if (!hq.length || !isT(hq[0])) return null;
+      for (var qk = 1; qk < hq.length; qk++) {
+        if (/^(once|onetry)$/i.test(hq[qk])) once = true;
+        else if (!/^(?:pause|wait)\d*(?:\.\d+)?s?$/i.test(hq[qk])) return null;
+      }
+      ts = hq[0].replace(/s$/i, ""); t0 = ovSecs(ts); ds = "0"; dur = 0;
+      if (!isFinite(t0)) return null;
+    } else if (ta) {
       var head = parts[0].replace(/\{[^{}]*\}/g, " ").replace(/\s*(?:-|–|—|\bto\b)\s*/gi, "-");
       var hv = head.split(/[\s,]+/).filter(Boolean), rm, wm;
       if (!hv.length) return null;
@@ -7118,6 +7155,27 @@ function gridWriteToT() {
           x: mxy ? pzNum(+mm[1], 0, 100) : null, y: mxy ? pzNum(+mm[2], 0, 100) : null };
         return;
       }
+      // (dev1343) an answer of a question: right / wrong, then a place and
+      // words (an answer box) or two corners (a click area)
+      var qa = ask ? /^(right|wrong)\b\s*(.*)$/i.exec(p) : null;
+      if (qa) {
+        var qok = qa[1].toLowerCase() === "right", NUM = "(-?\\d+(?:\\.\\d+)?)";
+        var q2 = new RegExp("^" + NUM + "\\s*,\\s*" + NUM + "\\s+" + NUM + "\\s*,\\s*" + NUM + "(?:\\s+(.*))?$").exec(qa[2]);
+        if (q2) {
+          items.push({ type: "area", ok: qok, x1: +q2[1], y1: +q2[2], x2: +q2[3], y2: +q2[4],
+            fb: pzLines(String(q2[5] || "").replace(/^\/\/\s*/, "")) });
+          nAns++;
+          return;
+        }
+        var q1 = new RegExp("^(?:" + NUM + "\\s*,\\s*" + NUM + "\\s+)?(?:size\\s*(\\d+(?:\\.\\d+)?)%?\\s+)?(\\S.*)$", "i").exec(qa[2]);
+        if (!q1) return;
+        var qs = q1[4].split(/\s+\/\/(?=\s|$)/), qw = qs[0].replace(/\s+/g, " ").trim();
+        if (!qw) return;
+        items.push({ type: "ans", ok: qok, x: q1[1] != null ? +q1[1] : null, y: q1[1] != null ? +q1[2] : null,
+          size: q1[3] ? pzNum(+q1[3], 20, 600) : 100, text: qw, fb: pzLines(qs.slice(1).join(" // ")) });
+        nAns++;
+        return;
+      }
       var m = /^(arrow|ring|text)\b\s*(.*)$/i.exec(p);
       if (!m) return;
       var kind = m[1].toLowerCase(), rest = m[2];
@@ -7147,12 +7205,18 @@ function gridWriteToT() {
       a.x1 = pts[0][0]; a.y1 = pts[0][1]; a.x2 = pts[1][0]; a.y2 = pts[1][1];
       items.push(a);
     });
-    return { t0: t0, dur: dur, t1: t1, ts: t1 != null ? [ts, te] : [ts, ds], items: items, msg: msg };
+    if (ask && !nAns) return null;   // (dev1343) no answer: not a question, left alone
+    return { t0: t0, dur: dur, t1: t1, ts: t1 != null ? [ts, te] : [ts, ds], items: items, msg: msg, ask: !!ask, once: once };
   }
   // One of them as it is written in the line.
   function pzWord(it) {
     var n = function (v) { return String(Math.round(v * 10) / 10); };
     var sz = Math.round(it.size || 100) === 100 ? "" : " size" + Math.round(it.size);
+    // (dev1343) an answer box / a click area of a question
+    var fbW = function (s) { return String(s || "").split(/\n/).map(function (l) { return l.replace(/\s+/g, " ").trim(); }).filter(Boolean).join(" // "); };
+    if (it.type === "ans") return (it.ok ? "right" : "wrong") + (it.x != null && it.y != null ? " " + n(it.x) + "," + n(it.y) : "") + sz
+      + " " + String(it.text).replace(/\s+/g, " ").trim() + (fbW(it.fb) ? " // " + fbW(it.fb) : "");
+    if (it.type === "area") return ((it.ok ? "right " : "wrong ") + n(it.x1) + "," + n(it.y1) + " " + n(it.x2) + "," + n(it.y2) + " " + fbW(it.fb)).trim();
     if (it.type === "msg") return ("message" + (it.x != null && it.y != null ? " x" + n(it.x) + " y" + n(it.y) : "")   // (dev1319) its place
       + sz + " " + String(it.text || "").split(/\n/)   // (dev1318)
       .map(function (l) { return l.replace(/\s+/g, " ").trim(); }).join(" // ")).trim();
@@ -7182,7 +7246,55 @@ function gridWriteToT() {
   // Draws them into box, which is W × H pixels and lies on the picture.
   // Returns the thing made for each one (an SVG group, or the box of words).
   // (dev1318) msg = { text, size } or null: the message box at the bottom
-  function pzDraw(box, items, W, H, msg) {
+  // (dev1343) THE ANSWERS OF A QUESTION, put into box (W × H, on the picture):
+  // the answer boxes (lettered A, B, C… in the order written; those with no
+  // place stand in a column in the middle) and the click areas. st = how far
+  // the viewer is: { marks: { item number: "ok" | "no" }, done }. ed = the
+  // builder's copy: the areas show (dashed, green = right, red = wrong).
+  // Returns the thing made for each item, by its number.
+  function pzAsk(box, items, W, H, st, ed) {
+    var els = [], stack = null, n = 0, marks = (st && st.marks) || {};
+    (items || []).forEach(function (it, i) {
+      if (it.type === "area") {
+        var a = document.createElement("div");
+        a.className = "sal-pz-area" + (ed ? " ed " + (it.ok ? "right" : "wrong") : "") + (marks[i] ? " " + marks[i] : "");
+        a.style.left = Math.min(it.x1, it.x2) + "%"; a.style.top = Math.min(it.y1, it.y2) + "%";
+        a.style.width = Math.abs(it.x2 - it.x1) + "%"; a.style.height = Math.abs(it.y2 - it.y1) + "%";
+        a.setAttribute("data-i", i);
+        box.appendChild(a);
+        els[i] = a;
+        return;
+      }
+      if (it.type !== "ans") return;
+      var d = document.createElement("div"), cap = document.createElement("b"), w = document.createElement("span");
+      d.className = "sal-pz-ans" + (marks[i] ? " " + marks[i] : "") + (st && st.done && !marks[i] ? " dim" : "")
+        + (ed ? " ed " + (it.ok ? "right" : "wrong") : "");
+      d.setAttribute("data-i", i);
+      d.setAttribute("role", "button");
+      cap.textContent = String.fromCharCode(65 + n); n++;
+      w.textContent = it.text;
+      d.appendChild(cap); d.appendChild(w);
+      d.style.fontSize = Math.max(11, H * PZ_TEXT * 1.1 * (it.size || 100) / 100).toFixed(1) + "px";
+      if (it.x != null && it.y != null) {
+        d.style.left = it.x + "%"; d.style.top = it.y + "%";
+        box.appendChild(d);
+      } else {
+        if (!stack) { stack = document.createElement("div"); stack.className = "sal-pz-stack"; box.appendChild(stack); }
+        stack.appendChild(d);
+      }
+      els[i] = d;
+    });
+    return els;
+  }
+  // The answer boxes of a question, by their item numbers, in letter order.
+  function pzAnsList(items) {
+    var out = [];
+    (items || []).forEach(function (it, i) { if (it.type === "ans") out.push(i); });
+    return out;
+  }
+  // (dev1343) ed = the builder's copy: a question's answers are drawn too
+  // (the viewer draws them in a layer of its own, beside the video box)
+  function pzDraw(box, items, W, H, msg, ed) {
     var NS = "http://www.w3.org/2000/svg", els = [];
     box.textContent = "";
     var svg = document.createElementNS(NS, "svg");
@@ -7201,6 +7313,7 @@ function gridWriteToT() {
       box.appendChild(md);
     }
     (items || []).forEach(function (it, i) {
+      if (it.type === "ans" || it.type === "area") return;   // (dev1343) pzAsk's
       if (it.type === "text") {
         var d = document.createElement("div");
         d.className = "sal-pz-text";
@@ -7230,6 +7343,7 @@ function gridWriteToT() {
       svg.appendChild(g);
       els[i] = g;
     });
+    if (ed) pzAsk(box, items, W, H, null, true).forEach(function (e, i) { if (e) els[i] = e; });   // (dev1343)
     return els;
   }
   function pzCss() {
@@ -7249,18 +7363,48 @@ function gridWriteToT() {
       + ".sal-pz-msg{position:absolute;left:50%;bottom:4%;transform:translateX(-50%);width:max-content;max-width:90%;max-height:80%;overflow:hidden;"
       + "box-sizing:border-box;padding:.35em .9em;border-radius:.45em;background:rgba(12,14,20,.84);color:#fff;"
       + "border:1px solid rgba(255,255,255,.35);line-height:1.35;text-align:left;pointer-events:none;"
-      + "font-family:system-ui,Segoe UI,Arial,sans-serif;white-space:pre-wrap;overflow-wrap:anywhere;box-shadow:0 3px 12px rgba(0,0,0,.55);}";
+      + "font-family:system-ui,Segoe UI,Arial,sans-serif;white-space:pre-wrap;overflow-wrap:anywhere;box-shadow:0 3px 12px rgba(0,0,0,.55);}"
+      // (dev1343) a question: its layer lies beside the video box (inside it V's
+      // own press catcher would cover the answers), its box on the picture
+      + ".sal-ask{position:absolute;inset:0;z-index:58;pointer-events:none;display:none;}"
+      + ".sal-ask-box{position:absolute;pointer-events:none;}"
+      + ".sal-ask-box.sal-ask-click{pointer-events:auto;cursor:crosshair;touch-action:none;}"
+      + ".sal-pz-ans{position:absolute;max-width:70%;box-sizing:border-box;display:flex;gap:.5em;align-items:baseline;"
+      + "padding:.28em .8em .28em .45em;border-radius:.45em;background:rgba(245,247,252,.96);color:#10131a;"
+      + "border:2px solid #2563eb;line-height:1.3;font-family:system-ui,Segoe UI,Arial,sans-serif;overflow-wrap:anywhere;"
+      + "cursor:pointer;pointer-events:auto;user-select:none;-webkit-user-select:none;box-shadow:0 3px 12px rgba(0,0,0,.55);}"
+      + ".sal-pz-ans b{flex:none;min-width:1.3em;text-align:center;padding:0 .25em;border-radius:.3em;background:#2563eb;color:#fff;font-weight:700;}"
+      + ".sal-ask .sal-pz-ans:hover{background:#fff;border-color:#1d4ed8;}"
+      + ".sal-pz-ans.ok{background:#16a34a;border-color:#bbf7d0;color:#fff;}"
+      + ".sal-pz-ans.no{background:#dc2626;border-color:#fecaca;color:#fff;}"
+      + ".sal-pz-ans.ok b,.sal-pz-ans.no b{background:rgba(0,0,0,.3);}"
+      + ".sal-pz-ans.dim{opacity:.5;}"
+      + ".sal-pz-stack{position:absolute;left:50%;top:38%;transform:translateX(-50%);display:flex;flex-direction:column;gap:.45em;"
+      + "width:max-content;max-width:84%;}"
+      + ".sal-pz-stack .sal-pz-ans{position:static;max-width:none;}"
+      + ".sal-pz-area{position:absolute;box-sizing:border-box;border-radius:50%;pointer-events:none;}"
+      + ".sal-pz-area.ok{border:.28em solid #22c55e;box-shadow:0 0 0 2px rgba(0,0,0,.55),0 0 16px #22c55e;}"
+      + ".sal-pz-area.no{border:.28em solid #ef4444;box-shadow:0 0 0 2px rgba(0,0,0,.55),0 0 16px #ef4444;}"
+      + ".sal-pz-miss{position:absolute;transform:translate(-50%,-50%);color:#ef4444;font:700 2.2em/1 system-ui,Arial,sans-serif;"
+      + "text-shadow:0 0 4px #000,0 0 4px #000;pointer-events:none;}"
+      + ".sal-pz-fb{position:absolute;left:50%;bottom:4%;transform:translateX(-50%);width:max-content;max-width:90%;"
+      + "box-sizing:border-box;padding:.4em 1em;border-radius:.45em;background:rgba(12,14,20,.92);color:#fff;"
+      + "border:2px solid #fff;line-height:1.35;text-align:left;pointer-events:none;white-space:pre-wrap;overflow-wrap:anywhere;"
+      + "font-family:system-ui,Segoe UI,Arial,sans-serif;box-shadow:0 3px 12px rgba(0,0,0,.55);}"
+      + ".sal-pz-fb.ok{border-color:#22c55e;}.sal-pz-fb.no{border-color:#ef4444;}";
     document.head.appendChild(s);
   }
   // (dev1318) the message a TextArrow shows: its own, or for a wait 0 the
   // "Spacebar or tap to continue" line
   function pzMsg(P) {
     if (P.msg && P.msg.text) return P.msg;
+    if (P.ask) return null;   // (dev1343) a question waits for its answer, not for "any key"
     var m0 = P.msg || {};   // (dev1319) a message with only a place puts this line there
     return (P.t1 == null && P.dur === 0) ? { text: PZ_GO_ON, size: m0.size || 100, x: m0.x, y: m0.y } : null;
   }
   // For the command builder (grid.js VIDEO COMMANDS section).
   window._salPz = { read: pzRead, word: pzWord, box: pzBox, draw: pzDraw, css: pzCss, kinds: PZ_KINDS, colors: PZ_COLORS,
+    askOk: ASK_OK, askNo: ASK_NO, askMiss: ASK_MISS,   // (dev1343) what a question says when no words were given
     holding: function () { return !!(ov && ov.hold); },
     // (dev1316) the builder draws its own copy while the video stands still:
     // the viewer's drawing stays out of sight meanwhile
@@ -7350,7 +7494,7 @@ function gridWriteToT() {
     // (dev1311) a Pause first: it runs to the last ")" of its line, and the
     // words of its text boxes may hold brackets of their own
     return String(html == null ? "" : html)
-      .replace(/(?:;[^\S\n]*)?\(\s*(?:pause|text\s*arrows?)\b[^<\n]*\)/gi, drop)
+      .replace(/(?:;[^\S\n]*)?\(\s*(?:pause|text\s*arrows?|ask|quiz)\b[^<\n]*\)/gi, drop)   // (dev1343) Ask too
       .replace(/(?:;[^\S\n]*)?\([^()<>]*\)/g, drop);
   };
 
@@ -7372,7 +7516,7 @@ function gridWriteToT() {
     // (dev1311) the Pause lines are kept apart: they have no cell
     var list = all.filter(function (x) { return !x.pause; });
     var pauses = all.filter(function (x) { return x.pause && x.t1 == null; })
-      .map(function (x) { return { t0: x.t0, dur: x.dur, items: x.items, msg: x.msg, armed: true }; });
+      .map(function (x) { return { t0: x.t0, dur: x.dur, items: x.items, msg: x.msg, armed: true, ask: !!x.ask, once: !!x.once }; });   // (dev1343) ask
     // (dev1316) TextArrows that show from-to while the video plays on
     var shows = all.filter(function (x) { return x.pause && x.t1 != null; })
       .map(function (x, i) { return { t0: x.t0, t1: x.t1, items: x.items, msg: x.msg, id: i }; });
@@ -7476,6 +7620,112 @@ function gridWriteToT() {
       if (!pzEl) { pzCss(); pzEl = document.createElement("div"); pzEl.className = "sal-pz"; layer.appendChild(pzEl); }
     };
     var btnFix = function () { try { if (typeof vpUpdatePlayBtn === "function") vpUpdatePlayBtn(); } catch (_) {} };
+    // (dev1343) A QUESTION (Ask). Its answer boxes and click areas are in a
+    // layer of their own BESIDE the video box (like the opening popup: inside
+    // it, V's own press catcher would lie over them), with a box that sits on
+    // the picture. askSt = how far the viewer is with the one that is up.
+    var askL = null, askB = null, askSt = null, askKey = "";
+    var askPlace = function () {
+      var b = pzBox(host, vid);
+      if (!b || !askB) return false;
+      var hx = host.offsetParent === askL.parentNode ? host.offsetLeft : 0, hy = host.offsetParent === askL.parentNode ? host.offsetTop : 0;
+      var key = [b.x + hx, b.y + hy, b.w, b.h].map(Math.round).join(",");
+      if (key === askKey) return false;
+      askKey = key;
+      askB.style.left = (b.x + hx) + "px"; askB.style.top = (b.y + hy) + "px";
+      askB.style.width = b.w + "px"; askB.style.height = b.h + "px";
+      return true;
+    };
+    var askDraw = function () {
+      var st = askSt;
+      if (!st || !askB) return;
+      askKey = ""; askPlace();
+      var P = st.P, W = askB.clientWidth || parseFloat(askB.style.width) || 0, H = askB.clientHeight || parseFloat(askB.style.height) || 0;
+      askB.textContent = "";
+      var areas = P.items.some(function (q) { return q.type === "area"; });
+      askB.classList.toggle("sal-ask-click", areas && !st.done);
+      pzAsk(askB, P.items, W, H, st, false);
+      if (st.miss) {
+        var x = document.createElement("div");
+        x.className = "sal-pz-miss"; x.textContent = "✕";
+        x.style.left = st.miss.x + "%"; x.style.top = st.miss.y + "%";
+        askB.appendChild(x);
+      }
+      // what the viewer is told, where the message would be; a message at the
+      // bottom makes room for it
+      var mEl = pzEl ? pzEl.querySelector(".sal-pz-msg") : null, placed = !!(P.msg && P.msg.x != null && P.msg.y != null);
+      if (mEl) mEl.style.visibility = st.fb && !placed ? "hidden" : "";
+      if (st.fb) {
+        var f = document.createElement("div");
+        f.className = "sal-pz-fb " + (st.fb.ok ? "ok" : "no");
+        f.textContent = st.fb.text;
+        f.style.fontSize = Math.max(11, H * PZ_TEXT * 1.1).toFixed(1) + "px";
+        askB.appendChild(f);
+      }
+    };
+    var askOpen = function (P) {
+      if (!askL) {
+        pzCss();
+        askL = document.createElement("div"); askL.className = "sal-ask";
+        askB = document.createElement("div"); askB.className = "sal-ask-box";
+        askL.appendChild(askB);
+        (host.parentNode || host).appendChild(askL);
+        S.off.push(function () { askL.remove(); });
+        // presses on an answer (or, with click areas, anywhere on the picture)
+        // are the question's alone: V's tap, hold and swipe never see them
+        ["pointerdown", "mousedown", "touchstart", "dblclick"].forEach(function (t) {
+          askB.addEventListener(t, function (e) { e.stopPropagation(); });
+        });
+        askB.addEventListener("click", function (e) {
+          e.stopPropagation();
+          var st = askSt;
+          if (!st || !S.hold) return;
+          e.preventDefault();
+          if (st.done) { holdEnd(true); return; }           // a tap on an answer once it is over: on with the video
+          var a = e.target && e.target.closest ? e.target.closest(".sal-pz-ans") : null;
+          if (a) { askGive(+a.getAttribute("data-i"), null); return; }
+          var r = askB.getBoundingClientRect();
+          if (!(r.width > 0 && r.height > 0)) return;
+          var px = (e.clientX - r.left) / r.width * 100, py = (e.clientY - r.top) / r.height * 100, hit = -1, best = Infinity, any = false;
+          st.P.items.forEach(function (q, i) {
+            if (q.type !== "area") return;
+            any = true;
+            var rx = Math.abs(q.x2 - q.x1) / 2, ry = Math.abs(q.y2 - q.y1) / 2;
+            if (!(rx > 0 && ry > 0)) return;
+            var dx = (px - (q.x1 + q.x2) / 2) / rx, dy = (py - (q.y1 + q.y2) / 2) / ry, d = dx * dx + dy * dy;
+            if (d <= ASK_SLACK && d < best) { best = d; hit = i; }
+          });
+          if (any) askGive(hit, { x: px, y: py });
+        });
+      }
+      askSt = { P: P, marks: {}, fb: null, miss: null, done: false, tries: 0 };
+      askL.style.bottom = host.style.bottom || "0px";
+      askL.style.display = S.quiet ? "none" : "block";
+      askDraw();
+    };
+    // The viewer's answer: i = the item picked (an answer box or a click area),
+    // -1 = a click on no area (pt = where, per cent of the picture).
+    var askGive = function (i, pt) {
+      var st = askSt;
+      if (!st || st.done || !S.hold) return;
+      var P = st.P, it = i >= 0 ? P.items[i] : null, ok = !!(it && it.ok), isBox = !!it && it.type === "ans";
+      st.tries++;
+      st.miss = it ? null : pt;
+      if (it) st.marks[i] = ok ? "ok" : "no";
+      var words = it && it.fb ? it.fb : (ok ? ASK_OK : (it && isBox ? ASK_NO : ASK_MISS));
+      if (!ok && P.once) {                                  // one try: the right one is shown
+        P.items.forEach(function (q, k) { if ((q.type === "ans" || q.type === "area") && q.ok) st.marks[k] = "ok"; });
+      } else if (!ok) words += (/\n/.test(words) || words.length > 40 ? "\n" : " ") + ASK_AGAIN;
+      st.fb = { text: words, ok: ok };
+      var letter = isBox ? String.fromCharCode(65 + pzAnsList(P.items).indexOf(i)) : (it ? "area" : "miss");
+      choose(P, letter, { ask: true, right: ok, tries: st.tries, answer: isBox ? it.text : (pt ? Math.round(pt.x) + "," + Math.round(pt.y) : "") });
+      if (ok || P.once) {
+        st.done = true;
+        // long enough to read what was said; Space or a tap goes on at once
+        S.hold.until = performance.now() + Math.max(1800, Math.min(9000, 1200 + words.length * 60)) + (ok ? 0 : 1200);
+      }
+      askDraw();
+    };
     var holdStart = function (P) {
       P.armed = false;
       // (dev1318) a wait of 0 = until the viewer goes on: Space, a tap or any key
@@ -7483,6 +7733,13 @@ function gridWriteToT() {
       try { vid.pause(); } catch (_) {}
       btnFix();
       pzShowing = "";
+      if (P.ask) {                                          // (dev1343)
+        S.hold.until = Infinity;
+        if (pzHas(P)) { pzMake(); pzKey = ""; pzPlace(P, "hold"); pzEl.style.opacity = S.quiet ? "0" : "1"; }
+        else if (pzEl) pzEl.style.opacity = "0";
+        askOpen(P);
+        return;
+      }
       if (!pzHas(P)) { if (pzEl) pzEl.style.opacity = "0"; return; }
       pzMake();
       pzKey = "";
@@ -7493,6 +7750,7 @@ function gridWriteToT() {
       if (!S.hold) return;
       S.hold = null;
       if (pzEl) pzEl.style.opacity = "0";
+      if (askSt) { askSt = null; if (askL) askL.style.display = "none"; if (askB) askB.textContent = ""; }   // (dev1343)
       if (goOn && vid.isConnected && vid.paused && !vid.ended) {
         var p = vid.play(); if (p && p.catch) p.catch(function () {});
         btnFix();
@@ -7502,8 +7760,13 @@ function gridWriteToT() {
     // choice: window._salCoChoices (newest last), window._salCoChoice, and a
     // "salCoChoice" event on window. key = the key's name ("Space", "a", "Enter"…)
     // or "tap" (anything else that played the video). Nothing uses it yet.
-    var choose = function (P, key) {
+    // (dev1343) An answer to a question is kept the same way, with more said:
+    // ask true, right (true / false), tries (which try this was), answer (the
+    // words of the box, or where the click was); key = the box's letter,
+    // "area", "miss", or "skip" (the video was played on without an answer).
+    var choose = function (P, key, more) {
       var c = { key: key, t: P.t0, uid: row.UID != null ? String(row.UID) : "", at: Date.now() };
+      if (more) for (var mk in more) c[mk] = more[mk];
       try {
         (window._salCoChoices = window._salCoChoices || []).push(c);
         window._salCoChoice = c;
@@ -7517,18 +7780,33 @@ function gridWriteToT() {
       S.playAt = null;
       on("play", function () {
         S.playAt = vid.currentTime;
-        if (S.hold && S.hold.until === Infinity) choose(S.hold.p, "tap");
+        if (S.hold && S.hold.until === Infinity) {
+          if (S.hold.p.ask) choose(S.hold.p, "skip", { ask: true, right: false, tries: askSt ? askSt.tries : 0, skipped: true });   // (dev1343)
+          else choose(S.hold.p, "tap");
+        }
         holdEnd(false);
       });
       on("seeking", function () { S.playAt = vid.currentTime; holdEnd(false); });
       // (dev1318) a wait 0: any key goes on (and is the choice). Esc, keys
       // with Ctrl / Alt / Win, F1-F12 and typing in a box keep their own work.
       var anyKey = function (e) {
-        if (ov !== S || !S.hold || S.hold.until !== Infinity) return;
+        if (ov !== S || !S.hold) return;
+        if (!S.hold.p.ask && S.hold.until !== Infinity) return;
         var k = e.key || "", tg = e.target, tn = tg && tg.tagName;
         if (!k || k === "Escape" || e.ctrlKey || e.altKey || e.metaKey) return;
         if (/^(Shift|Control|Alt|Meta|CapsLock|NumLock|ScrollLock|Fn|OS|Dead|Unidentified|F\d{1,2})$/.test(k)) return;
         if (tn === "INPUT" || tn === "TEXTAREA" || tn === "SELECT" || (tg && tg.isContentEditable)) return;
+        // (dev1343) a question: only the letter (or number) of an answer box is
+        // its key. Everything else keeps its own work, so Space still plays
+        // the video on (= no answer given).
+        if (S.hold.p.ask) {
+          if (!askSt || askSt.done || S.quiet) return;
+          var al = pzAnsList(S.hold.p.items), an = /^[a-h]$/i.test(k) ? k.toLowerCase().charCodeAt(0) - 97 : (/^[1-9]$/.test(k) ? +k - 1 : -1);
+          if (an < 0 || an >= al.length) return;
+          e.preventDefault(); e.stopImmediatePropagation();
+          askGive(al[an], null);
+          return;
+        }
         e.preventDefault(); e.stopImmediatePropagation();
         var P = S.hold.p;
         choose(P, k === " " ? "Space" : k);
@@ -7544,9 +7822,17 @@ function gridWriteToT() {
       if (pauses.length) {
         if (S.hold) {
           if (performance.now() >= S.hold.until) holdEnd(true);
-          else if (pzEl && pzHas(S.hold.p)) {
-            pzPlace(S.hold.p, "hold");                                  // the window changed size
-            pzEl.style.opacity = S.quiet ? "0" : "1";
+          else {
+            if (pzEl && pzHas(S.hold.p)) {
+              pzPlace(S.hold.p, "hold");                                // the window changed size
+              pzEl.style.opacity = S.quiet ? "0" : "1";
+            }
+            if (askSt && askL) {                                        // (dev1343) the question follows it
+              var ab = host.style.bottom || "0px";
+              if (askL.style.bottom !== ab) askL.style.bottom = ab;
+              askL.style.display = S.quiet ? "none" : "block";
+              if (!S.quiet && askPlace()) askDraw();
+            }
           }
         } else {
           var go = !vid.paused && !vid.seeking && !vid.ended && S.lastT != null && t - S.lastT < 1;
@@ -8653,7 +8939,7 @@ function gridWriteToT() {
   var BAD_OVEND = /^;?\s*\(\s*overlay\s*at\s*end\s*:/i;
   var BAD_END = /^;?\s*\(\s*(?:options?\s*)?at\s*en[dg]\s*:/i;
   var BAD_POP = /^;?\s*\[\s*pop/i;
-  var BAD_PAUSE = /^;?\s*\(\s*(?:pause|text\s*arrows?)\b/i;   // (dev1311) (dev1316) TextArrow too
+  var BAD_PAUSE = /^;?\s*\(\s*(?:pause|text\s*arrows?|(?:ask|quiz)\s+\d)\b/i;   // (dev1311) (dev1316) TextArrow too (dev1343) Ask
   function cbSecs(s) {
     var p = String(s).split(':');
     return p.length > 1 ? parseInt(p[0], 10) * 60 + parseFloat(p[1]) : parseFloat(p[0]);
@@ -8954,6 +9240,16 @@ function gridWriteToT() {
         font: lt && lt.font ? lt.font : 'plain', color: lt && lt.color ? lt.color : 'white', box: lt && lt.box ? lt.box : 'black',
         alpha: lt && lt.alpha != null ? lt.alpha : bt };
     }
+    // (dev1343) an answer box / a click area of a question. The first one is
+    // the right one; a new answer box goes under the last, in its size.
+    if (type === 'ans' || type === 'area') {
+      var hasRight = v.items.some(function (q) { return (q.type === 'ans' || q.type === 'area') && q.ok; });
+      if (type === 'area') return { type: 'area', ok: !hasRight, x1: 38 + d, y1: 32 + d, x2: 58 + d, y2: 60 + d, fb: '' };
+      var la = null;
+      for (var a = n - 1; a >= 0 && !la; a--) if (v.items[a].type === 'ans') la = v.items[a];
+      return { type: 'ans', ok: !hasRight, x: la && la.x != null ? la.x : 30, y: la && la.y != null ? Math.min(92, la.y + 10) : 42,
+        size: la ? la.size : 100, text: 'Answer', fb: '' };
+    }
     return { type: 'arrow', style: last ? last.style : 'block', color: last ? last.color : 'yellow', size: last ? last.size : 100,
       bend: 1, x1: 35 + d, y1: 30 + d, x2: 48 + d, y2: 46 + d };
   }
@@ -8965,11 +9261,12 @@ function gridWriteToT() {
     blank: function (tgt) {
       var now = tgt && tgt.now ? tgt.now() : null, ok = now != null && isFinite(now);
       return { t0: ok ? cbTDown(now) : '', dur: String(PZ_WAIT_B), t1: ok ? cbT(now + PZ_WAIT_B) : '', plays: false, items: [], sel: -1,
-        msg: '', msgSize: 100, msgX: null, msgY: null };
+        msg: '', msgSize: 100, msgX: null, msgY: null, ask: false, askKind: false, once: false };
     },
     read: function (c) {
       var x = c.ov, plays = x.t1 != null;
       return { t0: x.ts ? x.ts[0] : cbT(x.t0), plays: plays,
+        ask: !!x.ask, askKind: !!x.ask, once: !!x.once,   // (dev1343) a question
         msg: x.msg ? x.msg.text : '', msgSize: x.msg ? x.msg.size : 100,   // (dev1318)
         msgX: x.msg && x.msg.x != null ? x.msg.x : null, msgY: x.msg && x.msg.y != null ? x.msg.y : null,   // (dev1319)
         dur: plays ? String(PZ_WAIT_B) : String(Math.round(x.dur * 100) / 100),
@@ -8981,7 +9278,12 @@ function gridWriteToT() {
       var Z = window._salPz;
       if (!Z) return { err: 'The TextArrow command did not load', at: 't0' };
       if (!TIME_TOK.test(v.t0)) return { err: 'Start: seconds of the video, like 45.2 or 1:02', at: 't0' };
-      if (v.plays) {
+      // (dev1343) a question: it waits for its answer, so no Wait and no End
+      if (v.ask) {
+        var qa = v.items.filter(function (q) { return q.type === 'ans' || q.type === 'area'; });
+        if (!qa.length) return { err: 'A question needs an answer box (S) or a click area (H)', at: 't0' };
+        if (!qa.some(function (q) { return q.ok; })) return { err: 'None of them is the right one yet: pick it and press Y', at: 't0' };
+      } else if (v.plays) {
         if (!TIME_TOK.test(v.t1)) return { err: 'End: seconds of the video, like 49.2 or 1:06', at: 't1' };
         if (!(cbSecs(v.t1) > cbSecs(v.t0))) return { err: 'End has to be later than Start', at: 't1' };
       } else if (!/^\d+(\.\d+)?$/.test(v.dur) || !(parseFloat(v.dur) >= 0)) return { err: 'Wait: how many seconds the video waits, like 4 (0 = until the viewer goes on)', at: 'dur' };
@@ -8997,17 +9299,48 @@ function gridWriteToT() {
           if (!w) return { err: 'Text box ' + (i + 1) + ' has no words. Type some, or remove it (D)', at: 'words' };
           if (w.indexOf('|') >= 0) return { err: 'Text box ' + (i + 1) + ': the words cannot hold the | character', at: 'words' };
         }
+        // (dev1343) an answer box / a click area: only in a question
+        if (it.type === 'ans' || it.type === 'area') {
+          if (!v.ask) continue;
+          var nm = (it.type === 'ans' ? 'Answer ' : 'Click area ') + (i + 1), aw = cbTidy(it.text || ''), af = cbTidy(it.fb || '');
+          if (it.type === 'ans' && !aw) return { err: nm + ' has no words. Type some, or remove it (D)', at: 'words' };
+          if ((aw + af).indexOf('|') >= 0) return { err: nm + ': the words cannot hold the | character', at: 'words' };
+          if (/(^|\s)\/\/(\s|$)/.test(aw + ' ' + af)) return { err: nm + ': " // " cannot be in the words (it is what parts the answer from what is said)', at: 'words' };
+          if (it.type === 'area' && /^\/\//.test(af)) return { err: nm + ': what is said cannot start with //', at: 'fb' };
+        }
         parts.push(Z.word(it));
       }
       // (dev1319) its place, when dragged; a place alone is kept for a wait 0's "Spacebar or tap" line
       var mxy = v.msgX != null && v.msgY != null;
-      if (mw || (mxy && !v.plays && parseFloat(v.dur) === 0))
+      if (mw || (mxy && !v.ask && !v.plays && parseFloat(v.dur) === 0))
         parts.push(Z.word({ type: 'msg', text: mw, size: v.msgSize || 100, x: mxy ? v.msgX : null, y: mxy ? v.msgY : null }));
+      var tail = parts.map(function (p) { return ' | ' + p; }).join('');
+      if (v.ask) return { lines: ['(Ask ' + v.t0 + (v.once ? ' once' : '') + tail + ')'] };   // (dev1343)
       var head = v.plays ? v.t0 + '-' + v.t1 : v.t0 + ' pause' + v.dur;
-      return { lines: ['(TextArrow ' + head + parts.map(function (p) { return ' | ' + p; }).join('') + ')'] };
+      return { lines: ['(TextArrow ' + head + tail + ')'] };
     }
   };
-  var KIND_ORDER = ['ov', 'ovend', 'end', 'popup', 'var', 'popv', 'ovtxt', 'pause'];
+  // (dev1343) QUESTION (Ask): a TextArrow that holds answers, so it has the
+  // TextArrow's form (and in the list its kind stays 'pause'). This entry is
+  // only how a NEW one starts: a question box, a right and a wrong answer.
+  KIND.ask = {
+    name: 'Question: the video waits for an answer', eg: '(Ask 45.2 | text 30,20 Which animal is this? | right 30,42 A barnacle // Yes! | wrong 30,52 A snail)',
+    help: 'The video stops at Start and waits for the viewer’s answer. Answer boxes (S) are lettered A, B, C… and are clicked, tapped or picked by their letter key. A click area (H) is an oval on the picture, not seen until it is hit: "Click on the …". Y marks the picked one right or wrong; "Says" is what the viewer is told on choosing it. After a wrong answer the viewer tries again, unless J is set to one try (then the right one is shown). Text boxes (B), arrows (A) and the Message go with it: the question itself is a text box or the message. Playing the video (Space) goes on without an answer.',
+    blank: function (tgt) {
+      var v = KIND.pause.blank(tgt), bt = window._salPz ? window._salPz.boxT : 20;
+      v.ask = true; v.askKind = true; v.dur = '0';
+      v.items = [
+        { type: 'text', x: 30, y: 26, size: 120, text: 'Which one is it?', font: 'plain', color: 'white', box: 'black', alpha: bt },
+        { type: 'ans', ok: true, x: 30, y: 42, size: 100, text: 'The right answer', fb: '' },
+        { type: 'ans', ok: false, x: 30, y: 52, size: 100, text: 'A wrong answer', fb: '' }
+      ];
+      v.sel = 0;
+      return v;
+    },
+    read: function (c) { return KIND.pause.read(c); },
+    make: function (v) { return KIND.pause.make(v); }
+  };
+  var KIND_ORDER = ['ov', 'ovend', 'end', 'popup', 'var', 'popv', 'ovtxt', 'pause', 'ask'];
 
   // The text lines of an editor document, each with where it sits. from / to
   // are positions in the document; raw has exactly one character per position
@@ -9277,6 +9610,15 @@ function gridWriteToT() {
       '.sal-cb-pzh{position:absolute;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;pointer-events:auto;' +
       'cursor:crosshair;touch-action:none;background:#ffe98a;border:2px solid #000;box-shadow:0 0 0 1px #fff}' +
       '.sal-cb-pzh.tail{background:#fff}' +
+      // (dev1343) a question's answers in the builder: dragged like a text box;
+      // a click area shows as a dashed oval (green = right, red = wrong)
+      '.sal-cb-pzbox .sal-pz-ans{cursor:move;touch-action:none}' +
+      '.sal-cb-pzbox .sal-pz-ans.right{border-color:#22c55e}' +
+      '.sal-cb-pzbox .sal-pz-ans.wrong{border-color:#ef4444}' +
+      '.sal-cb-pzbox .sal-pz-ans.sal-cb-pzsel{outline:2px dashed #ffe98a;outline-offset:2px}' +
+      '.sal-cb-pzbox .sal-pz-area{pointer-events:auto;cursor:move;touch-action:none;border:2px dashed #ef4444;background:rgba(239,68,68,.12)}' +
+      '.sal-cb-pzbox .sal-pz-area.right{border-color:#22c55e;background:rgba(34,197,94,.14)}' +
+      '.sal-cb-pzbox .sal-pz-area.sal-cb-pzsel{box-shadow:0 0 0 2px #ffe98a}' +
       // (dev1325) the sheet of recently opened rows (C in an overlay form)
       '.sal-cb-recit{display:flex;gap:9px;align-items:flex-start;padding:5px;margin:2px 0;border-radius:6px;cursor:pointer;border:1px solid transparent}' +
       '.sal-cb-recit:hover{background:#1f2a3d;border-color:#ffe98a}' +
@@ -9326,7 +9668,7 @@ function gridWriteToT() {
     if (c.kind === 'ovend') return 'last ' + c.ov.fromEnd + ' s';
     if (c.kind === 'pause') {   // (dev1311) (dev1316) a TextArrow that plays on shows its from-to
       if (c.ov.t1 != null) return c.ov.ts ? c.ov.ts[0] + '–' + c.ov.ts[1] : cbT(c.ov.t0) + '–' + cbT(c.ov.t1);
-      return (c.ov.ts ? c.ov.ts[0] : cbT(c.ov.t0)) + ' ⏸';
+      return (c.ov.ts ? c.ov.ts[0] : cbT(c.ov.t0)) + (c.ov.ask ? ' ?' : ' ⏸');   // (dev1343) a question
     }
     return c.ov.ts ? c.ov.ts[0] + '–' + c.ov.ts[1] : cbT(c.ov.t0) + '–' + cbT(c.ov.t1);
   }
@@ -9348,7 +9690,13 @@ function gridWriteToT() {
     }
     if (c.kind === 'end') return 'Choices: ' + KIND.end.read(c).text.split('\n').join(' · ');
     if (c.kind === 'pause') {                    // (dev1311)
-      var na = c.ov.items.filter(function (q) { return q.type === 'arrow'; }).length, nt = c.ov.items.length - na;
+      var na = c.ov.items.filter(function (q) { return q.type === 'arrow'; }).length;
+      var nt = c.ov.items.filter(function (q) { return q.type === 'text'; }).length;
+      if (c.ov.ask) {                            // (dev1343)
+        var nb = c.ov.items.filter(function (q) { return q.type === 'ans'; }).length, nc = c.ov.items.filter(function (q) { return q.type === 'area'; }).length;
+        return 'Question' + (nb ? ' · ' + nb + ' answer' + (nb === 1 ? '' : 's') : '') + (nc ? ' · ' + nc + ' click area' + (nc === 1 ? '' : 's') : '')
+          + (c.ov.once ? ' · one try' : '') + (na ? ' · ' + na + ' arrow' + (na === 1 ? '' : 's') : '');
+      }
       return 'TextArrow, ' + (c.ov.t1 != null ? 'video plays on' : (c.ov.dur === 0 ? 'waits for the viewer'   // (dev1318)
         : 'waits ' + (Math.round(c.ov.dur * 100) / 100) + ' s'))
         + (na ? ' · ' + na + ' arrow' + (na === 1 ? '' : 's') : '') + (nt ? ' · ' + nt + ' text box' + (nt === 1 ? '' : 'es') : '')
@@ -9925,10 +10273,16 @@ function gridWriteToT() {
   // (dev1321) opt = { vals, aw }: put back by Ctrl+Z / Ctrl+Shift+Z (the
   // values as they were, and the write history kept)
   function cbForm(kind, cmd, opt) {
-    var S = cb, T = S.tgt, K = KIND[kind], W = S.wrap, inV = S.mode === 'v';
+    var S = cb, T = S.tgt, W = S.wrap, inV = S.mode === 'v';
+    // (dev1343) a new question: the TextArrow form, started with a question
+    // box and two answers
+    var askNew = kind === 'ask';
+    if (askNew) kind = 'pause';
+    var K = KIND[kind];
     cbReset('form');
     S.kind = kind; S.cmd = cmd || null;
-    var v = S.vals = (opt && opt.vals) ? opt.vals : cbVals(kind, cmd, inV ? T : null);
+    var v = S.vals = (opt && opt.vals) ? opt.vals : (askNew && !cmd ? KIND.ask.blank(inV ? T : null) : cbVals(kind, cmd, inV ? T : null));
+    var KH = kind === 'pause' && v.ask ? KIND.ask : K;   // its heading and help
     var hasCell = kind === 'ov' || kind === 'ovend', words = kind === 'end' || kind === 'popup' || kind === 'var';
     if (opt && opt.follow) { var mk0 = K.make(v); S.pvKeep = mk0.lines ? mk0.lines.join('\n') : ''; }   // (dev1323)
     var named = kind === 'var' || kind === 'popv' || kind === 'ovtxt';
@@ -9938,8 +10292,8 @@ function gridWriteToT() {
       docCmds(T.editor.state.doc).slice().sort(function (a, b) { return a.t - b.t; })
         .forEach(function (c, i) { if (!num && cbSame(c, cmd)) num = i + 1; });
     }
-    W.appendChild(cbHead(K.name, cmd ? (cmd.bad ? 'not understood as written: fill it in again' : 'change') : 'new', num));
-    W.appendChild(cbEl('div', 'sal-cb-note', K.help));
+    W.appendChild(cbHead(KH.name, cmd ? (cmd.bad ? 'not understood as written: fill it in again' : 'change') : 'new', num));
+    W.appendChild(cbEl('div', 'sal-cb-note', KH.help));
     if (inV && hasCell) W.appendChild(cbNowLine());
     // (dev1321) No G any more (Phil): the video goes by itself to where the
     // command shows, when it is opened and whenever its time changes.
@@ -10337,11 +10691,18 @@ function gridWriteToT() {
       wheel(row('Start', box('t0', 'num', '6em', 'seconds'), inV ? cbBtn('Q', 'is now', nowP) : null,
         cbEl('span', 'sal-cb-note', 'wheel: 0.1 s')), tWheel('t0'));
       // (dev1316) the video waits, or plays on while they show (W flips it)
-      row('Video', chip('w', function () { return v.plays ? 'plays on, shown Start to End' : 'waits at Start'; },
+      var vidRow = row('Video', chip('w', function () { return v.plays ? 'plays on, shown Start to End' : 'waits at Start'; },
         function () { return v.plays; }, function () {
+          if (v.ask) return;   // (dev1343) a question always waits
           v.plays = !v.plays;
           if (v.plays && !(TIME_TOK.test(v.t1) && pzT0() != null && cbSecs(v.t1) > pzT0())) v.t1 = cbT((pzT0() || 0) + PZ_WAIT_B);
         }));
+      // (dev1343) A QUESTION: this row in place of Video / Wait / End. J = one
+      // try only (the right one is then shown) or as many as it takes.
+      var askRow = row('Answering', chip('j', function () { return v.once ? 'one try, then the right one is shown' : 'the viewer tries until right'; },
+        function () { return !!v.once; }, function () { if (v.ask) v.once = !v.once; }),
+        cbEl('span', 'sal-cb-note', 'the video waits for the answer'));
+      S.paint.push(function () { vidRow.style.display = v.ask ? 'none' : ''; askRow.style.display = v.ask ? '' : 'none'; });
       var durNote = cbEl('span', 'sal-cb-note', '');
       var durRow = row('Wait', box('dur', 'num', '6em', String(PZ_WAIT_B)), durNote);
       wheel(durRow, function (n) {
@@ -10360,7 +10721,10 @@ function gridWriteToT() {
       var endRow = row('End', box('t1', 'num', '6em', 'seconds'), inV ? cbBtn('E', 'is now', nowE) : null,
         cbEl('span', 'sal-cb-note', 'wheel: 0.1 s'));
       wheel(endRow, tWheel('t1'));
-      S.paint.push(function () { durRow.style.display = v.plays ? 'none' : ''; endRow.style.display = v.plays ? '' : 'none'; });
+      S.paint.push(function () {
+        durRow.style.display = v.plays || v.ask ? 'none' : '';             // (dev1343) a question has neither
+        endRow.style.display = v.plays && !v.ask ? '' : 'none';
+      });
 
       // (dev1318) MESSAGE: a box of words across the bottom of the picture, as
       // many lines as wanted (Enter = a new line, Ctrl+Enter writes the command).
@@ -10390,7 +10754,8 @@ function gridWriteToT() {
       W.appendChild(mta);
       S.paint.push(function () {
         if (mta.value !== v.msg) mta.value = v.msg;
-        mta.placeholder = waitsForViewer() ? 'Empty = "' + (Z ? Z.goOn : 'Spacebar or tap to continue') + '"' : 'Words at the bottom of the picture (Enter = a new line)';
+        mta.placeholder = v.ask ? 'The question, or what to do ("Click on the megalopa"), at the bottom of the picture'   // (dev1343)
+          : (waitsForViewer() ? 'Empty = "' + (Z ? Z.goOn : 'Spacebar or tap to continue') + '"' : 'Words at the bottom of the picture (Enter = a new line)');
       });
 
       W.appendChild(cbEl('div', 'sal-cb-note', inV
@@ -10404,7 +10769,16 @@ function gridWriteToT() {
       var KN = { block: 'block arrow', line: 'line arrow', curve: 'curved arrow', ring: 'ring' };
       var pzLabel = function (it) {
         if (it.type === 'text') { var w = cbTidy(it.text); return 'text box: ' + (w.length > 40 ? w.slice(0, 39) + '…' : (w || '(no words yet)')); }
+        // (dev1343) a question's answer box / click area
+        if (it.type === 'ans') { var aw = cbTidy(it.text); return (it.ok ? '✔ right answer: ' : '✘ wrong answer: ') + (aw.length > 34 ? aw.slice(0, 33) + '…' : (aw || '(no words yet)')); }
+        if (it.type === 'area') return (it.ok ? '✔ right' : '✘ wrong') + ' click area' + (cbTidy(it.fb || '') ? ': ' + cbTidy(it.fb).slice(0, 30) : '');
         return (KN[it.style] || it.style) + ' · ' + it.color;
+      };
+      // (dev1343) with an answer in it, it is a question; without one it is a
+      // TextArrow again (unless it was begun as a question)
+      var askFix = function () {
+        if (v.items.some(function (q) { return q.type === 'ans' || q.type === 'area'; })) { v.ask = true; v.plays = false; }
+        else if (!v.askKind) v.ask = false;
       };
       var pzSizeStep = function (it) {
         var k = 0;
@@ -10413,9 +10787,10 @@ function gridWriteToT() {
       };
       var pzBuild = function () {
         var old = S.focusMap.words, had = !!old && document.activeElement === old, caret = had ? old.selectionStart : 0;
+        var oldFb = S.focusMap.fb, hadFb = !!oldFb && document.activeElement === oldFb, caretFb = hadFb ? oldFb.selectionStart : 0;   // (dev1343)
         listEl.textContent = ''; selEl.textContent = ''; labels = [];
-        ['k', 'c', 'z', 'x', 'd', 'n', 'f', 'o', '1', '2', '3', '4', '5', '6', '7', '8', '9'].forEach(function (k) { delete S.keys[k]; });   // (dev1330) f, o
-        S.focusMap.words = null;
+        ['k', 'c', 'z', 'x', 'd', 'n', 'f', 'o', 'y', '1', '2', '3', '4', '5', '6', '7', '8', '9'].forEach(function (k) { delete S.keys[k]; });   // (dev1330) f, o (dev1343) y
+        S.focusMap.words = null; S.focusMap.fb = null;
         if (v.sel >= v.items.length) v.sel = v.items.length - 1;
         if (v.sel < 0 && v.items.length) v.sel = 0;
         var pick = function (i) { v.sel = i; pzBuild(); fastP(); };
@@ -10443,11 +10818,24 @@ function gridWriteToT() {
           return c;
         };
         var r1 = cbEl('div', 'sal-cb-row'), r2 = cbEl('div', 'sal-cb-row');
-        r1.appendChild(cbEl('label', '', it.type === 'text' ? 'Words' : 'Arrow'));
-        var lo = it.type === 'text' ? 20 : 30, hi = it.type === 'text' ? 600 : 400;
-        var sizeC = pzChip('z', 'size: ' + Math.round(it.size) + '%', function () { pzSizeStep(it); });
-        wheel(sizeC, function (n) { it.size = Math.max(lo, Math.min(hi, Math.round(it.size) + n * 10)); pzBuild(); });
-        if (it.type === 'text') {
+        var isAns = it.type === 'ans', isArea = it.type === 'area', wordy = it.type === 'text' || isAns;   // (dev1343)
+        r1.appendChild(cbEl('label', '', it.type === 'text' ? 'Words' : (isAns ? 'Answer' : (isArea ? 'Area' : 'Arrow'))));
+        var lo = wordy ? 20 : 30, hi = wordy ? 600 : 400;
+        var sizeC = null;
+        if (!isArea) {
+          sizeC = pzChip('z', 'size: ' + Math.round(it.size) + '%', function () { pzSizeStep(it); });
+          wheel(sizeC, function (n) { it.size = Math.max(lo, Math.min(hi, Math.round(it.size) + n * 10)); pzBuild(); });
+        }
+        // (dev1343) Y: this answer / area is the right one, or a wrong one
+        var okChip = function () {
+          var c = pzChip('y', it.ok ? '✔ the right one' : '✘ a wrong one', function () { it.ok = !it.ok; });
+          c.classList.toggle('on', !!it.ok);
+          return c;
+        };
+        if (isArea) {
+          r1.appendChild(okChip());
+          r1.appendChild(cbEl('span', 'sal-cb-note', 'drag it; its two round corners size it'));
+        } else if (wordy) {
           var wi = cbEl('input');
           wi.type = 'text'; wi.value = it.text; wi.spellcheck = false; wi.autocomplete = 'off';
           wi.setAttribute('data-kind', 'words');
@@ -10456,6 +10844,7 @@ function gridWriteToT() {
           r1.appendChild(wi);
           S.focusMap.words = wi;
           if (had) { try { wi.focus(); wi.setSelectionRange(caret, caret); } catch (_) {} }
+          if (isAns) r1.appendChild(okChip());
         } else {
           r1.appendChild(pzChip('k', KN[it.style] || it.style, function () {
             it.style = Z.kinds[(Z.kinds.indexOf(it.style) + 1) % Z.kinds.length];
@@ -10465,13 +10854,29 @@ function gridWriteToT() {
           }));
         }
         r2.appendChild(cbEl('label', '', ''));
-        r2.appendChild(sizeC);
-        r2.appendChild(cbEl('span', 'sal-cb-note', 'mouse wheel: 10% a notch'));
+        if (sizeC) {
+          r2.appendChild(sizeC);
+          r2.appendChild(cbEl('span', 'sal-cb-note', 'mouse wheel: 10% a notch'));
+        }
         if (it.type === 'arrow' && it.style === 'curve') {
           r2.appendChild(pzChip('x', 'bow the other way', function () { it.bend = it.bend === -1 ? 1 : -1; }));
         }
-        r2.appendChild(pzChip('d', 'remove it', function () { v.items.splice(v.sel, 1); }));
+        r2.appendChild(pzChip('d', 'remove it', function () { v.items.splice(v.sel, 1); askFix(); }));
         selEl.appendChild(r1);
+        // (dev1343) what the viewer is told on picking this answer / hitting this area
+        if (isAns || isArea) {
+          var rf = cbEl('div', 'sal-cb-row'), fi = cbEl('input');
+          rf.appendChild(cbEl('label', '', 'Says'));
+          fi.type = 'text'; fi.value = it.fb || ''; fi.spellcheck = false; fi.autocomplete = 'off';
+          fi.setAttribute('data-kind', 'words');
+          fi.style.flex = '1'; fi.style.minWidth = '0';
+          fi.placeholder = 'Empty = "' + (Z ? (it.ok ? Z.askOk : (isAns ? Z.askNo : Z.askMiss)) : '') + '"';
+          fi.addEventListener('input', function () { it.fb = fi.value; if (labels[v.sel]) labels[v.sel].textContent = pzLabel(it); fastP(); });
+          rf.appendChild(fi);
+          S.focusMap.fb = fi;
+          if (hadFb) { try { fi.focus(); fi.setSelectionRange(caretFb, caretFb); } catch (_) {} }
+          selEl.appendChild(rf);
+        }
         // (dev1330) a text box's LOOK (Phil: "choice of fonts, sizes, and colors,
         // transparency"): F font, C letters, K box, O how see-through the box is.
         // Click or the key = the next one; the mouse wheel over a card goes both ways.
@@ -10519,13 +10924,18 @@ function gridWriteToT() {
         if (v.items.length >= 12) { cbToast('At most 12 arrows and text boxes in one Pause'); return; }
         v.items.push(cbPzNew(v, type));
         v.sel = v.items.length - 1;
+        askFix();   // (dev1343) an answer makes it a question
         pzBuild(); fastP();
-        if (type === 'text' && S.focusMap.words) { try { S.focusMap.words.focus(); S.focusMap.words.select(); } catch (_) {} }
+        if ((type === 'text' || type === 'ans') && S.focusMap.words) { try { S.focusMap.words.focus(); S.focusMap.words.select(); } catch (_) {} }
       };
       S.keys.a = function () { pzAdd('arrow'); };
       S.keys.b = function () { pzAdd('text'); };
+      S.keys.s = function () { pzAdd('ans'); };    // (dev1343)
+      S.keys.h = function () { pzAdd('area'); };
       addBar.appendChild(cbBtn('A', 'add an arrow', S.keys.a));
       addBar.appendChild(cbBtn('B', 'add a text box', S.keys.b));
+      addBar.appendChild(cbBtn('S', 'add an answer', S.keys.s));
+      addBar.appendChild(cbBtn('H', 'add a click area', S.keys.h));
       pzBuild();
 
       // In V: the same drawing the viewer makes, on the picture, with handles.
@@ -10545,6 +10955,11 @@ function gridWriteToT() {
             var r = pbox.getBoundingClientRect(), it = v.items[i], o = {};
             if (!it || !(r.width > 0 && r.height > 0)) return;
             for (var k in it) o[k] = it[k];
+            // (dev1343) an answer box with no place yet (it stood in the column): it starts from where it is
+            if (it.type === 'ans' && (o.x == null || o.y == null)) {
+              var er = el.getBoundingClientRect();
+              o.x = (er.left - r.left) / r.width * 100; o.y = (er.top - r.top) / r.height * 100;
+            }
             drag = { i: i, mode: mode, x: e.clientX, y: e.clientY, w: r.width, h: r.height, o: o };
             if (v.sel !== i) { v.sel = i; pzBuild(); }
             fastP();
@@ -10561,7 +10976,7 @@ function gridWriteToT() {
           var mxy = v.msgX != null && v.msgY != null;   // (dev1319) and where it was put
           var els = Z.draw(pbox, v.items, b.w, b.h, Z.msg ? Z.msg({ msg: (mt || mxy) ? { text: mt, size: v.msgSize || 100,
             x: mxy ? v.msgX : null, y: mxy ? v.msgY : null } : null,
-            t1: v.plays ? 1 : null, dur: parseFloat(v.dur) }) : null);
+            t1: v.plays ? 1 : null, dur: parseFloat(v.dur), ask: !!v.ask }) : null, true);   // (dev1343) a question's answers too
           // (dev1319) the message box is dragged like a text box
           var mEl = pbox.querySelector('.sal-pz-msg');
           if (mEl) {
@@ -10579,14 +10994,15 @@ function gridWriteToT() {
           v.items.forEach(function (it, i) {
             if (!els[i]) return;
             grab(els[i], i, 'move');
-            if (it.type === 'text' && i === v.sel) els[i].classList.add('sal-cb-pzsel');
+            if ((it.type === 'text' || it.type === 'ans' || it.type === 'area') && i === v.sel) els[i].classList.add('sal-cb-pzsel');   // (dev1343)
           });
           var s = v.items[v.sel];
-          if (s && s.type === 'arrow') {
+          if (s && (s.type === 'arrow' || s.type === 'area')) {   // (dev1343) a click area has two corners, as a ring
             [['x1', 'y1', 'tail'], ['x2', 'y2', 'tip']].forEach(function (q) {
               var h = cbEl('div', 'sal-cb-pzh ' + q[2]);
               h.style.left = s[q[0]] + '%'; h.style.top = s[q[1]] + '%';
-              h.title = s.style === 'ring' ? 'a corner of the ring’s box: drag it' : ('the ' + q[2] + ': drag it');
+              h.title = s.type === 'area' ? 'a corner of the click area: drag it'
+                : (s.style === 'ring' ? 'a corner of the ring’s box: drag it' : ('the ' + q[2] + ': drag it'));
               pbox.appendChild(h);
               grab(h, v.sel, q[2]);
             });
@@ -10606,7 +11022,7 @@ function gridWriteToT() {
           if (cb !== S || !it) { drag = null; return; }
           e.preventDefault();
           var dx = (e.clientX - drag.x) / drag.w * 100, dy = (e.clientY - drag.y) / drag.h * 100;
-          if (it.type === 'text') { it.x = lim(o.x + dx); it.y = lim(o.y + dy); }
+          if (it.type === 'text' || it.type === 'ans') { it.x = lim(o.x + dx); it.y = lim(o.y + dy); }   // (dev1343) an answer box too
           else if (drag.mode === 'tail') { it.x1 = lim(o.x1 + dx); it.y1 = lim(o.y1 + dy); }
           else if (drag.mode === 'tip') { it.x2 = lim(o.x2 + dx); it.y2 = lim(o.y2 + dy); }
           else {                                   // the whole arrow, kept inside the picture
