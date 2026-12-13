@@ -2551,7 +2551,7 @@
   // Lives at module scope so it survives Dictionary close/reopen, but is reset
   // to defaults if the page reloads (intentional — reload should feel fresh).
   let _dictState = {
-    viewMode: 'list',
+    viewMode: 'tree',   // (dev1367) was 'list', so every page reload lost the tree
     searchText: '',
     selectedId: null,
     keyboardFocusedId: null,
@@ -2868,8 +2868,30 @@
 
     // Top-level dispatch: render whichever view is active
     function renderView() {
+      _totals = null;
       if (viewMode === 'tree') renderTree();
       else renderList();
+    }
+
+    // (dev1367) Rows tagged with this or with anything under it: the number the
+    // "Show N videos" button gives. Counted once per drawing, for all tags.
+    let _totals = null;
+    function totalCountFor(id) {
+      if (!_totals) {
+        _totals = new Map();
+        const up = new Map();
+        const upOf = x => {
+          if (!up.has(x)) up.set(x, [x, ...tagAncestors(x)]);
+          return up.get(x);
+        };
+        if (typeof data !== 'undefined') data.forEach(r => {
+          if (!Array.isArray(r.tags) || !r.tags.length) return;
+          const all = new Set();
+          r.tags.forEach(x => { if (x) upOf(x).forEach(a => all.add(a)); });
+          all.forEach(a => _totals.set(a, (_totals.get(a) || 0) + 1));
+        });
+      }
+      return _totals.get(id) || 0;
     }
 
     function useCountFor(id) {
@@ -2924,7 +2946,7 @@
         row.dataset.id = t.id;
         row.dataset.tagId = t.id;
         const color = kindColor(t);
-        const use = useCountFor(t.id);
+        const use = totalCountFor(t.id);
         const rank = t.rank ? ' · ' + t.rank : '';
         // The row used to print only the immediate parent, which is exactly the
         // one fact you already know. What you want to see is that a cuttlefish
@@ -2947,7 +2969,7 @@
           + '<span style="color:' + color + ';font-weight:bold;">' + escapeHtml(labelFor(t.id)) + '</span>'
           + '<span style="color:#666;font-size:10px;">' + escapeHtml(t.kind + rank) + '</span>'
           + '<span style="flex:1;"></span>'
-          + '<span style="color:#4af;font-size:10px;">' + use + ' vid</span>'
+          + '<span title="Rows tagged with this or with anything under it" style="color:#4af;font-size:10px;">' + use + ' vid</span>'
           + '</div>'
           + (linPaths.length
               ? '<div style="color:#5d6f80;font-size:10px;margin-top:2px;">↑ '
@@ -3000,6 +3022,11 @@
         // expandedNodes for good, so typing "a" left almost the whole tree open.
         matchedIds.forEach(id => tagAncestors(id).forEach(a => _searchOpen.add(a)));
       }
+      // (dev1367) The tag searched for by name, or the only match, opens by itself,
+      // so its subgroups are in sight.
+      matchedIds.forEach(id => {
+        if (matchedIds.size === 1 || labelFor(id).toLowerCase() === q) _searchOpen.add(id);
+      });
       _searchShow = q ? new Set([...matchedIds, ..._searchOpen]) : null;
 
       const totalTags = tagsArr.length;
@@ -3124,7 +3151,7 @@
       const isKbFocused = t.id === keyboardFocusedId;
       const isMatch = !q || matchedIds.has(t.id);
       const isCutSource = t.id === _cutTagId;
-      const use = useCountFor(t.id);
+      const use = totalCountFor(t.id);
       const color = kindColor(t);
 
       // Brightness model:
@@ -3172,7 +3199,7 @@
         ? ' <span style="color:#9a8;font-size:10px;">formerly <i>' + escapeHtml(t.formerly.slice(0,2).join(', ')) + '</i></span>'
         : '';
       const commonHint = t.common ? ' <span style="color:#678;font-size:10px;">(' + escapeHtml(t.common) + ')</span>' : '';
-      const useHint = use ? ' <span style="color:#4af;font-size:10px;">· ' + use + 'v</span>' : '';
+      const useHint = use ? ' <span title="Rows tagged with this or with anything under it" style="color:#4af;font-size:10px;">· ' + use + 'v</span>' : '';
       const kidsCount = kids.length ? ' <span style="color:#555;font-size:10px;">· ' + kids.length + '▾</span>' : '';
       const cutBadge = isCutSource ? ' <span style="color:#fc6;font-size:9px;">✂ cut</span>' : '';
       // A tag with two parents is drawn twice in this tree. Say so, rather than
@@ -3788,12 +3815,23 @@
       const el = selectedId && listEl.querySelector('[data-tag-id="' + selectedId + '"]');
       if (el) el.scrollIntoView({ block: 'center' });
     }
-    // F: the search text is D's only filter.
+    function showViewMode(mode) {
+      viewMode = mode;
+      const b = dictOverlay.querySelector('#view-toggle');
+      if (!b) return;
+      b.dataset.view = mode;
+      b.textContent = (mode === 'tree') ? '🌳 Tree' : '☰ List';
+      b.title = (mode === 'tree') ? 'Tree view — click for List' : 'List view — click for Tree';
+    }
+    // F: the search text is D's only filter. (dev1367) Always lands in the tree,
+    // at the selected tag, with that tag open.
     function clearFilters() {
       const had = !!search.value.trim();
       search.value = '';
       _searchClosed.clear();
+      showViewMode('tree');
       revealSelected();
+      if (selectedId) expandedNodes.add(selectedId);
       renderView();
       scrollSelectedIntoView();
       if (typeof toast === 'function') toast(had ? 'Filter cleared' : 'No filter to clear', 900);
@@ -4186,11 +4224,10 @@
     const _vbtn = dictOverlay.querySelector('#view-toggle');
     if (_vbtn) {
       _vbtn.addEventListener('click', () => {
-        viewMode = (viewMode === 'tree') ? 'list' : 'tree';
-        _vbtn.dataset.view = viewMode;
-        _vbtn.textContent = (viewMode === 'tree') ? '🌳 Tree' : '☰ List';
-        _vbtn.title = (viewMode === 'tree') ? 'Tree view — click for List' : 'List view — click for Tree';
+        showViewMode(viewMode === 'tree' ? 'list' : 'tree');
+        if (viewMode === 'tree') revealSelected();
         renderView();
+        scrollSelectedIntoView();
       });
     }
     dictOverlay.querySelector('#dictAdd').addEventListener('click', () => {
