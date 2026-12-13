@@ -7227,6 +7227,24 @@ function gridWriteToT() {
   // An answer whose words start with a number like 10,000 needs its place first.
   var OV_PAUSE_RE = /\(\s*(pause|text\s*arrows?|ask|quiz)\b\s*:?([^\n]*)\)/gi;
   var ASK_OK = "Right!", ASK_NO = "Not that one.", ASK_MISS = "Not there.", ASK_AGAIN = "Try again.";
+  // (dev1356) THE COUNTDOWN beside Next question / Continue (Phil: "5 second
+  // countdown square … clickable / tappable on phone so that it can be reset
+  // 1 - 20 seconds, holds for that person till reset"). Kept on the viewer's
+  // own device; where nothing can be stored, until the page is left.
+  var ASK_SECS = 5, ASK_SECS_MAX = 20, ASK_SECS_KEY = "sal-quiz-secs", askSecsN = null;
+  // A question is up this long (ms) before Space or a tap may play the video
+  // past it: one meant for the question before, that had just gone on by
+  // itself, would otherwise drop every question still to come.
+  var ASK_FRESH = 800;
+  function askSecs() {
+    var n = askSecsN;
+    if (n == null) { try { n = parseInt(localStorage.getItem(ASK_SECS_KEY), 10); } catch (_) {} }
+    return n >= 1 && n <= ASK_SECS_MAX ? n : ASK_SECS;
+  }
+  function askSecsSet(n) {
+    askSecsN = null;
+    try { localStorage.setItem(ASK_SECS_KEY, String(n)); } catch (_) { askSecsN = n; }
+  }
   var ASK_SLACK = 1.2;   // a click this little outside an area's oval still counts
   var PZ_WAIT = 4;   // (dev1316) the seconds a TextArrow waits when not said
   var PZ_KINDS = ["block", "line", "curve", "ring"];
@@ -8357,9 +8375,23 @@ function gridWriteToT() {
       + ".sal-pz-stack.inbox .sal-pz-hint{max-width:none;}"
       + ".sal-pz-fb.more{pointer-events:auto;max-height:70%;overflow:auto;cursor:default;}"
       + ".sal-pz-expl{margin-top:.5em;padding-top:.5em;border-top:1px solid rgba(255,255,255,.3);font-size:.92em;white-space:pre-wrap;}"
-      + ".sal-pz-go{display:inline-block;margin-top:.6em;padding:.25em .9em;border-radius:.4em;background:#2563eb;color:#fff;font-weight:600;"
+      // (dev1356) the button, the countdown square to its right (they stay in
+      // sight while a long text is scrolled), and the numbers 1-20 under them
+      + ".sal-pz-gorow{display:flex;gap:.5em;align-items:stretch;margin-top:.6em;position:sticky;bottom:0;}"
+      + ".sal-pz-go{display:flex;align-items:center;padding:.25em .9em;border-radius:.4em;background:#2563eb;color:#fff;font-weight:600;"
       + "cursor:pointer;pointer-events:auto;user-select:none;-webkit-user-select:none;}"
       + ".sal-pz-go:hover{background:#1d4ed8;}"
+      + ".sal-pz-sq{box-sizing:border-box;flex:none;display:flex;align-items:center;justify-content:center;width:1.95em;height:1.95em;min-width:34px;min-height:34px;"
+      + "border:2px solid #93c5fd;border-radius:.3em;background:#0c0e14;color:#fff;font-weight:700;font-variant-numeric:tabular-nums;line-height:1;"
+      + "cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:manipulation;}"
+      + ".sal-pz-sq:hover,.sal-pz-sq.on{background:#1e3a8a;border-color:#fff;}"
+      + ".sal-pz-fb.more.pick{max-height:96%;}"
+      + ".sal-pz-secs{margin-top:.5em;white-space:normal;}"
+      + ".sal-pz-secs>div{display:flex;flex-wrap:wrap;gap:4px;max-width:376px;margin-top:.3em;}"
+      + ".sal-pz-secs span{box-sizing:border-box;flex:none;display:flex;align-items:center;justify-content:center;width:34px;height:34px;font-size:15px;font-weight:600;line-height:1;"
+      + "border:1px solid rgba(255,255,255,.45);border-radius:5px;cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:manipulation;}"
+      + ".sal-pz-secs span:hover{border-color:#fff;background:#1e3a8a;}"
+      + ".sal-pz-secs span.on{background:#2563eb;border-color:#93c5fd;}"
       + ".sal-pz-area.ok{border:.28em solid #22c55e;box-shadow:0 0 0 2px rgba(0,0,0,.55),0 0 16px #22c55e;}"
       + ".sal-pz-area.no{border:.28em solid #ef4444;box-shadow:0 0 0 2px rgba(0,0,0,.55),0 0 16px #ef4444;}"
       + ".sal-pz-miss{position:absolute;transform:translate(-50%,-50%);color:#ef4444;font:700 2.2em/1 system-ui,Arial,sans-serif;"
@@ -8832,17 +8864,67 @@ function gridWriteToT() {
         // (dev1346) once it is answered: the explanatory text (after the right
         // answer only: it would give the answer away), and a button to go on
         // when there is that text to read or another question waits here
-        var ex = st.done && st.fb.ok && P.say && P.say.expl ? P.say.expl : "";
-        if (st.done && (ex || P.next)) {
+        var mo = askMore(st), ex = mo.ex, scr = null;
+        st.sq = null;
+        if (mo.go) {
           f.classList.add("more");
           if (ex) { var xd = document.createElement("div"); xd.className = "sal-pz-expl"; xd.textContent = ex; f.appendChild(xd); }
-          var gw = document.createElement("div"), go = document.createElement("span");
+          var gw = document.createElement("div"), go = document.createElement("span"), sq = document.createElement("span");
+          gw.className = "sal-pz-gorow";
           go.className = "sal-pz-go"; go.setAttribute("role", "button");
           go.textContent = P.next ? "Next question" : "Continue";
-          gw.appendChild(go); f.appendChild(gw);
+          // (dev1356) the seconds left; a click or a tap on it = choose how many
+          sq.className = "sal-pz-sq" + (st.pick ? " on" : ""); sq.setAttribute("role", "button");
+          sq.setAttribute("aria-label", "Seconds before it goes on by itself: " + askSecs() + ". Change");
+          sq.textContent = st.pick ? String(askSecs()) : askLeft(st);
+          gw.appendChild(go); gw.appendChild(sq); f.appendChild(gw);
+          if (st.pick) {
+            f.classList.add("pick");
+            var pk = document.createElement("div"), pr = document.createElement("div");
+            pk.className = "sal-pz-secs"; pk.textContent = "Seconds before it goes on by itself";
+            for (var n = 1; n <= ASK_SECS_MAX; n++) {
+              var ns = document.createElement("span");
+              ns.setAttribute("role", "button"); ns.setAttribute("data-s", n);
+              if (n === askSecs()) ns.className = "on";
+              ns.textContent = n; pr.appendChild(ns);
+            }
+            pk.appendChild(pr); f.appendChild(pk);
+            scr = f;
+          } else st.sq = sq;
         }
         askB.appendChild(f);
+        if (scr) scr.scrollTop = scr.scrollHeight;   // a long text: the numbers are under it
       }
+    };
+    // (dev1356) what stands under "Correct": ex = the explanatory text, go =
+    // whether there is a button to go on (with its countdown)
+    var askMore = function (st) {
+      var ex = st.done && st.fb && st.fb.ok && st.P.say && st.P.say.expl ? st.P.say.expl : "";
+      return { ex: ex, go: !!(st.done && (ex || st.P.next)) };
+    };
+    var askLeft = function (st) { return String(Math.max(1, Math.ceil(st.left / 1000))); };
+    // One step of the countdown, with every picture of the screen. true = it
+    // ran out and went on. It stands still while the numbers are up, while the
+    // panel draws its own copy, and in a tab that is out of sight (a step is
+    // never long).
+    var askTick = function () {
+      var st = askSt, now = performance.now(), d = Math.min(250, Math.max(0, now - st.lt));
+      st.lt = now;
+      if (S.quiet || st.pick) return false;
+      st.left -= d;
+      if (st.left <= 0) { askOn(); return true; }
+      if (st.sq) { var w = askLeft(st); if (st.sq.textContent !== w) st.sq.textContent = w; }
+      return false;
+    };
+    // The numbers 1-20 shown, or shut again; n = the one picked. The countdown
+    // then starts over.
+    var askPick = function (n) {
+      var st = askSt;
+      if (!st || st.left == null) return;
+      if (n >= 1 && n <= ASK_SECS_MAX) askSecsSet(n);
+      st.pick = !(st.pick || n);
+      if (!st.pick) { st.left = askSecs() * 1000; st.lt = performance.now(); }
+      askDraw();
     };
     var askOpen = function (P) {
       if (!askL) {
@@ -8862,7 +8944,14 @@ function gridWriteToT() {
           var st = askSt;
           if (!st || !S.hold) return;
           e.preventDefault();
-          if (st.done) { askOn(); return; }                 // a tap once it is over: on (dev1346: to the next question here, else the video)
+          if (st.done) {                                    // a tap once it is over: on (dev1346: to the next question here, else the video)
+            var at = e.target && e.target.closest ? e.target : null, sn = at && at.closest(".sal-pz-secs span");   // (dev1356)
+            if (sn) { askPick(+sn.getAttribute("data-s")); return; }
+            if (at && at.closest(".sal-pz-sq")) { askPick(); return; }
+            if (st.pick && !(at && at.closest(".sal-pz-go"))) return;   // beside a number: not a choice
+            askOn(); return;
+          }
+          if (performance.now() - st.at < ASK_FRESH / 2) return;   // (dev1356) meant for the question before
           if (e.target && e.target.closest && e.target.closest(".sal-pz-hint")) { askHint(); return; }   // (dev1347)
           var a = e.target && e.target.closest ? e.target.closest(".sal-pz-ans") : null;
           if (a) { askGive(+a.getAttribute("data-i"), null); return; }
@@ -8878,7 +8967,7 @@ function gridWriteToT() {
           if (any) askGive(hit, { x: px, y: py });
         });
       }
-      askSt = { P: P, marks: {}, fb: null, miss: null, done: false, tries: 0 };
+      askSt = { P: P, marks: {}, fb: null, miss: null, done: false, tries: 0, at: performance.now() };   // (dev1356) at; then doneAt, left / lt (the countdown), pick, sq
       askL.style.bottom = host.style.bottom || "0px";
       askL.style.display = S.quiet ? "none" : "block";
       askDraw();
@@ -8924,10 +9013,13 @@ function gridWriteToT() {
       choose(P, letter, rec);
       if (ok || out) {
         st.done = true;
-        // long enough to read what was said; Space or a tap goes on at once.
-        // (dev1346) Explanatory text is read at the viewer's own pace: it waits for the button.
-        S.hold.until = ok && sy && sy.expl ? Infinity
-          : performance.now() + Math.max(1800, Math.min(9000, 1200 + words.length * 60)) + (ok ? 0 : 1200);
+        st.doneAt = performance.now();
+        // long enough to read what was said; any key or a tap goes on at once.
+        // (dev1356) With a button to go on, the viewer's own countdown does it.
+        var btn = askMore(st).go;
+        if (btn) { st.left = askSecs() * 1000; st.lt = st.doneAt; }
+        S.hold.until = btn ? Infinity
+          : st.doneAt + Math.max(1800, Math.min(9000, 1200 + words.length * 60)) + (ok ? 0 : 1200);
       }
       askDraw();
     };
@@ -9025,6 +9117,12 @@ function gridWriteToT() {
         // (dev1346) a question that is done, with another one waiting at this
         // spot: Space (or ▶) brings that one up, the video stays where it is
         if (S.hold && S.hold.p.ask && askSt && askSt.done && S.hold.p.next) { askOn(); return; }
+        // (dev1356) …and one that came up this moment stays
+        if (S.hold && S.hold.p.ask && askSt && !askSt.done && performance.now() - askSt.at < ASK_FRESH) {
+          try { vid.pause(); } catch (_) {}
+          btnFix();
+          return;
+        }
         if (S.hold && S.hold.until === Infinity && !(askSt && askSt.done)) {
           if (S.hold.p.ask) choose(S.hold.p, "skip", { ask: true, right: false, tries: askSt ? askSt.tries : 0, skipped: true });   // (dev1343)
           else choose(S.hold.p, "tap");
@@ -9042,6 +9140,8 @@ function gridWriteToT() {
         if (ov !== S || !S.hold) return;
         if (!S.hold.p.ask && S.hold.until !== Infinity) return;
         var k = e.key || "", tg = e.target, tn = tg && tg.tagName;
+        var eat = function () { e.preventDefault(); e.stopImmediatePropagation(); return true; };
+        if (k === "Escape" && S.hold.p.ask && askSt && askSt.pick && !S.quiet) { askPick(); return eat(); }   // (dev1356) the numbers 1-20 are shut first
         if (!k || k === "Escape" || e.ctrlKey || e.altKey || e.metaKey) return;
         if (/^(Shift|Control|Alt|Meta|CapsLock|NumLock|ScrollLock|Fn|OS|Dead|Unidentified|F\d{1,2})$/.test(k)) return;
         if (tn === "INPUT" || tn === "TEXTAREA" || tn === "SELECT" || (tg && tg.isContentEditable)) return;
@@ -9049,17 +9149,29 @@ function gridWriteToT() {
         // its key. Everything else keeps its own work, so Space still plays
         // the video on (= no answer given).
         if (S.hold.p.ask) {
+          if (!askSt || S.quiet) return;
+          // (dev1356) once it is answered ANY key goes on, as the button does
+          // (Phil: "Enter key, space bar, or any keyboard activity"). Not the
+          // answer's own letter still held down, nor the volume keys. With the
+          // ControlOverlay panel open the panel's keys stay the panel's: there
+          // Space and Enter go on, and in its Go view every key but G.
+          if (askSt.done) {
+            var C = window.salCb, up = !!(C && C.isOpen && C.isOpen());
+            if (/^(Audio|Media|Volume|Microphone|Brightness|Launch|Browser|Print)/.test(k)) return;
+            if (up && k !== " " && k !== "Enter" && !(C.seeing && C.seeing() && !/^g$/i.test(k))) return;
+            if (!e.repeat && performance.now() - askSt.doneAt > 250) askOn();
+            return eat();
+          }
+          var age = performance.now() - askSt.at;
+          if ((k === " " || k === "Enter") && (e.repeat || age < ASK_FRESH)) return eat();   // (dev1356) it was meant for the question before
           // (dev1354) a picture or a text page has no ▶: Space goes on, and
           // without an answer it skips the question
-          if (vid.still && k === " " && askSt && !S.quiet) {
-            e.preventDefault(); e.stopImmediatePropagation();
-            if (!askSt.done) { choose(S.hold.p, "skip", { ask: true, right: false, tries: askSt.tries, skipped: true }); askSt.done = true; }
+          if (vid.still && k === " ") {
+            choose(S.hold.p, "skip", { ask: true, right: false, tries: askSt.tries, skipped: true });
+            askSt.done = true;
             askOn();
-            return true;
+            return eat();
           }
-          // (dev1346) once it is answered, Enter goes on (as the button does)
-          if (askSt && askSt.done && !S.quiet && k === "Enter") { e.preventDefault(); e.stopImmediatePropagation(); askOn(); return true; }
-          if (!askSt || askSt.done || S.quiet) return;
           var al = pzAnsList(S.hold.p.items);
           // (dev1347) H or ? = the hint (H is an answer's letter only when there are eight)
           if ((k === "?" || (/^h$/i.test(k) && al.length < 8)) && S.hold.p.items.some(function (q) { return q.type === "hint"; })) {
@@ -9069,9 +9181,8 @@ function gridWriteToT() {
           }
           var an = /^[a-h]$/i.test(k) ? k.toLowerCase().charCodeAt(0) - 97 : (/^[1-9]$/.test(k) ? +k - 1 : -1);
           if (an < 0 || an >= al.length) return;
-          e.preventDefault(); e.stopImmediatePropagation();
-          askGive(al[an], null);
-          return true;
+          if (!e.repeat && age > 300) askGive(al[an], null);   // (dev1356)
+          return eat();
         }
         e.preventDefault(); e.stopImmediatePropagation();
         var P = S.hold.p;
@@ -9091,7 +9202,8 @@ function gridWriteToT() {
       var t = vid.currentTime;
       if (pauses.length) {
         if (S.hold) {
-          if (performance.now() >= S.hold.until) { if (S.hold.p.ask) askOn(); else holdEnd(true); }   // (dev1346) a next question here first
+          if (S.hold.p.ask && askSt && askSt.done && askSt.left != null && askTick()) { /* (dev1356) the countdown ran out: it went on */ }
+          else if (performance.now() >= S.hold.until) { if (S.hold.p.ask) askOn(); else holdEnd(true); }   // (dev1346) a next question here first
           else {
             if (pzEl && pzHas(S.hold.p)) {
               pzPlace(S.hold.p, "hold");                                // the window changed size
@@ -14937,6 +15049,7 @@ function gridWriteToT() {
   window.salCb = {
     openXe: cbOpenXe, openV: cbOpenV, close: cbClose, step: cbStep,   // (dev1319) step
     isOpen: function () { return !!cb; },
+    seeing: function () { return !!(cb && cb.seen); },   // (dev1356) Go is on: the question is there as a viewer sees it
     mode: function () { return cb ? cb.mode : ''; },   // (dev1327) 'v' = the panel beside V, 'xe' = the box in Xe
     sheetUp: function () { return !!(cb && (cb.rec || cb.qbox)); },   // (dev1327) the recent-rows sheet is up (dev1344) or the question's text box
     // for the headless check of the reading and writing
