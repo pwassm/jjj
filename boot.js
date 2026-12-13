@@ -1180,7 +1180,7 @@ async function _showShareableMenu() {
   // Caches on first success; retries (leaves tagBlob null) while tags are still
   // loading. Includes label + common + aliases + facts so every facet of a tag is
   // searchable (was only label + common). (dev1148) `def` became facts1-3 +
-  // NameOrigin, read through tagsLib.factsText with the HTML stripped.
+  // read through tagsLib.factsText with the HTML stripped.
   // (dev0420) tagsLib (the API object) is assigned synchronously at script load,
   // but its DATA only fills in after the async tags.json fetch resolves. The
   // public greeting menu opens BEFORE that fetch lands, so "the object exists"

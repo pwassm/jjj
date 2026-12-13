@@ -19,8 +19,7 @@
  *   tags.json is an array: [meta, ...tagRecords] (SAL-style)
  *   Each tag record:
  *     { id, label, kind, rank?, parents:[], aliases?:[], formerly?:[], common?:"", authority?:"",
- *       facts1?:"", facts2?:"", facts3?:"", NameOrigin?:"", NameSay?:"",
- *       NameOriginEdited?:true, NameSayEdited?:true, NameOriginSrc?:[{name,url}] }
+ *       facts1?:"", facts2?:"", facts3?:"" }
  *   authority (dev1174) = who named it and when, "Rosenblatt & Cohen, 1986" (D: Named by/date).
  *   No extinct flag since dev1175: a taxon is extinct when its facts say "extinct".
  *   formerly (dev1116) = older scientific names the label replaced (Pleuroncodes
@@ -28,13 +27,11 @@
  *   but shown as "formerly" so an old name is told apart from a common-name variant.
  *   facts1-3 (dev1148) = HTML written in Xe v2; facts1 is the old `def`, renamed
  *   on load. A fact goes on the tag at the rank where it is TRUE — a family-wide
- *   fact once on the family, not repeated on every species. NameOrigin = how the
- *   binomial was given (plain text). NameSay = respelled pronunciation, one
- *   "Label: respelling" line per variant (US / GB / Classical), stress in CAPS.
- *   ABSENT vs '' matters for these five: absent = never written (the tags.json
+ *   fact once on the family, not repeated on every species.
+ *   ABSENT vs '' matters for these three: absent = never written (the tags.json
  *   write guard in core.js may backfill it from disk), '' = deliberately cleared.
- *   (dev1152) On a taxon the two name fields are looked up and saved by D
- *   itself; …Edited = Phil changed the looked-up text, so no look-up replaces it.
+ *   (dev1363) How a name is said and what it means is NOT on the tag any more: it is
+ *   in the Names screen, with separate entries for scientific and common names.
  *   Rules:
  *     - id is a slug (lowercase, a-z 0-9 and hyphens)
  *     - kind === "taxon" → at most ONE parent of kind taxon/root (its single
@@ -58,13 +55,14 @@
 
   // (dev1148) The prose fields a tag can carry. core.js's tags.json write guard
   // reads this list (tagsLib.TEXT_FIELDS) to know what to backfill from disk.
-  const TEXT_FIELDS = ['facts1', 'facts2', 'facts3', 'NameOrigin', 'NameSay'];
+  const TEXT_FIELDS = ['facts1', 'facts2', 'facts3'];
+  // (dev1363) Moved to the Names screen; dropped from every tag on load.
+  const OLD_NAME_FIELDS = ['NameOrigin', 'NameSay', 'NameOriginSrc', 'NameOriginEdited', 'NameSayEdited'];
 
-  // Searchable text of a tag's facts + name origin, tags stripped. NameSay is
-  // left out: respellings like "MOH-luh" only add junk matches.
+  // Searchable text of a tag's facts, tags stripped.
   function factsText(t) {
     if (!t) return '';
-    return ['facts1', 'facts2', 'facts3', 'NameOrigin'].map(f => t[f] || '').join(' ')
+    return TEXT_FIELDS.map(f => t[f] || '').join(' ')
       .replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
   }
 
@@ -97,26 +95,6 @@
       : String(h);
   }
 
-  // The respelling key behind D's "?" next to Name say. Based on Wikipedia's
-  // pronunciation respelling key, with "uh" where it uses ə — no IPA symbols.
-  const NAMESAY_KEY_HTML =
-    'Hyphens between syllables; the <b>stressed syllable in CAPITALS</b>. One line per variant, '
-    + 'usual one first: <code>US:</code> <code>GB:</code> <code>Classical:</code> — add a line only when it differs.'
-    + '<table>'
-    + '<tr><td>ee</td><td>s<b>ee</b></td></tr>'
-    + '<tr><td>eye / y</td><td><b>eye</b>, m<b>y</b> (SY = "sigh")</td></tr>'
-    + '<tr><td>ay</td><td>d<b>ay</b></td></tr>'
-    + '<tr><td>oh</td><td>g<b>o</b></td></tr>'
-    + '<tr><td>oo</td><td>f<b>oo</b>d</td></tr>'
-    + '<tr><td>ow</td><td>n<b>ow</b></td></tr>'
-    + '<tr><td>uh</td><td>the unstressed a in sof<b>a</b></td></tr>'
-    + '<tr><td>g</td><td>always hard, as in <b>g</b>et (soft g is written j)</td></tr>'
-    + '<tr><td>k / s</td><td>hard c / soft c (or<b>c</b>a → k, Or<b>c</b>inus → s)</td></tr>'
-    + '</table>';
-
-  // (dev1150) NameOrigin is plain text; a credit link is written [Wikipedia](https://…)
-  // so it reads fine in D's textarea. This turns it into HTML for display:
-  // escaped text, <br> per line, and only http(s) links become <a>.
   // (dev1177) Name origin in Latin letters only. Accents and umlauts stay; Greek
   // is written in Latin letters (ἄρθρον → arthron), and where Wikipedia already
   // gives the Latin form next to it ("ἄρθρον árthron") that one is kept. Other
@@ -158,13 +136,7 @@
     return s.replace(/\(\s*[“"]?\s*[”"]?\s*\)/g, '').replace(/[ \t]{2,}/g, ' ').replace(/ ([,.;:)])/g, '$1').trim();
   }
 
-  function nameOriginHtml(s) {
-    return escapeHtml(String(s || ''))
-      .replace(/\[([^\]\n]{1,80})\]\((https?:\/\/[^\s)]+)\)/g, (m, txt, url) =>
-        '<a href="' + url + '" target="_blank" rel="noopener" style="color:#68a;">' + txt + '</a>')
-      .replace(/\n/g, '<br>');
-  }
-
+  // (dev1363) The two look-ups below are used by the Names screen's 🔎 Look up.
   // ── Name origin lookup (dev1149) ───────────────────────────────────────────
   // A draft built only from sources, never invented:
   //   WoRMS (GBIF for land taxa) → "Described by Garman in 1888", plus "first
@@ -175,7 +147,7 @@
   // (dev1150) A species draft explains BOTH words: the genus (its Wiktionary
   // etymology, or for a compound like Rhinomuraena the parts: rhino- “nose” +
   // Muraena “moray eel”) and the epithet. Phil wants the whole binomial there.
-  // Wiktionary and WoRMS are fetched 50 names per request, so 🔎 Fill names over
+  // Wiktionary and WoRMS are fetched 50 names per request, so a look-up over
   // every taxon is a couple of dozen requests, not hundreds — Wikimedia answers
   // a burst of single-page calls with HTTP 429.
   const WT_LANG = { grc: 'Ancient Greek', la: 'Latin', 'la-new': 'New Latin', 'la-lat': 'Late Latin',
@@ -660,7 +632,7 @@
   // Drafts for many taxon tags. Returns Map id → { draft, sources, auth, ety, meaning, epithet, word }.
   // (dev1151) opts.deep — for the one tag D has open — also asks WoRMS for the
   // original combination and Wikipedia for sentences that explain the words.
-  // Both are a request per tag, so 🔎 Fill names over every taxon skips them.
+  // Both are a request per tag, so only opts.deep (one tag) asks for them.
   async function lookupNameOrigins(tags, onStep, opts) {
     const step = onStep || (() => {});
     const deep = !!(opts && opts.deep);
@@ -1334,28 +1306,15 @@
     return out;
   }
 
-  // D's auto-fill: one look-up per tag per session (keyed by label as well, so
-  // a renamed tag is looked up again). A failed look-up is forgotten.
-  // fresh (D's ↻ Look up / R) asks the services again.
-  const _autoCache = new Map();
-  function autoNameDraft(kind, t, fresh) {
-    const key = kind + '|' + t.id + '|' + t.label;
-    if (fresh) _autoCache.delete(key);
-    if (!_autoCache.has(key)) {
-      const p = (async () => {
-        const ti = window.taxonInfo;
-        if (ti && ti.load && ti.loaded && !ti.loaded()) await ti.load().catch(() => {});
-        const fails = _netFails;
-        const m = kind === 'origin' ? await lookupNameOrigins([t], null, { deep: true }) : await lookupNameSays([t], null, { mw: true });
-        const r = Object.assign({}, m.get(t.id) || {});
-        // A service that didn't answer: say so, and look again next time.
-        if (_netFails > fails) { r.incomplete = true; _autoCache.delete(key); }
-        return r;
-      })();
-      p.catch(() => _autoCache.delete(key));
-      _autoCache.set(key, p);
-    }
-    return _autoCache.get(key);
+  // (dev1363) Who named it and when, for an empty Named by/date. One try per tag a session.
+  const _authTried = new Set();
+  async function lookupAuthority(t) {
+    const name = String(t.label || '').trim();
+    if (!/^[A-Z][a-z-]+( [a-z-]+){0,2}$/.test(name) || _authTried.has(t.id + '|' + name)) return '';
+    _authTried.add(t.id + '|' + name);
+    const m = await _wormsAuthorities([{ name, lineage: _lineageLabels(t) }], () => {});
+    const a = m.get(name) || await _gbifAuthority(name);
+    return String((a && a.auth) || '').trim();
   }
 
   // ── public API ───────────────────────────────────────────────────────────
@@ -1429,7 +1388,6 @@
     lookupNameOrigins,
     lookupNameSays,
     ipaToRespell,
-    nameOriginHtml,
   };
 
   // Substring search across label, common name, and aliases.
@@ -1507,43 +1465,9 @@
       if (c.length !== t.aliases.length || c.some((x, i) => x !== t.aliases[i])) t.aliases = c;
       if (sink.authority && !t.authority) t.authority = sink.authority;
     });
-    // (dev1175) Name origin is how a taxon was named; who and when moved to
-    // Named by/date. Strip the old look-up's "Described by …" line once (flagged,
-    // so a line Phil types later stays), keeping an original name if it gave one.
-    // (dev1177) Looked-up Name origins in Latin letters (Phil's own text is left alone).
-    tagsArr.forEach(t => {
-      // (dev1181) Looked-up Name say: drop the "Respelling:" / "M-W:" labels.
-      if (typeof t.NameSay === 'string' && !t.NameSayEdited) {
-        const v = t.NameSay.split('\n')
-          .map(l => l.replace(/^Respelling \((US|GB|Classical)\):\s*/, '$1: ').replace(/^(?:Respelling|M-W):\s*/, ''))
-          .join('\n');
-        if (v !== t.NameSay) t.NameSay = v;
-      }
-      if (typeof t.NameOrigin === 'string' && !t.NameOriginEdited) {
-        let v = latinOnly(t.NameOrigin);
-        // (dev1180) " ([Wikipedia](url))" out of the text, into NameOriginSrc.
-        const urls = [];
-        v = v.replace(/\s*\(\[Wikipedia\]\((https?:\/\/[^)\s]+)\)\)/g, (m, u) => { urls.push(u); return ''; });
-        if (urls.length) {
-          const src = Array.isArray(t.NameOriginSrc) ? t.NameOriginSrc : [];
-          urls.forEach(u => { if (!src.some(x => x.url === u)) src.push({ name: 'Wikipedia', url: u }); });
-          t.NameOriginSrc = src;
-        }
-        if (v !== t.NameOrigin) t.NameOrigin = v;
-      }
-    });
-    if (tagsMeta && !tagsMeta._originWhoDone) {
-      tagsArr.forEach(t => {
-        if (typeof t.NameOrigin !== 'string' || !/^Described by /m.test(t.NameOrigin)) return;
-        const v = t.NameOrigin.split('\n').map(l => {
-          if (!/^Described by /.test(l)) return l;
-          const m = / as ([A-Z][a-z-]+(?: [a-z-]+){1,2})\.$/.exec(l.trim());
-          return m ? 'First described as ' + m[1] + '.' : null;
-        }).filter(l => l != null).join('\n').trim();
-        if (v) t.NameOrigin = v; else delete t.NameOrigin;
-      });
-      tagsMeta._originWhoDone = true;
-    }
+    // (dev1363) Pronunciation and etymology live in the Names screen. Done on every
+    // load, since a tab still open from before can write the old fields back once.
+    tagsArr.forEach(t => OLD_NAME_FIELDS.forEach(f => { delete t[f]; }));
     // (dev1175) The Extinct checkbox is gone: a taxon is extinct when its facts
     // say so. A ticked box becomes "Extinct." at the top of Facts 1.
     tagsArr.forEach(t => {
@@ -1576,7 +1500,7 @@
       tagsMeta._crustaceaDone = true;
     }
     if (tagsMeta && Array.isArray(tagsMeta._salColOrder)) {
-      const co = tagsMeta._salColOrder.map(c => c === 'def' ? 'facts1' : c);
+      const co = tagsMeta._salColOrder.map(c => c === 'def' ? 'facts1' : c).filter(c => !OLD_NAME_FIELDS.includes(c));
       let at = co.indexOf('facts1');
       if (at < 0) { co.push('facts1'); at = co.length - 1; }
       TEXT_FIELDS.slice(1).forEach(f => { if (!co.includes(f)) co.splice(++at, 0, f); });
@@ -2068,7 +1992,7 @@
   //   - every record tagged `from` becomes tagged `to` (dedup if already there)
   //   - `from`'s label + common + aliases become aliases of `to`
   //   - `from`'s children re-point their parent to `to`
-  //   - `from`'s common, facts1-3, NameOrigin, NameSay copied to `to` if `to` lacks them
+  //   - `from`'s common, facts1-3 copied to `to` if `to` lacks them
   //   - `from` is then deleted
   // Refuses if toId is a descendant of fromId (would create a cycle).
   // (dev1116) opts.asFormerly: `from` is an out-of-date name for `to`, so its
@@ -2112,7 +2036,6 @@
     TEXT_FIELDS.forEach(f => {
       if ((!to[f] || isBlankHtml(to[f])) && from[f] && !isBlankHtml(from[f])) {
         to[f] = from[f];
-        if (from[f + 'Edited']) to[f + 'Edited'] = true;     // (dev1152) Phil's own name text stays his
       }
     });
 
@@ -2889,8 +2812,6 @@
           style="padding:5px 12px;border:1px solid #6c9;background:rgba(0,80,55,0.45);color:#8ec;border-radius:5px;cursor:pointer;font-family:monospace;font-size:12px;">🌳 Normalize tree</button>
         <button id="dictTaxonInfo" title="Taxon info (dev0847) — short Wikipedia notes, common names and IUCN status per taxon, kept in taxoninfo.json. Opens the review panel: see what has been fetched, fetch what is missing, and resolve names that several kingdoms share."
           style="padding:5px 12px;border:1px solid #9bd;background:rgba(20,45,90,0.5);color:#9bd;border-radius:5px;cursor:pointer;font-family:monospace;font-size:12px;">📖 Taxon info</button>
-        <button id="dictFillNames" title="Fill Name origin and Name say on every taxon that has none yet. Name origin: WoRMS/GBIF + Wikidata (who named it, when) and Wiktionary (what the name means). Name say: only pronunciations Wikipedia or Wiktionary have published, in the ? respelling key. About 3–4 minutes for 600 taxa. Never touches one you have written or cleared. Opening a taxon looks its own two up again anyway (with Wikipedia sentences and the original name too) and saves them; R in D does it on demand."
-          style="padding:5px 12px;border:1px solid #4af;background:rgba(0,40,100,0.35);color:#8ef;border-radius:5px;cursor:pointer;font-family:monospace;font-size:12px;">🔎 Fill names</button>
         ${window.namesLib ? `<button id="dictNames" title="Names (Shift+D): how names are said and what they mean, scientific and common names apart"
           style="padding:5px 12px;border:1px solid #fc8;background:rgba(80,50,0,0.4);color:#fc8;border-radius:5px;cursor:pointer;font-family:monospace;font-size:12px;">🗣 Names</button>` : ''}
         <button id="dictClose" style="padding:5px 12px;border:1px solid #f66;background:rgba(80,0,0,0.4);color:#f88;border-radius:5px;cursor:pointer;font-family:monospace;font-size:12px;">✕ Close (Esc)</button>
@@ -3608,21 +3529,6 @@
           .de-facts-prev p, .de-facts-prev ul, .de-facts-prev ol { margin:.2em 0; }
           .de-facts-prev h1, .de-facts-prev h2, .de-facts-prev h3, .de-facts-prev h4 { font-size:1.1em; margin:.25em 0; color:#ff8; }
           .de-facts-prev img, .de-facts-prev video { max-width:100%; max-height:80px; }
-          #de-namesay-keybox table { border-collapse:collapse; margin-top:4px; }
-          #de-namesay-keybox td { padding:1px 10px 1px 0; }
-          #de-namesay-keybox td:first-child { font-family:monospace; color:#fff; }
-          .de-auto-note { color:#678; font:10.5px/1.5 system-ui,sans-serif; margin-top:2px; }
-          .de-auto-note:empty { display:none; }
-          #de-origin-auto { font-size:9.5px; color:#567; }
-          .de-auto-note a { color:#68a; }
-          .de-auto-note button { margin-left:4px; padding:0 6px; border:1px solid #456; background:#14142a; color:#9ab;
-            border-radius:3px; cursor:pointer; font:10px monospace; }
-          .de-name-btn { padding:4px 9px; border:1px solid #4af; background:rgba(0,40,100,0.35); color:#8ef; border-radius:4px;
-            cursor:pointer; font-family:monospace; font-size:11px; white-space:nowrap; }
-          .de-name-btn[hidden] { display:none; }
-          #dictEdit textarea[readonly] { color:#9ab !important; cursor:default; }
-          .de-name-flag { display:inline-block; margin-top:4px; padding:0 6px; border:1px solid #c94; border-radius:8px;
-            background:rgba(120,70,0,0.3); color:#fc8; font:10px/1.6 monospace; cursor:pointer; }
         </style>
         <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px;">
           <span style="font-size:17px;color:${kindColor(t)};font-weight:bold;">${escapeHtml(labelFor(t.id))}</span>
@@ -3681,32 +3587,6 @@
 
           ${window.namesLib ? `<label style="color:#fc8;padding-top:5px;" title="How this tag’s names are said and what they mean, kept in Names (Shift+D). Click one to open it.">🗣 Names</label>
           ${window.namesLib.rowHtml(id)}` : ''}
-
-          <label style="color:#6af;padding-top:5px;" title="How the name was made: what the Latin or Greek means, and the story of the name. Who and when go in Named by/date.">Name origin<span data-name-flag="origin"></span></label>
-          <div style="min-width:0;">
-            <div style="display:flex;gap:6px;align-items:flex-start;">
-              <textarea id="de-nameorigin" rows="3" placeholder="what the Latin or Greek means, and how the name came about"
-                style="flex:1;min-width:0;padding:5px 8px;background:#0a0a1a;border:1px solid #333;color:#ccc;border-radius:4px;font-family:system-ui,sans-serif;font-size:12px;outline:none;resize:vertical;">${escapeHtml(t.NameOrigin || '')}</textarea>
-              ${t.kind === 'taxon' ? `<div style="display:flex;flex-direction:column;gap:4px;">
-                <button data-name-edit="origin" title="Change the looked-up text. Once you change it and press ✓ Save it is yours: it is flagged “edited” and no look-up replaces it." class="de-name-btn">✎ Edit</button>
-                <button id="de-names-look" title="R — look Name origin and Name say up again now (WoRMS, GBIF, Wikidata, Wiktionary, Wikipedia) and save what is found. Fields flagged “edited” are left alone." class="de-name-btn">↻ Look up</button>
-              </div>` : ''}
-            </div>
-            <div id="de-origin-auto" class="de-auto-note"></div>
-            <div id="de-origin-inherit"></div>
-          </div>
-
-          <label style="color:#6af;padding-top:5px;" title="Respelled pronunciation, one line per variant">Name say<span data-name-flag="say"></span></label>
-          <div style="min-width:0;">
-            <div style="display:flex;gap:6px;align-items:flex-start;">
-              <textarea id="de-namesay" rows="2" placeholder="e.g. for Orcinus orca:&#10;US: or-SY-nuhs OR-kuh · GB: aw-SY-nuhs AW-kuh"
-                style="flex:1;min-width:0;padding:5px 8px;background:#0a0a1a;border:1px solid #333;color:#fff;border-radius:4px;font-family:monospace;font-size:12px;outline:none;resize:vertical;">${escapeHtml(t.NameSay || '')}</textarea>
-              ${t.kind === 'taxon' ? `<button data-name-edit="say" title="Change the looked-up pronunciation. Once you change it and press ✓ Save it is flagged “edited” and no look-up replaces it." class="de-name-btn">✎ Edit</button>` : ''}
-              <button id="de-namesay-key" title="Respelling key" style="padding:4px 9px;border:1px solid #556;background:#14142a;color:#9ab;border-radius:4px;cursor:pointer;font-family:monospace;font-size:11px;">?</button>
-            </div>
-            <div id="de-namesay-auto" class="de-auto-note"></div>
-            <div id="de-namesay-keybox" style="display:none;margin-top:6px;padding:7px 10px;background:#0d0d1e;border:1px solid #345;border-radius:5px;color:#aab;font:11px/1.6 system-ui,sans-serif;">${NAMESAY_KEY_HTML}</div>
-          </div>
 
         </div>
 
@@ -3779,184 +3659,19 @@
       const namesRow = editEl.querySelector('[data-names-row]');
       if (namesRow && window.namesLib) window.namesLib.paintDRow(namesRow);
 
-      // ? shows the respelling key. NameSay is only ever a PUBLISHED
-      // pronunciation or Phil's own (the dev1149 rule respelling and the 🔊
-      // speech buttons were removed in dev1150 — Phil found both poor).
-      editEl.querySelector('#de-namesay-key').addEventListener('click', () => {
-        const k = editEl.querySelector('#de-namesay-keybox');
-        k.style.display = (k.style.display === 'none') ? 'block' : 'none';
-      });
-
-      // (dev1149) Name origin. Greyed below: the family's (and higher) origins.
-      // The genus is skipped under a species — its draft explains the genus too.
-      const originBox = editEl.querySelector('#de-nameorigin');
-      if (t.kind === 'taxon') {
-        const lw = String(t.label || '').trim().split(/\s+/);
-        const genusWord = lw.length > 1 ? lw[0] : null;
-        const inh = [];
-        let cur = t;
-        for (let hops = 0; hops < 3 && cur; hops++) {
-          const pid = (cur.parents || []).find(p => { const pt = byId.get(p); return pt && pt.kind === 'taxon'; });
-          cur = pid ? byId.get(pid) : null;
-          if (cur && cur.NameOrigin && cur.label !== genusWord) inh.push(cur);
-        }
-        // (dev1177) Phil: a higher rank's origin doesn't belong on this tag's page
-        // (Animalia under Arthropoda), so the greyed lines are no longer shown.
-        void inh;
-      }
-      // (dev1152) Name origin / Name say fill AND SAVE themselves for a taxon:
-      // no ↓ Use / + add, no ✓ Save. The first time a tag is opened in a session
-      // it is looked up again (0.4 s after opening, so arrowing down the list
-      // doesn't look up every row passed) and a better answer replaces the old.
-      // Text Phil changes is his: ✓ Save stores it with NameOriginEdited /
-      // NameSayEdited and no look-up touches it again until he clicks the
-      // "edited ✕" flag. A looked-up box is read-only until ✎ Edit (or a
-      // double-click), so a stray key can't turn it into an edit.
-      const sayBox = editEl.querySelector('#de-namesay');
-      const isTaxon = t.kind === 'taxon';
-      const NF = {
-        origin: { kind: 'origin', field: 'NameOrigin', box: originBox, note: editEl.querySelector('#de-origin-auto') },
-        say:    { kind: 'say',    field: 'NameSay',    box: sayBox,    note: editEl.querySelector('#de-namesay-auto') },
-      };
-      const live = () => selectedId === id && originBox.isConnected;
-      const srcLinks = srcs => (srcs || []).map(s => ({ ...s, name: s.name === 'Wikipedia' && (srcs || []).filter(x => x.name === 'Wikipedia').length > 1
-          ? 'Wikipedia: ' + decodeURIComponent(String(s.url).split('/wiki/')[1] || '').replace(/_/g, ' ') : s.name }))
-        .map(s => '<a href="' + escapeAttr(s.url) + '" target="_blank" rel="noopener">'
-        + escapeHtml(s.name) + '</a>').join(' · ');
-      const normName = (st, s) => st.kind === 'say'
-        ? String(s || '').split('\n').map(x => x.trim()).filter(Boolean).join('\n') : String(s || '').trim();
-      const MINE = 'Your text — look-ups leave it alone.';
-      const valueOf = (st, r) => (st.kind === 'origin' ? r && r.draft : r && (r.say || r.partial)) || '';
-      // (dev1177) Places to hear a name said, for Phil to type it from (links only).
-      const hearLinks = lbl => {
-        const q = String(lbl || '').trim();
-        const one = /^\S+$/.test(q);
-        return [['YouGlish', 'https://youglish.com/pronounce/' + encodeURIComponent(q.toLowerCase()) + '/english'],
-          one ? ['Merriam-Webster', 'https://www.merriam-webster.com/dictionary/' + encodeURIComponent(q.toLowerCase())] : null,
-          one ? ['Biology Online', 'https://www.biologyonline.com/dictionary/' + encodeURIComponent(q.toLowerCase())] : null,
-          ['Google', 'https://www.google.com/search?q=' + encodeURIComponent('how to pronounce ' + q)]]
-          .filter(Boolean).map(([n, u]) => '<a href="' + escapeAttr(u) + '" target="_blank" rel="noopener">' + n + '</a>').join(' · ');
-      };
-      const noteFor = (st, r) => {
-        const v = valueOf(st, r);
-        const retry = r && r.incomplete ? ' (A source didn’t answer — R looks again.)' : '';
-        if (st.kind === 'origin') {
-          return v ? 'Looked up: ' + srcLinks(r.sources) + ' — saved.' + retry
-            : retry ? 'A source didn’t answer — R looks again.'
-            : 'No source found for this name (WoRMS, GBIF, Wiktionary, Wikipedia) — ✎ type one.';
-        }
-        if (r && r.say) return 'From ' + srcLinks(r.sources) + ' — saved.'
-          + (r.mwAudio ? ' <button type="button" data-mw-audio="' + escapeAttr(r.mwAudio) + '" title="Play Merriam-Webster’s recording">▶ listen</button>' : '');
-        if (v) return 'Published for part of the name only (' + srcLinks(r.sources) + ') — <i>'
-          + escapeHtml(r.missing.join(', ')) + '</i> is left as spelled. Saved.';
-        return retry ? 'Wikipedia or Wiktionary didn’t answer — R looks again.'
-          : 'No published pronunciation (Wikipedia, Wiktionary) — ✎ type one with the ? key. Hear it: ' + hearLinks(t.label);
-      };
-      const show = (st, v) => {
-        st.box.value = v;
-        if (st.kind === 'say') st.box.rows = Math.max(2, v.split('\n').length);
-        if (st.box.scrollHeight > st.box.clientHeight) st.box.style.height = (st.box.scrollHeight + 4) + 'px';
-      };
-      // A look-up → the tag, saved at once. Never over Phil's own text, and
-      // never a blank over something already there (a source may be down).
-      // (dev1180) ▶ listen plays M-W's mp3 right here, no new window.
-      if (!editEl._mwAudioWired) {
-        editEl._mwAudioWired = true;
-        editEl.addEventListener('click', e => {
-          const b = e.target.closest && e.target.closest('[data-mw-audio]');
-          if (!b) return;
-          e.preventDefault();
-          if (window._salMwAudio) window._salMwAudio.pause();
-          window._salMwAudio = new Audio(b.dataset.mwAudio);
-          window._salMwAudio.play().catch(err => { if (typeof toast === 'function') toast('Could not play: ' + (err && err.message || err), 2500); });
-        });
-      }
-      const applyLook = (st, r) => {
-        const cur = byId.get(id);
-        const v = valueOf(st, r);
-        // (dev1174) The origin look-up found who named it: fill an empty Named by/date.
-        const aBox = editEl.querySelector('#de-authority');
-        const found = st.kind === 'origin' && r && r.auth && String(r.auth.auth || '').trim();
-        if (found && cur && !cur.authority && aBox && !aBox.value.trim()) {
+      // (dev1174, dev1363) An empty Named by/date fills and saves itself (WoRMS, else
+      // GBIF), 0.4 s after opening so arrowing down the list looks nothing up.
+      const authBox = editEl.querySelector('#de-authority');
+      if (t.kind === 'taxon' && !t.authority) setTimeout(() => {
+        const live = () => selectedId === id && authBox.isConnected;
+        if (!live()) return;
+        lookupAuthority(t).then(found => {
+          const cur = byId.get(id);
+          if (!found || !cur || cur.authority || (live() && authBox.value.trim())) return;
           updateTag(id, { authority: found });
-          if (live()) aBox.value = found;
-        }
-        if (cur && !cur[st.flagKey] && !st.typed && v && cur[st.field] !== v) {
-          const patch = { [st.field]: v };
-          if (st.kind === 'origin') patch.NameOriginSrc = (r.sources || []).map(x => ({ name: x.name, url: x.url }));
-          updateTag(id, patch);
-        }
-        if (!live()) return;
-        if (st.edited() || st.typed) { st.note.textContent = st.edited() ? MINE : ''; return; }
-        if (v) show(st, v);
-        st.note.innerHTML = noteFor(st, r);
-        st.paint();
-      };
-      const look = (fresh) => Object.values(NF).forEach(st => {
-        if (st.edited()) { st.note.textContent = MINE; return; }
-        st.note.textContent = '🔎 looking up…';
-        autoNameDraft(st.kind, t, fresh).then(r => applyLook(st, r))
-          .catch(e => { if (live()) st.note.textContent = 'Look-up failed: ' + (e && e.message || e); });
-      });
-      // "edited ✕": drop Phil's text and go back to the look-up.
-      const revert = async (st) => {
-        st.note.textContent = '🔎 looking up…';
-        const r = await autoNameDraft(st.kind, t).catch(() => ({ incomplete: true }));
-        const v = valueOf(st, r);
-        if (!v && r.incomplete) { if (live()) st.note.textContent = 'A source didn’t answer — click ✕ again.'; return; }
-        const cur = byId.get(id);
-        if (!cur) return;
-        delete cur[st.flagKey];
-        updateTag(id, { [st.field]: v });
-        if (!live()) return;
-        st.typed = false;
-        st.unlocked = false;
-        show(st, v);
-        st.note.innerHTML = noteFor(st, r);
-        st.paint();
-      };
-      Object.values(NF).forEach(st => {
-        st.flagKey = st.field + 'Edited';
-        st.typed = false;
-        st.unlocked = false;
-        st.flag = editEl.querySelector('[data-name-flag="' + st.kind + '"]');
-        st.editBtn = editEl.querySelector('[data-name-edit="' + st.kind + '"]');
-        st.edited = () => { const c = byId.get(id); return !!(c && c[st.flagKey]); };
-        st.paint = () => {
-          if (!isTaxon) return;
-          const mine = st.edited() || st.typed;
-          st.box.readOnly = !mine && !st.unlocked && !!st.box.value.trim();
-          if (st.editBtn) st.editBtn.hidden = !st.box.readOnly;
-          st.flag.innerHTML = mine ? '<br><span class="de-name-flag" title="'
-            + (st.edited() ? 'You changed this, so no look-up replaces it. Click to drop your text and use the looked-up one.'
-                           : 'Changed, not saved yet — ✓ Save makes it yours. Click to put the looked-up text back.')
-            + '">edited' + (st.edited() ? '' : ' •') + ' ✕</span>' : '';
-          const f = st.flag.querySelector('.de-name-flag');
-          if (f) f.addEventListener('click', () => revert(st));
-        };
-        st.unlock = () => {
-          st.unlocked = true;
-          st.paint();
-          st.box.focus();
-          st.box.setSelectionRange(st.box.value.length, st.box.value.length);
-        };
-        if (st.editBtn) st.editBtn.addEventListener('click', st.unlock);
-        st.box.addEventListener('dblclick', () => { if (st.box.readOnly) st.unlock(); });
-        st.box.addEventListener('input', () => { if (!st.typed) { st.typed = true; st.paint(); } });
-      });
-      if (isTaxon) {
-        Object.values(NF).forEach(st => { st.paint(); if (st.edited()) st.note.textContent = MINE; });
-        if (!NF.origin.edited() || !NF.say.edited()) setTimeout(() => { if (live()) look(false); }, 400);
-      }
-      // ↻ Look up (R): ask the services again now.
-      const lookBtn = editEl.querySelector('#de-names-look');
-      if (lookBtn) lookBtn.addEventListener('click', () => {
-        if (NF.origin.edited() && NF.say.edited()) {
-          if (typeof toast === 'function') toast('Both are your own text — click an “edited ✕” flag to look one up again.', 2500);
-          return;
-        }
-        look(true);
-      });
+          if (live()) authBox.value = found;
+        }).catch(() => {});
+      }, 400);
 
       editEl.querySelector('#de-save').addEventListener('click', () => {
         const patch = {
@@ -3969,17 +3684,8 @@
           common:   editEl.querySelector('#de-common').value.trim(),
           authority: editEl.querySelector('#de-authority').value.trim()
         };
-        // facts1-3 are NOT in this patch — Xe saves them itself. (dev1152) A name
-        // field goes in only when its box differs from what is stored, and on a
-        // taxon that makes it Phil's (…Edited) — emptied too, so a rejected
-        // look-up doesn't come back. Looked-up text is already saved.
+        // facts1-3 are NOT in this patch — Xe saves them itself.
         const stored = byId.get(id) || t;
-        Object.values(NF).forEach(st => {
-          const v = normName(st, st.box.value);
-          if (v === normName(st, stored[st.field])) return;
-          patch[st.field] = v;
-          if (isTaxon) patch[st.flagKey] = true;
-        });
         // (dev1172) Unchanged, or only its case changed: that's Phil's capital, keep it.
         const storedCommon = String(stored.common || '');
         const caseOnly = patch.common.toLowerCase() === storedCommon.toLowerCase();
@@ -4107,55 +3813,6 @@
           window.taxonInfo.openPanel();
         } else if (typeof toast === 'function') {
           toast('taxoninfo.js not loaded', 2000);
-        }
-      });
-    }
-    // (dev1149) 🔎 Fill names — Name origin for every taxon that has NONE
-    // (absent, not ''), so a hand-written or cleared one is never touched.
-    // (dev1151) Name say too, wherever a published pronunciation exists.
-    // Writes once at the end (withBatchedSave). The open tag's boxes are only
-    // filled if still empty, so nothing typed there is replaced.
-    const fnBtn = dictOverlay.querySelector('#dictFillNames');
-    if (fnBtn) {
-      fnBtn.addEventListener('click', async () => {
-        const todo = tagsArr.filter(x => x.kind === 'taxon' && x.NameOrigin === undefined);
-        const todoSay = tagsArr.filter(x => x.kind === 'taxon' && x.NameSay === undefined);
-        const say = (s, ms) => { if (typeof toast === 'function') toast(s, ms || 8000); };
-        if (!todo.length && !todoSay.length) { say('Every taxon already has a Name origin and a Name say.', 2500); return; }
-        fnBtn.disabled = true;
-        say('🔎 Fill names: looking up ' + Math.max(todo.length, todoSay.length) + ' taxa — about '
-          + Math.max(5, Math.round(todo.length / 6 + todoSay.length / 4)) + ' s…');
-        try {
-          const ti = window.taxonInfo;
-          if (ti && ti.load && ti.loaded && !ti.loaded()) await ti.load().catch(() => {});
-          const res = todo.length ? await lookupNameOrigins(todo, s => say('🔎 Fill names (' + todo.length + '): ' + s)) : new Map();
-          const resSay = todoSay.length ? await lookupNameSays(todoSay, s => say('🔎 Fill names (' + todoSay.length + '): ' + s)) : new Map();
-          let n = 0, nSay = 0;
-          withBatchedSave(() => {
-            todo.forEach(x => {
-              const r = res.get(x.id), cur = byId.get(x.id);
-              if (r && r.draft && cur && cur.NameOrigin === undefined) {
-                updateTag(x.id, { NameOrigin: r.draft, NameOriginSrc: (r.sources || []).map(y => ({ name: y.name, url: y.url })) }); n++;
-              }
-              if (r && r.auth && r.auth.auth && cur && !cur.authority) updateTag(x.id, { authority: String(r.auth.auth).trim() });
-            });
-            todoSay.forEach(x => {
-              const r = resSay.get(x.id), cur = byId.get(x.id);
-              if (r && r.say && cur && cur.NameSay === undefined) { updateTag(x.id, { NameSay: r.say }); nSay++; }
-            });
-          });
-          if (selectedId && editEl) {
-            const cur = byId.get(selectedId);
-            const box = editEl.querySelector('#de-nameorigin'), sBox = editEl.querySelector('#de-namesay');
-            if (box && !box.value.trim() && cur && cur.NameOrigin) box.value = cur.NameOrigin;
-            if (sBox && !sBox.value.trim() && cur && cur.NameSay) sBox.value = cur.NameSay;
-          }
-          say('✓ Name origin filled on ' + n + ' of ' + todo.length + ' taxa; Name say on ' + nSay + ' of ' + todoSay.length
-            + (nSay < todoSay.length ? ' (the rest have no published pronunciation)' : '') + '.', 8000);
-        } catch (e) {
-          say('Fill names failed: ' + (e && e.message || e), 5000);
-        } finally {
-          fnBtn.disabled = false;
         }
       });
     }
@@ -4443,17 +4100,11 @@
 
       // (dev1152) Whenever the key isn't going into a text box:
       //   f = to the search (filter) box   F = clear the filter
-      //   R = look the open taxon's Name origin + Name say up again
       if (!e.ctrlKey && !e.altKey && !e.metaKey && !isTextField(ae) && !document.getElementById('treeCtxMenu')
-          && (e.key === 'f' || e.key === 'F' || e.key === 'r' || e.key === 'R')) {
+          && (e.key === 'f' || e.key === 'F')) {
         e.preventDefault(); e.stopPropagation();
         if (e.key === 'f') { search.focus(); search.select(); }
-        else if (e.key === 'F') clearFilters();
-        else {
-          const b = editEl.querySelector('#de-names-look');
-          if (b) b.click();
-          else if (typeof toast === 'function') toast('R looks up the names of the open taxon', 1500);
-        }
+        else clearFilters();
         return;
       }
 
@@ -6766,7 +6417,7 @@
   function seedDictionary() {
     const T = [];
     T.push({ _salMeta: true, _tagsVersion: 1,
-      _salColOrder: ['id','label','kind','rank','parents','aliases','formerly','common','facts1','facts2','facts3','NameOrigin','NameSay','extinct'],
+      _salColOrder: ['id','label','kind','rank','parents','aliases','formerly','common','facts1','facts2','facts3','extinct'],
       _salColWidths: { id:140, label:170, kind:70, rank:80, parents:200, aliases:220, formerly:170, common:140, facts1:320, extinct:60 }
     });
     // Roots

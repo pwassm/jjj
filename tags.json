@@ -14,8 +14,6 @@
       "facts1",
       "facts2",
       "facts3",
-      "NameOrigin",
-      "NameSay",
       "extinct"
     ],
     "_salColWidths": {
@@ -73,15 +71,7 @@
     ],
     "rank": "phylum",
     "aliases": [],
-    "NameSay": "ə-ˈnel-ə-də, a-\nuh-NEL-ih-duh",
-    "authority": "Lamarck, 1802 [as Annelides]",
-    "NameOrigin": "Annelida: From Latin annellus (“little ring”) ida.\nAnnelid translates to \"little ringed ones;\" literally, \"little ring-shaped.\" Annel + id = \"little ring\" + \"shape/form\". Annelid comes from the French annelés \"ringed ones\", derived from the Latin annulus \"little ring\" (itself derived from anus \"ring\").",
-    "NameOriginSrc": [
-      {
-        "name": "Wikipedia",
-        "url": "https://en.wikipedia.org/wiki/Annelid"
-      }
-    ]
+    "authority": "Lamarck, 1802 [as Annelides]"
   },
   {
     "id": "arthropoda",
@@ -92,15 +82,7 @@
     ],
     "rank": "phylum",
     "aliases": [],
-    "authority": "Gravenhorst, 1843",
-    "NameOrigin": "Arthropoda: From Ancient Greek arthron (“joint”) + pous (“foot”) + -a (“neuter plural suffix”).\nThe word arthropod comes from the Greek árthron 'joint', and poús (gen. podós) 'foot' or 'leg', which together mean \"jointed leg\", with the word \"arthropodes\" initially used in anatomical descriptions by Barthélemy Charles Joseph Dumortier published in 1832. The designation \"Arthropoda\" appears to have been first used in 1843 by the German zoologist Johann Ludwig Christian Gravenhorst (1777–1857). The origin of the name has been the subject of considerable confusion, with credit often given erroneously to Pierre André Latreille or Karl Theodor Ernst von Siebold instead, among various others.",
-    "NameSay": "är-ˈthräp-əd-ə\nar-THROP-uhd-uh",
-    "NameOriginSrc": [
-      {
-        "name": "Wikipedia",
-        "url": "https://en.wikipedia.org/wiki/Arthropod"
-      }
-    ]
+    "authority": "Gravenhorst, 1843"
   },
   {
     "id": "brachiopoda",
@@ -489,15 +471,7 @@
     "aliases": [
       "Crustacean"
     ],
-    "NameSay": "ˌkrəs-ˈtā-sh(ē-)ə\nkruh-STAY-shuh",
-    "authority": "Brünnich, 1772",
-    "NameOrigin": "Crustaceans (from Latin word \"crustacea\" meaning: \"those with shells\" or \"crusted ones\") are mandibulate arthropods that are traditionally a part of the paraphyletic subphylum Crustacea ().",
-    "NameOriginSrc": [
-      {
-        "name": "Wikipedia",
-        "url": "https://en.wikipedia.org/wiki/Crustacean"
-      }
-    ]
+    "authority": "Brünnich, 1772"
   },
   {
     "id": "chelicerata",
@@ -507,8 +481,7 @@
       "arthropoda"
     ],
     "rank": "subphylum",
-    "aliases": [],
-    "NameOrigin": "Chelicerata: From Ancient Greek chele (“jawbone”) + keras (“horn”)."
+    "aliases": []
   },
   {
     "id": "malacostraca",
@@ -519,15 +492,7 @@
     ],
     "rank": "class",
     "aliases": [],
-    "NameSay": "ma-luh-KOS-truh-kuh",
-    "authority": "Latreille, 1802",
-    "NameOrigin": "Malacostraca: New Latin, from Ancient Greek malakostraka, from malakos (“soft”) + ostrakon (“shell”).\nThe name Malacostraca is from Ancient Greek malakos (malakós) 'soft' and ostrakon (óstrakon) 'shell'. The word was used by Aristotle, who contrasted them with oysters, in comparison with which their shells are pliable.",
-    "NameOriginSrc": [
-      {
-        "name": "Wikipedia",
-        "url": "https://en.wikipedia.org/wiki/Malacostraca"
-      }
-    ]
+    "authority": "Latreille, 1802"
   },
   {
     "id": "amphipoda",
@@ -541,15 +506,7 @@
       "amphipod",
       "amphipods"
     ],
-    "authority": "Latreille, 1816",
-    "NameOrigin": "Amphipoda: New Latin, from Ancient Greek amphi (“all over, all around”) + pous (“foot”).\nThe name Amphipoda comes, via Neo-Latin amphipoda, from the Greek roots amphi 'on both/all sides' and pous 'foot'. This contrasts with the related Isopoda, which have a single kind of thoracic leg. Particularly among anglers, amphipods are known as freshwater shrimp, scuds, or sideswimmers. The common names relate to their swimming habits, described as \"scudding\" and often having the animal tilt to one side.",
-    "NameSay": "am-FIP-uh-duh",
-    "NameOriginSrc": [
-      {
-        "name": "Wikipedia",
-        "url": "https://en.wikipedia.org/wiki/Amphipoda"
-      }
-    ]
+    "authority": "Latreille, 1816"
   },
   {
     "id": "isopoda",
@@ -563,18 +520,7 @@
       "isopod",
       "isopod crustacean"
     ],
-    "authority": "Latreille, 1816",
-    "NameOrigin": "Isopoda: iso- + -poda, New Latin, from Ancient Greek isos (“equal”) and pous (“foot”).\nThe name Isopoda is derived from the Greek roots iso- (from ísos, meaning \"equal\") and -pod (from pod-, the stem of poús, genitive podós, meaning \"foot\"). This refers to the fact that they usually have seven pairs of similarly shaped legs, although some isopods have differentiated legs such as some asellotes and gnathiids.",
-    "NameOriginSrc": [
-      {
-        "name": "Wikipedia",
-        "url": "https://en.wikipedia.org/wiki/Isopoda"
-      },
-      {
-        "name": "Wiktionary",
-        "url": "https://en.wiktionary.org/wiki/Isopoda"
-      }
-    ]
+    "authority": "Latreille, 1816"
   },
   {
     "id": "caprellidae",
@@ -592,14 +538,7 @@
       "ghost shrimp"
     ],
     "facts1": "<p>Family of amphipod crustaceans with elongated slender bodies, typically clinging to algae or hydroids and moving in an inchworm fashion.</p>",
-    "authority": "Leach, 1814",
-    "NameOrigin": "Caprellidae: Caprella + idae.",
-    "NameOriginSrc": [
-      {
-        "name": "Wiktionary",
-        "url": "https://en.wiktionary.org/wiki/Caprellidae"
-      }
-    ]
+    "authority": "Leach, 1814"
   },
   {
     "id": "phtisica",
@@ -1039,9 +978,7 @@
       "mollusca"
     ],
     "rank": "class",
-    "aliases": [],
-    "NameSay": "seh-fuh-LOP-uh-duh",
-    "NameOrigin": "Cephalopoda: From cephalo- + -poda, from Ancient Greek kephale (“head”) + pous (“foot”)."
+    "aliases": []
   },
   {
     "id": "octopoda",
@@ -1131,14 +1068,7 @@
     "aliases": [
       "cambrian chelicerate"
     ],
-    "facts1": "<p>Extinct.</p>",
-    "NameOrigin": "The genus name is intended to mean “large chelicera” (chelicera literally meaning “claw-horn”) in Greek.",
-    "NameOriginSrc": [
-      {
-        "name": "Wikipedia",
-        "url": "https://en.wikipedia.org/wiki/Megachelicerax"
-      }
-    ]
+    "facts1": "<p>Extinct.</p>"
   },
   {
     "id": "megachelicerax-cousteaui",
@@ -1510,15 +1440,7 @@
     "aliases": [
       "Metazoa"
     ],
-    "rank": "kingdom",
-    "NameSay": "a-nih-MAY-lee-uh",
-    "NameOrigin": "Animalia: From Latin animal (“an animal, a living creature”).\nThe word animal comes from the Latin noun animal of the same meaning, which is itself derived from Latin animalis 'having breath or soul'. The biological definition includes all members of the kingdom Animalia. In colloquial usage, the term animal is often used to refer only to nonhuman animals. The term metazoa is derived from Ancient Greek meta 'after' (in biology, the prefix meta- stands for 'later') and zōia 'animals', plural of zōion 'animal'.",
-    "NameOriginSrc": [
-      {
-        "name": "Wikipedia",
-        "url": "https://en.wikipedia.org/wiki/Animal"
-      }
-    ]
+    "rank": "kingdom"
   },
   {
     "id": "cirolanidae",
@@ -2058,15 +1980,7 @@
     "aliases": [],
     "rank": "species",
     "common": "ocean sunfish, sunfish",
-    "NameSay": "MOH-luh MOH-luh",
-    "authority": "(Linnaeus, 1758)",
-    "NameOrigin": "Mola mola: the genus and the epithet are the same word.\nIts epithet mola is Latin for \"millstone\", which the fish resembles because of its gray color, rough texture, and rounded body.",
-    "NameOriginSrc": [
-      {
-        "name": "Wikipedia",
-        "url": "https://en.wikipedia.org/wiki/Ocean_sunfish"
-      }
-    ]
+    "authority": "(Linnaeus, 1758)"
   },
   {
     "id": "molidae",
@@ -2219,9 +2133,7 @@
     ],
     "aliases": [],
     "rank": "class",
-    "NameSay": "gas-TROP-uh-duh",
-    "authority": "Cuvier, 1795",
-    "NameOrigin": "Gastropoda: gastro- + -poda, New Latin, from Ancient Greek gaster (“stomach”) and pous (“foot”)."
+    "authority": "Cuvier, 1795"
   },
   {
     "id": "costasiellidae",
@@ -3603,15 +3515,7 @@
     ],
     "aliases": [],
     "rank": "class",
-    "NameSay": "POL-ee-pluh-KOF-er-uh",
-    "authority": "Gray, 1821",
-    "NameOrigin": "The name chiton is Neo-Latin derived from the Ancient Greek word khitōn, meaning tunic (which also is the source of the word chitin).",
-    "NameOriginSrc": [
-      {
-        "name": "Wikipedia",
-        "url": "https://en.wikipedia.org/wiki/Chiton"
-      }
-    ]
+    "authority": "Gray, 1821"
   },
   {
     "id": "chitonida",
@@ -3622,8 +3526,7 @@
     ],
     "aliases": [],
     "rank": "order",
-    "authority": "Thiele, 1910",
-    "NameOrigin": "Chitonida: Chiton + ida."
+    "authority": "Thiele, 1910"
   },
   {
     "id": "acanthochitonidae",
@@ -3634,10 +3537,8 @@
     ],
     "aliases": [],
     "rank": "family",
-    "NameOrigin": "",
     "authority": "Simroth, 1894 (1881)  Introduced as a replacement name for Acanthochitidae, because its type genus, Acanthochites, is a synonym of Acanthochiton [emendation of Acanthochitona]. Ashby [1925, Proceedings of the Royal Society of Victoria, new ser., 37(2): 178] discussed the nomenclature of Acanthochitidae vs. Acanthochitonidae and concluded that they are two different names with different authorship; however he missed the earliest introductions of both names. This is a situation, covered by Art. 40; Acanthochitonidae is in prevailing usage, and is conserved with the precedence of Acanthochitidae (1881)",
-    "common": "chiton",
-    "NameOriginEdited": true
+    "common": "chiton"
   },
   {
     "id": "cryptochiton",
@@ -4119,18 +4020,7 @@
     "aliases": [],
     "rank": "species",
     "common": "electric blue hermit crab",
-    "authority": "(H. Milne Edwards, 1836)",
-    "NameOrigin": "First described as Pagurus elegans.\nelegans: Latin, “fine, elegant, handsome; tasteful”.",
-    "NameOriginSrc": [
-      {
-        "name": "WoRMS",
-        "url": "https://www.marinespecies.org/aphia.php?p=taxdetails&id=208679"
-      },
-      {
-        "name": "Wiktionary",
-        "url": "https://en.wiktionary.org/wiki/elegans"
-      }
-    ]
+    "authority": "(H. Milne Edwards, 1836)"
   },
   {
     "id": "decapoda",
@@ -4141,14 +4031,7 @@
     ],
     "aliases": [],
     "rank": "order",
-    "authority": "Latreille, 1802",
-    "NameOrigin": "As the name Decapoda (from the Greek deka, deca-, \"ten\", and pous / podos, -pod, \"foot\") implies, ten of these appendages are considered legs.",
-    "NameOriginSrc": [
-      {
-        "name": "Wikipedia",
-        "url": "https://en.wikipedia.org/wiki/Decapod"
-      }
-    ]
+    "authority": "Latreille, 1802"
   },
   {
     "id": "diogenidae",
@@ -4192,15 +4075,7 @@
     ],
     "aliases": [],
     "rank": "class",
-    "NameSay": "by-VAL-vee-uh",
-    "authority": "Linnaeus, 1758",
-    "NameOrigin": "The name \"bivalve\" is derived from the Latin bis, meaning 'two', and valvae, meaning 'leaves of a door' (\"leaf\" is an older word for the main, movable part of a door.",
-    "NameOriginSrc": [
-      {
-        "name": "Wikipedia",
-        "url": "https://en.wikipedia.org/wiki/Bivalvia"
-      }
-    ]
+    "authority": "Linnaeus, 1758"
   },
   {
     "id": "limida",
@@ -4379,8 +4254,7 @@
       "malacostraca"
     ],
     "aliases": [],
-    "rank": "order",
-    "NameOrigin": "Stomatopoda: stomato- + -poda, New Latin, from Ancient Greek stoma (“mouth”) and pous (“foot”)."
+    "rank": "order"
   },
   {
     "id": "odontodactylidae",
@@ -4635,14 +4509,7 @@
     "aliases": [],
     "rank": "species",
     "common": "Darwin's frog",
-    "NameOrigin": "Rhinoderma: rhino- (“nose”) + -derma (“skin”).\nThis means that R. darwinii will be more localized to certain habitats in the future.",
-    "authority": "Duméril & Bibron, 1841",
-    "NameOriginSrc": [
-      {
-        "name": "Wikipedia",
-        "url": "https://en.wikipedia.org/wiki/Darwin's_frog"
-      }
-    ]
+    "authority": "Duméril & Bibron, 1841"
   },
   {
     "id": "amphibia",
@@ -4662,15 +4529,7 @@
       "amphibia"
     ],
     "aliases": [],
-    "rank": "order",
-    "NameSay": "uh-NOOR-uh",
-    "NameOrigin": "A frog is any member of a diverse and largely semiaquatic group of short-bodied, tailless amphibian vertebrates composing the order Anura (coming from the Ancient Greek anoura, literally 'without tail').",
-    "NameOriginSrc": [
-      {
-        "name": "Wikipedia",
-        "url": "https://en.wikipedia.org/wiki/Frog"
-      }
-    ]
+    "rank": "order"
   },
   {
     "id": "rhinodermatidae",
@@ -5126,18 +4985,7 @@
     ],
     "aliases": [],
     "rank": "species",
-    "common": "weedy scorpionfish",
-    "NameOrigin": "First described as Scorpaena frondosa.\nThe genus name is a combination of rhino meaning \"snout\" and op meaning \"eye\", an allusion to he upturned snout and raised orbits of R. frondosa with the suffix ias which is used in some Greek names for fishes, for example Xiphias.\nThe specific name frondosa means \"branched or full of leaves\", an allusion to the fleshy tentacles which cover most of the body of this fish.",
-    "NameOriginSrc": [
-      {
-        "name": "Wikipedia",
-        "url": "https://en.wikipedia.org/wiki/Rhinopias"
-      },
-      {
-        "name": "Wikipedia",
-        "url": "https://en.wikipedia.org/wiki/Rhinopias_frondosa"
-      }
-    ]
+    "common": "weedy scorpionfish"
   },
   {
     "id": "scorpaeniformes",
@@ -5167,14 +5015,7 @@
       "scorpaenidae"
     ],
     "aliases": [],
-    "rank": "genus",
-    "NameOrigin": "The genus name is a combination of rhino meaning \"snout\" and op meaning \"eye\", an allusion to he upturned snout and raised orbits of R. frondosa with the suffix ias which is used in some Greek names for fishes, for example Xiphias.",
-    "NameOriginSrc": [
-      {
-        "name": "Wikipedia",
-        "url": "https://en.wikipedia.org/wiki/Rhinopias"
-      }
-    ]
+    "rank": "genus"
   },
   {
     "id": "rhinopias-aphanes",
@@ -5188,18 +5029,7 @@
     ],
     "rank": "species",
     "common": "lacy scorpionfish",
-    "NameOrigin": "The genus name is a combination of rhino meaning \"snout\" and op meaning \"eye\", an allusion to he upturned snout and raised orbits of R. frondosa with the suffix ias which is used in some Greek names for fishes, for example Xiphias.\nThe specific name aphanes means \"that which is unseen or inconspicuous\", an allusion to the camouflage created by its notable coloration and flaps of skin.",
-    "authority": "Eschmeyer, 1973",
-    "NameOriginSrc": [
-      {
-        "name": "Wikipedia",
-        "url": "https://en.wikipedia.org/wiki/Rhinopias"
-      },
-      {
-        "name": "Wikipedia",
-        "url": "https://en.wikipedia.org/wiki/Rhinopias_aphanes"
-      }
-    ]
+    "authority": "Eschmeyer, 1973"
   },
   {
     "id": "orectolobiformes",
@@ -6901,14 +6731,7 @@
     "aliases": [],
     "rank": "species",
     "common": "",
-    "authority": "Duffy, 1996",
-    "NameOrigin": "The species name \"regalis\" comes from the Latin regalis which means royal.",
-    "NameOriginSrc": [
-      {
-        "name": "Wikipedia",
-        "url": "https://en.wikipedia.org/wiki/Synalpheus_regalis"
-      }
-    ]
+    "authority": "Duffy, 1996"
   },
   {
     "id": "alpheidae",
@@ -7130,8 +6953,7 @@
       "elasmobranchii"
     ],
     "aliases": [],
-    "rank": "order",
-    "NameOrigin": "Rhinopristiformes: From Rhina + Pristis + -iformes, named after two typical genera of the order."
+    "rank": "order"
   },
   {
     "id": "rhinidae",
@@ -8017,23 +7839,7 @@
     "aliases": [],
     "rank": "species",
     "common": "armored or black-eyed hermit crab",
-    "NameSay": "PAG-yer-uhs armatus",
-    "authority": "(Dana, 1851)",
-    "NameOrigin": "First described as Bernhardus armatus.\nPagurus: Borrowed from Latin pagūrus (“a kind of crab”), from Ancient Greek pagouros (“crab”).\narmatus: Latin, “armed; equipped”.",
-    "NameOriginSrc": [
-      {
-        "name": "WoRMS",
-        "url": "https://www.marinespecies.org/aphia.php?p=taxdetails&id=366655"
-      },
-      {
-        "name": "Wikidata",
-        "url": "https://www.wikidata.org/wiki/Q1948810"
-      },
-      {
-        "name": "Wiktionary",
-        "url": "https://en.wiktionary.org/wiki/Pagurus"
-      }
-    ]
+    "authority": "(Dana, 1851)"
   },
   {
     "id": "paguridae",
@@ -8065,15 +7871,7 @@
     "aliases": [],
     "rank": "species",
     "common": "Prideaux hermit crab",
-    "NameSay": "PAG-yer-uhs prideaux",
-    "authority": "Leach, 1815",
-    "NameOrigin": "Pagurus: Borrowed from Latin pagūrus (“a kind of crab”), from Ancient Greek pagouros (“crab”).",
-    "NameOriginSrc": [
-      {
-        "name": "Wiktionary",
-        "url": "https://en.wiktionary.org/wiki/Pagurus"
-      }
-    ]
+    "authority": "Leach, 1815"
   },
   {
     "id": "pagurus-bernhardus",
@@ -8085,23 +7883,7 @@
     "aliases": [],
     "rank": "species",
     "common": "common hermit crab",
-    "NameSay": "PAG-yer-uhs bernhardus",
-    "authority": "(Linnaeus, 1758)",
-    "NameOrigin": "First described as Cancer bernhardus.\nPagurus: Borrowed from Latin pagūrus (“a kind of crab”), from Ancient Greek pagouros (“crab”).",
-    "NameOriginSrc": [
-      {
-        "name": "WoRMS",
-        "url": "https://www.marinespecies.org/aphia.php?p=taxdetails&id=107232"
-      },
-      {
-        "name": "Wikidata",
-        "url": "https://www.wikidata.org/wiki/Q1049402"
-      },
-      {
-        "name": "Wiktionary",
-        "url": "https://en.wiktionary.org/wiki/Pagurus"
-      }
-    ]
+    "authority": "(Linnaeus, 1758)"
   },
   {
     "id": "mobula-birostris",
@@ -8304,8 +8086,7 @@
     "rank": "species",
     "common": "ribbon eel",
     "facts1": "<p>Thin, ribbon-like body<br>Flared anterior nostrils look like horns<br>Like other morays often seen looking out from burrow</p>",
-    "facts2": "<p>Protandrous hermaphrodites, meaning initial sex male, later may become female</p>",
-    "NameOrigin": "Rhinomuraena: rhino- (“nose”) + Muraena (“moray eel”).\nquaesita: Latin “sought for; asked” (a form of quaesitus)."
+    "facts2": "<p>Protandrous hermaphrodites, meaning initial sex male, later may become female</p>"
   },
   {
     "id": "rhinomuraena",
@@ -8326,15 +8107,7 @@
     ],
     "aliases": [],
     "rank": "species",
-    "NameSay": "puh-LIB-ee-uhs henslowii",
-    "NameOrigin": "The genus name \"Polybius\" may be in reference to the Greek historian Polybius; the specific epithet henslowii honours John Stevens Henslow, Professor of Botany at Cambridge University, who had collected the specimens used by Leach from a herring fisherman in North Devon in 1817.",
-    "common": "Henslow's swimming crab",
-    "NameOriginSrc": [
-      {
-        "name": "Wikipedia",
-        "url": "https://en.wikipedia.org/wiki/Polybius_henslowii"
-      }
-    ]
+    "common": "Henslow's swimming crab"
   },
   {
     "id": "polybiidae",
@@ -8402,14 +8175,7 @@
     "aliases": [],
     "rank": "species",
     "authority": "Macpherson, Jones & Segonzac, 2005",
-    "common": "yeti crab",
-    "NameOrigin": "Macpherson et al. named the genus Kiwa after \"the god(dess) of the shellfish in the Polynesian mythology.\" Hirsuta is Latin for \"hairy.\"",
-    "NameOriginSrc": [
-      {
-        "name": "Wikipedia",
-        "url": "https://en.wikipedia.org/wiki/Kiwa_hirsuta"
-      }
-    ]
+    "common": "yeti crab"
   },
   {
     "id": "ogcocephalidae",
@@ -8421,13 +8187,6 @@
     "aliases": [],
     "rank": "family",
     "authority": "Gill, 1893",
-    "NameOrigin": "Ogcocephalidae: Ogcocephalus + idae.",
-    "NameOriginSrc": [
-      {
-        "name": "Wiktionary",
-        "url": "https://en.wiktionary.org/wiki/Ogcocephalidae"
-      }
-    ],
     "common": "batfishes"
   },
   {
@@ -8450,18 +8209,7 @@
     "aliases": [],
     "rank": "species",
     "authority": "Hubbs, 1958",
-    "common": "red lipped batfish",
-    "NameOrigin": "Ogcocephalus: From Ancient Greek onkos (“bulk, heap, weight; bend, angle, curve, hook”) + -cephalus (“head”).\nThe red-lipped batfish is a member of the genus Ogcocephalus (from Greek roots ogkos, \"hook\", and cephalus, \"head\"), an allusion to the pointed rostrum on the snout of the type species. The specific name refers to Charles Darwin, to mark the centenary of the publication of On the Origin of Species and to recognise the importance that the observations made on the Galápagos Islands had in developing the theory of island endemism.",
-    "NameOriginSrc": [
-      {
-        "name": "Wikipedia",
-        "url": "https://en.wikipedia.org/wiki/Red-lipped_batfish"
-      },
-      {
-        "name": "Wiktionary",
-        "url": "https://en.wiktionary.org/wiki/Ogcocephalus"
-      }
-    ]
+    "common": "red lipped batfish"
   },
   {
     "id": "batfish",
@@ -8500,14 +8248,7 @@
     "aliases": [],
     "rank": "species",
     "authority": "Günther, 1870",
-    "common": "garden eel",
-    "NameOrigin": "Heteroconger: hetero + Conger.",
-    "NameOriginSrc": [
-      {
-        "name": "Wiktionary",
-        "url": "https://en.wiktionary.org/wiki/Heteroconger"
-      }
-    ]
+    "common": "garden eel"
   },
   {
     "id": "zoea",
@@ -8526,13 +8267,6 @@
     "aliases": [],
     "rank": "species",
     "authority": "Forbes, 1839",
-    "NameOrigin": "Ophiura: From Ancient Greek ophis (“snake”) + Ancient Greek oura (“tail”) (referring to the serpent-like arms of the brittle star).\nalbida: Latin “white” (a form of albidus).",
-    "NameOriginSrc": [
-      {
-        "name": "Wiktionary",
-        "url": "https://en.wiktionary.org/wiki/Ophiura"
-      }
-    ],
     "common": "brittlestar"
   },
   {
@@ -8592,15 +8326,7 @@
     "aliases": [],
     "rank": "genus",
     "authority": "Linnaeus, 1758",
-    "common": "crab",
-    "NameOrigin": "Cancer: From Latin cancer (“crab”), from Ancient Greek karkinos (“crab”).",
-    "NameOriginSrc": [
-      {
-        "name": "Wiktionary",
-        "url": "https://en.wiktionary.org/wiki/Cancer"
-      }
-    ],
-    "NameSay": "ˈkan(t)-sər\nUS: KAN-ser\nGB: KAN-suh"
+    "common": "crab"
   },
   {
     "id": "porcelain-crab",
@@ -8609,7 +8335,6 @@
     "parents": [],
     "aliases": [],
     "rank": "species",
-    "NameSay": "ˈpōr-s(ə-)lən ˈkrab\nPOHR-sluhn KRAB",
     "common": ""
   },
   {
@@ -8650,8 +8375,7 @@
     "kind": "taxon",
     "parents": [],
     "aliases": [],
-    "rank": "species",
-    "NameSay": "ˈt(y)üb ˈman\nTOOB MAN"
+    "rank": "species"
   },
   {
     "id": "dance",
@@ -8670,22 +8394,6 @@
     "aliases": [],
     "rank": "species",
     "authority": "(Russell, 1964)",
-    "NameOrigin": "First described as Pelagia colorata.\nThe origin of the genus name Chrysaora lies in Greek mythology with Chrysaor, brother of Pegasus and son of Poseidon and Medusa.\ncolorata: Latin “coloured” (a form of coloratus).",
-    "NameOriginSrc": [
-      {
-        "name": "WoRMS",
-        "url": "https://www.marinespecies.org/aphia.php?p=taxdetails&id=287204"
-      },
-      {
-        "name": "Wikipedia",
-        "url": "https://en.wikipedia.org/wiki/Chrysaora"
-      },
-      {
-        "name": "Wiktionary",
-        "url": "https://en.wiktionary.org/wiki/coloratus"
-      }
-    ],
-    "NameSay": "KRY-say-aw-ruh colorata",
     "common": "purple-striped jellyfish"
   },
   {
@@ -8748,22 +8456,7 @@
     "aliases": [],
     "rank": "species",
     "authority": "(Linnaeus, 1758)",
-    "common": "tompot blenny",
-    "NameOrigin": "First described as Blennius gattorugine.\nThe specific name was first used by Francis Willughby in 1688 after he had observed these blennies in Venice and heard them called gatto ruggine which he translated as \"rusty cat\" or \"rust colour\", although he was afraid that he did not fully understand the name. However the actual name is gatto rusola or gotto rosula which is a local name for blennies in general along the Adriatic coast of Italy and which is a diminutive of gotto roso meaning \"thick throat\".",
-    "NameOriginSrc": [
-      {
-        "name": "WoRMS",
-        "url": "https://www.marinespecies.org/aphia.php?p=taxdetails&id=126770"
-      },
-      {
-        "name": "Wikidata",
-        "url": "https://www.wikidata.org/wiki/Q1419990"
-      },
-      {
-        "name": "Wikipedia",
-        "url": "https://en.wikipedia.org/wiki/Tompot_blenny"
-      }
-    ]
+    "common": "tompot blenny"
   },
   {
     "id": "carcinus-maenas",
@@ -8775,21 +8468,6 @@
     "aliases": [],
     "rank": "species",
     "authority": "(Linnaeus, 1758)",
-    "NameOrigin": "First described as Cancer maenas.\nCarcinus: New Latin, from Ancient Greek karkinos (“crab”).",
-    "NameOriginSrc": [
-      {
-        "name": "WoRMS",
-        "url": "https://www.marinespecies.org/aphia.php?p=taxdetails&id=107381"
-      },
-      {
-        "name": "Wikidata",
-        "url": "https://www.wikidata.org/wiki/Q27779"
-      },
-      {
-        "name": "Wiktionary",
-        "url": "https://en.wiktionary.org/wiki/Carcinus"
-      }
-    ],
     "common": "common shore crab"
   },
   {
@@ -8854,22 +8532,7 @@
     "aliases": [],
     "rank": "species",
     "authority": "(Linnaeus, 1758)",
-    "common": "angelshark",
-    "NameOrigin": "First described as Squalus squatina.\nSquatina squatina: the genus and the epithet are the same word.\nThe word squatina is the name for skate in Latin; it was made the genus name for all angel sharks by the French zoologist André Duméril in 1806.",
-    "NameOriginSrc": [
-      {
-        "name": "WoRMS",
-        "url": "https://www.marinespecies.org/aphia.php?p=taxdetails&id=105928"
-      },
-      {
-        "name": "Wikidata",
-        "url": "https://www.wikidata.org/wiki/Q578842"
-      },
-      {
-        "name": "Wikipedia",
-        "url": "https://en.wikipedia.org/wiki/Squatina_squatina"
-      }
-    ]
+    "common": "angelshark"
   },
   {
     "id": "cotylorhiza-tuberculata",
@@ -8881,14 +8544,7 @@
     "aliases": [],
     "rank": "species",
     "authority": "(Macri, 1778)",
-    "common": "fried egg jellyfish",
-    "NameOrigin": "tuberculata: Latin “warty, tuberculate” (a form of tuberculatus).",
-    "NameOriginSrc": [
-      {
-        "name": "Wiktionary",
-        "url": "https://en.wiktionary.org/wiki/tuberculatus"
-      }
-    ]
+    "common": "fried egg jellyfish"
   },
   {
     "id": "rhizostomeae",
@@ -8930,13 +8586,6 @@
     "aliases": [],
     "rank": "species",
     "authority": "Lacepède, 1801",
-    "NameOrigin": "The specific name chaetodonoides means having the form of Chaetodon which when Lacépède described this species referred to both butterflyfishes and marine angelfishes and is an allusion to the serrated operculum, similar to that of marine angelfish, and the then presumption of a close taxonomic relationship between this species and the genus Chaetodon.",
-    "NameOriginSrc": [
-      {
-        "name": "Wikipedia",
-        "url": "https://en.wikipedia.org/wiki/Plectorhinchus_chaetodonoides"
-      }
-    ],
     "common": "harlequin sweetlips"
   },
   {
@@ -8990,14 +8639,7 @@
     "aliases": [],
     "rank": "species",
     "common": "postidius igneus",
-    "authority": "Ariyama, 2011",
-    "NameOrigin": "igneus: Latin, “fiery, hot, on fire, burning; ardent, fervid, vehement”.",
-    "NameOriginSrc": [
-      {
-        "name": "Wiktionary",
-        "url": "https://en.wiktionary.org/wiki/igneus"
-      }
-    ]
+    "authority": "Ariyama, 2011"
   },
   {
     "id": "lady-bug-amphipod",
@@ -9049,22 +8691,7 @@
     "aliases": [],
     "rank": "species",
     "authority": "Olsen, 1913",
-    "common": "Bryde's whale",
-    "NameOrigin": "Balaenoptera: From Balaena (\"bowhead whale\", from Latin balaena (“whale”)) and Ancient Greek pteron (“wing”), a reference to the long wing-like side fins of certain whales.\nIn Japan, early whalers called it \"anchovy\" (, iwashi) or \"skipjack whale\" (, katsuo-kujira;). It preys on the anchovy and it was commonly associated with the skipjack. As modern whaling shifted to the Sanriku area, whalemen confused the sei whale with it; now iwashi-kujira (; \"anchovy whale\") only applies to the latter. Incidentally, anchovies are dominant prey for both species off Japan.\n†Balaenoptera taiwanica is named after Taiwan, where the fossil was found in the Pliocene-aged Cholan Formation.",
-    "NameOriginSrc": [
-      {
-        "name": "Wikipedia",
-        "url": "https://en.wikipedia.org/wiki/Bryde's_whale"
-      },
-      {
-        "name": "Wikipedia",
-        "url": "https://en.wikipedia.org/wiki/Balaenoptera"
-      },
-      {
-        "name": "Wiktionary",
-        "url": "https://en.wiktionary.org/wiki/Balaenoptera"
-      }
-    ]
+    "common": "Bryde's whale"
   },
   {
     "id": "contest-winner",
@@ -9072,7 +8699,6 @@
     "kind": "topic",
     "parents": [],
     "aliases": [],
-    "NameSay": "kən-ˈtest ˈwi-nər\nkuhn-TEST WIH-ner",
     "common": ""
   },
   {
@@ -9143,7 +8769,6 @@
       "contest-winner"
     ],
     "aliases": [],
-    "NameSay": "ˈma-(ˌ)thyü ˈsə-lə-vən\nMA-thyoo SUH-luh-vuhn",
     "common": ""
   },
   {
@@ -9554,14 +9179,7 @@
     "aliases": [],
     "rank": "species",
     "authority": "Grace, Doosey, Denton, Naylor, Bart & Maisey, 2019",
-    "common": "American pocket shark",
-    "NameOrigin": "mississippiensis: named after Mississippi.",
-    "NameOriginSrc": [
-      {
-        "name": "Wiktionary",
-        "url": "https://en.wiktionary.org/wiki/mississippiensis"
-      }
-    ]
+    "common": "American pocket shark"
   },
   {
     "id": "larger-pacific-striped-octopus",
@@ -9580,14 +9198,6 @@
     "aliases": [],
     "rank": "species",
     "authority": "Jatta, 1889",
-    "NameOrigin": "The alternative plural octopi is usually considered etymologically incorrect, because it wrongly assumes that octopus is a Latin second-declension -us noun or adjective when, in either Greek or Latin, it is a third-declension noun.",
-    "NameOriginSrc": [
-      {
-        "name": "Wikipedia",
-        "url": "https://en.wikipedia.org/wiki/Octopus"
-      }
-    ],
-    "NameSay": "OK-tuh-puus chierchiae",
     "common": "lesser Pacific striped octopus"
   },
   {
@@ -9636,13 +9246,6 @@
     "authority": "(Stimpson, 1857)",
     "formerly": [
       "Idotea resecata"
-    ],
-    "NameOrigin": "First described as Idotea resecata.",
-    "NameOriginSrc": [
-      {
-        "name": "WoRMS",
-        "url": "https://www.marinespecies.org/aphia.php?p=taxdetails&id=261978"
-      }
     ]
   },
   {
@@ -9675,22 +9278,7 @@
     "aliases": [],
     "rank": "species",
     "authority": "(Linnaeus, 1758)",
-    "common": "Sally lightfoot crab",
-    "NameOrigin": "First described as Cancer grapsus.\nGrapsus grapsus: the genus and the epithet are the same word.\n'Grapsus' is a New Latin modification of Greek 'grapsaios' meaning 'crab'.",
-    "NameOriginSrc": [
-      {
-        "name": "WoRMS",
-        "url": "https://www.marinespecies.org/aphia.php?p=taxdetails&id=422188"
-      },
-      {
-        "name": "Wikidata",
-        "url": "https://www.wikidata.org/wiki/Q181075"
-      },
-      {
-        "name": "Wikipedia",
-        "url": "https://en.wikipedia.org/wiki/Grapsus"
-      }
-    ]
+    "common": "Sally lightfoot crab"
   },
   {
     "id": "tautonym",
