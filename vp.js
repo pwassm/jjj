@@ -888,8 +888,14 @@ function gridOpenFullscreen(row, contained) {
   const _sfFreeze = _sfT != null && !!window.mountVideoFreeze
     && (window.isYouTubeLink(row.link) || !!(window.isDirectVideoLink && window.isDirectVideoLink(row.link)));
   const isVid = !_sfFreeze && isVideoRow(row);
+  const _qqPlay = window._vpQqPlay === row ? window._vpQqGo : null;   // (dev1357) this open only
+  window._vpQqPlay = null; window._vpQqGo = null;
 
-  if (isVid && row.link) {
+  if (_qqPlay) {
+    _vpQqStage(row, _qqPlay, content);
+    info.innerHTML = ''; info.style.cssText = 'display:none;';
+    fs.onclick = null;
+  } else if (isVid && row.link) {
     // VIDEO PLAYER
     // Default to playing from start if no VidRange defined
     const segs = window.parseVideoAsset(row.VidRange) || [{ start: 0, dur: 99999 }];
@@ -2376,6 +2382,12 @@ function gridOpenFullscreen(row, contained) {
       try {
         var idoc = iframe.contentDocument;
         if (idoc) idoc.addEventListener('keydown', function (ev) {
+          // (dev1357) a question row shown as its text: Ctrl+V plays it
+          if (ev.code === 'KeyV' && ev.ctrlKey && !ev.altKey && !ev.metaKey && !ev.shiftKey && _vpIsQq(window._vpCurrentRow)) {
+            ev.preventDefault();
+            if (!ev.repeat) { try { iframe.blur(); window.focus(); } catch (_) {} _vpQqToggle(); }
+            return;
+          }
           // (dev1354) the ControlOverlay panel, or a question over the page, is
           // asked first, as on the rest of the site
           if (window._vpStill && window._vpStill.kind === 'text') {
@@ -3906,7 +3918,7 @@ function _vpVcMountRow(host, vid, row, resume, skipOpen, retRow) {
 function _vpStillStart(row, kind, content, o) {
   window._vpStill = null;
   if (_vpNoExpandActive || document.getElementById('slideshowOverlay')) return null;
-  if (typeof window._salStill !== 'function' || !window._salStillRow || !window._salStillRow(row)) return null;
+  if (typeof window._salStill !== 'function' || !window._salStillRow || !(o.src || window._salStillRow(row))) return null;
   const host = document.createElement('div');
   host.id = 'vp-still-host';
   host.style.cssText = 'position:absolute;top:0;left:0;right:0;bottom:0;overflow:hidden;pointer-events:none;'
@@ -3915,11 +3927,121 @@ function _vpStillStart(row, kind, content, o) {
   const ready = () => host.clientWidth > 0 && host.clientHeight > 0 && (!o.ready || o.ready());
   const st = { row: row, kind: kind, host: host, vid: window._salStill(host, o.box || null, ready), away: false,
     reset: o.reset || (() => {}), blur: o.blur || (() => {}) };
-  st.mount = () => { try { if (typeof window.salOvMount === 'function') window.salOvMount(host, st.vid, row); } catch (e) { console.warn('[still]', e); } };
+  if (o.src) { st.play = true; st.vid.onAsk = o.onAsk; st.vid.onAskEnd = o.onAskEnd; }   // (dev1357) a question row played by itself
+  st.mount = () => { try { if (typeof window.salOvMount === 'function') window.salOvMount(host, st.vid, o.src || row); } catch (e) { console.warn('[still]', e); } };
   window._vpStill = st;
   if (window._vpStillPage) st.away = true; else st.mount();
   return st;
 }
+// (dev1357) A QUESTION ROW (ltype qq) PLAYED BY ITSELF (Phil: "play qq rows
+// with control-V"). Ctrl+V on T plays the focused one and comes back to T;
+// Ctrl+V in V, where such a row shows as its text, plays it and comes back to
+// the text. All its questions are asked one after the other, as on a picture
+// (Space skips one). Behind a question is what it is about, when its first line
+// names a picture row or a frame of a video file; else a plain page. It ends
+// with the last one, with No more quizzes, ✕, Esc, or Ctrl+V again.
+function _vpIsQq(row) { return !!row && String(row.ltype || '').trim().toLowerCase() === 'qq'; }
+function _vpQqList(row) {
+  const qq = window._salPz && window._salPz.qq;
+  return qq && typeof qq.play === 'function' ? qq.play(row) : { n: 0, left: 0 };
+}
+function _vpQqOpen(row, go) {
+  window._vpQqPlay = row; window._vpQqGo = go;
+  gridOpenFullscreen(row);
+  if (go.left && typeof toast === 'function') toast(go.left + (go.left > 1 ? ' click questions are' : ' click question is')
+    + ' left out: the picture to click on cannot be shown here', 3200);
+}
+const _VP_QQ_NONE = 'No question in this row has a right answer yet';
+// true = the key was used; false = not a question row (Ctrl+V keeps its paste)
+function _vpPlayQqFromT() {
+  let row = null;
+  if (typeof focus !== 'undefined' && focus !== null && typeof vr === 'function') {
+    const di = vr(focus.r);
+    if (di >= 0 && di < data.length) row = data[di];
+  }
+  if (!_vpIsQq(row)) return false;
+  const go = _vpQqList(row);
+  if (!go.n) {
+    // still being written: on the highlighted ftext cell the key pastes, as on any row
+    if (typeof visCols === 'function' && visCols()[focus.c] === 'ftext') return false;
+    if (typeof toast === 'function') toast(_VP_QQ_NONE, 2400);
+    return true;
+  }
+  const gOvl = document.getElementById('gridOverlay');
+  if (gOvl && gOvl.style.display !== 'flex') {
+    gOvl.style.display = 'flex';
+    window._vpForcedGridFromT = true;   // as V does: vpClose hides it again
+  }
+  go.back = '';
+  _vpQqOpen(row, go);
+  return true;
+}
+window._vpPlayQqFromT = _vpPlayQqFromT;
+// Ctrl+V in V: play the row that shows, or stop playing it
+function _vpQqToggle() {
+  const sl = window._vpStill, row = window._vpCurrentRow;
+  if (sl && sl.play) { sl.quit(); return; }
+  const go = _vpQqList(row);
+  if (!go.n) { if (typeof toast === 'function') toast(_VP_QQ_NONE, 2400); return; }
+  if (window._vpPopCtl) { try { window._vpPopCtl.destroy(); } catch (_) {} window._vpPopCtl = null; }
+  if (window._vpFitCtl) { try { window._vpFitCtl.destroy(); } catch (_) {} window._vpFitCtl = null; }
+  window._vpReaderMedia = null;
+  go.back = 'v';
+  _vpQqOpen(row, go);
+}
+// The page it is played on (gridOpenFullscreen)
+function _vpQqStage(row, go, content) {
+  content.style.background = '#0d1b26';
+  let el = null, key = '', st = null;
+  const drop = () => {
+    if (el && el.tagName === 'VIDEO') { try { el.pause(); el.removeAttribute('src'); el.load(); } catch (_) {} }
+    if (el) el.remove();
+    el = null; key = '';
+  };
+  const show = (P) => {
+    const p = P.ref ? go.pics[(P.ref.uid + '.' + P.ref.n).toLowerCase()] : null;
+    if (!p) { drop(); return; }
+    if (p.link !== key) {
+      drop();
+      key = p.link;
+      el = document.createElement(p.kind === 'video' ? 'video' : 'img');
+      if (p.kind === 'video') { el.muted = true; el.playsInline = true; el.preload = 'auto'; if (window.salLockDownVideo) window.salLockDownVideo(el); }
+      el.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none;';
+      el.src = p.link;
+      content.insertBefore(el, content.firstChild);
+    }
+    if (p.kind === 'video') {
+      const v = el, seek = () => { try { v.currentTime = p.t; } catch (_) {} };
+      if (v.readyState >= 1) seek(); else v.addEventListener('loadedmetadata', seek, { once: true });
+    }
+  };
+  const leave = () => {
+    if (!st || window._vpStill !== st) return;   // V shows something else by now
+    drop();
+    if (go.back === 'v') gridOpenFullscreen(row); else vpCloseX();
+  };
+  const x = document.createElement('button');
+  x.className = 'vp-btn';
+  x.innerHTML = '✕';
+  x.style.cssText = 'position:absolute;top:12px;right:14px;z-index:60;background:rgba(60,0,0,0.75);border-color:#f44;color:#f88;'
+    + 'padding:6px 14px;font-size:16px;touch-action:manipulation;';
+  x.addEventListener('click', leave);
+  content.appendChild(x);
+  st = _vpStillStart(row, 'qq', content, {
+    src: go.row,
+    // the whole page; its shape is the picture's, or a wide screen's, so the
+    // letters have a sensible size in any window
+    box: () => ({ x: 0, y: 0, w: content.clientWidth, h: content.clientHeight,
+      nw: (el && (el.naturalWidth || el.videoWidth)) || 16, nh: (el && (el.naturalHeight || el.videoHeight)) || 9 }),
+    onAsk: show,
+    onAskEnd: (quit) => {
+      if (!quit && typeof toast === 'function') toast('End of the quiz', 1600);
+      setTimeout(leave, 0);   // the question's own click or key is finished first
+    }
+  });
+  if (st) st.quit = leave; else x.addEventListener('click', () => vpCloseX());
+}
+
 // A text page of several pages: they belong to the first one.
 function _vpStillTurn(page) {
   window._vpStillPage = page;
@@ -3961,7 +4083,7 @@ function _vpCmdPanel(opt) {
   if (!cbx || typeof cbx.openV !== 'function') return;
   if (cbx.isOpen()) { cbx.close(); return; }
   if (typeof _isUserMode === 'function' && _isUserMode()) return;
-  if (window._vpStill) { _vpStillPanel(window._vpStill, opt); return; }   // (dev1354)
+  if (window._vpStill && !window._vpStill.play) { _vpStillPanel(window._vpStill, opt); return; }   // (dev1354)
   const st = _vpState, row = window._vpCurrentRow;
   const host = document.getElementById('grid-fs-video');
   const vid = st && st.player && st.player.el;
@@ -4043,7 +4165,7 @@ function _vpAltWheel(e) {
   const fs = document.getElementById('gridFullscreen');
   if (!fs || fs.style.display !== 'flex') return;
   const st = _vpState, vid = st && st.player && st.player.el;
-  if (window._vpStill) { if (e.ctrlKey) return; }   // (dev1354) a picture or a text page: its commands, no frames
+  if (window._vpStill) { if (e.ctrlKey || window._vpStill.play) return; }   // (dev1354) a picture or a text page: its commands, no frames
   else if (!st || st.isYT || !vid || vid.tagName !== 'VIDEO') return;
   const px = e.deltaMode === 1 ? e.deltaY * 33 : (e.deltaMode === 2 ? e.deltaY * 100 : e.deltaY);
   if (!px) return;
@@ -4406,6 +4528,22 @@ function vpClose() {
 
 function vpKeyHandler(e) {
   if (document.getElementById('gridFullscreen').style.display !== 'flex') return;
+
+  // (dev1357) A question row: Ctrl+V plays its questions, and stops playing
+  // them; Esc while they are played goes back to where that was started.
+  if (e.ctrlKey && !e.altKey && !e.metaKey && !e.shiftKey && e.code === 'KeyV' && _vpIsQq(window._vpCurrentRow)) {
+    const _t = e.target, _tag = _t && _t.tagName;
+    if (!(_tag === 'INPUT' || _tag === 'TEXTAREA' || (_t && _t.isContentEditable))) {
+      e.preventDefault(); e.stopImmediatePropagation();
+      if (!e.repeat) _vpQqToggle();
+      return;
+    }
+  }
+  if (e.key === 'Escape' && window._vpStill && window._vpStill.play) {
+    e.preventDefault(); e.stopImmediatePropagation();
+    window._vpStill.quit();
+    return;
+  }
 
   // (dev1308) Alt+V = the video commands panel beside the video. While it is
   // up it takes the keys itself (grid.js _salCbKey, called ahead of this

@@ -268,6 +268,16 @@ window.addEventListener('keydown', function(e) {
       if (typeof window._vpOpenCoFromT === 'function') window._vpOpenCoFromT();
       return false;
     }
+    // (dev1357) Ctrl+V on a question row (ltype qq) plays its questions (vp.js
+    // _vpPlayQqFromT). Any other row: nothing here, and on a highlighted ftext
+    // cell the key pastes (the paste listener below).
+    if (e.ctrlKey && !e.altKey && !e.metaKey && !e.shiftKey && e.code === 'KeyV' && !e.repeat && !_editing
+        && !document.getElementById('overlay')?.classList.contains('open')
+        && !['isStScreenOpen', 'isOScreenOpen', 'isXScreenOpen'].some(n => typeof window[n] === 'function' && window[n]())
+        && typeof window._vpPlayQqFromT === 'function' && window._vpPlayQqFromT()) {
+      e.preventDefault(); e.stopPropagation();
+      return false;
+    }
     // (dev0357→0358) Alt+F was tried as "unfilter" but the browser still opened
     // its native Alt+F menu on some setups — removed per user. Shift+F (handled
     // below in the bare-key dispatcher) remains the clear-all-filters hotkey.

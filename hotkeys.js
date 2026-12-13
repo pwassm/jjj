@@ -571,8 +571,12 @@ window.HOTKEYS = [
     desc: 'Over the table: mouse wheel down / up = the focused row moves one row down / up, as the arrow keys do (the annotate panel goes along), not a scroll of the screen. No focused row yet: the first notch takes the top row on the screen. To travel further: the scrollbar, PageUp / PageDown, Home / End. Shift+wheel and Ctrl+wheel are left to the browser.' },
 
   { label: 'Ctrl+V', group: 'Table', scope: 'T', dev: true,
+    impl: 'core.js keydown → vp.js _vpPlayQqFromT (dev1357)',
+    desc: 'On a QUESTION row (ltype qq), whichever cell is highlighted: play its questions, one after the other, on a page of their own. A question about a picture row or a frame of a video file has that picture behind it. Space skips one. The last one, No more quizzes, ✕, Esc or Ctrl+V again comes back to T. In V, where such a row shows as its text, the same key plays it and comes back to the text.' },
+
+  { label: 'Ctrl+V', group: 'Table', scope: 'T', dev: true,
     impl: 'core.js document paste listener (dev1243)',
-    desc: 'On a highlighted (single-clicked) ftext cell: paste the clipboard straight into that row’s ftext — no double-click, no editor opens. Copied web text keeps its paragraphs and links (cleaned the same way as a paste inside Xe); plain text becomes one paragraph per line. An empty ftext is filled; a filled one gets the paste added at the end, so nothing already there is lost. A cell open for typing keeps its normal paste.' },
+    desc: '(Not on a question row that has questions: there the key plays them.) On a highlighted (single-clicked) ftext cell: paste the clipboard straight into that row’s ftext — no double-click, no editor opens. Copied web text keeps its paragraphs and links (cleaned the same way as a paste inside Xe); plain text becomes one paragraph per line. An empty ftext is filled; a filled one gets the paste added at the end, so nothing already there is lost. A cell open for typing keeps its normal paste.' },
 
   { label: 'x', group: 'X screen', scope: 'X', dev: true,
     impl: 'x.js window-capture + core.js X bail (dev1285)',

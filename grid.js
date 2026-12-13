@@ -7881,6 +7881,38 @@ function gridWriteToT() {
     var v = qqItems(P);
     return { items: v.items, msg: v.msg, say: v.say, P: P, lines: sec.lines.slice() };
   }
+  // (dev1357) A QUESTION ROW PLAYED BY ITSELF (Phil: "play qq rows with
+  // control-V"; vp.js _vpPlayQqFromT, _vpQqStage). Every question of the row
+  // that can be answered, in the order it stands there. → { row (a stand-in
+  // whose text asks them one after the other), n (how many), left (click
+  // questions whose picture cannot be shown here), pics ({ "3307.1": { kind
+  // ("image" | "video"), link, t } }: what a question is about, when its first
+  // line names a picture row, or a video FILE row and a frame of it) }
+  function qqPlay(r) {
+    var out = { row: null, n: 0, left: 0, pics: {} }, L = [], had = {};
+    if (!r || r.UID == null || String(r.ltype || "").trim().toLowerCase() !== "qq" || typeof r.ftext !== "string") return out;
+    var uid = String(r.UID);
+    qqSecsOf(r).forEach(function (sec) {
+      var id = (uid + "." + sec.id).toLowerCase(), q = had[id] ? null : qqFind({ uid: uid, n: sec.id }, uid, 0);
+      if (!q) return;
+      had[id] = 1;
+      var pic = qqPic(q.P, uid);
+      if (q.P.nZone && !pic) { out.left++; return; }
+      if (pic) out.pics[id] = pic;
+      L.push("f0000 quiz " + uid + "." + sec.id);
+    });
+    out.n = L.length;
+    out.row = { UID: r.UID, ftext: L.join("<br>") };
+    return out;
+  }
+  function qqPic(P, own) {
+    var h = P ? (P.form === 2 ? P.head : P.src) : null;
+    if (!h || h.uid == null || String(h.uid).toLowerCase() === String(own).toLowerCase()) return null;
+    var r = qqRow(h.uid), link = r ? String(r.link || "").trim() : "";
+    if (!link) return null;
+    if (typeof window.isDirectVideoLink === "function" && window.isDirectVideoLink(link)) return { kind: "video", link: link, t: qqHeadSecs(h) || 0 };
+    return typeof window.rowMediaKind === "function" && window.rowMediaKind(r) === "image" ? { kind: "image", link: link, t: 0 } : null;
+  }
   // (dev1350) What ASKS a question is the line of the video that names it
   // ("f258 quiz 3303.4"), and nothing else. The first line of the question
   // (m or c, a row, a frame, four numbers) says what kind it is and which
@@ -8375,6 +8407,13 @@ function gridWriteToT() {
       + ".sal-pz-stack.inbox .sal-pz-hint{max-width:none;}"
       + ".sal-pz-fb.more{pointer-events:auto;max-height:70%;overflow:auto;cursor:default;}"
       + ".sal-pz-expl{margin-top:.5em;padding-top:.5em;border-top:1px solid rgba(255,255,255,.3);font-size:.92em;white-space:pre-wrap;}"
+      // (dev1357) No more quizzes: over the question, a colour nothing else
+      // here has, and the picture shows through it
+      + ".sal-pz-quit{position:absolute;box-sizing:border-box;width:max-content;display:flex;align-items:center;min-height:30px;padding:.2em .9em;border-radius:1.2em;"
+      + "background:rgba(134,25,143,.5);color:#fff;border:1px solid rgba(245,208,254,.85);line-height:1.2;font-weight:600;text-shadow:0 0 3px #000,0 1px 2px #000;"
+      + "font-family:system-ui,Segoe UI,Arial,sans-serif;cursor:pointer;pointer-events:auto;user-select:none;-webkit-user-select:none;touch-action:manipulation;}"
+      + ".sal-pz-quit:hover{background:rgba(134,25,143,.92);border-color:#fff;}"
+      + ".sal-pz-quit.top{left:50%;top:max(2%,8px);transform:translateX(-50%);}"
       // (dev1356) the button, the countdown square to its right (they stay in
       // sight while a long text is scrolled), and the numbers 1-20 under them
       + ".sal-pz-gorow{display:flex;gap:.5em;align-items:stretch;margin-top:.6em;position:sticky;bottom:0;}"
@@ -8419,7 +8458,7 @@ function gridWriteToT() {
       // (dev1347) the letters between its sections, and the guides beside them
       marks: qqMarks, guided: qqGuided, bare: qqBare, blank: qqBlank, turn: qqTurn,
       // (dev1346) the newer form: its first line read / written, the questions kept for a row, the usual words
-      type: qqHead, typeLine: qqHeadLine, secs: qqHeadSecs, fps: qqFps, forRow: qqFor, pickOf: qqPick, ok: QQ_OK, again: QQ_AGAIN, later: QQ_LATER, triesOf: qqTriesOf, gs: qqGs },
+      type: qqHead, typeLine: qqHeadLine, secs: qqHeadSecs, fps: qqFps, forRow: qqFor, pickOf: qqPick, ok: QQ_OK, again: QQ_AGAIN, later: QQ_LATER, triesOf: qqTriesOf, gs: qqGs, play: qqPlay },
     holding: function () { return !!(ov && ov.hold); },
     // (dev1352) for the panel: what is held now, and one put up / taken away by it
     held: function () { return ov && ov.hold ? ov.hold.p : null; },
@@ -8856,6 +8895,7 @@ function gridWriteToT() {
       // bottom makes room for it
       var mEl = pzEl ? pzEl.querySelector(".sal-pz-msg") : null, placed = !!(P.msg && P.msg.x != null && P.msg.y != null);
       if (mEl) mEl.style.visibility = st.fb && !placed ? "hidden" : "";
+      askQuit(st, H);
       if (st.fb) {
         var f = document.createElement("div");
         f.className = "sal-pz-fb " + (st.fb.ok ? "ok" : "no");
@@ -8895,6 +8935,37 @@ function gridWriteToT() {
         askB.appendChild(f);
         if (scr) scr.scrollTop = scr.scrollHeight;   // a long text: the numbers are under it
       }
+    };
+    // (dev1357) NO MORE QUIZZES (Phil: "different-color and maybe transparent
+    // button above each question"), right over the question. With no room over
+    // it the column is moved down for it, as far as there is room under it; a
+    // click question, which has no column, has it at the top of the picture.
+    // All in the page's own measures, so a phone held upright is right too.
+    var askQuit = function (st, H) {
+      var x = document.createElement("div"), k = askB.querySelector(".sal-pz-stack"), b = pzBox(host, vid);
+      x.className = "sal-pz-quit"; x.setAttribute("role", "button");
+      x.textContent = "No more quizzes";
+      x.style.fontSize = Math.max(12, Math.min(22, H * PZ_TEXT * 0.8)).toFixed(1) + "px";
+      if (!st.pick) x.style.zIndex = "1";   // over a long explanatory text, not over the numbers 1-20
+      askB.appendChild(x);
+      if (!k || !b) { x.classList.add("top"); return; }
+      var inb = k.classList.contains("inbox"), kh = k.offsetHeight, kt = k.offsetTop - (!inb && k.classList.contains("hasq") ? kh / 2 : 0);
+      var kl = k.offsetLeft - (inb ? 0 : k.offsetWidth / 2), xh = x.offsetHeight + 6, lo = 4 - b.y, hi = host.clientHeight - b.y - 4;
+      var down = Math.max(0, Math.min(lo + xh - kt, hi - kt - kh));
+      if (down > 0) k.style.marginTop = down.toFixed(1) + "px";
+      x.style.top = Math.max(lo, kt + down - xh).toFixed(1) + "px";
+      x.style.left = Math.max(4 - b.x, kl).toFixed(1) + "px";
+    };
+    // …pressed: this question goes and the ones still to come here with it. A
+    // video plays on and asks nothing more while it is open, a picture or a
+    // page is left as it is, a question row played by itself is left (vid.onAskEnd).
+    var askNone = function () {
+      var st = askSt;
+      if (!S.hold || !S.hold.p.ask || !st) return;
+      if (!st.done) choose(S.hold.p, "quit", { ask: true, right: false, tries: st.tries, skipped: true, quit: true });
+      // with the ControlOverlay panel open they are still wanted there
+      if (!(window.salCb && window.salCb.isOpen && window.salCb.isOpen())) S.noAsk = true;
+      holdEnd(true, true);
     };
     // (dev1356) what stands under "Correct": ex = the explanatory text, go =
     // whether there is a button to go on (with its countdown)
@@ -8944,6 +9015,7 @@ function gridWriteToT() {
           var st = askSt;
           if (!st || !S.hold) return;
           e.preventDefault();
+          if (e.target && e.target.closest && e.target.closest(".sal-pz-quit")) { askNone(); return; }   // (dev1357)
           if (st.done) {                                    // a tap once it is over: on (dev1346: to the next question here, else the video)
             var at = e.target && e.target.closest ? e.target : null, sn = at && at.closest(".sal-pz-secs span");   // (dev1356)
             if (sn) { askPick(+sn.getAttribute("data-s")); return; }
@@ -9054,6 +9126,7 @@ function gridWriteToT() {
         S.hold.until = Infinity;
         if (pzHas(P)) { pzMake(); pzKey = ""; pzPlace(P, "hold"); pzEl.style.opacity = S.quiet ? "0" : "1"; }
         else if (pzEl) pzEl.style.opacity = "0";
+        if (vid.onAsk) { try { vid.onAsk(P); } catch (_) {} }   // (dev1357) a question row played by itself: its picture
         askOpen(P);
         return;
       }
@@ -9063,8 +9136,9 @@ function gridWriteToT() {
       pzPlace(P, "hold");
       pzEl.style.opacity = S.quiet ? "0" : "1";
     };
-    var holdEnd = function (goOn) {
+    var holdEnd = function (goOn, quit) {
       if (!S.hold) return;
+      var asked = !!S.hold.p.ask;
       S.hold = null;
       if (pzEl) pzEl.style.opacity = "0";
       if (askSt) { askSt = null; if (askL) askL.style.display = "none"; if (askB) askB.textContent = ""; }   // (dev1343)
@@ -9072,6 +9146,7 @@ function gridWriteToT() {
         var p = vid.play(); if (p && p.catch) p.catch(function () {});
         btnFix();
       }
+      if (goOn && asked && vid.onAskEnd) { try { vid.onAskEnd(!!quit); } catch (_) {} }   // (dev1357)
     };
     // (dev1318) what the viewer did to go on from a wait 0 is kept as their
     // choice: window._salCoChoices (newest last), window._salCoChoice, and a
@@ -9221,6 +9296,7 @@ function gridWriteToT() {
           for (var hi = 0; hi < pauses.length; hi++) {
             var P = pauses[hi];
             if (P.chained) continue;   // (dev1346) comes up after the question before it, not by itself
+            if (P.ask && S.noAsk) continue;   // (dev1357) No more quizzes
             if (!P.armed) { if (Math.abs(t - P.t0) > 0.3) P.armed = true; continue; }
             // (dev1316) only when it comes from BEFORE the moment: started right
             // at it (G, then Space), the video plays on.
