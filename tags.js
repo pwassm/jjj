@@ -6159,6 +6159,17 @@
     });
   }
 
+  // (dev1366) The tag for one step of the chain: the taxon with that very name, else
+  // an alias of a taxon of the SAME rank. "octopus" is an alias of the order Octopoda,
+  // so the genus Octopus used to find the order and file it under Octopodidae: a loop.
+  function chainTagId(name, rank) {
+    const k = String(name || '').toLowerCase().trim();
+    const same = tagsArr.filter(x => x.kind === 'taxon' && String(x.label || '').toLowerCase().trim() === k);
+    if (same.length) return (same.find(x => x.rank === rank) || same[0]).id;
+    const x = byId.get(resolveInput(name));
+    return x && x.kind === 'taxon' && (!x.rank || x.rank === rank) ? x.id : null;
+  }
+
   async function applyChainImport(tagId, res, options) {
     options = options || {};
     const t = byId.get(tagId);
@@ -6177,7 +6188,7 @@
     let reusedCount = 0;
     for (const link of chain) {
       // Try to find existing tag matching this name (label, common, or alias)
-      const existingId = resolveInput(link.name);
+      const existingId = chainTagId(link.name, link.rank);
       if (existingId) {
         idsByRank[link.rank] = existingId;
         reusedCount++;

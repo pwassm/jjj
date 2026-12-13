@@ -239,7 +239,7 @@
     "label": "Micrognathozoa",
     "kind": "taxon",
     "parents": [
-      "life"
+      "animalia"
     ],
     "rank": "phylum",
     "aliases": []
@@ -259,7 +259,7 @@
     "label": "Monoblastozoa",
     "kind": "taxon",
     "parents": [
-      "life"
+      "animalia"
     ],
     "rank": "phylum",
     "aliases": []
@@ -299,7 +299,7 @@
     "label": "Onychophora",
     "kind": "taxon",
     "parents": [
-      "life"
+      "animalia"
     ],
     "rank": "phylum",
     "aliases": []
@@ -399,7 +399,7 @@
     "label": "Agmata",
     "kind": "taxon",
     "parents": [
-      "life"
+      "animalia"
     ],
     "rank": "phylum",
     "aliases": [],
@@ -410,7 +410,7 @@
     "label": "Petalonamae",
     "kind": "taxon",
     "parents": [
-      "life"
+      "animalia"
     ],
     "rank": "phylum",
     "aliases": [],
@@ -421,7 +421,7 @@
     "label": "Proarticulata",
     "kind": "taxon",
     "parents": [
-      "life"
+      "animalia"
     ],
     "rank": "phylum",
     "aliases": [],
@@ -432,7 +432,7 @@
     "label": "Saccorhytida",
     "kind": "taxon",
     "parents": [
-      "life"
+      "animalia"
     ],
     "rank": "phylum",
     "aliases": [],
@@ -443,7 +443,7 @@
     "label": "Trilobozoa",
     "kind": "taxon",
     "parents": [
-      "life"
+      "animalia"
     ],
     "rank": "phylum",
     "aliases": [],
@@ -454,7 +454,7 @@
     "label": "Vetulicolia",
     "kind": "taxon",
     "parents": [
-      "life"
+      "animalia"
     ],
     "rank": "phylum",
     "aliases": [],
@@ -488,7 +488,7 @@
     "label": "Malacostraca",
     "kind": "taxon",
     "parents": [
-      "arthropoda"
+      "crustacea"
     ],
     "rank": "class",
     "aliases": [],
@@ -600,7 +600,7 @@
     "label": "Notothenioidei",
     "kind": "taxon",
     "parents": [
-      "actinopterygii"
+      "perciformes"
     ],
     "rank": "suborder",
     "aliases": []
@@ -610,7 +610,7 @@
     "label": "Channichthyidae",
     "kind": "taxon",
     "parents": [
-      "perciformes"
+      "notothenioidei"
     ],
     "rank": "family",
     "aliases": [
@@ -646,7 +646,7 @@
     "label": "Polyprionidae",
     "kind": "taxon",
     "parents": [
-      "perciformes"
+      "pempheriformes"
     ],
     "rank": "family",
     "aliases": []
@@ -677,7 +677,7 @@
     "label": "Sebastidae",
     "kind": "taxon",
     "parents": [
-      "actinopterygii"
+      "perciformes"
     ],
     "rank": "family",
     "aliases": []
@@ -712,7 +712,7 @@
     "label": "Labridae",
     "kind": "taxon",
     "parents": [
-      "eupercaria-incertae-sedis"
+      "labriformes"
     ],
     "rank": "family",
     "aliases": [
@@ -803,7 +803,7 @@
     "label": "Enypniastes",
     "kind": "taxon",
     "parents": [
-      "holothuroidea"
+      "elasipodida"
     ],
     "rank": "genus",
     "aliases": []
@@ -981,11 +981,21 @@
     "aliases": []
   },
   {
+    "id": "octopus-genus",
+    "label": "Octopus",
+    "kind": "taxon",
+    "parents": [
+      "octopodidae"
+    ],
+    "aliases": [],
+    "rank": "genus"
+  },
+  {
     "id": "octopoda",
     "label": "Octopoda",
     "kind": "taxon",
     "parents": [
-      "octopodidae"
+      "cephalopoda"
     ],
     "rank": "order",
     "aliases": [
@@ -1543,7 +1553,7 @@
     "label": "Chaenopsidae",
     "kind": "taxon",
     "parents": [
-      "perciformes"
+      "blenniiformes"
     ],
     "aliases": [],
     "rank": "family"
@@ -1563,7 +1573,7 @@
     "label": "Tetraodontiformes",
     "kind": "taxon",
     "parents": [
-      "chordata"
+      "teleostei"
     ],
     "aliases": [],
     "rank": "order"
@@ -1903,7 +1913,7 @@
     "label": "Cetacea",
     "kind": "taxon",
     "parents": [
-      "mammalia"
+      "cetartiodactyla"
     ],
     "aliases": [],
     "rank": "order"
@@ -1944,7 +1954,7 @@
     "label": "Gobiidae",
     "kind": "taxon",
     "parents": [
-      "perciformes"
+      "gobiiformes"
     ],
     "aliases": [],
     "rank": "family"
@@ -2176,7 +2186,9 @@
     "parents": [
       "eunice"
     ],
-    "aliases": [],
+    "aliases": [
+      "Bobbit worm"
+    ],
     "rank": "species",
     "common": "bobbit-worm"
   },
@@ -2360,7 +2372,7 @@
     "label": "Vampyrellidae",
     "kind": "taxon",
     "parents": [
-      "aconchulinida"
+      "vampyrellida"
     ],
     "aliases": [],
     "rank": "family"
@@ -2411,7 +2423,7 @@
     "label": "Balaenopteridae",
     "kind": "taxon",
     "parents": [
-      "cetartiodactyla"
+      "cetacea"
     ],
     "aliases": [],
     "rank": "family"
@@ -3004,7 +3016,7 @@
     "label": "Odontomachus chelifer",
     "kind": "taxon",
     "parents": [
-      "life"
+      "formicidae"
     ],
     "aliases": [],
     "common": "trap jaw ant",
@@ -3150,7 +3162,7 @@
     "label": "Thermarces cerberus",
     "kind": "taxon",
     "parents": [
-      "life"
+      "perciformes"
     ],
     "aliases": [],
     "rank": "species",
@@ -3283,7 +3295,7 @@
     "label": "Chiton",
     "kind": "taxon",
     "parents": [
-      "life"
+      "chitonida"
     ],
     "aliases": [
       "Chiton (genus)"
@@ -3545,7 +3557,7 @@
     "label": "Cryptochiton",
     "kind": "taxon",
     "parents": [
-      "acanthochitonidae"
+      "mopaliidae"
     ],
     "aliases": [],
     "rank": "genus"
@@ -3728,7 +3740,7 @@
     "label": "Echeneidae",
     "kind": "taxon",
     "parents": [
-      "perciformes"
+      "carangiformes"
     ],
     "aliases": [],
     "rank": "family"
@@ -3994,7 +4006,7 @@
     "label": "Teleostei",
     "kind": "taxon",
     "parents": [
-      "chordata"
+      "actinopterygii"
     ],
     "aliases": [],
     "rank": "class"
@@ -4038,7 +4050,7 @@
     "label": "Diogenidae",
     "kind": "taxon",
     "parents": [
-      "decapoda"
+      "paguroidea"
     ],
     "aliases": [],
     "rank": "family",
@@ -4649,7 +4661,7 @@
     "label": "Cacatua",
     "kind": "taxon",
     "parents": [
-      "psittacidae"
+      "cacatuidae"
     ],
     "aliases": [],
     "rank": "genus"
@@ -4674,7 +4686,7 @@
     "label": "Nymphicus",
     "kind": "taxon",
     "parents": [
-      "psittacidae"
+      "cacatuidae"
     ],
     "aliases": [
       "Cockatiel"
@@ -5002,7 +5014,7 @@
     "label": "Scorpaenidae",
     "kind": "taxon",
     "parents": [
-      "scorpaeniformes"
+      "perciformes"
     ],
     "aliases": [],
     "rank": "family"
@@ -5242,7 +5254,7 @@
     "label": "Physalia physalis",
     "kind": "taxon",
     "parents": [
-      "hydrozoa"
+      "siphonophorae"
     ],
     "aliases": [],
     "rank": "species",
@@ -5441,7 +5453,7 @@
     "label": "Syngnathidae",
     "kind": "taxon",
     "parents": [
-      "gasterosteiformes"
+      "syngnathiformes"
     ],
     "aliases": [],
     "rank": "family"
@@ -5462,7 +5474,7 @@
     "label": "Syngnathiformes",
     "kind": "taxon",
     "parents": [
-      "chordata"
+      "teleostei"
     ],
     "aliases": [],
     "rank": "order"
@@ -5494,7 +5506,7 @@
     "label": "Liparidae",
     "kind": "taxon",
     "parents": [
-      "scorpaeniformes"
+      "perciformes"
     ],
     "aliases": [],
     "rank": "family",
@@ -5619,7 +5631,7 @@
     "label": "Caristiidae",
     "kind": "taxon",
     "parents": [
-      "perciformes"
+      "scombriformes"
     ],
     "aliases": [],
     "rank": "family"
@@ -5953,7 +5965,7 @@
     "label": "Octopus pallidus",
     "kind": "taxon",
     "parents": [
-      "octopoda"
+      "octopus-genus"
     ],
     "aliases": [],
     "rank": "species",
@@ -5975,7 +5987,7 @@
     "label": "Pollicipes",
     "kind": "taxon",
     "parents": [
-      "life"
+      "thoracica"
     ],
     "aliases": [],
     "rank": "genus",
@@ -5986,7 +5998,7 @@
     "label": "Octopus wolfi",
     "kind": "taxon",
     "parents": [
-      "octopoda"
+      "octopus-genus"
     ],
     "aliases": [],
     "rank": "species",
@@ -6071,7 +6083,7 @@
     "label": "Phalaropus",
     "kind": "taxon",
     "parents": [
-      "life"
+      "charadriiformes"
     ],
     "aliases": [],
     "rank": "genus",
@@ -6335,7 +6347,7 @@
     "label": "Lophius",
     "kind": "taxon",
     "parents": [
-      "life"
+      "lophiiformes"
     ],
     "aliases": [
       "Lophius vomerinus"
@@ -7113,12 +7125,11 @@
   {
     "id": "vitamin-k",
     "label": "Vitamin k",
-    "kind": "taxon",
+    "kind": "topic",
     "parents": [
       "supplements"
     ],
     "aliases": [],
-    "rank": "species",
     "common": ""
   },
   {
@@ -7252,17 +7263,18 @@
     "id": "balanidae",
     "label": "Balanidae",
     "kind": "taxon",
-    "parents": [],
+    "parents": [
+      "thoracica"
+    ],
     "aliases": [],
     "rank": "family"
   },
   {
     "id": "homer-simpson",
     "label": "Homer simpson",
-    "kind": "taxon",
+    "kind": "topic",
     "parents": [],
-    "aliases": [],
-    "rank": "species"
+    "aliases": []
   },
   {
     "id": "astropecten-polyacanthus",
@@ -7407,7 +7419,9 @@
     "id": "nanomia-bijuga",
     "label": "Nanomia bijuga",
     "kind": "taxon",
-    "parents": [],
+    "parents": [
+      "siphonophorae"
+    ],
     "aliases": [],
     "rank": "species",
     "common": "common siphonophore"
@@ -7487,14 +7501,6 @@
     "kind": "topic",
     "parents": [],
     "aliases": []
-  },
-  {
-    "id": "bobbit-worm",
-    "label": "Bobbit worm",
-    "kind": "taxon",
-    "parents": [],
-    "aliases": [],
-    "rank": "species"
   },
   {
     "id": "diehl-migration",
@@ -7645,7 +7651,7 @@
     "label": "Uranoscopidae",
     "kind": "taxon",
     "parents": [
-      "perciformes"
+      "uranoscopiformes"
     ],
     "aliases": [],
     "rank": "family",
@@ -7761,7 +7767,9 @@
     "id": "uranoscopus-sulphureus",
     "label": "Uranoscopus sulphureus",
     "kind": "taxon",
-    "parents": [],
+    "parents": [
+      "uranoscopidae"
+    ],
     "aliases": [],
     "rank": "species",
     "common": "whitemargin stargazer"
@@ -7846,7 +7854,7 @@
     "label": "Paguridae",
     "kind": "taxon",
     "parents": [
-      "decapoda"
+      "paguroidea"
     ],
     "aliases": [],
     "rank": "family"
@@ -8131,11 +8139,14 @@
   },
   {
     "id": "broadclub-cuttlefish",
-    "label": "Broadclub cuttlefish",
+    "label": "Sepia latimanus",
     "kind": "taxon",
-    "parents": [],
+    "parents": [
+      "sepia"
+    ],
     "aliases": [],
-    "rank": "species"
+    "rank": "species",
+    "common": "broadclub cuttlefish"
   },
   {
     "id": "transcriptfailed",
@@ -8329,22 +8340,15 @@
     "common": "crab"
   },
   {
-    "id": "porcelain-crab",
-    "label": "Porcelain crab",
-    "kind": "taxon",
-    "parents": [],
-    "aliases": [],
-    "rank": "species",
-    "common": ""
-  },
-  {
     "id": "porcellanidae",
     "label": "Porcellanidae",
     "kind": "taxon",
     "parents": [
       "decapoda"
     ],
-    "aliases": [],
+    "aliases": [
+      "Porcelain crab"
+    ],
     "rank": "family",
     "authority": "Haworth, 1825"
   },
@@ -8372,10 +8376,9 @@
   {
     "id": "tube-man",
     "label": "Tube man",
-    "kind": "taxon",
+    "kind": "topic",
     "parents": [],
-    "aliases": [],
-    "rank": "species"
+    "aliases": []
   },
   {
     "id": "dance",
@@ -8755,7 +8758,9 @@
     "id": "cyproideidae-sp",
     "label": "Cyproideidae sp",
     "kind": "taxon",
-    "parents": [],
+    "parents": [
+      "cyproideidae"
+    ],
     "aliases": [],
     "rank": "species",
     "authority": "J.L. Barnard, 1974",
@@ -9193,7 +9198,7 @@
     "label": "Octopus chierchiae",
     "kind": "taxon",
     "parents": [
-      "octopoda"
+      "octopus-genus"
     ],
     "aliases": [],
     "rank": "species",
@@ -9292,7 +9297,7 @@
     "label": "Pylochelidae",
     "kind": "taxon",
     "parents": [
-      "decapoda"
+      "paguroidea"
     ],
     "aliases": [],
     "rank": "family",
@@ -9306,5 +9311,126 @@
     "parents": [],
     "aliases": [],
     "common": ""
+  },
+  {
+    "id": "cacatuidae",
+    "label": "Cacatuidae",
+    "kind": "taxon",
+    "parents": [
+      "psittaciformes"
+    ],
+    "aliases": [],
+    "rank": "family"
+  },
+  {
+    "id": "mopaliidae",
+    "label": "Mopaliidae",
+    "kind": "taxon",
+    "parents": [
+      "chitonida"
+    ],
+    "aliases": [],
+    "rank": "family"
+  },
+  {
+    "id": "insecta",
+    "label": "Insecta",
+    "kind": "taxon",
+    "parents": [
+      "arthropoda"
+    ],
+    "aliases": [],
+    "rank": "class"
+  },
+  {
+    "id": "hymenoptera",
+    "label": "Hymenoptera",
+    "kind": "taxon",
+    "parents": [
+      "insecta"
+    ],
+    "aliases": [],
+    "rank": "order"
+  },
+  {
+    "id": "formicidae",
+    "label": "Formicidae",
+    "kind": "taxon",
+    "parents": [
+      "hymenoptera"
+    ],
+    "aliases": [],
+    "rank": "family"
+  },
+  {
+    "id": "gobiiformes",
+    "label": "Gobiiformes",
+    "kind": "taxon",
+    "parents": [
+      "teleostei"
+    ],
+    "aliases": [],
+    "rank": "order"
+  },
+  {
+    "id": "labriformes",
+    "label": "Labriformes",
+    "kind": "taxon",
+    "parents": [
+      "teleostei"
+    ],
+    "aliases": [],
+    "rank": "order"
+  },
+  {
+    "id": "carangiformes",
+    "label": "Carangiformes",
+    "kind": "taxon",
+    "parents": [
+      "teleostei"
+    ],
+    "aliases": [],
+    "rank": "order"
+  },
+  {
+    "id": "scombriformes",
+    "label": "Scombriformes",
+    "kind": "taxon",
+    "parents": [
+      "teleostei"
+    ],
+    "aliases": [],
+    "rank": "order"
+  },
+  {
+    "id": "pempheriformes",
+    "label": "Pempheriformes",
+    "kind": "taxon",
+    "parents": [
+      "teleostei"
+    ],
+    "aliases": [],
+    "rank": "order"
+  },
+  {
+    "id": "uranoscopiformes",
+    "label": "Uranoscopiformes",
+    "kind": "taxon",
+    "parents": [
+      "teleostei"
+    ],
+    "aliases": [],
+    "rank": "order"
+  },
+  {
+    "id": "taxon-decisions",
+    "label": "Taxon decisions",
+    "kind": "topic",
+    "parents": [
+      "other"
+    ],
+    "aliases": [],
+    "facts1": "<h3>Left alone on purpose (2026-12-13)</h3><p><b>WoRMS has a newer name; ours is kept for now</b></p><ul><li><i>Semicossyphus pulcher</i>: WoRMS says <i>Bodianus pulcher</i></li><li><i>Rhacochilus vacca</i>: WoRMS says <i>Phanerodon vacca</i></li><li><i>Oxyjulis californica</i>: WoRMS says <i>Halichoeres californicus</i></li><li><i>Vibrio paxillifer</i>: WoRMS says <i>Bacillaria paxillifera</i></li><li>Sebastidae: WoRMS now makes it a subfamily, Sebastinae, of Scorpaenidae</li></ul><p><b>Place not changed; sources differ</b></p><ul><li>Embiotocidae and Pomacentridae stay under Perciformes. WoRMS has them as Ovalentaria, order uncertain.</li><li>Sulidae stays under Suliformes. WoRMS uses Pelecaniformes.</li><li><i>Stereolepis</i> stays under Polyprionidae. WoRMS gives it its own family, Stereolepididae.</li><li>Pseudocerotidae stays under Turbellaria, a name WoRMS no longer accepts.</li><li>Single-celled groups: Aconchulinida, Labyrinthulea, Radiolaria, Collodaria, Foraminifera, Sarcodina, Bacillariophyceae and <i>Eupyxidicula</i>.</li></ul><p><b>Rank not changed</b></p><ul><li>Thoracica: class here, infraclass in WoRMS</li><li>Cetacea: order here, infraorder in WoRMS</li><li>Actinopterygii: class here, gigaclass in WoRMS</li><li>Anthozoa: class here, subphylum in WoRMS</li><li>Squamata: class here, order in WoRMS</li></ul><p><b>Now empty, kept</b></p><ul><li>Scorpaeniformes and Gasterosteiformes: WoRMS puts both inside Perciformes</li><li>Acanthochitonidae: <i>Cryptochiton</i> moved to Mopaliidae</li><li>Eupercaria incertae sedis: Labridae moved to Labriformes</li></ul>",
+    "facts2": "<h3>Decided (2026-12-13)</h3><ul><li>WoRMS is followed for placing a taxon. In-between ranks (subphylum, superfamily) are kept.</li><li>Onychophora, Monoblastozoa, Agmata, Petalonamae, Proarticulata, Saccorhytida, Trilobozoa and Vetulicolia are not in WoRMS; placed under Animalia.</li><li>Octopus is now a genus, but the word octopus typed as a tag still means the order Octopoda.</li><li>Bobbit worm was merged into <i>Eunice aphroditois</i>, and porcelain crab into Porcellanidae.</li><li>Broadclub cuttlefish is now <i>Sepia latimanus</i>.</li><li>Homer simpson, Tube man and Vitamin k are topics, not species.</li></ul>"
   }
 ]
