@@ -3144,6 +3144,92 @@
     editor.commands.focus();
   }
 
+  // (dev1358) Every highlight in the document off, folded and parked text
+  // included; words and all other formatting stay. One transaction = one undo.
+  function stripHighlights(editor) {
+    var state = editor.state, type = state.schema.marks.highlight, n = 0, prevEnd = -1;
+    state.doc.descendants(function (node, pos) {
+      if (!node.isInline || !type.isInSet(node.marks)) return;
+      if (pos !== prevEnd) n++;   // neighbouring pieces (a bold word inside) are one highlight
+      prevEnd = pos + node.nodeSize;
+    });
+    if (n) editor.view.dispatch(state.tr.removeMark(0, state.doc.content.size, type).removeStoredMark(type));
+    _toast(n ? (n + ' highlight' + (n === 1 ? '' : 's') + ' removed') : 'No highlighting in this text');
+    editor.view.focus();   // not commands.focus(): that scrolls to the cursor
+  }
+
+  // (dev1358) THE CURSOR. The browser's own bar is 1px with no way to widen it
+  // (caret-shape only offers bar / block / underscore, and block sits ON a
+  // letter), so this draws a steady 2px one between the letters and hides the
+  // browser's. It lies inside the scrolling box, beside ProseMirror's own
+  // element, so it scrolls with the text and is never part of it. If a place
+  // can't be measured, the browser's cursor shows again.
+  function _ownCaret(mount, editor) {
+    var bar = document.createElement('div');
+    bar.id = 'xe2Caret';
+    mount.appendChild(bar);
+    var raf = 0, how = '', clickY = 0, lastTop = null;
+
+    // Where a long line wraps, ONE position has two places: the end of the upper
+    // row and the start of the lower one. The browser doesn't say which it
+    // means, so go by what brought the cursor there.
+    function pick(view, pos) {
+      var lo = view.coordsAtPos(pos, 1), $p = view.state.doc.resolve(pos);
+      if (!$p.parentOffset || $p.parentOffset === $p.parent.content.size) return lo;
+      if (!($p.nodeBefore && $p.nodeBefore.isText && $p.nodeAfter && $p.nodeAfter.isText)) return lo;
+      var up = view.coordsAtPos(pos, -1);
+      if (up.bottom > lo.top + 2) return lo;   // same row: no wrap here
+      if (how === 'End') return up;
+      if (how === 'click') return clickY < (up.bottom + lo.top) / 2 ? up : lo;
+      if (how === 'ArrowDown' && lastTop !== null) return up.top + mount.scrollTop > lastTop + 2 ? up : lo;
+      if (how === 'ArrowUp' && lastTop !== null) return lo.top + mount.scrollTop < lastTop - 2 ? lo : up;
+      return lo;
+    }
+    function draw() {
+      raf = 0;
+      if (editor.isDestroyed || !bar.isConnected) return;
+      var view = editor.view, sel = view.state.selection, c = null;
+      var on = sel.empty && !!sel.$cursor && view.hasFocus() && document.hasFocus();
+      if (on) { try { c = pick(view, sel.head); } catch (_) {} }
+      var ok = !!c && c.bottom - c.top > 1;
+      mount.classList.toggle('xe2-owncaret', ok || !on);
+      bar.style.display = ok ? 'block' : 'none';
+      if (!ok) return;
+      var box = mount.getBoundingClientRect();
+      bar.style.left = (c.left - box.left - mount.clientLeft + mount.scrollLeft - 1) + 'px';
+      bar.style.top = (c.top - box.top - mount.clientTop + mount.scrollTop) + 'px';
+      bar.style.height = (c.bottom - c.top) + 'px';
+    }
+    function soon() { if (!raf) raf = requestAnimationFrame(draw); }
+    function onKey(e) {
+      if (/^(Shift|Control|Alt|Meta)$/.test(e.key)) return;
+      how = e.key;
+      // the row an up/down arrow starts from, measured in the text, since the key may scroll
+      lastTop = bar.style.display === 'block' ? bar.getBoundingClientRect().top + mount.scrollTop : null;
+      soon();
+    }
+    function onMouse(e) { how = 'click'; clickY = e.clientY; soon(); }
+
+    mount.addEventListener('keydown', onKey, true);
+    mount.addEventListener('keyup', soon, true);
+    mount.addEventListener('mousedown', onMouse, true);
+    mount.addEventListener('mouseup', soon, true);
+    mount.addEventListener('load', soon, true);             // a picture arriving moves the text
+    mount.addEventListener('loadedmetadata', soon, true);   // …and so does a clip
+    ['transaction', 'focus', 'blur'].forEach(function (n) { editor.on(n, soon); });
+    window.addEventListener('focus', soon);
+    window.addEventListener('blur', soon);
+    var ro = window.ResizeObserver ? new ResizeObserver(soon) : null;
+    if (ro) { ro.observe(mount); ro.observe(editor.view.dom); }
+    editor.on('destroy', function () {
+      if (raf) cancelAnimationFrame(raf);
+      if (ro) ro.disconnect();
+      window.removeEventListener('focus', soon);
+      window.removeEventListener('blur', soon);
+    });
+    soon();
+  }
+
   // ── toolbar spec: [label, title, handler(editor)] ; '|' = divider ────────────
   function toolbarSpec() {
     return [
@@ -3156,6 +3242,8 @@
       ['x<sup>2</sup>', 'Superscript — m², footnote numbers', function (e) { e.chain().focus().unsetMark('sub').toggleMark('sup').run(); }],
       ['x<sub>2</sub>', 'Subscript — CO₂, H₂O', function (e) { e.chain().focus().unsetMark('sup').toggleMark('sub').run(); }],
       ['<span style="background:#ffe066;color:#111;padding:0 3px;border-radius:2px;">H</span>', 'Highlight the selected words (yellow marker)', function (e) { e.chain().focus().toggleMark('highlight').run(); }],
+      // (dev1358)
+      ['<span style="background:#ffe066;color:#111;padding:0 3px;border-radius:2px;text-decoration:line-through;">H</span>&#10005;', 'Take ALL yellow highlighting out of this whole text, nothing else changes. No selection needed. Ctrl+Z brings it back.', function (e) { stripHighlights(e); }],
       ['<span style="color:#ff8c00;font-weight:bold;">A</span>&#9662;', 'Colour for the SELECTED WORDS only (the A▾ further right colours a whole section). The striped swatch takes the colour off.', function (e, btn) { showColorPicker(btn, 'sel'); }],
       ['|'],
       ['H1', 'Heading 1 — on a collapsible’s title line it sizes the title', function (e) { headingOrSummary(e, 1); }],
@@ -3241,10 +3329,13 @@
       '#xe2Overlay .xe2-btn:hover{background:#33335f;border-color:#6af;}',
       '#xe2Editor{flex:1;overflow:auto;padding:22px 26px;color:#eee;font-size:18px;line-height:1.5;outline:none;}',
       '#xe2Editor .ProseMirror{outline:none;min-height:100%;}',
-      // (dev0755) Fat, bright caret — v1 parity (#teEditor). The 1px default is
-      // easy to lose among floated media; caret-shape:block is progressive
-      // enhancement (Chromium 139+) and ignored elsewhere, caret-color is not.
-      '#xe2Editor .ProseMirror{caret-color:#ffcc33;caret-shape:block;}',
+      // (dev1358) The cursor is drawn by _ownCaret: 2px, steady, between letters.
+      // The dark edge keeps it visible on a yellow highlight. First rule = the
+      // browser's own, for a place _ownCaret can't measure.
+      '#xe2Editor{position:relative;}',
+      '#xe2Editor .ProseMirror{caret-color:#ffcc33;caret-animation:manual;}',
+      '#xe2Editor.xe2-owncaret .ProseMirror{caret-color:transparent;}',
+      '#xe2Caret{display:none;position:absolute;width:2px;background:#ffcc33;box-shadow:0 0 0 1px rgba(0,0,0,0.6);pointer-events:none;z-index:5;}',
       // (dev0592) Working, consistent heading ladder so H1/H2/H3 visibly change
       // size (dev0591's flatten made the buttons look like no-ops). Same em values
       // as the Xs/iframe/grid render → an H-level is the same size everywhere.
@@ -3661,6 +3752,7 @@
           _saveTimer = setTimeout(function () { doSave(); }, 1000);
         },
       });
+      _ownCaret(mount, _api.editor);   // (dev1358)
       // (dev1204) Before a single keystroke can be autosaved: would saving from
       // here lose anything that is in the field now? If so, hold every save
       // until the user has seen exactly what and chosen.
@@ -3742,6 +3834,7 @@
     // (dev0770) link building — exported so the "label;target" parse and the
     // V./C. → deep-link mapping can be exercised without driving a prompt().
     _setLink: setLink,
+    _stripHighlights: stripHighlights,   // (dev1358)
     _insertCite: insertCite,
     _salLinkHref: _salLinkHref,
     _salLinkShorthand: _salLinkShorthand,

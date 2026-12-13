@@ -591,7 +591,15 @@
       "skeleton shrimps",
       "ghost shrimp"
     ],
-    "facts1": "<p>Family of amphipod crustaceans with elongated slender bodies, typically clinging to algae or hydroids and moving in an inchworm fashion.</p>"
+    "facts1": "<p>Family of amphipod crustaceans with elongated slender bodies, typically clinging to algae or hydroids and moving in an inchworm fashion.</p>",
+    "authority": "Leach, 1814",
+    "NameOrigin": "Caprellidae: Caprella + idae.",
+    "NameOriginSrc": [
+      {
+        "name": "Wiktionary",
+        "url": "https://en.wiktionary.org/wiki/Caprellidae"
+      }
+    ]
   },
   {
     "id": "phtisica",
