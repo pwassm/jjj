@@ -3130,12 +3130,13 @@
       // Brightness model:
       //   default rows           : slightly subdued (opacity 0.78) — readable but quiet
       //   keyboard-focused row   : full opacity, blue outline + bright background
-      //   non-matching (search)  : strongly dimmed (opacity 0.32) so matches stand out
+      //   search (dev1364)       : match 1, anything under a match 0.9, the path above it 0.6.
+      //                            All but the match used to be 0.32: its children were unreadable.
       //   cut source (pending)   : dashed yellow outline + reduced opacity
       let opacity = '0.78';
       if (isKbFocused) opacity = '1';
-      else if (q && !isMatch) opacity = '0.32';
       else if (isCutSource) opacity = '0.55';
+      else if (q) opacity = isMatch ? '1' : (underMatch ? '0.9' : '0.6');
 
       let bg = '';
       let outline = '';
