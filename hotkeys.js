@@ -638,6 +638,10 @@ window.HOTKEYS = [
     impl: 'core.js table-level handler (dev0305)',
     desc: 'Open the Q local-media table (q.html, new tab)' },
 
+  { label: 'Shift+D', group: 'Names', scope: 'T / D', dev: true,
+    impl: 'helpfloat.js → d_names.js _salNamesKey (dev1360)',
+    desc: 'Open Names: how a name is said, what it means, its word parts and why it was chosen, with separate entries for scientific and common names. From T it opens on the focused row’s first taxon, from D on the open tag. In Names: f = find, F = clear, n = new, ↑ ↓ = next name, Ctrl+Enter = save, Esc = back, t = T' },
+
   { label: '2 / 3 / 4 / 5', group: 'Grid (window-capture)', scope: 'G', dev: false,
     impl: 'core.js window-capture (zip0153)',
     desc: 'Resize grid to 2×2 / 3×3 / 4×4 / 5×5 (locked while a C-source 17/19/portrait layout is active)' },

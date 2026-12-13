@@ -2891,6 +2891,8 @@
           style="padding:5px 12px;border:1px solid #9bd;background:rgba(20,45,90,0.5);color:#9bd;border-radius:5px;cursor:pointer;font-family:monospace;font-size:12px;">📖 Taxon info</button>
         <button id="dictFillNames" title="Fill Name origin and Name say on every taxon that has none yet. Name origin: WoRMS/GBIF + Wikidata (who named it, when) and Wiktionary (what the name means). Name say: only pronunciations Wikipedia or Wiktionary have published, in the ? respelling key. About 3–4 minutes for 600 taxa. Never touches one you have written or cleared. Opening a taxon looks its own two up again anyway (with Wikipedia sentences and the original name too) and saves them; R in D does it on demand."
           style="padding:5px 12px;border:1px solid #4af;background:rgba(0,40,100,0.35);color:#8ef;border-radius:5px;cursor:pointer;font-family:monospace;font-size:12px;">🔎 Fill names</button>
+        ${window.namesLib ? `<button id="dictNames" title="Names (Shift+D): how names are said and what they mean, scientific and common names apart"
+          style="padding:5px 12px;border:1px solid #fc8;background:rgba(80,50,0,0.4);color:#fc8;border-radius:5px;cursor:pointer;font-family:monospace;font-size:12px;">🗣 Names</button>` : ''}
         <button id="dictClose" style="padding:5px 12px;border:1px solid #f66;background:rgba(80,0,0,0.4);color:#f88;border-radius:5px;cursor:pointer;font-family:monospace;font-size:12px;">✕ Close (Esc)</button>
       </div>
       <div style="flex:1;overflow:hidden;display:flex;min-height:0;">
@@ -3677,6 +3679,9 @@
             <button data-facts-edit="${f}" title="Edit Facts ${i + 1} in Xe" style="padding:4px 9px;border:1px solid #4af;background:rgba(0,40,100,0.35);color:#8ef;border-radius:4px;cursor:pointer;font-family:monospace;font-size:11px;white-space:nowrap;">✎ Xe</button>
           </div>`).join('')}
 
+          ${window.namesLib ? `<label style="color:#fc8;padding-top:5px;" title="How this tag’s names are said and what they mean, kept in Names (Shift+D). Click one to open it.">🗣 Names</label>
+          ${window.namesLib.rowHtml(id)}` : ''}
+
           <label style="color:#6af;padding-top:5px;" title="How the name was made: what the Latin or Greek means, and the story of the name. Who and when go in Named by/date.">Name origin<span data-name-flag="origin"></span></label>
           <div style="min-width:0;">
             <div style="display:flex;gap:6px;align-items:flex-start;">
@@ -3769,6 +3774,10 @@
         b.addEventListener('click', () => openFacts(b.dataset.factsEdit)));
       editEl.querySelectorAll('[data-facts-prev]').forEach(el =>
         el.addEventListener('dblclick', () => openFacts(el.dataset.factsPrev)));
+
+      // (dev1360) The Names screen's entries for this tag (d_names.js, dev only).
+      const namesRow = editEl.querySelector('[data-names-row]');
+      if (namesRow && window.namesLib) window.namesLib.paintDRow(namesRow);
 
       // ? shows the respelling key. NameSay is only ever a PUBLISHED
       // pronunciation or Phil's own (the dev1149 rule respelling and the 🔊
@@ -4089,6 +4098,8 @@
     // and NOT in the edit-panel render — that re-runs per selected tag and would
     // stack a fresh listener each time, so one click would toggle the panel open,
     // shut, open again, once per tag ever selected.
+    const nmBtn = dictOverlay.querySelector('#dictNames');
+    if (nmBtn) nmBtn.addEventListener('click', () => window.namesLib.open(selectedId ? { tag: selectedId } : {}));
     const tiBtn = dictOverlay.querySelector('#dictTaxonInfo');
     if (tiBtn) {
       tiBtn.addEventListener('click', () => {

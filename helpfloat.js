@@ -1653,6 +1653,11 @@ window.addEventListener('keydown', function (e) {
 window.addEventListener('keydown', function (e) {
   if (typeof window._salCbKey === 'function') window._salCbKey(e);
 }, true);
+// (dev1360) The Names screen (dev only) owns the keyboard while it is up, and
+// Shift+D opens it from T and D. Here for the same reason.
+window.addEventListener('keydown', function (e) {
+  if (typeof window._salNamesKey === 'function') window._salNamesKey(e);
+}, true);
 
 // ─────────────────────────────────────────────────────────────────────────────
 // KEY OWNERSHIP — registered here, first in the script list, so it beats
