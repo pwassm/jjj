@@ -7337,6 +7337,12 @@ function gridWriteToT() {
   //                                        only a { note } = the usual words (Correct
   //                                        / Try again / Come back to this later).
   //                                        h and e work in a click question too.
+  // (dev1355) GENERAL OR SPECIFIC (Phil): a G or an S after the m, in front of
+  // the row: "m G [3312] f0000" makes sense without its picture, any row may ask
+  // it; "m S [3310] f0000" ("What is this?") belongs to the row it names. It is
+  // said per question, as one question row holds both. With no letter: general
+  // when it names its own question row, else specific (qqGs). A click question
+  // is always specific: its zone is on one picture.
   // What follows a letter after a ";" is a note ("q ; question"), and so is
   // what follows " ;" at the end of any line here ("No // why? ; needs work").
   // (dev1346's own first form, with EMPTY LINES between the sections instead of
@@ -7352,7 +7358,7 @@ function gridWriteToT() {
   // with more than one first line, one for each picture a box or zone was drawn
   // on: the one that names the row (and the frame) it is asked on counts.
   // A section with no such first line is read the older way (qqParseOld).
-  var QQ_TYPE = /^([mc])\s*\[\s*(\d[\w-]*)\s*\](.*)$/i;
+  var QQ_TYPE = /^([mc])(?:\s*([gs]))?\s*\[\s*(\d[\w-]*)\s*\](.*)$/i;
   var QQ_OK = "Correct", QQ_AGAIN = "Try again", QQ_LATER = "Come back to this later", QQ_TRIES = 3;
   // (dev1348) the wrong tries a question takes when its first line says none:
   // three for a click, no end (0) for multiple choice
@@ -7531,8 +7537,8 @@ function gridWriteToT() {
   function qqHead(l) {
     var m = QQ_TYPE.exec(String(l == null ? "" : l).replace(/\s+/g, " ").trim());
     if (!m) return null;
-    var h = { type: m[1].toLowerCase(), uid: m[2], t: null, ts: "", frame: false, fps: 0, rect: null, tilt: 0, shape: "rect", tries: qqTriesOf(m[1].toLowerCase()), note: "" };
-    var rest = m[3].replace(/\{[^{}]*\}/g, " "), nt = /(?:^|\s)(;.*)$/.exec(rest);
+    var h = { type: m[1].toLowerCase(), gs: (m[2] || "").toLowerCase(), uid: m[3], t: null, ts: "", frame: false, fps: 0, rect: null, tilt: 0, shape: "rect", tries: qqTriesOf(m[1].toLowerCase()), note: "" };
+    var rest = m[4].replace(/\{[^{}]*\}/g, " "), nt = /(?:^|\s)(;.*)$/.exec(rest);
     if (nt) { h.note = nt[1].trim(); rest = rest.slice(0, nt.index); }
     var w = rest.split(/[\s,]+/).filter(Boolean), bare = [], x;
     for (var k = 0; k < w.length; k++) {
@@ -7568,10 +7574,19 @@ function gridWriteToT() {
   // …and a first line as it is written.
   function qqHeadLine(h) {
     var n = function (v) { return String(Math.round(v * 10) / 10); };
-    return h.type + " [" + h.uid + "]" + (h.t != null && h.ts !== "" ? (h.frame ? " f" + h.ts + (qqFps(h) !== QQ_FPS ? "/" + qqFps(h) : "") : " t" + h.ts) : "")
+    return h.type + (h.gs ? " " + h.gs.toUpperCase() : "") + " [" + h.uid + "]" + (h.t != null && h.ts !== "" ? (h.frame ? " f" + h.ts + (qqFps(h) !== QQ_FPS ? "/" + qqFps(h) : "") : " t" + h.ts) : "")
       + (h.rect ? " " + n(h.rect.x1) + " " + n(h.rect.y1) + " " + n(h.rect.x2) + " " + n(h.rect.y2) : "")
       + (h.rect && h.tilt ? " tilt" + n(h.tilt) : "") + (h.rect && h.shape === "oval" ? " oval" : "")   // (dev1351) kept by m too: K back finds them
       + (h.tries === 1 ? " once" : (h.tries !== qqTriesOf(h.type) ? " tries" + h.tries : "")) + (h.note ? " " + h.note : "");
+  }
+  // (dev1355) Is it general ("g") or specific ("s")? P = the question as read,
+  // own = the question row it is kept in.
+  function qqGs(P, own) {
+    if (!P) return "";
+    if (P.type === "c" || (P.nZone && !P.nAns)) return "s";
+    if (P.form !== 2) return "g";   // it names no picture
+    var lc = String(own == null ? "" : own).toLowerCase(), said = P.heads.filter(function (h) { return h.gs; })[0];
+    return said ? said.gs : (P.heads.every(function (h) { return String(h.uid).toLowerCase() === lc; }) ? "g" : "s");
   }
   // The lines of one section → { q, items, … } (see qqParseOld), and for the
   // newer form also form 2, type, heads (its first lines, each with li), head
@@ -8372,7 +8387,7 @@ function gridWriteToT() {
       // (dev1347) the letters between its sections, and the guides beside them
       marks: qqMarks, guided: qqGuided, bare: qqBare, blank: qqBlank, turn: qqTurn,
       // (dev1346) the newer form: its first line read / written, the questions kept for a row, the usual words
-      type: qqHead, typeLine: qqHeadLine, secs: qqHeadSecs, fps: qqFps, forRow: qqFor, pickOf: qqPick, ok: QQ_OK, again: QQ_AGAIN, later: QQ_LATER, triesOf: qqTriesOf },
+      type: qqHead, typeLine: qqHeadLine, secs: qqHeadSecs, fps: qqFps, forRow: qqFor, pickOf: qqPick, ok: QQ_OK, again: QQ_AGAIN, later: QQ_LATER, triesOf: qqTriesOf, gs: qqGs },
     holding: function () { return !!(ov && ov.hold); },
     // (dev1352) for the panel: what is held now, and one put up / taken away by it
     held: function () { return ov && ov.hold ? ov.hold.p : null; },
@@ -10765,6 +10780,30 @@ function gridWriteToT() {
     } catch (e) { console.warn('[cb] questions not asked', e); }
     return out;
   }
+  // (dev1355) The GENERAL questions of every question row that this row does
+  // not ask and that are not offered above (loose): [{ ref, fr: '', q, … }],
+  // in the order of the rows. One with no right answer yet is left out.
+  function cbGeneral(S, loose) {
+    var Z = window._salPz, T = S && S.tgt, out = [], own = {};
+    if (!S || S.mode !== 'v' || !Z || !Z.qq || !Z.qq.gs || !T || !T.row) return out;
+    var idOf = function (ref) { return (ref.uid + '.' + ref.n).toLowerCase(); };
+    docCmds(T.editor.state.doc).forEach(function (c) { if (c.ov && c.ov.ref) own[idOf(c.ov.ref)] = 1; });
+    (loose || []).forEach(function (k) { own[idOf(k.ref)] = 1; });
+    (cbQqRows() || []).forEach(function (r) {
+      if (!cbQqIs(r) || r.UID == null || typeof r.ftext !== 'string' || r.ftext.indexOf('[') < 0) return;
+      try {
+        Z.qq.sections(r.ftext).forEach(function (x) {
+          var ref = { uid: String(r.UID), n: x.id }, id = idOf(ref), P;
+          if (own[id]) return;
+          own[id] = 1;
+          P = Z.qq.parse(x.lines);
+          if (!P.right || Z.qq.gs(P, r.UID) !== 'g') return;
+          out.push({ still: cbStill(), ref: ref, fps: cbFps(), t0: null, fr: '', q: cbTidy(P.q || '') });
+        });
+      } catch (e) { console.warn('[cb] row ' + r.UID + ' not read', e); }
+    });
+    return out;
+  }
   // One of those put into the video's text, at its frame (none said: the one on the screen).
   function cbLooseIn(k) {
     if (cbQFull(cb)) { cbToast('99 questions is the most one page takes', 2800); return; }   // (dev1354)
@@ -11503,6 +11542,7 @@ function gridWriteToT() {
       if (c.ov.ref) {                            // (dev1344) kept in a question row
         var qf = cbQqFind(c);
         return 'Question ' + c.ov.ref.uid + '.' + c.ov.ref.n
+          + (qf ? ' ' + window._salPz.qq.gs(qf.P, c.ov.ref.uid).toUpperCase() : '')   // (dev1355) G general, S specific
           + (qf ? (qf.P.nAns ? ' · ' + qf.P.nAns + ' answer' + (qf.P.nAns === 1 ? '' : 's') : '') + (qf.P.nZone ? ' · ' + qf.P.nZone + ' click zone' + (qf.P.nZone === 1 ? '' : 's') : '') : '')
           + (c.ov.once || (c.ov.tries == null && qf && qf.P.tries === 1) ? ' · one try' : '');
       }
@@ -11560,6 +11600,10 @@ function gridWriteToT() {
       var qd = qf.P.form === 2 && qf.P.type === 'c' && cb ? cbDrawnOn(qf.P.head, cb.tgt.row && cb.tgt.row.UID, c.ov.t0) : '';
       if (qd) return { text: 'its click zone was drawn on ' + qd + ': open it and look', warn: true };
       var qw = cbTidy(qf.P.q || '');
+      // (dev1355) a specific question that names another row, not this one
+      var qu = cb && cb.tgt.row ? String(cb.tgt.row.UID).toLowerCase() : '';
+      if (qu && window._salPz.qq.gs(qf.P, c.ov.ref.uid) === 's' && qf.P.form === 2 && !qf.P.heads.some(function (h) { return String(h.uid).toLowerCase() === qu; }))
+        return { text: 'made for row ' + qf.P.head.uid + ': ' + (qw.length > 46 ? qw.slice(0, 45) + '…' : qw), warn: true };
       return qw ? { text: qw.length > 46 ? qw.slice(0, 45) + '…' : qw, warn: false } : null;
     }
     if (c.kind === 'pause') {   // (dev1311) the words of its first text box
@@ -12063,6 +12107,25 @@ function gridWriteToT() {
         W.appendChild(li);
       });
     }
+    // (dev1355) the general questions of all question rows: any row may ask them
+    var gen = cbTab === 'overlay' || S.lock ? [] : cbGeneral(S, loose);
+    S.genGo = gen.length ? function () { S.genOpen = !S.genOpen; S.listTop = W.scrollTop; cbListView(); } : null;
+    if (gen.length) {
+      var gBar = cbEl('div', 'sal-cb-row'), gRow = '';
+      gBar.appendChild(cbBtn('Q', (S.genOpen ? 'Hide the ' : 'Show ') + gen.length + ' general question' + (gen.length === 1 ? '' : 's') + ' not asked here', S.genGo));
+      W.appendChild(gBar);
+      if (S.genOpen) gen.forEach(function (k) {
+        if (gRow !== k.ref.uid) { gRow = k.ref.uid; W.appendChild(cbEl('div', 'sal-cb-note sal-cb-loose', 'From question row ' + gRow + '. Click one to ask it here:')); }
+        var li = cbEl('div', 'sal-cb-item sal-cb-off'), lw = cbEl('div', 'sal-cb-what', 'Question ' + k.ref.uid + '.' + k.ref.n + ' G');
+        li.appendChild(cbCap('+'));
+        li.appendChild(cbEl('div', 'sal-cb-when', cbStill() ? 'f0000' : 'this frame'));
+        if (k.q) lw.appendChild(cbEl('small', '', k.q.length > 90 ? k.q.slice(0, 89) + '…' : k.q));
+        li.appendChild(lw);
+        li.title = k.q;
+        li.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); if (!S.delPick) { S.listTop = W.scrollTop; cbLooseIn(k); } });
+        W.appendChild(li);
+      });
+    }
     var bar = cbEl('div', 'sal-cb-row');   // (dev1347) Add is at the top now (cbTopBar)
     if (S.undo.length) bar.appendChild(cbBtn('U', 'Undo', cbUndo));
     bar.appendChild(cbBtn('Esc', 'Close', cbClose));
@@ -12073,6 +12136,7 @@ function gridWriteToT() {
       + 'Del deletes that one; the DeleteCommand card asks which. Ctrl+Z (or U) takes the last change back, a deletion too. '
       + 'G (Go) shows the one the mouse is on as a viewer sees it, at once; G again = back (no mouse on one: the next one from where the video is). '
       + 'Hold the mouse down on a command: its frame and what it shows, until you let go. '
+      + 'Q shows the general questions of every question row, to ask them here too; G after a question’s number = general, S = specific to its own picture or video. '
       + 'Questions on one frame are numbered in the order they are asked, f3126.1, f3126.2: hold one and drag it over another to change the order.'));
     W.appendChild(cbDir('Tabs: All, Overlay (everything but the questions), Quiz; the Tab key goes from one to the next. '
       + 'Lock (a click, or L here), on the Overlay or the Quiz tab: viewers of this row, on 8080 and on slam.com, see only that kind. Lock again on that tab, or on All = everything; on the other tab it locks to the other kind.'));
@@ -12792,6 +12856,7 @@ function gridWriteToT() {
         }
         return pVal;
       };
+      var qGs = function () { return QA ? QA.gs(parsed(), v.qrow) : ''; };   // (dev1355) 'g' general, 's' specific
       var headCopy = function (h) {
         var c = {};
         for (var k in h) c[k] = h[k];
@@ -12815,6 +12880,7 @@ function gridWriteToT() {
         if (!QA || (!h && (!rowUid || !cbDig(v.f0) || (!P.lettered && String(v.text || '').trim())))) return false;
         c = h ? headCopy(h) : headMine({ type: P.type || 'm', rect: null, tilt: 0, shape: 'rect', tries: QA.triesOf(P.type || 'm'), note: '' });
         if (fn(c) === false) return false;
+        if (drawn && h && !c.gs && c.type === 'm') c.gs = qGs();   // (dev1355) the row it names may change below: what it is does not
         s = h ? QA.secs(h) : null;
         if (drawn && h && rowUid && cbDig(v.f0) && !(sameRow(h.uid) && s != null && Math.abs(s - qT0()) < 0.05)) {
           headMine(c);
@@ -12877,7 +12943,7 @@ function gridWriteToT() {
       // the frame the video stands on) and the letters of its sections, each
       // with an empty line to type on
       var fresh = function () {
-        return QA && rowUid ? 'm [' + rowUid + ']' + (cbDig(v.f0) ? ' ' + cbFWord(v, v.f0) : '') + '\n' + QA.blank('m') : '';
+        return QA && rowUid ? 'm S [' + rowUid + ']' + (cbDig(v.f0) ? ' ' + cbFWord(v, v.f0) : '') + '\n' + QA.blank('m') : '';
       };
       // the text as it is shown where it is typed (a guide beside each letter),
       // and whether the box holds something else than the question does
@@ -12936,6 +13002,7 @@ function gridWriteToT() {
           if (!headsEdit(function (h, mine) {
             var usual = h.tries === QA.triesOf(h.type);   // (dev1348) the number of tries its kind has goes with the kind
             h.type = to;
+            if (to === 'c') h.gs = '';   // (dev1355) a click is on one picture: always specific
             if (usual) h.tries = QA.triesOf(h.type);
             // (dev1351) only this video's; another's is put in place there
             if (h.type === 'c' && !h.rect && mine) h.rect = { x1: 38, y1: 40, x2: 62, y2: 52 };
@@ -12955,6 +13022,17 @@ function gridWriteToT() {
           if (!headEdit(function (h) { h.rect = h.rect ? null : { x1: 20, y1: 15, x2: 80, y2: 85 }; }, true)) cbToast('An older question: its first line is missing, m [row] f(frame)', 2800);
         }));
       S.paint.push(function () { var P = parsed(); kindRow.style.display = P.form === 2 || P.lettered ? '' : 'none'; });
+      // (dev1355) GENERAL OR SPECIFIC: the letter on the question's first line
+      row('Belongs to', chip('s', function () {
+        var P = parsed(), g = qGs() === 'g', u = P.form === 2 ? P.head.uid : rowUid;
+        return g ? 'G: general, any row can ask it' : 'S: specific to row ' + u;
+      }, function () { return qGs() === 'g'; }, function () {
+        if (parsed().type === 'c') { cbToast('A click question belongs to the picture its zone is on', 2800); return; }
+        var to = qGs() === 'g' ? 's' : 'g', U = parsed();
+        // specific says to which row: to this one, when its first line names only the question row
+        var bare = to === 's' && rowUid && U.form === 2 && U.heads.every(function (h) { return String(h.uid).toLowerCase() === String(v.qrow).toLowerCase(); });
+        if (!headsEdit(function (h, mine) { h.gs = to; if (bare && mine !== false) headMine(h); })) cbToast('Type the question first', 2400);
+      }));
       // (dev1350) its zone or its box was drawn on another picture than the one it is asked on
       var drawnEl = cbEl('div', 'sal-cb-note sal-cb-warn', '');
       W.appendChild(drawnEl);
@@ -13057,7 +13135,7 @@ function gridWriteToT() {
         xta.rows = 14; xta.value = qShow(); xta.spellcheck = true;
         xta.setAttribute('data-kind', 'words');
         xta.style.width = '100%'; xta.style.boxSizing = 'border-box';
-        xta.placeholder = 'm [row] f(frame)\nq\nThe question\na\nA wrong answer\n*The right answer\n; a note';
+        xta.placeholder = 'm G [row] f(frame)\nq\nThe question\na\nA wrong answer\n*The right answer\n; a note';
         xta.addEventListener('input', function () { v.text = QA ? QA.bare(xta.value) : xta.value; cbPaint(); });
         S.focusMap.text = xta;
         W.appendChild(xta);
@@ -13304,7 +13382,7 @@ function gridWriteToT() {
           }
           boxTa.spellcheck = true; boxTa.value = qShow();
           boxTa.setAttribute('data-kind', 'words');
-          boxTa.placeholder = newer ? 'm [' + rowUid + '] f3126\nq\nDoes a hermit crab have a nauplius stage?\nh\nA hint\na\nNo, it bypasses that stage // why would it?\n*Yes, in the egg\ne\nExplanatory text\n; a note for yourself'
+          boxTa.placeholder = newer ? 'm S [' + rowUid + '] f3126\nq\nDoes a hermit crab have a nauplius stage?\nh\nA hint\na\nNo, it bypasses that stage // why would it?\n*Yes, in the egg\ne\nExplanatory text\n; a note for yourself'
             : 'Does a hermit crab have a nauplius stage?\nNo, it bypasses that stage\n*Yes, in the egg // Right: it is passed inside the egg\n; a note for yourself';
           boxTa.addEventListener('input', function () { v.text = QA.bare(boxTa.value); fastQ(); });
           boxEl.appendChild(hh); boxEl.appendChild(hd); boxEl.appendChild(boxTa);
@@ -14363,9 +14441,10 @@ function gridWriteToT() {
       if (e > 0 && !B[e - 1].hr && hrT) n.push(hrT.create());
       // (dev1351) a number a video still names is not used again
       if (S.tgt.row) while (cbQqUses(S.tgt.row.UID, mx + 1).length) mx++;
-      var L = ['[' + (mx + 1) + ']', type + ' [' + (uid || 'row') + '] f ; '
+      var gs = type === 'c' ? '' : (uid && S.tgt.row && uid === String(S.tgt.row.UID) ? ' G' : ' S');   // (dev1355)
+      var L = ['[' + (mx + 1) + ']', type + gs + ' [' + (uid || 'row') + '] f ; '
         + (type === 'c' ? 'row of the video, f + frame, four numbers = the zone to click, tilt17 turns it'
-          : 'row of the video, f + frame, then four numbers = the box it is fitted into (optional)')]
+          : 'G general or S specific, row of the video, f + frame, then four numbers = the box it is fitted into (optional)')]
         .concat(Z.qq.guided(Z.qq.blank(type)).split('\n'));
       L.forEach(function (t) { n.push(pT.create(null, t ? sch.text(t) : null)); });
       // the cursor: on the first line, behind its f when the row is known, else in the empty line under q / bc
@@ -14837,6 +14916,7 @@ function gridWriteToT() {
       if (/^[1-9]$/.test(k) && S.list && S.list[+k - 1]) { if (S.delPick) cbDelCmd(S.list[+k - 1]); else cbEdit(S.list[+k - 1]); }
       else if (k === 'Delete') cbDelete(true);   // (dev1348)
       else if (letter === 'l' && S.mode === 'v') cbLockGo();
+      else if (letter === 'q' && S.mode === 'v' && S.genGo) { if (!e.repeat) S.genGo(); }   // (dev1355)
       else if (letter === 'a') cbAdd();
       else if (letter === 'u') cbUndo();
       else if (letter === 'x') cbCopy(true);    // (dev1317)

@@ -1,7 +1,7 @@
 [
   {
     "_salMeta": true,
-    "_salPushTime": 1797121251786,
+    "_salPushTime": 1797122353203,
     "_salColWidths": {
       "VidRange": 123,
       "linkpage": 62,
@@ -621,7 +621,7 @@
       }
     },
     "_salActiveView": "lastmodtop2",
-    "_salSavedAt": 1797121251786
+    "_salSavedAt": 1797122353203
   },
   {
     "UID": "1",
@@ -15441,13 +15441,13 @@
     "link": "https://evidentscientific.com/en/insights/media_13171796b9a79f47633a7ec976cefec6f50286556.jpg?width=2000&format=webply&optimize=medium",
     "show": "1",
     "DateAdded": "2026-12-13 00:16:44",
-    "DateModified": "2026-12-13 00:16:44",
+    "DateModified": "2026-12-13 00:37:55",
     "tags": [],
     "VidRange": "i",
     "MPix": "2.6",
     "comment": "",
     "cell": "",
-    "ftextSize": "146",
+    "ftextSize": "173",
     "FtextJunk": "0",
     "VQ": "",
     "BQ": "7",
@@ -15457,7 +15457,7 @@
     "linkpage": "noLinkpageYet",
     "UOD": "",
     "DictSize": "0",
-    "ftext": ""
+    "ftext": "<p>f0000.01 quiz 3307.5</p>"
   },
   {
     "UID": "525",
@@ -69350,12 +69350,12 @@
     "link": "",
     "show": "1",
     "DateAdded": "2026-12-12 15:43:43",
-    "DateModified": "2026-12-13 00:11:05",
+    "DateModified": "2026-12-13 00:39:13",
     "tags": [],
-    "ftextSize": "2203",
+    "ftextSize": "2480",
     "FtextJunk": "0",
     "DictSize": "0",
-    "ftext": "<p>[1]</p><p>m [3308] f3126 ; m=multiple choice [nnnn] from nnnn video or image t104.2 time 104.2 (or frame) x1 y1 x2 y2 is text boundaries</p><p>q ; question</p><p>Does a hermit crab have a nauplius stage?</p><p>Think carefully.</p><p>h ; hint (optional)</p><p>Remember usual progression of crustaceans does include every stage</p><p>a ; answers * before correct answer, // is response</p><p>No, it completely bypasses that stage // most species spend at least some time in the stages usual for their order ; needs work</p><p>Yes, but that stage occurs in the egg after the protozoea stage // why would it occur after protozoea?</p><p>*Yes, but that stage occurs in the egg before the protozoea stage // {\"Correct\"} and move to explanatory text if any</p><p>e ; optional explanatory text</p><p>Optional explanatory text</p><p>Optional explanatory text can be multiline</p><p>Optional explanatory text could have \"Next question\" pointer to next question.</p><hr><p>[2]</p><p>c [3308] f3126 37.3 44.3 46 50.8 tilt17 oval ; c click</p><p>; Message: any text before CR(blank line)</p><p>bc ; before click</p><p>Click on the antennule</p><p>Look closely for it!</p><p>ac ; after click, three optional lines, optional, defaults if no ac section --&gt;&gt;</p><p>{\"Correct\" is default, if nothing typed this line}</p><p>{\"Try again\" is default, if nothing typed this line}</p><p>{\"Come back to this later\" is default if nothing typed this line, after 3 wrong tries. Of course number of tries recorded}</p><hr><p>[3]</p><p>m [3308] f41</p><p>q</p><p>Where did hermit crabs get their names?</p><p>h</p><p>Two theories, use the one on dwellings</p><p>a</p><p>This is an absurd answer, don't choose it // why can't you follow instructions</p><p>*Hermits moved from dwelling to dwelling // that's smart!</p><p>Foreign language word that sounded like hermit // alternative explanation</p><p>Another answer</p><p>e</p><p>This is explanatory text.</p><p>It can be several lines.</p><p>I'm not sure yet whether it can contain a picture or video</p><hr><p>[4]</p><p>m [3308] f258</p><p>q</p><p>Click on the antennule</p><p>h</p><p></p><p>a</p><p></p><p>e</p><p></p><p>ac</p><p>Antennules have flagella at their ends</p>",
+    "ftext": "<p>[1]</p><p>m [3308] f3126 ; m=multiple choice [nnnn] from nnnn video or image t104.2 time 104.2 (or frame) x1 y1 x2 y2 is text boundaries</p><p>q ; question</p><p>Does a hermit crab have a nauplius stage?</p><p>Think carefully.</p><p>h ; hint (optional)</p><p>Remember usual progression of crustaceans does include every stage</p><p>a ; answers * before correct answer, // is response</p><p>No, it completely bypasses that stage // most species spend at least some time in the stages usual for their order ; needs work</p><p>Yes, but that stage occurs in the egg after the protozoea stage // why would it occur after protozoea?</p><p>*Yes, but that stage occurs in the egg before the protozoea stage // {\"Correct\"} and move to explanatory text if any</p><p>e ; optional explanatory text</p><p>Optional explanatory text</p><p>Optional explanatory text can be multiline</p><p>Optional explanatory text could have \"Next question\" pointer to next question.</p><hr><p>[2]</p><p>c [3308] f3126 37.3 44.3 46 50.8 tilt17 oval ; c click</p><p>; Message: any text before CR(blank line)</p><p>bc ; before click</p><p>Click on the antennule</p><p>Look closely for it!</p><p>ac ; after click, three optional lines, optional, defaults if no ac section --&gt;&gt;</p><p>{\"Correct\" is default, if nothing typed this line}</p><p>{\"Try again\" is default, if nothing typed this line}</p><p>{\"Come back to this later\" is default if nothing typed this line, after 3 wrong tries. Of course number of tries recorded}</p><hr><p>[3]</p><p>m [3308] f41</p><p>q</p><p>Where did hermit crabs get their names?</p><p>h</p><p>Two theories, use the one on dwellings</p><p>a</p><p>This is an absurd answer, don't choose it // why can't you follow instructions</p><p>*Hermits moved from dwelling to dwelling // that's smart!</p><p>Foreign language word that sounded like hermit // alternative explanation</p><p>Another answer</p><p>e</p><p>This is explanatory text.</p><p>It can be several lines.</p><p>I'm not sure yet whether it can contain a picture or video</p><hr><p>[4]</p><p>m [3308] f258</p><p>q</p><p>Click on the antennule</p><p>h</p><p></p><p>a</p><p></p><p>e</p><p></p><p>ac</p><p>Antennules have flagella at their ends</p><hr><p>[5]</p><p>m [3310] f0000</p><p>q</p><p>What do you think this is?</p><p>h</p><p>It is round and has layers</p><p>a</p><p>An occluded blood vessel</p><p>A purple sea urchin // Oh, come on!</p><p>*Cross section of a plant stem</p><p>e</p><p>Isn't nature beautiful?</p><hr>",
     "VidRange": "text",
     "ltype": "qq",
     "cell": ""
