@@ -3933,7 +3933,7 @@ window._vpOpenCoFromT = _vpOpenCoFromT;
 
 // (dev1319) On a video FILE in V:
 //   Ctrl+Alt+wheel = one frame on (down) / back (up), the video paused.
-//   Alt+wheel = the next (down) / previous (up) ControlOverlay command of this
+//   Alt+wheel = the earlier (down) / later (up) ControlOverlay command of this
 //   row, opened in the panel (the panel opens if it is shut), the video at its
 //   place. AutoHotkey's own Ctrl+Alt+wheel lets it through in the SLAM tab.
 // A touchpad's many small moves add up to one notch.
@@ -3966,7 +3966,7 @@ function _vpAltWheel(e) {
   const cbx = window.salCb;
   if (!cbx || typeof cbx.step !== 'function') return;
   if (!cbx.isOpen()) { _vpCmdPanel(); if (!cbx.isOpen()) return; }
-  cbx.step(dir);
+  cbx.step(-dir);   // (dev1353) down = the earlier command, up = the later one (Phil)
 }
 // Alt let go after a wheel: not the browser's "Alt alone = its menu"
 function _vpAltWheelKeyUp(e) {
@@ -4062,7 +4062,7 @@ function _salRowWheel(e) {
   _salRwLast = e.timeStamp;
   if (!dir || e.timeStamp - _salRwAt < 300) return;
   _salRwAt = e.timeStamp;
-  if (ctx === 'co') { cbx.step(dir); return; }   // (dev1327)
+  if (ctx === 'co') { cbx.step(-dir); return; }   // (dev1327) (dev1353) down = earlier, up = later
   // (dev1352) What the FIRST notch is turned on counts for the whole run (Phil):
   // begun in Xe, every row that has ftext opens in Xe, a video too, also on the
   // way back; one without ftext opens in its own editor and the run goes on.
