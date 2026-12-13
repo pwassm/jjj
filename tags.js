@@ -3554,7 +3554,7 @@
 
           <label style="color:#6af;padding-top:5px;">Rank <span style="color:#555;font-size:10px;">(if taxon)</span></label>
           <select id="de-rank" style="padding:5px 8px;background:#0a0a1a;border:1px solid #333;color:#fff;border-radius:4px;font-family:monospace;font-size:12px;outline:none;">
-            ${['','domain','kingdom','phylum','subphylum','class','subclass','order','suborder','family','subfamily','genus','species'].map(r => `<option value="${r}"${(t.rank || '') === r ? ' selected' : ''}>${r || '—'}</option>`).join('')}
+            ${[...new Set(['','domain','kingdom','phylum','subphylum','class','subclass','infraclass','order','suborder','infraorder','superfamily','family','subfamily','genus','species', t.rank || ''])].map(r => `<option value="${r}"${(t.rank || '') === r ? ' selected' : ''}>${r || '—'}</option>`).join('')}
           </select>
 
           <label style="color:#6af;padding-top:5px;">Parent(s)</label>
@@ -6144,6 +6144,21 @@
   // The kingdom's parent is set to the existing 'life' root if present.
   // Finally, the original tag (the one user clicked GBIF on) is re-pointed
   // to the most-specific ancestor (or relabeled to the canonical species).
+  // (dev1365) The chain knows seven ranks only. A taxon filed under an in-between
+  // one (Malacostraca > Crustacea subphylum > Arthropoda) is already right: true =
+  // its parent's rank lies between the two and the chain's parent is above that.
+  const RANK_ORDER = ['domain','kingdom','subkingdom','infrakingdom','phylum','subphylum','infraphylum','superclass','class',
+    'subclass','infraclass','superorder','order','suborder','infraorder','superfamily','family','subfamily','tribe','genus','subgenus','species','subspecies'];
+  function heldByInBetweenRank(child, chainParentId) {
+    const at = r => RANK_ORDER.indexOf(r);
+    const top = byId.get(chainParentId);
+    return !!top && (child.parents || []).some(pid => {
+      const p = byId.get(pid);
+      return !!p && p.kind === 'taxon' && at(top.rank) >= 0 && at(p.rank) > at(top.rank) && at(p.rank) < at(child.rank)
+        && tagAncestors(pid).has(chainParentId);
+    });
+  }
+
   async function applyChainImport(tagId, res, options) {
     options = options || {};
     const t = byId.get(tagId);
@@ -6192,7 +6207,7 @@
       const child = byId.get(childId);
       if (!child) continue;
       const currentParents = child.parents || [];
-      if (!currentParents.includes(parentId)) {
+      if (!currentParents.includes(parentId) && !heldByInBetweenRank(child, parentId)) {
         const nonChainParents = currentParents.filter(p => !chainIdSet.has(p));
         // Chain parent FIRST: enforceParentRule keeps the first taxon/root
         // parent it sees and files the rest as cross-cutting group parents. Put
