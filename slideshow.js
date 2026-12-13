@@ -2754,6 +2754,7 @@ function _slideshowCaption(row) {
   const t = ft.trim();
   if (!t || t.charAt(0) === '[' || t.charAt(0) === '{') return '';
   if (typeof window._salFtextLead === 'function') ft = window._salFtextLead(ft).html;
+  if (typeof window._salStillStrip === 'function') ft = window._salStillStrip(ft);   // (dev1354)
   if (typeof window._salOvStrip === 'function') ft = window._salOvStrip(ft);
   if (typeof window._salCreditStrip === 'function') ft = window._salCreditStrip(ft);   // (dev1350) the other commands too
   // (dev1351) only a video has those: a picture's sentence may begin with "Start popup …"

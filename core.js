@@ -1233,8 +1233,10 @@ function _mlLeadOnly(row, gridUids) {
 const _ML_OVERLAY_VIDEO_RE = /[.](mp4|mov|webm|ogv|ogg|avi|mkv|m4v)([?#]|$)/i;
 function _mlOverlayOnly(row) {
   if (typeof window._salOvLines !== 'function') return '';
-  if (!_ML_OVERLAY_VIDEO_RE.test(String(row.link || '').trim())) return '';
-  return window._salOvLines(row.ftext)
+  // (dev1354) …and a PICTURE its "f0000 …" lines: overlays and questions over it
+  const video = _ML_OVERLAY_VIDEO_RE.test(String(row.link || '').trim());
+  if (!video && !(/f0000/.test(row.ftext) && rowMediaKind(row) === 'image')) return '';
+  return window._salOvLines(row.ftext, !video)
     .map(l => '<p>' + l.replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</p>').join('');
 }
 // (dev1277) Same for CREDIT lines, "credit: title | author | site" (grid.js
@@ -10181,6 +10183,8 @@ _salWireUidHover(document);
 // parked notes on the next save. Editors call _linkifyHtml directly.
 function renderFtext(ftext) {
   if (!ftext) return '';
+  // (dev1354) the overlay and question commands of a page (f0000 …) are not words of it
+  if (typeof ftext === 'string' && ftext.indexOf('f0000') >= 0 && typeof window._salStillStrip === 'function') ftext = window._salStillStrip(ftext);
   // (dev0902) …then number every tick box, so a tick made in ANY render can be
   // written back to the right box in the source. Last, because the two
   // transforms above are the ones that could otherwise shift the count.

@@ -823,6 +823,7 @@ function gridOpenFullscreen(row, contained) {
   info.innerHTML = '';
   info.style.cssText = '';
   _vpState = null;
+  window._vpStill = null; window._vpStillPage = 0;   // (dev1354) the picture / text page that was here
   window._vpSectNav = null;   // (dev0617) reset section pager from a previous text open
   window._vpTextReader = false; // (dev0644) reset; the text branch re-sets it
 
@@ -2353,6 +2354,7 @@ function gridOpenFullscreen(row, contained) {
       topBar.style.padding = sm ? '0 8px' : '0 14px';
       iframe.style.top = bh + 'px';
       iframe.style.height = 'calc(100% - ' + bh + 'px)';
+      if (window._vpStill && window._vpStill.kind === 'text') window._vpStill.host.style.top = bh + 'px';   // (dev1354)
       return sm;
     };
     _rdBar();
@@ -2374,6 +2376,18 @@ function gridOpenFullscreen(row, contained) {
       try {
         var idoc = iframe.contentDocument;
         if (idoc) idoc.addEventListener('keydown', function (ev) {
+          // (dev1354) the ControlOverlay panel, or a question over the page, is
+          // asked first, as on the rest of the site
+          if (window._vpStill && window._vpStill.kind === 'text') {
+            if (window.salCb && window.salCb.isOpen()) { window._salCbKey(ev); return; }
+            if (window._salPz && window._salPz.askKey && !ev.ctrlKey && !ev.altKey && !ev.metaKey && window._salPz.askKey(ev)) return;
+            const ft = ev.target, fn = ft && ft.tagName;
+            if (ev.code === 'KeyV' && !ev.metaKey && !ev.shiftKey && ev.altKey !== ev.ctrlKey
+                && !(fn === 'INPUT' || fn === 'TEXTAREA' || (ft && ft.isContentEditable))
+                && !(typeof _isUserMode === 'function' && _isUserMode())) {
+              ev.preventDefault(); _vpCmdPanel({ first: true }); return;
+            }
+          }
           if (ev.key === 'Escape') { ev.preventDefault(); vpClose(); }
           // (dev1267) Space = play / pause the page's video, when it has one.
           else if (ev.key === ' ' && window._vpReaderMedia && window._vpReaderMedia.toggle()) {
@@ -2924,6 +2938,7 @@ function gridOpenFullscreen(row, contained) {
           };
           const showSect = () => {
             _rdText = false;   // (dev1334) set again below when this page is text
+            _vpStillTurn(sIdx);   // (dev1354) its overlays and questions are on the first page
             const spec = (typeof window._salSectCellSpec === 'function')
               ? window._salSectCellSpec(sects[sIdx]) : null;
             const dRow = (spec && spec !== 'G' && typeof getRowByCellForGrid === 'function')
@@ -3067,6 +3082,20 @@ function gridOpenFullscreen(row, contained) {
       }
     }
 
+    // (dev1354) f0000 commands: overlays and questions over the page
+    if (iframe.isConnected) {
+      const t0 = Date.now();
+      const st = _vpStillStart(row, 'text', content, {
+        ready: () => {
+          if (Date.now() - t0 > 2500) return true;   // a page with nothing on it but its commands
+          try { const d = iframe.contentDocument; return !d || (d.readyState === 'complete' && !!d.body && d.body.childNodes.length > 0); }
+          catch (_) { return true; }
+        },
+        blur: () => { try { iframe.blur(); window.focus(); } catch (_) {} }
+      });
+      if (st) st.host.style.top = iframe.style.top;
+    }
+
     // (zip0174) info bar hidden — top bar provides the close affordance
     info.textContent = '';
     info.style.cssText = 'display:none;';
@@ -3125,8 +3154,19 @@ function gridOpenFullscreen(row, contained) {
     // here, but a slideshow that is showing this picture full-window still has
     // a clock running, and magnifying should stop it.
     let _iZoomStopped = false;
+    // (dev1354) f0000 commands: overlays and questions over the picture. They
+    // lie in a box of their own above it, which is enlarged and moved with it.
+    const _ivSt = _sfFreeze ? null : _vpStillStart(row, 'image', content, {
+      box: () => {
+        const W = content.clientWidth, H = content.clientHeight, w = img.offsetWidth, h = img.offsetHeight;
+        return w > 0 && h > 0 ? { x: (W - w) / 2, y: (H - h) / 2, w: w, h: h, nw: img.naturalWidth, nh: img.naturalHeight } : null;
+      },
+      ready: () => img.complete && img.naturalWidth > 0,
+      reset: () => { _iScale = 1; _iTx = 0; _iTy = 0; _iApply(); }
+    });
     function _iApply() {
       img.style.transform = `translate(${_iTx}px,${_iTy}px) scale(${_iScale})`;
+      if (_ivSt) _ivSt.host.style.transform = img.style.transform;
       // Cursor hints: zoom-in at 1×, grab when zoomed (no button held)
       ivWrap.style.cursor = _iScale > 1.05 ? 'grab' : 'zoom-in';
       if (_iScale > 1.05) {
@@ -3857,17 +3897,77 @@ function _vpVcMountRow(host, vid, row, resume, skipOpen, retRow) {
 // the video, this row's commands in time order, to add, change, switch off and
 // remove. Dev only, and only on a video FILE (the commands are read nowhere else).
 // (dev1323) opt.first = open on the row's first overlay (Alt+V)
+// (dev1354) A PICTURE OR A TEXT PAGE IN V takes ControlOverlay commands too
+// (Phil: "Overlays on images and text screens"). It has no frames: its lines
+// start with f0000, its questions are f0000.01, f0000.02 … They come up as soon
+// as the page is there. host = a box over the picture / the page, vid = the
+// stand-in for a video that grid.js works with (_salStill). window._vpStill =
+// the one that is up now. Not in a peek and not in a slideshow.
+function _vpStillStart(row, kind, content, o) {
+  window._vpStill = null;
+  if (_vpNoExpandActive || document.getElementById('slideshowOverlay')) return null;
+  if (typeof window._salStill !== 'function' || !window._salStillRow || !window._salStillRow(row)) return null;
+  const host = document.createElement('div');
+  host.id = 'vp-still-host';
+  host.style.cssText = 'position:absolute;top:0;left:0;right:0;bottom:0;overflow:hidden;pointer-events:none;'
+    + 'z-index:5;transform-origin:center center;';
+  content.appendChild(host);
+  const ready = () => host.clientWidth > 0 && host.clientHeight > 0 && (!o.ready || o.ready());
+  const st = { row: row, kind: kind, host: host, vid: window._salStill(host, o.box || null, ready), away: false,
+    reset: o.reset || (() => {}), blur: o.blur || (() => {}) };
+  st.mount = () => { try { if (typeof window.salOvMount === 'function') window.salOvMount(host, st.vid, row); } catch (e) { console.warn('[still]', e); } };
+  window._vpStill = st;
+  if (window._vpStillPage) st.away = true; else st.mount();
+  return st;
+}
+// A text page of several pages: they belong to the first one.
+function _vpStillTurn(page) {
+  window._vpStillPage = page;
+  const st = window._vpStill;
+  if (!st || st.kind !== 'text' || st.away === page > 0) return;
+  st.away = page > 0;
+  if (window.salCb && window.salCb.isOpen()) window.salCb.close();
+  if (typeof window.salOvClose === 'function') window.salOvClose();
+  if (!st.away) { st.vid.again(); st.mount(); }
+}
+// …and its panel: as beside a video, without the frames.
+function _vpStillPanel(st, opt) {
+  if (st.away) {
+    if (typeof toast === 'function') toast('Overlays and questions belong to the first page: go there (←) first', 2600);
+    return;
+  }
+  const live = () => window._vpStill === st && st.host.isConnected;
+  const off = () => {
+    st.vid.stand(false);
+    st.host.style.pointerEvents = 'none';
+    if (live() && !st.away) { st.vid.again(); st.mount(); }   // as a viewer opens it
+  };
+  st.reset(); st.blur();
+  st.vid.stand(true);
+  st.host.style.pointerEvents = 'auto';   // no zoom, no swipe and no typing underneath
+  st.mount();
+  const up = window.salCb.openV({
+    row: st.row, host: st.host, vid: st.vid, still: true, live: live,
+    now: () => st.vid.currentTime, dur: () => 0,
+    togglePlay: () => {}, seek: () => {}, play: () => {},
+    remount: () => { if (live()) st.mount(); },
+    onClose: off
+  }, opt || null);
+  if (up === false) off();
+}
+
 function _vpCmdPanel(opt) {
   const cbx = window.salCb;
   if (!cbx || typeof cbx.openV !== 'function') return;
   if (cbx.isOpen()) { cbx.close(); return; }
   if (typeof _isUserMode === 'function' && _isUserMode()) return;
+  if (window._vpStill) { _vpStillPanel(window._vpStill, opt); return; }   // (dev1354)
   const st = _vpState, row = window._vpCurrentRow;
   const host = document.getElementById('grid-fs-video');
   const vid = st && st.player && st.player.el;
   if (!st || !row || !host || !vid || vid.tagName !== 'VIDEO' || st.isYT
       || st.slideshowNoLoop || document.getElementById('slideshowOverlay') || _vpNoExpandActive) {
-    if (typeof toast === 'function') toast('ControlOverlay commands: open a video FILE row in V first', 2200);   // (dev1316) renamed
+    if (typeof toast === 'function') toast('ControlOverlay commands: open a video FILE, a picture or a text page in V first', 2200);   // (dev1316) renamed
     return;
   }
   const live = () => _vpState === st && vid.isConnected;
@@ -3920,8 +4020,8 @@ function _vpOpenCoFromT() {
   gridOpenFullscreen(row);
   let n = 0;
   const wait = () => {
-    const st = _vpState, el = st && st.player && st.player.el;
-    if (st && st.row === row && (st.isYT || st.imageMode || el)) {
+    const st = _vpState, el = st && st.player && st.player.el, sl = window._vpStill;
+    if ((sl && sl.row === row && sl.host.clientWidth > 0) || st && st.row === row && (st.isYT || st.imageMode || el)) {
       if (window.salCb && !window.salCb.isOpen()) _vpCmdPanel({ first: true });
       return;
     }
@@ -3943,7 +4043,8 @@ function _vpAltWheel(e) {
   const fs = document.getElementById('gridFullscreen');
   if (!fs || fs.style.display !== 'flex') return;
   const st = _vpState, vid = st && st.player && st.player.el;
-  if (!st || st.isYT || !vid || vid.tagName !== 'VIDEO') return;
+  if (window._vpStill) { if (e.ctrlKey) return; }   // (dev1354) a picture or a text page: its commands, no frames
+  else if (!st || st.isYT || !vid || vid.tagName !== 'VIDEO') return;
   const px = e.deltaMode === 1 ? e.deltaY * 33 : (e.deltaMode === 2 ? e.deltaY * 100 : e.deltaY);
   if (!px) return;
   e.preventDefault(); e.stopImmediatePropagation();   // not the page zoom of Ctrl+wheel
@@ -4241,6 +4342,7 @@ function vpClose() {
   // (dev1218) …and the insets laid over this video (grid.js salOvMount)
   if (typeof window.salOvClose === 'function') { try { window.salOvClose(); } catch (_) {} }
   if (typeof window.salVcClose === 'function') { try { window.salVcClose(); } catch (_) {} }   // (dev1307)
+  window._vpStill = null;   // (dev1354)
   window._salVcResume = '';
 
   // (dev0281) If this V was driven by the slideshow, hand its final mute/speed/
@@ -4308,7 +4410,10 @@ function vpKeyHandler(e) {
   // (dev1308) Alt+V = the video commands panel beside the video. While it is
   // up it takes the keys itself (grid.js _salCbKey, called ahead of this
   // handler), Alt+V included, which closes it again.
-  if (e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && e.code === 'KeyV') {
+  // (dev1354) …and on a picture or a text page Ctrl+V as well (on a video that
+  // is the toolbar's switch, below)
+  if (((e.altKey && !e.ctrlKey) || (e.ctrlKey && !e.altKey && window._vpStill && !(typeof _isUserMode === 'function' && _isUserMode())))
+      && !e.metaKey && !e.shiftKey && e.code === 'KeyV') {
     const _t = e.target, _tag = _t && _t.tagName;
     if (!(_tag === 'INPUT' || _tag === 'TEXTAREA' || (_t && _t.isContentEditable))) {
       e.preventDefault(); e.stopImmediatePropagation();
