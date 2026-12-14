@@ -382,7 +382,10 @@ window.addEventListener('keydown', function(e) {
   // (t/g/i/…) still fall through so they close Ig and switch screens as before.
   if (typeof window.isIgScreenOpen === 'function' && window.isIgScreenOpen()
       && (k === 'f' || k === 'c' || k === 'd' || k === 'e' || k === 'm'
-          || k === 'n' || k === 'a' || k === 'w')) {
+          || k === 'n' || k === 'a' || k === 'w'
+          // (dev1372) ...and any other key the I screen says is its own right now. Its
+          // x / v / z marks also ran here, so x opened the X screen over it.
+          || (typeof window.igOwnsKey === 'function' && window.igOwnsKey(k, e)))) {
     return;
   }
 
