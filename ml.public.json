@@ -1,7 +1,7 @@
 [
   {
     "_salMeta": true,
-    "_salPushTime": 1797208063685,
+    "_salPushTime": 1797225487285,
     "_salColWidths": {
       "VidRange": 123,
       "linkpage": 62,
@@ -59,6 +59,7 @@
       "fit",
       "FTLsaved",
       "ltype",
+      "BA",
       "DictSize",
       "Ig",
       "ftextSize",
@@ -76,7 +77,6 @@
       "VidComment",
       "n1",
       "n2",
-      "BA",
       "segLength",
       "attribution",
       "FtextJunk",
@@ -98,8 +98,8 @@
     ],
     "_salHidden": [],
     "_salSort": {
-      "col": "DateAdded",
-      "dir": "desc"
+      "col": "UID",
+      "dir": "asc"
     },
     "_salGsize": 5,
     "_salViews": {
@@ -621,7 +621,7 @@
       }
     },
     "_salActiveView": "lastmodtop2",
-    "_salSavedAt": 1797208063685
+    "_salSavedAt": 1797225487285
   },
   {
     "UID": "1",
@@ -69585,9 +69585,10 @@
     "link": "https://youtu.be/eaR0dwqVs8E",
     "show": "1",
     "DateAdded": "2026-12-14 00:17:37",
-    "DateModified": "2026-12-14 00:27:43",
+    "DateModified": "2026-12-14 00:46:00",
     "tags": [
-      "transcribed"
+      "transcribed",
+      "rotolith"
     ],
     "Mute": "0",
     "ftextSize": "3077",
@@ -69653,5 +69654,230 @@
     "Mode": "L",
     "ftext": "",
     "vidLength": "10:22"
+  },
+  {
+    "UID": "3327",
+    "link": "https://youtu.be/g-qwA5545bg",
+    "show": "1",
+    "DateAdded": "2026-12-14 00:52:32",
+    "DateModified": "2026-12-14 00:52:38",
+    "tags": [
+      "transcribed"
+    ],
+    "Mute": "0",
+    "ftextSize": "1606",
+    "FtextJunk": "5",
+    "DictSize": "0",
+    "VidTitle": "This Supplement INSTANTLY 10Xs Deep Sleep (& Heals Your Nervous System)",
+    "VidAuthor": "@felix-harder",
+    "Mode": "L",
+    "ftext": "",
+    "vidLength": "8:00"
+  },
+  {
+    "UID": "3328",
+    "link": "https://youtu.be/rbJtGWlb06I",
+    "show": "1",
+    "DateAdded": "2026-12-14 03:17:04",
+    "DateModified": "2026-12-14 03:17:07",
+    "tags": [
+      "transcribed"
+    ],
+    "Mute": "0",
+    "ftextSize": "2926",
+    "FtextJunk": "3",
+    "DictSize": "0",
+    "VidTitle": "If You Want 3x The Benefits From Creatine, Do This",
+    "VidAuthor": "@JeremyEthier",
+    "Mode": "L",
+    "ftext": "",
+    "vidLength": "13:13"
+  },
+  {
+    "UID": "3329",
+    "link": "https://youtu.be/sUHb67PtqK4",
+    "show": "1",
+    "DateAdded": "2026-12-14 03:19:09",
+    "DateModified": "2026-12-14 03:19:12",
+    "tags": [
+      "transcribed"
+    ],
+    "Mute": "0",
+    "ftextSize": "2111",
+    "FtextJunk": "4",
+    "DictSize": "0",
+    "VidTitle": "It's Weird, But This Will 10x Your Sleep Quality",
+    "VidAuthor": "@coachdango",
+    "Mode": "L",
+    "ftext": "",
+    "vidLength": "9:53"
+  },
+  {
+    "UID": "3330",
+    "link": "https://youtu.be/Oj062itwNN4",
+    "show": "1",
+    "DateAdded": "2026-12-14 03:25:12",
+    "DateModified": "2026-12-14 03:25:18",
+    "tags": [
+      "transcribed"
+    ],
+    "Mute": "0",
+    "ftextSize": "3072",
+    "FtextJunk": "2",
+    "DictSize": "0",
+    "VidTitle": "10 Billion Crabs Vanished From the Bering Sea — Scientists Finally Discovered Why",
+    "VidAuthor": "@the.earth.unseen",
+    "Mode": "L",
+    "ftext": "",
+    "vidLength": "23:05"
+  },
+  {
+    "UID": "3331",
+    "link": "https://youtu.be/iluRUZ8dZ0c",
+    "show": "1",
+    "DateAdded": "2026-12-14 03:26:30",
+    "DateModified": "2026-12-14 03:26:36",
+    "tags": [
+      "transcribed"
+    ],
+    "Mute": "0",
+    "ftextSize": "1379",
+    "FtextJunk": "6",
+    "DictSize": "0",
+    "VidTitle": "Scientists Shocked: THIS Type of Exercise DRAMATICALLY Lowers Death Risk",
+    "VidAuthor": "@FoundMyFitnessClips",
+    "Mode": "L",
+    "ftext": "",
+    "vidLength": "8:31"
+  },
+  {
+    "UID": "3332",
+    "link": "https://youtu.be/w47AMqch11E",
+    "show": "1",
+    "DateAdded": "2026-12-14 03:26:54",
+    "DateModified": "2026-12-14 03:26:58",
+    "tags": [
+      "transcribed"
+    ],
+    "Mute": "0",
+    "ftextSize": "1109",
+    "FtextJunk": "7",
+    "DictSize": "0",
+    "VidTitle": "Sleep Less Than 7 Hours? Do THIS for 10 Minutes",
+    "VidAuthor": "@FoundMyFitnessClips",
+    "Mode": "L",
+    "ftext": "",
+    "vidLength": "11:03"
+  },
+  {
+    "UID": "3333",
+    "link": "https://youtu.be/C7JJhKMpmyU",
+    "show": "1",
+    "DateAdded": "2026-12-14 03:33:10",
+    "DateModified": "2026-12-14 03:33:36",
+    "tags": [
+      "transcribed"
+    ],
+    "Mute": "0",
+    "ftextSize": "1341",
+    "FtextJunk": "6",
+    "DictSize": "0",
+    "VidTitle": "You Should NEVER Win 11-0 In Ping Pong (Pros Know Why)",
+    "VidAuthor": "@orange-spin",
+    "Mode": "L",
+    "ftext": "",
+    "vidLength": "22:32"
+  },
+  {
+    "UID": "3334",
+    "link": "https://youtu.be/mwlKSAKZGNc",
+    "show": "1",
+    "DateAdded": "2026-12-14 03:35:52",
+    "DateModified": "2026-12-14 03:36:17",
+    "tags": [
+      "transcribed"
+    ],
+    "Mute": "0",
+    "ftextSize": "3193",
+    "FtextJunk": "2",
+    "DictSize": "0",
+    "VidTitle": "Every Creature We've Found at the Bottom of the Mariana Trench",
+    "VidAuthor": "@SquidiumTV",
+    "Mode": "L",
+    "ftext": "",
+    "vidLength": "31:39"
+  },
+  {
+    "UID": "3335",
+    "link": "https://youtu.be/LnUYYoRYz1M",
+    "show": "1",
+    "DateAdded": "2026-12-14 03:38:29",
+    "DateModified": "2026-12-14 03:38:55",
+    "tags": [
+      "transcribed"
+    ],
+    "Mute": "0",
+    "ftextSize": "2440",
+    "FtextJunk": "3",
+    "DictSize": "0",
+    "VidTitle": "Why Sperm Whales Are the Loudest Animals on Earth",
+    "VidAuthor": "@SquidiumTV",
+    "Mode": "L",
+    "ftext": "",
+    "vidLength": "29:15"
+  },
+  {
+    "UID": "3336",
+    "link": "https://www.instagram.com/kayo.asato/p/C-BqN25y6Ts/",
+    "VidTitle": "",
+    "VidAuthor": "@kayo.asato",
+    "ftext": "",
+    "vidLength": "",
+    "DatePosted": "",
+    "show": "1",
+    "DateAdded": "2026-12-14 05:16:21",
+    "DateModified": "2026-12-14 05:16:21",
+    "DevComment": "",
+    "tags": [],
+    "igSource": "C-BqN25y6Ts",
+    "ftextSize": "0",
+    "FtextJunk": "0",
+    "DictSize": "0"
+  },
+  {
+    "UID": "3337",
+    "link": "https://www.instagram.com/kayo.asato/p/C-KJZfIPPr_/",
+    "VidTitle": "",
+    "VidAuthor": "@kayo.asato",
+    "ftext": "",
+    "vidLength": "",
+    "DatePosted": "",
+    "show": "1",
+    "DateAdded": "2026-12-14 05:16:40",
+    "DateModified": "2026-12-14 05:16:40",
+    "DevComment": "",
+    "tags": [],
+    "igSource": "C-KJZfIPPr_",
+    "ftextSize": "0",
+    "FtextJunk": "0",
+    "DictSize": "0"
+  },
+  {
+    "UID": "3338",
+    "link": "https://www.instagram.com/kayo.asato/p/C-CD-kNPW1D/",
+    "VidTitle": "",
+    "VidAuthor": "@kayo.asato",
+    "ftext": "",
+    "vidLength": "",
+    "DatePosted": "",
+    "show": "1",
+    "DateAdded": "2026-12-14 05:18:07",
+    "DateModified": "2026-12-14 05:18:07",
+    "DevComment": "",
+    "tags": [],
+    "igSource": "C-CD-kNPW1D",
+    "ftextSize": "0",
+    "FtextJunk": "0",
+    "DictSize": "0"
   }
 ]

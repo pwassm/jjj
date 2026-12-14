@@ -3769,6 +3769,9 @@ function uidQueryMatches(q, uid) {
   let hit = false;
   for (const tok of q.split(/[\s,]+/)) {
     if (!tok) continue;
+    // (dev1369) "000_" or "33*": every UID that starts that way (000_ = the WordPress rows).
+    const pre = tok.match(/^(.+_)\*?$|^(.+)\*$/);
+    if (pre) { if (u.toLowerCase().startsWith((pre[1] || pre[2]).toLowerCase())) { hit = true; break; } continue; }
     const rng = tok.match(/^(\d+)\s*-\s*(\d+)$/);
     if (rng && un !== null) {
       const a = parseInt(rng[1], 10), b = parseInt(rng[2], 10);
@@ -3842,11 +3845,13 @@ function rowMatchesFilter(row) {
         // Search there agree on what "senorita" finds. Fold NEVER loses a match
         // that worked before — it only adds the unaccented spelling.
         const fq = window.salFold ? window.salFold(q) : q;
-        const textFields = ['VidAuthor', 'VidTitle', 'link', 'linkpage', 'VidComment'];
+        const textFields = ['VidAuthor', 'VidTitle', 'link', 'linkpage', 'VidComment', 'BA'];   // (dev1369) + BA, so "wpress" finds its rows
         const fold = v => (window.salFold ? window.salFold(v) : String(v == null ? '' : v).toLowerCase());
         let found = textFields.some(f => fold(row[f] || '').includes(fq));
         // (dev0760) …plus an EXACT UID hit, so pasting a bare UID into Anywhere finds its row.
         if (!found && String(row.UID == null ? '' : row.UID).trim().toLowerCase() === q) found = true;
+        // (dev1369) ...or the start of a UID, when the query ends in _ or * ("000_").
+        if (!found && /[_*]$/.test(q) && q[0] !== '!' && uidQueryMatches(q, row.UID)) found = true;
         if (!found) found = fold(String(row.ftext || '').replace(/<[^>]*>/g, ' ')).includes(fq);
         if (!found && window.tagsLib && row.tags) {
           for (const tid of row.tags) {
