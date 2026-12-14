@@ -201,7 +201,7 @@ window.HOTKEYS = [
     } },
 
   { key: 'e', label: 'E', group: 'Screens', scope: 'global',
-    desc: 'Open the Editor for the focused row — video → Ev, ftext → Xe, image → Ie; ttxt/ctxt/ss/pres column focus edits THAT field. (dev1025) Mouse over ftext on a YouTube row that has a transcript on disk → edit the transcript (saves to ytsummaries/)',
+    desc: 'Open the Editor for the focused row — video → Ev, ftext → Xe, image → Ie; ttxt/ctxt/ss/pres column focus edits THAT field. (dev1368) Mouse over ftext: e opens the ftext, Shift+E on a YouTube row that has a transcript on disk → edit the transcript (saves to ytsummaries/)',
     fn(ctx) {
       // E = Editor — Video Editor for video rows, Text/HTML editor for ftext rows
       // (zip0133) Routing is row-content based:
@@ -300,11 +300,11 @@ window.HOTKEYS = [
             toast('Text editor not available', 1800);
           }
         };
-        // (dev1025) Mouse over the ftext cell of a YouTube row: a transcript in
+        // (dev1025, Shift since dev1368) Shift+E, mouse over the ftext cell of a YouTube row: a transcript in
         // ytsummaries/ wins — it opens in a plain edit box that saves back to disk,
         // with an "Edit ftext (Xe) instead" button. No transcript (or no proxy, or the
-        // public build without d_yt.js) → Xe exactly as before.
-        if (_overFtextCol && typeof window.yttEditTranscript === 'function'
+        // public build without d_yt.js), or plain e → Xe exactly as before.
+        if (ctx.shift && _overFtextCol && typeof window.yttEditTranscript === 'function'
             && typeof yttVideoId === 'function' && yttVideoId(rowToEdit.link)) {
           window.yttEditTranscript(rowToEdit, _openXe).then(opened => { if (!opened) _openXe(); });
           return;
@@ -861,7 +861,7 @@ window.HOTKEYS = [
 // Called by core.js's window-capture listener for bare-letter keys. Preamble
 // order is verbatim from the old vp.js chain: preview/tag-editor teardown →
 // Xe auto-save → user-mode block → staging-screen toggles → registry lookup.
-window._executeHotkey = function(key) {
+window._executeHotkey = function(key, shift) {
   // (dev0330/0332) Leaving T for any screen → hide the focused-row preview pane
   // (rowPreviewHide REMEMBERS the pane; returning to T re-shows it).
   if (window.rowPreviewHide) window.rowPreviewHide();
@@ -869,6 +869,7 @@ window._executeHotkey = function(key) {
   if (window._tCloseTagEditor) window._tCloseTagEditor();
 
   const ctx = _hkCtx();
+  ctx.shift = !!shift;   // (dev1368) only E reads it
 
   // (zip0183) TGAD hotkeys work from Xe (text editor) even when the overlay is
   // focused (editor blurred). Auto-save and close Xe first, then dispatch. Keys

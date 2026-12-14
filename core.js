@@ -792,9 +792,10 @@ window.addEventListener('keydown', function(e) {
     if (k === 'm' && window._cMode) return;
     e.preventDefault();
     e.stopPropagation();
+    const _hkShift = !!e.shiftKey;   // (dev1368) capital E over ftext = the transcript
     window._pendingHotkey = k;
     setTimeout(function() {
-      if (window._executeHotkey) window._executeHotkey(k);
+      if (window._executeHotkey) window._executeHotkey(k, _hkShift);
     }, 0);
     return false;
   }
@@ -4708,7 +4709,7 @@ function showCtx(x, y, target) {
           addCI(menu, 'Transcribe & summarise', () => yttRunRow(di, false));
         }
         if (typeof yttRunTranscriptRows === 'function') {
-          // (dev1025) No "add to ftext": the transcript stays in ytsummaries/, and `e`
+          // (dev1025) No "add to ftext": the transcript stays in ytsummaries/, and Shift+E
           // with the mouse over this row's ftext cell edits it there.
           // (dev1129) A failed caption fetch no longer falls back to whisper: the row gets
           // the TranscriptFailed chip, and these two are the ways on from it.
@@ -13302,6 +13303,7 @@ const HELP_DATA = [
         { key: 'V',       desc: 'View focused row fullscreen — video/image/quiz/text', dev: false },
         { key: 'T',       desc: 'Return to Table (saves open E screen first)', dev: true  },
         { key: 'E',       desc: 'Open Editor (Ev/Xe/Ie) for focused T row; selects row 1 if none focused', dev: true },
+        { key: 'Shift+E', desc: 'Mouse over ftext: edit the saved transcript of a transcribed YouTube row (plain e opens its ftext)', dev: true },
         { key: 'A',       desc: 'Open Annotate panel (A)',                     dev: true  },
         { key: 'D',       desc: 'Open Dictionary on focused row\'s first tag', dev: true  },
         { key: 'm / ⇧M',  desc: 'T: open Mark4Grid chooser (digits pick size: 3/4/9 direct, 1 cycles 12/16/17/19, 2 cycles 25/27) · Shift+M fills from focused row, landscape or portrait', dev: true },
