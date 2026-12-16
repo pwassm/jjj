@@ -5049,7 +5049,7 @@
     "label": "Orectolobiformes",
     "kind": "taxon",
     "parents": [
-      "elasmobranchii"
+      "selachii"
     ],
     "aliases": [],
     "rank": "order"
@@ -8499,7 +8499,7 @@
     "label": "Squatiniformes",
     "kind": "taxon",
     "parents": [
-      "elasmobranchii"
+      "selachii"
     ],
     "aliases": [],
     "rank": "order"
@@ -9150,7 +9150,7 @@
     "label": "Squaliformes",
     "kind": "taxon",
     "parents": [
-      "elasmobranchii"
+      "selachii"
     ],
     "aliases": [],
     "rank": "order"
@@ -9432,7 +9432,7 @@
     ],
     "aliases": [],
     "facts1": "<h3>Left alone on purpose (2026-12-13)</h3><p><b>WoRMS has a newer name; ours is kept for now</b></p><ul><li><i>Semicossyphus pulcher</i>: WoRMS says <i>Bodianus pulcher</i></li><li><i>Rhacochilus vacca</i>: WoRMS says <i>Phanerodon vacca</i></li><li><i>Oxyjulis californica</i>: WoRMS says <i>Halichoeres californicus</i></li><li><i>Vibrio paxillifer</i>: WoRMS says <i>Bacillaria paxillifera</i></li><li>Sebastidae: WoRMS now makes it a subfamily, Sebastinae, of Scorpaenidae</li></ul><p><b>Place not changed; sources differ</b></p><ul><li>Embiotocidae and Pomacentridae stay under Perciformes. WoRMS has them as Ovalentaria, order uncertain.</li><li>Sulidae stays under Suliformes. WoRMS uses Pelecaniformes.</li><li><i>Stereolepis</i> stays under Polyprionidae. WoRMS gives it its own family, Stereolepididae.</li><li>Pseudocerotidae stays under Turbellaria, a name WoRMS no longer accepts.</li><li>Single-celled groups: Aconchulinida, Labyrinthulea, Radiolaria, Collodaria, Foraminifera, Sarcodina, Bacillariophyceae and <i>Eupyxidicula</i>.</li></ul><p><b>Rank not changed</b></p><ul><li>Thoracica: class here, infraclass in WoRMS</li><li>Cetacea: order here, infraorder in WoRMS</li><li>Actinopterygii: class here, gigaclass in WoRMS</li><li>Anthozoa: class here, subphylum in WoRMS</li><li>Squamata: class here, order in WoRMS</li></ul><p><b>Now empty, kept</b></p><ul><li>Scorpaeniformes and Gasterosteiformes: WoRMS puts both inside Perciformes</li><li>Acanthochitonidae: <i>Cryptochiton</i> moved to Mopaliidae</li><li>Eupercaria incertae sedis: Labridae moved to Labriformes</li></ul>",
-    "facts2": "<h3>Decided (2026-12-13)</h3><ul><li>WoRMS is followed for placing a taxon. In-between ranks (subphylum, superfamily) are kept.</li><li>Onychophora, Monoblastozoa, Agmata, Petalonamae, Proarticulata, Saccorhytida, Trilobozoa and Vetulicolia are not in WoRMS; placed under Animalia.</li><li>Octopus is now a genus, but the word octopus typed as a tag still means the order Octopoda.</li><li>Bobbit worm was merged into <i>Eunice aphroditois</i>, and porcelain crab into Porcellanidae.</li><li>Broadclub cuttlefish is now <i>Sepia latimanus</i>.</li><li>Homer simpson, Tube man and Vitamin k are topics, not species.</li></ul>"
+    "facts2": "<h3>Decided (2026-12-13)</h3><ul><li>WoRMS is followed for placing a taxon. In-between ranks (subphylum, superfamily) are kept.</li><li>Onychophora, Monoblastozoa, Agmata, Petalonamae, Proarticulata, Saccorhytida, Trilobozoa and Vetulicolia are not in WoRMS; placed under Animalia.</li><li>Octopus is now a genus, but the word octopus typed as a tag still means the order Octopoda.</li><li>Bobbit worm was merged into <i>Eunice aphroditois</i>, and porcelain crab into Porcellanidae.</li><li>Broadclub cuttlefish is now <i>Sepia latimanus</i>.</li><li>Homer simpson, Tube man and Vitamin k are topics, not species.</li><li>Shark orders sit under Selachii (shark), not straight under Elasmobranchii (Phil, 2026-12-16): Orectolobiformes, Squatiniformes, Squaliformes, and any shark order added later. Rays and skates stay under Elasmobranchii.</li></ul>"
   },
   {
     "id": "pronunciation",
@@ -9454,5 +9454,34 @@
     "kind": "topic",
     "parents": [],
     "aliases": []
+  },
+  {
+    "id": "cubozoa",
+    "label": "Cubozoa",
+    "kind": "taxon",
+    "parents": [
+      "cnidaria"
+    ],
+    "aliases": [
+      "cubozoan",
+      "cubozoans",
+      "box jelly",
+      "box jellies"
+    ],
+    "rank": "class",
+    "common": "box jellyfish"
+  },
+  {
+    "id": "selachii",
+    "label": "Selachii",
+    "kind": "taxon",
+    "parents": [
+      "elasmobranchii"
+    ],
+    "aliases": [
+      "sharks"
+    ],
+    "rank": "infraclass",
+    "common": "shark"
   }
 ]
