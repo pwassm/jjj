@@ -1,7 +1,7 @@
 [
   {
     "_salMeta": true,
-    "_salPushTime": 1797443222198,
+    "_salPushTime": 1797446274504,
     "_salColWidths": {
       "VidRange": 123,
       "linkpage": 62,
@@ -621,7 +621,7 @@
       }
     },
     "_salActiveView": "lastmodtop2",
-    "_salSavedAt": 1797443222198
+    "_salSavedAt": 1797446274504
   },
   {
     "UID": "1",
@@ -76540,12 +76540,12 @@
     "link": "https://a-z-animals.com/articles/meet-the-killer-jellyfish-named-after-an-island-of-death/",
     "show": "1",
     "DateAdded": "2026-12-16 16:22:25",
-    "DateModified": "2026-12-16 17:10:08",
+    "DateModified": "2026-12-16 18:37:54",
     "tags": [
       "cubozoa"
     ],
     "ltype": "w",
-    "ftextSize": "7660",
+    "ftextSize": "7688",
     "FtextJunk": "0",
     "DictSize": "3910",
     "ftext": "",
@@ -76730,6 +76730,73 @@
     "tags": [],
     "ltype": "w",
     "ftextSize": "14975",
+    "FtextJunk": "0",
+    "DictSize": "0",
+    "ftext": ""
+  },
+  {
+    "UID": "3385",
+    "link": "https://a-z-animals.com/blog/10-incredible-hermit-crab-facts/",
+    "show": "1",
+    "DateAdded": "2026-12-16 17:53:20",
+    "DateModified": "2026-12-16 17:53:29",
+    "tags": [],
+    "ltype": "w",
+    "ftextSize": "10614",
+    "FtextJunk": "0",
+    "DictSize": "0",
+    "ftext": ""
+  },
+  {
+    "UID": "3386",
+    "link": "https://www.discoverwildlife.com/animal-facts/hermit-crab-facts",
+    "show": "1",
+    "DateAdded": "2026-12-16 18:01:37",
+    "DateModified": "2026-12-16 18:02:29",
+    "tags": [],
+    "ltype": "w",
+    "ftextSize": "6176",
+    "FtextJunk": "0",
+    "DictSize": "0",
+    "ftext": ""
+  },
+  {
+    "UID": "3387",
+    "link": "https://www.discoverwildlife.com/resources/content/f347d34d-c1a6-4a00-b570-b78c2dcb3211/c975e78a-c3d3-4791-abe9-8b019d5e7933/36f07dce-433d-4347-887a-752c93bf3e21/crab-walking-sideways.mp4?preview=false&platform=WEB",
+    "show": "1",
+    "DateAdded": "2026-12-16 18:04:15",
+    "DateModified": "2026-12-16 18:19:52",
+    "tags": [],
+    "Mute": "0",
+    "ftextSize": "6443",
+    "FtextJunk": "0",
+    "DictSize": "0",
+    "MPix": "V",
+    "linkpage": "https://www.discoverwildlife.com/animal-facts/marine-animals/why-crabs-walk-sideways",
+    "ftext": ""
+  },
+  {
+    "UID": "3388",
+    "link": "https://a-z-animals.com/animals/crab/what-do-hermit-crabs-eat/",
+    "show": "1",
+    "DateAdded": "2026-12-16 18:17:48",
+    "DateModified": "2026-12-16 18:17:56",
+    "tags": [],
+    "ltype": "w",
+    "ftextSize": "9273",
+    "FtextJunk": "0",
+    "DictSize": "0",
+    "ftext": ""
+  },
+  {
+    "UID": "3389",
+    "link": "https://www.theguardian.com/environment/2026/dec/15/jumbo-squid-california-el-nino",
+    "show": "1",
+    "DateAdded": "2026-12-16 18:23:11",
+    "DateModified": "2026-12-16 18:25:23",
+    "tags": [],
+    "ltype": "w",
+    "ftextSize": "4859",
     "FtextJunk": "0",
     "DictSize": "0",
     "ftext": ""
