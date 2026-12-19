@@ -8894,6 +8894,13 @@ async function readClipboardOrPrompt(promptMsg) {
   return txt;
 }
 
+// (dev1390) A picture link with no file ending (an image CDN address such as
+// media.rnztools.nz/.../Name_jpg) carries "#.jpg" at its end. The server never sees
+// a #fragment, and every picture test in the site reads the ending, so the row is a
+// picture row on every screen. W adds the mark by itself (_salMarkBareImageLinks);
+// a mark typed by hand counts the same.
+var _SAL_IMG_MARK_RE = /#\.(jpe?g|png|gif|webp|svg|bmp|avif)$/i;
+
 // Detect whether a single line looks like a media URL (video or image).
 // Used by Rule 1 to decide if the clipboard is "all-links, no text".
 function _looksLikeMediaUrl(s) {
@@ -8911,6 +8918,7 @@ function _looksLikeMediaUrl(s) {
   // Rule 1's "all-links, no text" test.
   if (window.isRedditLink && window.isRedditLink(t)) return true;
   if (window.isNytVideoLink && window.isNytVideoLink(t)) return true;   // (dev1270)
+  if (_SAL_IMG_MARK_RE.test(t)) return true;   // (dev1390) "#.jpg" = a picture link with no file ending
   const path = t.split(/[?#]/)[0];
   if (/\.(mp4|mov|webm|ogv|ogg|avi|mkv|m4v)$/i.test(path)) return true;
   if (/\.(jpg|jpeg|png|gif|webp|svg|bmp|avif)$/i.test(path)) return true;
@@ -8955,6 +8963,7 @@ function _classifyUrl(s) {
   // but these lists did not, so a Wikimedia Commons .ogv classified as 'web',
   // imported as an article row (ltype='w'), and was then skipped by the grid's
   // NoText filter and read as text by V. Nothing was wrong with the row.
+  if (_SAL_IMG_MARK_RE.test(t)) return 'image';   // (dev1390) "#.jpg" mark, see _SAL_IMG_MARK_RE
   const path = t.split(/[?#]/)[0];
   if (/\.(mp4|mov|webm|ogv|ogg|avi|mkv|m4v)$/i.test(path)) return 'video';
   if (/\.(jpg|jpeg|png|gif|webp|svg|bmp|avif)$/i.test(path)) return 'image';
@@ -9196,13 +9205,17 @@ async function _wantLinksInner() {
   // text with every line break preserved.
   if (!_looksLikeAnyUrl(lines[0])) {
     let ftext = '';
+    let prep = null;   // (dev1390) set when the clipboard held formatted text
     try {
       if (navigator.clipboard && navigator.clipboard.read) {
         const items = await navigator.clipboard.read();
         for (const item of items) {
           if (item.types.includes('text/html')) {
             const blob = await item.getType('text/html');
-            ftext = _sanitizePastedHtml(await blob.text());
+            // (dev1390) A Google AI answer: its numbered source links (google.com/goto)
+            // are turned into the real pages first, then it is cleaned like any paste.
+            prep = await _salGooglePrep(await blob.text());
+            ftext = _sanitizePastedHtml(prep.html, { google: prep.google });
             break;
           }
         }
@@ -9210,12 +9223,18 @@ async function _wantLinksInner() {
     } catch (e) { /* fall through to plain text */ }
     if (!ftext) ftext = _textToLineHtml(txt);
     const now = isoNow();
+    // (dev1390) Say where the text was copied from: VidAuthor on T (Google AI,
+    // Perplexity, or the site's name) and a small last line in the text.
+    const src = await _salPasteSource(prep);
+    if (src.name) ftext += _salPasteSourceLine(src, now);
     const row = { UID: nextUID(), link: '', show: '1', DateAdded: now, DateModified: now, ltype: 0, ftext, tags: [] };
+    if (src.name) row.VidAuthor = src.name;
+    if (src.title) row.VidTitle = src.title;
     data.push(row);
     save();
     if (typeof buildSort === 'function') { sortCol = 'DateAdded'; sortDir = 'desc'; buildSort(); }
     if (typeof render === 'function') render();
-    toast('✓ New ftext row (ltype=0) · ' + ftext.length.toLocaleString() + ' chars', 2000);
+    toast('✓ New ftext row (ltype=0) · ' + ftext.length.toLocaleString() + ' chars' + _salPasteNote(src, prep), 3500);
     return;
   }
 
@@ -10282,7 +10301,7 @@ function _teStripSlots(html) {
   return body.innerHTML;
 }
 
-function _sanitizePastedHtml(html) {
+function _sanitizePastedHtml(html, opts) {
   if (!html) return '';
   let doc;
   try { doc = new DOMParser().parseFromString(html, 'text/html'); }
@@ -10296,6 +10315,8 @@ function _sanitizePastedHtml(html) {
   const comments = [];
   while (tw.nextNode()) comments.push(tw.currentNode);
   comments.forEach(c => c.remove());
+
+  _salGoogleAiTidy(body, !!(opts && opts.google));   // (dev1390)
 
   const KEEP = new Set(['H1','H2','H3','H4','H5','H6','P','UL','OL','LI','A',
     'STRONG','B','EM','I','U','BR','IMG','BLOCKQUOTE','DIV','SMALL','SUP','SUB','MARK','S',
@@ -10346,6 +10367,188 @@ function _sanitizePastedHtml(html) {
   return typeof _linkifyHtml === 'function' ? _linkifyHtml(out) : out;
 }
 
+// (dev1390) ---- W paste: a Google AI answer, and where a paste came from ----
+// A Google AI answer links its topic words to more Google searches (search?kgmid=)
+// and carries its source thumbnails as inline data (four of them made UID 3390
+// 225 KB). The search links become plain words and the inline pictures go. Runs
+// inside _sanitizePastedHtml, so a paste in Xe is tidied the same way.
+function _salGoogleAiTidy(body, force) {
+  const G = /^https?:\/\/(?:www\.)?google\.[a-z.]{2,8}\//i;
+  const as = Array.from(body.querySelectorAll('a[href]'));
+  const kg = as.filter(a => { const h = a.getAttribute('href') || ''; return G.test(h) && /\/search\?[^#]*kgmid=/i.test(h); });
+  const go = as.some(a => { const h = a.getAttribute('href') || ''; return G.test(h) && /\/goto\?/i.test(h); });
+  if (!force && !kg.length && !go) return false;
+  kg.forEach(a => {
+    a.querySelectorAll('u').forEach(u => { while (u.firstChild) u.parentNode.insertBefore(u.firstChild, u); u.remove(); });
+    const p = a.parentNode;
+    if (!p) return;
+    while (a.firstChild) p.insertBefore(a.firstChild, a);
+    p.removeChild(a);
+  });
+  body.querySelectorAll('img').forEach(img => { if (/^data:/i.test(img.getAttribute('src') || '')) img.remove(); });
+  return true;
+}
+
+// Is this link one end of a bracketed run of cites? dir -1 looks left for "[", +1
+// looks right for "]". Across a comma it steps on only from one bare number to the next.
+function _salCiteEdge(a, dir) {
+  const isNum = n => !!n && n.nodeType === 1 && n.tagName === 'A' && /^\s*\d{1,3}\s*$/.test(n.textContent || '');
+  let node = a;
+  for (let i = 0; i < 40; i++) {
+    const t = dir < 0 ? node.previousSibling : node.nextSibling;
+    if (!t || t.nodeType !== 3) return false;
+    const v = t.nodeValue;
+    if (dir < 0 ? /\[\s*$/.test(v) : /^\s*\]/.test(v)) return true;
+    if (!/^\s*,\s*$/.test(v) || !isNum(node)) return false;
+    const nx = dir < 0 ? t.previousSibling : t.nextSibling;
+    if (!isNum(nx)) return false;
+    node = nx;
+  }
+  return false;
+}
+
+// Before the cleaner: find a Google AI answer, read the question out of its topic
+// links (each searches for "<question> <the linked words>"), and ask the local proxy
+// where every numbered source link leads (GET /resolve). Returns the html with the
+// real addresses in place. No proxy, or an older one: the links stay as Google's.
+async function _salGooglePrep(html) {
+  const out = { html: html || '', google: false, title: '', links: 0, found: 0 };
+  if (!html || !/google\.[a-z.]{2,8}\/(?:goto\?|search\?)/i.test(html)) return out;
+  let doc;
+  try { doc = new DOMParser().parseFromString(html, 'text/html'); } catch (e) { return out; }
+  if (!doc || !doc.body) return out;
+  const G = /^https?:\/\/(?:www\.)?google\.[a-z.]{2,8}\//i;
+  const as = Array.from(doc.body.querySelectorAll('a[href]'));
+  const kg = as.filter(a => { const h = a.getAttribute('href') || ''; return G.test(h) && /\/search\?[^#]*kgmid=/i.test(h); });
+  const go = as.filter(a => { const h = a.getAttribute('href') || ''; return G.test(h) && /\/goto\?/i.test(h); });
+  if (!kg.length && !go.length) return out;
+  out.google = true;
+  for (const a of kg) {
+    let q = '';
+    try { q = new URL(a.getAttribute('href')).searchParams.get('q') || ''; } catch (e) {}
+    const w = (a.textContent || '').replace(/\s+/g, ' ').trim();
+    if (q && w && q.length > w.length + 3 && q.toLowerCase().endsWith(w.toLowerCase())) {
+      out.title = q.slice(0, q.length - w.length).trim();
+      break;
+    }
+  }
+  const tokens = Array.from(new Set(go.map(a => a.getAttribute('href'))));
+  out.links = tokens.length;
+  if (!tokens.length || typeof _salIsLocalHost !== 'function' || !_salIsLocalHost()) return out;
+  const map = new Map();
+  await Promise.all(tokens.map(async (g) => {
+    try {
+      const ac = new AbortController();
+      const tm = setTimeout(() => ac.abort(), 12000);
+      const r = await fetch('http://127.0.0.1:8081/resolve?url=' + encodeURIComponent(g), { credentials: 'omit', signal: ac.signal });
+      clearTimeout(tm);
+      if (!r.ok) return;
+      const j = await r.json();
+      if (j && j.ok && /^https?:\/\//i.test(j.url || '')) map.set(g, String(j.url));
+    } catch (e) {}
+  }));
+  out.found = map.size;
+  if (map.size) {
+    go.forEach(a => { const u = map.get(a.getAttribute('href')); if (u) a.setAttribute('href', u); });
+    out.html = doc.body.innerHTML;
+  }
+  return out;
+}
+
+// Where a W paste was copied from. Every browser stores the page address with a
+// copy; the local proxy reads it (GET /clip/source, that one address only). Without
+// the proxy, Google's own marks in the paste still say "Google AI".
+// name -> VidAuthor, title -> VidTitle (the question asked, when it is known).
+async function _salPasteSource(prep) {
+  const out = { name: '', url: '', title: '' };
+  if (!prep) return out;   // plain text: nothing came with it
+  let url = '';
+  if (typeof _salIsLocalHost === 'function' && _salIsLocalHost()) {
+    try {
+      const ac = new AbortController();
+      const tm = setTimeout(() => ac.abort(), 7000);
+      const r = await fetch('http://127.0.0.1:8081/clip/source', { credentials: 'omit', signal: ac.signal });
+      clearTimeout(tm);
+      if (r.ok) {
+        const j = await r.json();
+        if (j && j.ok && /^https?:\/\/\S+$/i.test(j.url || '')) url = String(j.url);
+      }
+    } catch (e) {}
+  }
+  let u = null, host = '';
+  if (url) { try { u = new URL(url); host = u.hostname.replace(/^www\./i, '').toLowerCase(); } catch (e) { u = null; } }
+  // A copy made on this site itself is not a source.
+  if (u && (u.hostname === window.location.hostname || /^(localhost|127\.0\.0\.1)$/.test(u.hostname))) { u = null; host = ''; }
+  if (u && /^google\.[a-z.]{2,8}$/.test(host)) {
+    const q = u.searchParams.get('q') || '';
+    const udm = u.searchParams.get('udm') || '';
+    out.name = (prep.google || udm === '50') ? 'Google AI' : 'Google';
+    out.title = q || prep.title || '';
+    // Only the question is kept of Google's long address.
+    out.url = u.origin + u.pathname + (q ? '?q=' + encodeURIComponent(q) + (udm ? '&udm=' + encodeURIComponent(udm) : '') : '');
+  } else if (u) {
+    const ai = /(^|\.)perplexity\.ai$/.test(host) ? 'Perplexity'
+             : host === 'gemini.google.com' ? 'Gemini'
+             : (host === 'chatgpt.com' || host === 'chat.openai.com') ? 'ChatGPT'
+             : host === 'claude.ai' ? 'Claude'
+             : host === 'copilot.microsoft.com' ? 'Copilot'
+             : '';
+    out.name = ai || host;
+    // An AI thread keeps its whole address; any other page loses what follows ? or #.
+    out.url = ai ? url : (u.origin + u.pathname);
+  } else if (prep.google) {
+    out.name = 'Google AI';
+    out.title = prep.title || '';
+  }
+  return out;
+}
+
+// The small last line of a pasted row: "Pasted from <name>, <date>".
+function _salPasteSourceLine(src, now) {
+  const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const day = String(now || '').slice(0, 10);
+  const who = src.url
+    ? '<a href="' + esc(src.url) + '" target="_blank" rel="noopener">' + esc(src.name) + '</a>'
+    : esc(src.name);
+  return '<p><small>Pasted from ' + who + (day ? ', ' + day : '') + '</small></p>';
+}
+
+// The tail of W's toast.
+function _salPasteNote(src, prep) {
+  let s = '';
+  if (src && src.name) s += ' \u00b7 from ' + src.name;
+  if (prep && prep.links) s += ' \u00b7 ' + prep.found + ' of ' + prep.links + ' source links looked up';
+  return s;
+}
+
+// (dev1390) W, link paste: a picture link with no .jpg / .png ending (an image CDN
+// address) used to import as a web page: ltype 'w', and the text fetch then wrote
+// junk into ftext (UID 3392). The local proxy is asked what each such link serves
+// (headers only); a picture gets "#.jpg" added, see _SAL_IMG_MARK_RE. No proxy (the
+// live site), no answer, or more than 10 such links in one paste: nothing changes.
+async function _salMarkBareImageLinks(links) {
+  if (typeof _salIsLocalHost !== 'function' || !_salIsLocalHost()) return;
+  const todo = [];
+  for (let i = 0; i < links.length; i++) {
+    const l = links[i];
+    if (_classifyUrl(l) !== 'web') continue;
+    if (_flickrPhotoId(l) || _inatPhotoId(l)) continue;
+    if ((window.isInstagramLink && window.isInstagramLink(l)) || (window.isTikTokLink && window.isTikTokLink(l))) continue;
+    todo.push(i);
+  }
+  if (!todo.length || todo.length > 10) return;
+  await Promise.all(todo.map(async (i) => {
+    try {
+      const ac = new AbortController();
+      const tm = setTimeout(() => ac.abort(), 6000);
+      const r = await fetch('http://127.0.0.1:8081/' + links[i], { method: 'HEAD', credentials: 'omit', signal: ac.signal });
+      clearTimeout(tm);
+      const ct = String(r.headers.get('content-type') || '').toLowerCase();
+      if (r.ok && /^image\//.test(ct)) links[i] = links[i].replace(/#.*$/, '') + '#.jpg';
+    } catch (e) {}
+  }));
+}
+
 // (dev1182) Perplexity (and similar AI answers) cite as "text [<a>site</a>][<a>site</a>]."
 // Each bracketed web link becomes a small raised NUMBER (the te-cite link style of
 // the @@@ marker), one number per distinct URL in first-seen order, and the paste
@@ -10359,16 +10562,18 @@ function _salNumberBracketCites(doc, body) {
     const href = a.getAttribute('href') || '';
     if (!/^https?:\/\//i.test(href)) return;
     const prev = a.previousSibling, next = a.nextSibling;
-    if (!prev || prev.nodeType !== 3 || !/\[\s*$/.test(prev.nodeValue)) return;
-    if (!next || next.nodeType !== 3 || !/^\s*\]/.test(next.nodeValue)) return;
+    if (!prev || prev.nodeType !== 3 || !next || next.nodeType !== 3) return;
+    // (dev1390) Google writes "[1, 2, 3]": between two numbered links a comma stands
+    // where a bracket would. _salCiteEdge allows it for bare numbers in a bracketed run.
+    if (!_salCiteEdge(a, -1) || !_salCiteEdge(a, 1)) return;
     hits.push({ a, href, prev, next });
   });
   if (hits.length < 2) return;
   const num = new Map();
   for (const h of hits) {
     if (!num.has(h.href)) num.set(h.href, num.size + 1);
-    h.prev.nodeValue = h.prev.nodeValue.replace(/\s*\[\s*$/, '');
-    h.next.nodeValue = h.next.nodeValue.replace(/^\s*\]/, '');
+    h.prev.nodeValue = h.prev.nodeValue.replace(/^\s*,\s*$/, '').replace(/\s*\[\s*$/, '');
+    h.next.nodeValue = h.next.nodeValue.replace(/^\s*,\s*$/, '').replace(/^\s*\]/, '');
     h.a.textContent = String(num.get(h.href));
     h.a.setAttribute('class', 'te-cite');
     h.a.setAttribute('title', h.href);
@@ -10378,6 +10583,8 @@ function _salNumberBracketCites(doc, body) {
   body.appendChild(head);
   for (const [href, n] of num) {
     let label = href.replace(/^https?:\/\/(www\.)?/i, '').replace(/\/$/, '');
+    // (dev1390) A Google source link the proxy could not look up keeps its address.
+    if (/^google\.[a-z.]{2,8}\/goto\?/i.test(label)) label = 'google.com (source link, not looked up)';
     try { label = decodeURI(label); } catch (e) {}
     if (label.length > 90) label = label.slice(0, 87) + '...';
     const p = doc.createElement('p');
@@ -10771,6 +10978,10 @@ async function _importBareLinks(lines, opts) {
     if (/\/shorts\//i.test(line)) shortLinks.add(norm);
     if (!seen.has(norm)) { seen.add(norm); links.push(norm); }
   }
+
+  // (dev1390) A picture link with no .jpg / .png ending gets "#.jpg" added here, so it
+  // imports as a picture and not as a web page (UID 3392). See _salMarkBareImageLinks.
+  await _salMarkBareImageLinks(links);
 
   const now = isoNow();
   let added = 0;
