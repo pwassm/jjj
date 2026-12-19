@@ -10385,7 +10385,11 @@ function _salGoogleAiTidy(body, force) {
     while (a.firstChild) p.insertBefore(a.firstChild, a);
     p.removeChild(a);
   });
-  body.querySelectorAll('img').forEach(img => { if (/^data:/i.test(img.getAttribute('src') || '')) img.remove(); });
+  // (dev1391) Inline pictures go only on W's own paste (force): there the whole
+  // clipboard is Google's answer. Any other caller may hand over a piece of one of
+  // Phil's own pages (Xe's Undetail), and UID 3266 holds his own inline pictures
+  // beside Google snippets.
+  if (force) body.querySelectorAll('img').forEach(img => { if (/^data:/i.test(img.getAttribute('src') || '')) img.remove(); });
   return true;
 }
 
