@@ -9230,11 +9230,14 @@ async function _wantLinksInner() {
     const row = { UID: nextUID(), link: '', show: '1', DateAdded: now, DateModified: now, ltype: 0, ftext, tags: [] };
     if (src.name) row.VidAuthor = src.name;
     if (src.title) row.VidTitle = src.title;
+    // (dev1392) A paste from Google also gets the tag Phil gives such rows by hand,
+    // 'google', when the dictionary has it (Phil 2026-12-18: Add the tag).
+    if (/^Google/.test(src.name) && window.tagsLib && typeof window.tagsLib.has === 'function' && window.tagsLib.has('google')) row.tags.push('google');
     data.push(row);
     save();
     if (typeof buildSort === 'function') { sortCol = 'DateAdded'; sortDir = 'desc'; buildSort(); }
     if (typeof render === 'function') render();
-    toast('✓ New ftext row (ltype=0) · ' + ftext.length.toLocaleString() + ' chars' + _salPasteNote(src, prep), 3500);
+    toast('✓ New ftext row (ltype=0) · ' + ftext.length.toLocaleString() + ' chars' + _salPasteNote(src, prep) + (row.tags.length ? ' \u00b7 tag ' + row.tags.join(', ') : ''), 3500);
     return;
   }
 
