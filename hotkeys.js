@@ -836,6 +836,10 @@ window.HOTKEYS = [
     impl: 'grid.js context menu',
     desc: 'Cell context menu — T / V / E / D actions for that row' },
 
+  { label: 'R-click a table row', group: 'Menus', scope: 'T', dev: true, helpSection: 'Menus',
+    impl: 'core.js showCtx + _ctxMenuKey (dev1394)',
+    desc: 'Row menu. Each entry shows its key: a = Delete this row (Ctrl+Z puts it back), then s d f g, q w e r t, x c v b down the menu. Esc closes it.' },
+
   { label: 'R-click a tag chip', group: 'Menus', scope: 'T/A', dev: true, helpSection: 'Menus',
     impl: 'tags.js chip menu',
     desc: 'Tag menu — Copy tag / open Dictionary / Filter by tag / Remove from row' },

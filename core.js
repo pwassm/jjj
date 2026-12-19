@@ -192,6 +192,8 @@ function _resortByModified() {
 }
 
 window.addEventListener('keydown', function(e) {
+  // (dev1394) T's row menu is open: its letters pick an entry, nothing else hears them.
+  if (_ctxMenuKey(e)) { e.preventDefault(); e.stopImmediatePropagation(); return; }
   // Skip if in an input field or contenteditable
   const tag = document.activeElement?.tagName;
   // If focus is inside an iframe, activeElement is the iframe itself (tag=IFRAME)
@@ -4621,6 +4623,9 @@ function showCtx(x, y, target) {
     const di = target.di;
     menu.innerHTML = '<div class="ctx-hdr">'+(di !== undefined ? 'ROW '+(di+1) : 'ROWS')+'</div>';
     if (di !== undefined) {
+      // (dev1394) Delete comes first, so it is always the menu's `a` key.
+      addCI(menu, 'Delete this row', () => deleteRow(di), true);
+      addCS(menu);
       // (dev0785) Download this row's link to yt_media / vm_media / wiki_media,
       // (dev0911) reddit_media, or (dev0912) dl_media for a direct media file on
       // any host. Only offered when _tMediaFolderFor names a folder — the proxy
@@ -4749,10 +4754,9 @@ function showCtx(x, y, target) {
       addCI(menu, 'Insert row below', () => insertRow(di+1));
       addCS(menu);
       addCI(menu, checkedRows.has(di) ? 'Uncheck' : 'Check', () => { if(checkedRows.has(di))checkedRows.delete(di);else checkedRows.add(di); render(); });
-      addCS(menu);
-      addCI(menu, 'Delete this row…', () => deleteRow(di), true);
     }
     if (checkedRows.size > 0) { addCS(menu); addCI(menu, 'Delete '+checkedRows.size+' checked…', () => deleteChecked(), true); }
+    _ctxAddKeys(menu);
   }
   menu.classList.add('open');
   const mh = menu.children.length * 32;
@@ -4763,6 +4767,36 @@ function showCtx(x, y, target) {
 // argument and is unaffected; it lets a handler read modifiers (Alt+click to force).
 function addCI(menu, label, fn, danger) { const d=document.createElement('div'); d.className='ctx-item'+(danger?' red':''); d.textContent=label; d.addEventListener('click',ev=>{closeCtx();fn(ev);}); menu.appendChild(d); }
 function addCS(m) { const s=document.createElement('div'); s.className='ctx-sep'; m.appendChild(s); }
+// (dev1394) The row menu's keys, left hand: a s d f g, then q w e r t, x c v b, in
+// menu order. p and z are left out because some labels end in "(p)" or "(z)", the T
+// key for the same thing; with the menu open that letter picks that entry.
+const _CTX_KEYS = 'asdfgqwertxcvb';
+function _ctxAddKeys(menu) {
+  [...menu.querySelectorAll('.ctx-item')].forEach((d, i) => {
+    const k = _CTX_KEYS[i] || '';
+    const own = /\(([a-z])\)$/.exec(d.textContent);
+    if (k) d.dataset.key = k;
+    if (own) d.dataset.key2 = own[1];
+    const s = document.createElement('span');
+    s.className = 'ctx-key'; s.textContent = k;
+    d.prepend(s);
+  });
+}
+// Called first by the window key listener near the top of this file. While the row
+// menu is open it owns every plain key; true = handled.
+function _ctxMenuKey(e) {
+  const m = document.getElementById('ctxmenu');
+  if (!m || !m.classList.contains('open') || !m.querySelector('.ctx-key')) return false;
+  if (e.ctrlKey || e.metaKey || e.altKey) return false;
+  if (e.key === 'Escape') { closeCtx(); return true; }
+  if (e.key.length !== 1) return false;
+  if (e.repeat || e.shiftKey) return true;
+  const k = e.key.toLowerCase();
+  const hit = /^[a-z]$/.test(k)
+    && (m.querySelector('[data-key="' + k + '"]') || m.querySelector('[data-key2="' + k + '"]'));
+  if (hit) hit.click();
+  return true;
+}
 function closeCtx() { document.getElementById('ctxmenu').classList.remove('open'); }
 document.addEventListener('pointerdown', e => { const m=document.getElementById('ctxmenu'); if(m.classList.contains('open')&&!m.contains(e.target)) closeCtx(); }, true);
 
@@ -9231,8 +9265,10 @@ async function _wantLinksInner() {
     if (src.name) row.VidAuthor = src.name;
     if (src.title) row.VidTitle = src.title;
     // (dev1392) A paste from Google also gets the tag Phil gives such rows by hand,
-    // 'google', when the dictionary has it (Phil 2026-12-18: Add the tag).
-    if (/^Google/.test(src.name) && window.tagsLib && typeof window.tagsLib.has === 'function' && window.tagsLib.has('google')) row.tags.push('google');
+    // 'google', when the dictionary has it. (dev1394) Perplexity the same way; both
+    // tags sit under "AI search" in D.
+    const srcTag = /^Google/.test(src.name) ? 'google' : src.name === 'Perplexity' ? 'perplexity' : '';
+    if (srcTag && window.tagsLib && typeof window.tagsLib.has === 'function' && window.tagsLib.has(srcTag)) row.tags.push(srcTag);
     data.push(row);
     save();
     if (typeof buildSort === 'function') { sortCol = 'DateAdded'; sortDir = 'desc'; buildSort(); }

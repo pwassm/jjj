@@ -419,6 +419,7 @@ input[type=checkbox] { cursor:pointer; accent-color:#4af; width:13px; height:13p
 .ctx-item:hover { background:rgba(100,180,255,0.14); color:#fff; }
 .ctx-item.red { color:#f88; }
 .ctx-item.red:hover { background:rgba(200,50,50,0.2); }
+.ctx-key  { display:inline-block; width:18px; color:#fd6; font-weight:bold; }
 .ctx-sep  { height:1px; background:#2a2a3e; margin:2px 0; }
 
 /* popup */
@@ -1457,7 +1458,7 @@ window._salTurnGate = function (v, turnS, go) {
        • the ?v= cache-buster on every script tag below
        • the bottom-right ver-badge text (boot.js refreshes it on load) -->
 <script>
-  window.HELP_VERSION_STR = 'dev1393';
+  window.HELP_VERSION_STR = 'dev1394';
   (function() {
     var v = window.HELP_VERSION_STR.replace(/^(dev|user)/, '');
     // (dev0702) helpfloat.js MUST stay first: it registers the window-capture

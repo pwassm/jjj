@@ -9445,7 +9445,9 @@
     "id": "google",
     "label": "Google",
     "kind": "topic",
-    "parents": [],
+    "parents": [
+      "ai-search"
+    ],
     "aliases": []
   },
   {
@@ -9483,5 +9485,21 @@
     ],
     "rank": "infraclass",
     "common": "shark"
+  },
+  {
+    "id": "ai-search",
+    "label": "AI search",
+    "kind": "topic",
+    "parents": [],
+    "aliases": []
+  },
+  {
+    "id": "perplexity",
+    "label": "Perplexity",
+    "kind": "topic",
+    "parents": [
+      "ai-search"
+    ],
+    "aliases": []
   }
 ]
