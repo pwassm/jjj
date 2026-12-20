@@ -1674,6 +1674,9 @@ window.addEventListener('keydown', function (e) {
   var hm = $id('hmPanel');
   if (hm && hm.classList.contains('open')) return;
 
+  // (dev1398) The screen in front has its own use for a plain h: it gets the key.
+  if (e.key === 'h' && !e.shiftKey
+      && probe(function () { return !!(window.igOwnsKey && window.isIgScreenOpen() && window.igOwnsKey('h', e)); }, false)) return;
   if (e.key === 'h' || e.key === 'H') {
     e.preventDefault(); e.stopImmediatePropagation();
     if (e.shiftKey) {
