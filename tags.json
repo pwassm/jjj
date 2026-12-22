@@ -9501,5 +9501,12 @@
       "ai-search"
     ],
     "aliases": []
+  },
+  {
+    "id": "vimeoprivate",
+    "label": "Vimeoprivate",
+    "kind": "topic",
+    "parents": [],
+    "aliases": []
   }
 ]

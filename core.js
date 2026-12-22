@@ -1265,9 +1265,15 @@ function _mlCreditOnly(row) {
     .map(l => '<p>' + l.replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</p>').join('');
 }
 
+// (dev1404) Tag Vimeoprivate: the row stays home. The public copy gets an empty,
+// hidden row with its UID only (no link, title, text or tags), so no row is dropped.
+function _mlIsPrivate(row) {
+  return [].concat(row.tags || []).join(',').split(',').some(x => x.trim().toLowerCase() === 'vimeoprivate');
+}
 function _mlPublicRows(rows, gridUids, plusUids) {
   return rows.map(r => {
     if (!r || r._salMeta) return r;
+    if (_mlIsPrivate(r)) return { UID: r.UID, link: '', show: '0', tags: [], ftext: '' };
     // (dev1245) Ig (a photographer's Instagram name) is local-only: never published.
     if (r.Ig !== undefined) { r = Object.assign({}, r); delete r.Ig; }
     if (typeof r.ftext !== 'string' || !r.ftext) return r;
