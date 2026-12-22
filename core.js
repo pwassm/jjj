@@ -11151,6 +11151,9 @@ async function _importBareLinks(lines, opts) {
     const cls = _classifyUrl(link);
     if (cls === 'video') {
       row.Mute = '0';
+      // (dev1406) An unlisted Vimeo link (vimeo.com/<id>/<code>) is private from its
+      // first save: the tag keeps it out of the public file (_mlIsPrivate).
+      if (/vimeo\.com\/(?:video\/)?\d+(?:\/[0-9a-f]{6,}|[^#]*[?&]h=[0-9a-f]{6,})/i.test(link)) row.tags = ['vimeoprivate'];
       // (dev0600) Macaulay Library / Cornell mp4 asset → carry a reviewable
       // linkpage to the public asset page (macaulaylibrary.org/asset/<id>) so
       // the source — species, recordist, date, location, and the Birds of the
