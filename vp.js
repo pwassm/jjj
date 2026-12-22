@@ -2222,7 +2222,16 @@ function gridOpenFullscreen(row, contained) {
       if (window.isYouTubeLink && window.isYouTubeLink(row.link)) {
         vpMountYouTube(host, row.link, seg, muted);
       } else if (window.isVimeoLink && window.isVimeoLink(row.link)) {
-        vpMountVimeo(host, row.link, seg, muted);
+        // (dev1403) A local add-on may answer with another address for this link;
+        // it plays in the plain video player. The site has none: Vimeo's player.
+        const _vst = _vpState;
+        const _own = window._salOwnVideoSrc ? window._salOwnVideoSrc(row.link) : null;
+        if (!_own) vpMountVimeo(host, row.link, seg, muted);
+        else _own.then(src => {
+          if (_vpState !== _vst || !host.isConnected) return;   // closed or moved on meanwhile
+          if (src) vpMountDirectVideo(host, src, seg, _vst.muted);
+          else vpMountVimeo(host, row.link, seg, _vst.muted);
+        });
       } else if (row._directVideoFile || /\.(mp4|mov|webm|ogv|ogg|avi|mkv|m4v)(\?|#|$)/i.test(row.link)) {
         // (dev0285) `_directVideoFile` = slideshow disk video (blob: URL, no ext).
         vpMountDirectVideo(host, row.link, seg, muted);

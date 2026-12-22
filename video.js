@@ -2988,7 +2988,9 @@ window.openVideoEditor = function(it) {
   // Low-level: mount the editor player.
   // loopSeg=true → normal looped segment playback (start..start+dur then repeat)
   // loopSeg=false → seek to seekSec, play briefly then pause
+  var _mountTok = 0;   // (dev1403) only the newest mount may finish after a wait
   function _mountEditorPlayer(segStart, segDur, seekSec, loopSeg, onDurationReady) {
+    var tok = ++_mountTok;
     if (loopSeg === true && !(segDur > 0)) loopSeg = false;   // (dev1132) single frame: seek and hold. (dev1231) === true: the no-segment 'free' mount (segDur 0) was caught here and paused after 1.5 s
     window.stopCellVideoLoop('v2host');
     host.innerHTML = '';
@@ -2996,16 +2998,23 @@ window.openVideoEditor = function(it) {
     if (window.isYouTubeLink(it.link)) {
       _mountYTEditor(segStart, segDur, seekSec, loopSeg, onDurationReady);
     } else if (window.isVimeoLink(it.link)) {
-      _mountVimeoEditor(segStart, segDur, seekSec, loopSeg, onDurationReady);
+      // (dev1403) as in V: a local add-on may answer with another address
+      var own = window._salOwnVideoSrc ? window._salOwnVideoSrc(it.link) : null;
+      if (!own) _mountVimeoEditor(segStart, segDur, seekSec, loopSeg, onDurationReady);
+      else own.then(function(src) {
+        if (tok !== _mountTok || !host.isConnected) return;
+        if (src) _mountDirectVideoEditor(segStart, segDur, seekSec, loopSeg, onDurationReady, src);
+        else _mountVimeoEditor(segStart, segDur, seekSec, loopSeg, onDurationReady);
+      });
     } else if (window.isDirectVideoLink(it.link)) {
       _mountDirectVideoEditor(segStart, segDur, seekSec, loopSeg, onDurationReady);
     }
   }
 
-  function _mountDirectVideoEditor(segStart, segDur, seekSec, loopSeg, onDurationReady) {
+  function _mountDirectVideoEditor(segStart, segDur, seekSec, loopSeg, onDurationReady, src) {
     host.innerHTML = '';
     var vid = document.createElement('video');
-    vid.src = it.link;
+    vid.src = src || it.link;
     vid.muted = currentMute;
     vid.playsInline = true;
     vid.setAttribute('playsinline', '');
