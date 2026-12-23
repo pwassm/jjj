@@ -49,6 +49,19 @@
   let tagsMeta = null;         // meta record (null until loaded)
   const byId = new Map();      // id -> record
   const aliasToId = new Map(); // lowercase alias/label -> id
+  const wordClaims = new Map(); // (dev1409) word -> ids, only for words that name 2+ tags
+  let _kidsCache = null;        // (dev1409) parent id -> child ids
+  const _foldCache = new Map(); // (dev1409) tag id -> folded names, for searchTags
+  const _hayCache = new Map();  // (dev1409) tag id -> lowercase search text, for D's search box
+  function tagHay(t) {
+    let h = _hayCache.get(t.id);
+    if (h == null) {
+      h = [t.label, t.id, t.common || '', factsText(t), ...(t.aliases || []), ...(t.formerly || [])]
+        .map(s => String(s).toLowerCase()).join(' ');
+      _hayCache.set(t.id, h);
+    }
+    return h;
+  }
   let orphanTags = [];         // referenced but missing
 
   const SLUG_RE = /^[a-z0-9][a-z0-9-]*$/;
@@ -1402,9 +1415,13 @@
     const lq = salFold(q);
     const scored = [];
     tagsArr.forEach(t => {
-      const lbl = salFold(t.label || '');
-      const com = salFold(t.common || '');
-      const ali = (t.aliases || []).concat(t.formerly || []).map(a => salFold(a));
+      let f = _foldCache.get(t.id);
+      if (!f) {
+        f = { lbl: salFold(t.label || ''), com: salFold(t.common || ''),
+              ali: (t.aliases || []).concat(t.formerly || []).map(a => salFold(a)) };
+        _foldCache.set(t.id, f);
+      }
+      const lbl = f.lbl, com = f.com, ali = f.ali;
       const inLabel   = lbl.includes(lq);
       const inCommon  = com.includes(lq);
       const inAlias   = ali.some(a => a.includes(lq));
@@ -1539,13 +1556,29 @@
     aliasToId.clear();
     orphanTags = [];
     tagsArr.forEach(t => { if (t.id) byId.set(t.id, t); });
+    // (dev1409) Kept between changes, not rebuilt at every call. Every change to
+    // the tags ends in buildIndex, so this is the one place they are dropped.
+    _kidsCache = null; _foldCache.clear(); _hayCache.clear();
+    wordClaims.clear();
+    const claim = (w, id) => {
+      const k = String(w == null ? '' : w).toLowerCase().trim();
+      if (!k) return;
+      aliasToId.set(k, id);
+      const c = wordClaims.get(k);
+      if (!c) wordClaims.set(k, [id]); else if (!c.includes(id)) c.push(id);
+    };
     tagsArr.forEach(t => {
-      if (t.label) aliasToId.set(t.label.toLowerCase().trim(), t.id);
-      if (t.common) aliasToId.set(t.common.toLowerCase().trim(), t.id);
-      (t.aliases || []).concat(t.formerly || []).forEach(a => {
-        const k = String(a).toLowerCase().trim();
-        if (k) aliasToId.set(k, t.id);
-      });
+      claim(t.label, t.id);
+      claim(t.common, t.id);
+      (t.aliases || []).concat(t.formerly || []).forEach(a => claim(a, t.id));
+    });
+    // (dev1409) A word that names two or more tags: the tag chosen in D ("This
+    // word gives", kept in tags.json's first entry as _wordMeans) wins. With no
+    // choice made it stays as before: the tag later in the file.
+    const wm = (tagsMeta && tagsMeta._wordMeans) || {};
+    wordClaims.forEach((ids, k) => {
+      if (ids.length < 2) { wordClaims.delete(k); return; }
+      if (wm[k] && ids.includes(wm[k])) aliasToId.set(k, wm[k]);
     });
     // Find orphans (tags on records that don't exist in dictionary)
     const seen = new Set();
@@ -1725,13 +1758,16 @@
   function tagDescendants(id) {
     // Returns Set of all descendant IDs (NOT including self)
     // Build parent→children index lazily (on demand; cheap at dict sizes)
-    const children = new Map();
-    tagsArr.forEach(t => {
-      (t.parents || []).forEach(p => {
-        if (!children.has(p)) children.set(p, []);
-        children.get(p).push(t.id);
+    if (!_kidsCache) {
+      _kidsCache = new Map();
+      tagsArr.forEach(t => {
+        (t.parents || []).forEach(p => {
+          if (!_kidsCache.has(p)) _kidsCache.set(p, []);
+          _kidsCache.get(p).push(t.id);
+        });
       });
-    });
+    }
+    const children = _kidsCache;
     const out = new Set();
     const stack = [id];
     const seen = new Set([id]);
@@ -2908,11 +2944,7 @@
       const q = search.value.trim().toLowerCase();
       let filtered = tagsArr.slice();
       if (q) {
-        filtered = filtered.filter(t => {
-          const hay = [t.label, t.id, t.common || '', factsText(t), ...(t.aliases || []), ...(t.formerly || [])]
-            .map(s => String(s).toLowerCase()).join(' ');
-          return hay.includes(q);
-        });
+        filtered = filtered.filter(t => tagHay(t).includes(q));
       }
       filtered.sort((a, b) => {
         const ka = (a.kind === 'taxon' ? '0' : a.kind === 'root' ? '0' : '1');
@@ -2940,7 +2972,9 @@
           listEl.appendChild(row);
         });
       }
-      filtered.forEach(t => {
+      // (dev1409) The list is drawn 300 rows at a time; the next 300 come when the
+      // scrolling nears the end. The row in use is always among those drawn.
+      const drawRow = t => {
         const row = document.createElement('div');
         row.className = 'dict-row';
         row.dataset.id = t.id;
@@ -2986,7 +3020,26 @@
           + ((t.aliases || []).length ? '<div style="color:#777;font-size:10px;margin-top:2px;">also: ' + escapeHtml((t.aliases || []).join(', ')) + '</div>' : '');
         row.addEventListener('click', () => selectTag(t.id));
         listEl.appendChild(row);
+      };
+      let upto = 300;
+      [selectedId, keyboardFocusedId].forEach(x => {
+        const at = x ? filtered.findIndex(t => t.id === x) : -1;
+        if (at + 100 > upto) upto = at + 100;
       });
+      let drawn = 0;
+      const more = () => {
+        const end = Math.min(filtered.length, drawn ? drawn + 300 : upto);
+        for (; drawn < end; drawn++) drawRow(filtered[drawn]);
+      };
+      more();
+      listEl._drawMore = () => {
+        if (viewMode === 'tree' || drawn >= filtered.length) return;
+        if (listEl.scrollTop + listEl.clientHeight > listEl.scrollHeight - 600) more();
+      };
+      if (!listEl._moreHooked) {
+        listEl._moreHooked = true;
+        listEl.addEventListener('scroll', () => { if (listEl._drawMore) listEl._drawMore(); });
+      }
     }
 
     // ── Tree view with drag-drop re-parenting ────────────────────────────
@@ -3012,9 +3065,7 @@
       const matchedIds = new Set();
       if (q) {
         tagsArr.forEach(t => {
-          const hay = [t.label, t.id, t.common || '', factsText(t), ...(t.aliases || []), ...(t.formerly || [])]
-            .map(s => String(s).toLowerCase()).join(' ');
-          if (hay.includes(q)) matchedIds.add(t.id);
+          if (tagHay(t).includes(q)) matchedIds.add(t.id);
         });
         // (dev1152) A real filter, live as you type: only the matches and their
         // ancestors (dimmed, so you see where they live) are drawn, and those
@@ -3550,6 +3601,21 @@
               + '<br>Set a Parent below, or run 🔎 Check taxonomy → 🚀 Apply All to import the whole chain.</div>')
         + '</div>';
 
+      // (dev1409) A word of this tag that also names another tag: which tag the
+      // word gives when typed is chosen here, and shown on each of those tags.
+      const sharedWords = [...wordClaims.keys()].filter(k => wordClaims.get(k).includes(id));
+      const wordChoiceHtml = sharedWords.length
+        ? '<div style="margin-bottom:12px;padding:7px 10px;background:rgba(180,140,40,0.10);border:1px solid #654;border-radius:5px;">'
+          + '<div style="color:#a98;font-size:10px;margin-bottom:4px;letter-spacing:0.5px;">A WORD THAT NAMES MORE THAN ONE TAG'
+          + ' <span style="color:#766;letter-spacing:0;">— choose the tag it gives when typed</span></div>'
+          + sharedWords.map(k => '<div style="font-size:12px;line-height:2;color:#ccc;">&ldquo;' + escapeHtml(k) + '&rdquo; gives '
+              + '<select data-word="' + escapeAttr(k) + '" style="padding:2px 6px;background:#0a0a1a;border:1px solid #654;color:#fff;border-radius:4px;font-family:monospace;font-size:12px;">'
+              + wordClaims.get(k).map(x => { const xt = byId.get(x) || {}; return '<option value="' + escapeAttr(x) + '"' + (aliasToId.get(k) === x ? ' selected' : '') + '>'
+                  + escapeHtml(labelFor(x) + ' (' + (xt.rank || xt.kind || '') + ')') + '</option>'; }).join('')
+              + '</select></div>').join('')
+          + '</div>'
+        : '';
+
       editEl.innerHTML = `
         <style>
           .de-facts-prev { flex:1; min-width:0; max-height:120px; overflow:auto; padding:5px 8px; background:#0a0a1a;
@@ -3568,6 +3634,7 @@
         </div>
 
         ${dictLineageHtml}
+        ${wordChoiceHtml}
 
         <div style="display:grid;grid-template-columns:110px 1fr;gap:8px;align-items:start;font-size:12px;">
           <label style="color:#6af;padding-top:5px;">Label</label>
@@ -3634,6 +3701,16 @@
       // Any node in the CLASSIFIED UNDER path jumps the panel to that tag.
       editEl.querySelectorAll('[data-lin]').forEach(el => {
         el.addEventListener('click', () => selectTag(el.dataset.lin));
+      });
+      editEl.querySelectorAll('select[data-word]').forEach(el => {
+        el.addEventListener('change', () => {
+          if (!tagsMeta) return;
+          if (!tagsMeta._wordMeans) tagsMeta._wordMeans = {};
+          tagsMeta._wordMeans[el.dataset.word] = el.value;
+          buildIndex();
+          saveTags();
+          selectTag(id);
+        });
       });
 
       // Mount parent chip input
