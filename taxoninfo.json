@@ -79,10 +79,17 @@
       "iucn": "vulnerable"
     },
     "bodianus-pulcher": {
-      "label": "Bodianus pulcher",
+      "label": "Semicossyphus pulcher",
       "rank": "species",
-      "status": "none",
-      "fetched": "2026-08-25T01:09:28.115Z"
+      "status": "ok",
+      "fetched": "2026-08-25T01:09:50.663Z",
+      "note": "The California sheephead (Bodianus pulcher, (formerly Semicossyphus pulcher) is a species of wrasse native to the eastern Pacific Ocean. Its range is from Monterey Bay, California, to the Gulf of California, Mexico. It can live for over 50 years and can reach a size of up to 91 cm (3 ft) and a weight of 16 kg (35 lb). It is carnivorous, living in rocky reef and kelp bed habitats, feeding primarily on sea urchins, molluscs, and crustaceans.\nAll California sheephead are hatched female and morph into their male form at various stages in their lifecycle, determined by environmental conditions and pressures. Because of this, they are considered to be protogynous hermaphrodites which have planktonic larvae. Their coral and kelp-heavy habitat provides protection from predators, which is important as this species is diurnal, foraging during the day and seeking shelter at night.\nThe California sheephead is considered vulnerable due to high fishing rates off the coast of southern California. Since fisheries tend to remove the largest fish, they end up removing the males. This skews the male-to-female ratio and affects the fishes' lifecycle, which can negatively affect populations.",
+      "descr": "Species of fish",
+      "wiki": "https://en.wikipedia.org/wiki/California_sheephead",
+      "wikiTitle": "California sheephead",
+      "qid": "Q601000",
+      "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/6d/Sheephead.JPG/330px-Sheephead.JPG?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+      "iucn": "vulnerable"
     },
     "pisaster-giganteus": {
       "label": "Pisaster giganteus",
@@ -5959,6 +5966,24 @@
       "wikiTitle": "Melibe",
       "qid": "Q3854211",
       "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e7/Melibe_mirifica.jpg/330px-Melibe_mirifica.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    },
+    "chiton-genus": {
+      "label": "Chiton",
+      "rank": "genus",
+      "status": "ok",
+      "fetched": "2026-08-25T01:09:30.508Z",
+      "note": "Chiton is a genus of chitons, a polyplacophoran mollusk in the family Chitonidae.",
+      "descr": "Genus of molluscs",
+      "wiki": "https://en.wikipedia.org/wiki/Chiton_(genus)",
+      "wikiTitle": "Chiton (genus)",
+      "qid": "Q2528273",
+      "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9a/Chiton_glaucus.JPG/330px-Chiton_glaucus.JPG?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    },
+    "odontomachus-chelifer": {
+      "label": "Odontomachus chelifer",
+      "rank": "species",
+      "status": "none",
+      "fetched": "2026-08-25T01:09:36.073Z"
     }
   }
 }

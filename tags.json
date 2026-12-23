@@ -382,7 +382,8 @@
       "animalia"
     ],
     "rank": "phylum",
-    "aliases": []
+    "aliases": [],
+    "common": "water bear"
   },
   {
     "id": "xenacoelomorpha",
@@ -533,12 +534,12 @@
     "aliases": [
       "caprellid",
       "caprellid amphipod",
-      "skeleton shrimp",
       "skeleton shrimps",
       "ghost shrimp"
     ],
     "facts1": "<p>Family of amphipod crustaceans with elongated slender bodies, typically clinging to algae or hydroids and moving in an inchworm fashion.</p>",
-    "authority": "Leach, 1814"
+    "authority": "Leach, 1814",
+    "common": "skeleton shrimp"
   },
   {
     "id": "phtisica",
@@ -558,8 +559,7 @@
       "phtisica"
     ],
     "rank": "species",
-    "aliases": [],
-    "common": "skeleton shrimp"
+    "aliases": []
   },
   {
     "id": "liropus",
@@ -579,8 +579,7 @@
       "liropus"
     ],
     "rank": "species",
-    "aliases": [],
-    "common": "skeleton shrimp"
+    "aliases": []
   },
   {
     "id": "actinopterygii",
@@ -614,9 +613,9 @@
     ],
     "rank": "family",
     "aliases": [
-      "icefish",
-      "crocodile icefish"
-    ]
+      "icefish"
+    ],
+    "common": "crocodile icefish"
   },
   {
     "id": "chaenocephalus",
@@ -636,9 +635,7 @@
       "chaenocephalus"
     ],
     "rank": "species",
-    "aliases": [
-      "icefish"
-    ],
+    "aliases": [],
     "common": "blackfin icefish"
   },
   {
@@ -659,7 +656,8 @@
       "polyprionidae"
     ],
     "rank": "genus",
-    "aliases": []
+    "aliases": [],
+    "common": "giant sea basses"
   },
   {
     "id": "stereolepis-gigas",
@@ -693,7 +691,8 @@
     "rank": "genus",
     "aliases": [
       "rockfish"
-    ]
+    ],
+    "common": "rockfishes"
   },
   {
     "id": "sebastes-flavidus",
@@ -717,22 +716,9 @@
     ],
     "rank": "family",
     "aliases": [
-      "wrasses"
+      "wrasses",
+      "wrasse"
     ]
-  },
-  {
-    "id": "semicossyphus-pulcher",
-    "label": "Semicossyphus pulcher",
-    "kind": "taxon",
-    "parents": [
-      "labridae"
-    ],
-    "rank": "species",
-    "aliases": [
-      "california sheephead",
-      "sheephead"
-    ],
-    "common": "California sheephead"
   },
   {
     "id": "echinoidea",
@@ -753,7 +739,7 @@
     "label": "Astropyga",
     "kind": "taxon",
     "parents": [
-      "echinoidea"
+      "diadematidae"
     ],
     "rank": "genus",
     "aliases": []
@@ -780,7 +766,6 @@
     ],
     "rank": "class",
     "aliases": [
-      "feather star",
       "sea lily",
       "crinoid"
     ]
@@ -794,17 +779,17 @@
     ],
     "rank": "class",
     "aliases": [
-      "sea cucumber",
       "sea cucumbers",
       "sea pig"
-    ]
+    ],
+    "common": "sea cucumber"
   },
   {
     "id": "enypniastes",
     "label": "Enypniastes",
     "kind": "taxon",
     "parents": [
-      "elasipodida"
+      "pelagothuriidae"
     ],
     "rank": "genus",
     "aliases": []
@@ -846,8 +831,7 @@
     ],
     "rank": "class",
     "aliases": [
-      "brittle star",
-      "basket star"
+      "brittle star"
     ]
   },
   {
@@ -855,12 +839,10 @@
     "label": "Gorgonocephalus",
     "kind": "taxon",
     "parents": [
-      "ophiuroidea"
+      "gorgonocephalidae"
     ],
     "rank": "genus",
-    "aliases": [
-      "basket star"
-    ]
+    "aliases": []
   },
   {
     "id": "anthozoa",
@@ -894,7 +876,7 @@
     "label": "Urticina",
     "kind": "taxon",
     "parents": [
-      "actiniaria"
+      "tealidae"
     ],
     "rank": "genus",
     "aliases": []
@@ -940,7 +922,7 @@
     "label": "Stomphia",
     "kind": "taxon",
     "parents": [
-      "actiniaria"
+      "actinostolidae"
     ],
     "rank": "genus",
     "aliases": []
@@ -1050,7 +1032,7 @@
     "label": "Megalodicopia",
     "kind": "taxon",
     "parents": [
-      "tunicata"
+      "octacnemidae"
     ],
     "rank": "genus",
     "aliases": []
@@ -1278,14 +1260,16 @@
   {
     "id": "hymenopus-coronatus",
     "label": "Hymenopus coronatus",
-    "kind": "topic",
-    "parents": [],
+    "kind": "taxon",
+    "parents": [
+      "hymenopus"
+    ],
     "aliases": [
-      "orchid mantis",
       "orchid-blossom mantis",
       "walking flower mantis"
     ],
-    "common": ""
+    "common": "orchid mantis",
+    "rank": "species"
   },
   {
     "id": "torquigener-albomaculosus",
@@ -1321,7 +1305,9 @@
     "id": "spider",
     "label": "Spider",
     "kind": "topic",
-    "parents": [],
+    "parents": [
+      "chelicerata"
+    ],
     "aliases": []
   },
   {
@@ -1368,17 +1354,12 @@
     "aliases": []
   },
   {
-    "id": "orca",
-    "label": "Orca",
-    "kind": "topic",
-    "parents": [],
-    "aliases": []
-  },
-  {
     "id": "seal",
     "label": "Seal",
     "kind": "topic",
-    "parents": [],
+    "parents": [
+      "mammalia"
+    ],
     "aliases": []
   },
   {
@@ -1494,7 +1475,8 @@
       "chordata"
     ],
     "aliases": [],
-    "rank": "class"
+    "rank": "class",
+    "common": "bird"
   },
   {
     "id": "accipitriformes",
@@ -1524,7 +1506,8 @@
       "sagittariidae"
     ],
     "aliases": [],
-    "rank": "genus"
+    "rank": "genus",
+    "common": "secretarybirds"
   },
   {
     "id": "sagittarius-serpentarius",
@@ -1567,7 +1550,8 @@
       "chaenopsidae"
     ],
     "aliases": [],
-    "rank": "genus"
+    "rank": "genus",
+    "common": "fringeheads"
   },
   {
     "id": "tetraodontiformes",
@@ -1717,7 +1701,8 @@
       "anatidae"
     ],
     "aliases": [],
-    "rank": "genus"
+    "rank": "genus",
+    "common": "black geese"
   },
   {
     "id": "branta-leucopsis",
@@ -1835,8 +1820,7 @@
       "chionodraco"
     ],
     "aliases": [],
-    "rank": "species",
-    "common": "crocodile icefish"
+    "rank": "species"
   },
   {
     "id": "chionodraco",
@@ -1903,11 +1887,11 @@
     "label": "Mammalia",
     "kind": "taxon",
     "parents": [
-      "chordata",
-      "mammal"
+      "chordata"
     ],
     "aliases": [],
-    "rank": "class"
+    "rank": "class",
+    "common": "mammal"
   },
   {
     "id": "cetacea",
@@ -1937,7 +1921,8 @@
       "balaenidae"
     ],
     "aliases": [],
-    "rank": "genus"
+    "rank": "genus",
+    "common": "bowhead whales"
   },
   {
     "id": "balaena-mysticetus",
@@ -2041,7 +2026,8 @@
       "elephantidae"
     ],
     "aliases": [],
-    "rank": "genus"
+    "rank": "genus",
+    "common": "African elephants"
   },
   {
     "id": "loxodonta-africana",
@@ -2122,7 +2108,8 @@
       "chamaeleonidae"
     ],
     "aliases": [],
-    "rank": "genus"
+    "rank": "genus",
+    "common": "southern African dwarf chameleons"
   },
   {
     "id": "strigiformes",
@@ -2227,56 +2214,36 @@
     "id": "fish",
     "label": "Fish",
     "kind": "group",
-    "parents": [],
-    "aliases": []
-  },
-  {
-    "id": "bird",
-    "label": "Bird",
-    "kind": "group",
-    "parents": [],
-    "aliases": []
-  },
-  {
-    "id": "mammal",
-    "label": "Mammal",
-    "kind": "group",
-    "parents": [],
-    "aliases": []
-  },
-  {
-    "id": "amphibian",
-    "label": "Amphibian",
-    "kind": "group",
-    "parents": [],
+    "parents": [
+      "chordata"
+    ],
     "aliases": []
   },
   {
     "id": "reptile",
     "label": "Reptile",
     "kind": "group",
-    "parents": [],
-    "aliases": []
-  },
-  {
-    "id": "insect",
-    "label": "Insect",
-    "kind": "group",
-    "parents": [],
+    "parents": [
+      "chordata"
+    ],
     "aliases": []
   },
   {
     "id": "arachnid",
     "label": "Arachnid",
     "kind": "group",
-    "parents": [],
+    "parents": [
+      "chelicerata"
+    ],
     "aliases": []
   },
   {
     "id": "bobtail-squid",
     "label": "Bobtail squid",
     "kind": "group",
-    "parents": [],
+    "parents": [
+      "cephalopoda"
+    ],
     "aliases": []
   },
   {
@@ -2307,7 +2274,8 @@
       "mustelidae"
     ],
     "aliases": [],
-    "rank": "genus"
+    "rank": "genus",
+    "common": "sea otters"
   },
   {
     "id": "enhydra-lutris",
@@ -2335,7 +2303,9 @@
     "id": "dog",
     "label": "Dog",
     "kind": "topic",
-    "parents": [],
+    "parents": [
+      "mammalia"
+    ],
     "aliases": []
   },
   {
@@ -2437,7 +2407,8 @@
       "balaenopteridae"
     ],
     "aliases": [],
-    "rank": "genus"
+    "rank": "genus",
+    "common": "humpback whales"
   },
   {
     "id": "pair",
@@ -2454,7 +2425,9 @@
     "parents": [
       "orcinus"
     ],
-    "aliases": [],
+    "aliases": [
+      "orca"
+    ],
     "rank": "species",
     "common": "killer whale"
   },
@@ -2541,7 +2514,9 @@
     "id": "solitary-hydroid",
     "label": "Solitary hydroid",
     "kind": "group",
-    "parents": [],
+    "parents": [
+      "hydrozoa"
+    ],
     "aliases": []
   },
   {
@@ -2568,7 +2543,9 @@
     "id": "copepod",
     "label": "Copepod",
     "kind": "group",
-    "parents": [],
+    "parents": [
+      "crustacea"
+    ],
     "aliases": [],
     "common": ""
   },
@@ -2675,7 +2652,8 @@
       "clionidae"
     ],
     "aliases": [],
-    "rank": "genus"
+    "rank": "genus",
+    "common": "cliones"
   },
   {
     "id": "ptilosarcus-gurneyi",
@@ -2775,7 +2753,8 @@
       "physeteridae"
     ],
     "aliases": [],
-    "rank": "genus"
+    "rank": "genus",
+    "common": "true sperm whales"
   },
   {
     "id": "gigantism",
@@ -2807,7 +2786,7 @@
     ],
     "aliases": [],
     "rank": "genus",
-    "common": "Globicephalus"
+    "common": "pilot whales"
   },
   {
     "id": "shark-metagenome",
@@ -2818,8 +2797,7 @@
     ],
     "aliases": [
       "shark metagenome"
-    ],
-    "common": "shark"
+    ]
   },
   {
     "id": "good-story",
@@ -2831,9 +2809,13 @@
   {
     "id": "livyatan",
     "label": "Livyatan",
-    "kind": "topic",
-    "parents": [],
-    "aliases": []
+    "kind": "taxon",
+    "parents": [
+      "cetacea"
+    ],
+    "aliases": [],
+    "rank": "genus",
+    "facts1": "<p>Extinct.</p>"
   },
   {
     "id": "extinct",
@@ -2876,14 +2858,6 @@
     "kind": "topic",
     "parents": [],
     "aliases": []
-  },
-  {
-    "id": "diaatom",
-    "label": "Diatom",
-    "kind": "group",
-    "parents": [],
-    "aliases": [],
-    "common": "diatom"
   },
   {
     "id": "paracentrotus-lividus",
@@ -3013,11 +2987,11 @@
     "rank": "order"
   },
   {
-    "id": "odontomachus",
+    "id": "odontomachus-chelifer",
     "label": "Odontomachus chelifer",
     "kind": "taxon",
     "parents": [
-      "formicidae"
+      "odontomachus"
     ],
     "aliases": [],
     "common": "trap jaw ant",
@@ -3163,7 +3137,7 @@
     "label": "Thermarces cerberus",
     "kind": "taxon",
     "parents": [
-      "perciformes"
+      "thermarces"
     ],
     "aliases": [],
     "rank": "species",
@@ -3236,7 +3210,7 @@
     "label": "Microeledone galapagensis",
     "kind": "taxon",
     "parents": [
-      "megaleledonidae"
+      "microeledone"
     ],
     "aliases": [],
     "rank": "species",
@@ -3292,11 +3266,11 @@
     "common": ""
   },
   {
-    "id": "chiton",
+    "id": "chiton-genus",
     "label": "Chiton",
     "kind": "taxon",
     "parents": [
-      "chitonida"
+      "chitonidae"
     ],
     "aliases": [
       "Chiton (genus)"
@@ -3340,7 +3314,8 @@
       "plakobranchidae"
     ],
     "aliases": [],
-    "rank": "genus"
+    "rank": "genus",
+    "common": "elysias"
   },
   {
     "id": "cholorplasts",
@@ -3528,7 +3503,8 @@
     ],
     "aliases": [],
     "rank": "class",
-    "authority": "Gray, 1821"
+    "authority": "Gray, 1821",
+    "common": "chiton"
   },
   {
     "id": "chitonida",
@@ -3550,8 +3526,7 @@
     ],
     "aliases": [],
     "rank": "family",
-    "authority": "Simroth, 1894 (1881)  Introduced as a replacement name for Acanthochitidae, because its type genus, Acanthochites, is a synonym of Acanthochiton [emendation of Acanthochitona]. Ashby [1925, Proceedings of the Royal Society of Victoria, new ser., 37(2): 178] discussed the nomenclature of Acanthochitidae vs. Acanthochitonidae and concluded that they are two different names with different authorship; however he missed the earliest introductions of both names. This is a situation, covered by Art. 40; Acanthochitonidae is in prevailing usage, and is conserved with the precedence of Acanthochitidae (1881)",
-    "common": "chiton"
+    "authority": "Simroth, 1894 (1881)  Introduced as a replacement name for Acanthochitidae, because its type genus, Acanthochites, is a synonym of Acanthochiton [emendation of Acanthochitona]. Ashby [1925, Proceedings of the Royal Society of Victoria, new ser., 37(2): 178] discussed the nomenclature of Acanthochitidae vs. Acanthochitonidae and concluded that they are two different names with different authorship; however he missed the earliest introductions of both names. This is a situation, covered by Art. 40; Acanthochitonidae is in prevailing usage, and is conserved with the precedence of Acanthochitidae (1881)"
   },
   {
     "id": "cryptochiton",
@@ -3758,14 +3733,6 @@
     "common": "common remora"
   },
   {
-    "id": "snipe-eel",
-    "label": "Snipe eel",
-    "kind": "group",
-    "parents": [],
-    "aliases": [],
-    "common": ""
-  },
-  {
     "id": "anguilliformes",
     "label": "Anguilliformes",
     "kind": "taxon",
@@ -3782,7 +3749,9 @@
     "parents": [
       "anguilliformes"
     ],
-    "aliases": [],
+    "aliases": [
+      "snipe eel"
+    ],
     "rank": "family",
     "common": "snipe-eels"
   },
@@ -3794,7 +3763,8 @@
       "cephalopoda"
     ],
     "aliases": [],
-    "rank": "order"
+    "rank": "order",
+    "common": "cuttlefish"
   },
   {
     "id": "sepiidae",
@@ -3860,7 +3830,6 @@
     ],
     "aliases": [],
     "rank": "species",
-    "common": "water bear",
     "authority": "Gasiorek, Stec, Morek & Michalczyk, 2018"
   },
   {
@@ -3911,8 +3880,7 @@
       "richtersius"
     ],
     "aliases": [],
-    "rank": "species",
-    "common": "water bear"
+    "rank": "species"
   },
   {
     "id": "richtersiusidae",
@@ -3942,8 +3910,7 @@
       "echiniscus"
     ],
     "aliases": [],
-    "rank": "species",
-    "common": "water bear"
+    "rank": "species"
   },
   {
     "id": "heterotardigrada",
@@ -3996,13 +3963,6 @@
     "common": ""
   },
   {
-    "id": "moray-eel",
-    "label": "Moray eel",
-    "kind": "group",
-    "parents": [],
-    "aliases": []
-  },
-  {
     "id": "teleostei",
     "label": "Teleostei",
     "kind": "taxon",
@@ -4019,7 +3979,9 @@
     "parents": [
       "anguilliformes"
     ],
-    "aliases": [],
+    "aliases": [
+      "moray eel"
+    ],
     "rank": "family",
     "common": "moray eels"
   },
@@ -4184,11 +4146,16 @@
     "rank": "genus"
   },
   {
-    "id": "glossidoris",
-    "label": "Glossidoris",
-    "kind": "topic",
-    "parents": [],
-    "aliases": []
+    "id": "glossodoris",
+    "label": "Glossodoris",
+    "kind": "taxon",
+    "parents": [
+      "chromodorididae"
+    ],
+    "aliases": [
+      "Glossidoris"
+    ],
+    "rank": "genus"
   },
   {
     "id": "pseudobiceros-bedfordi",
@@ -4253,13 +4220,6 @@
     "aliases": []
   },
   {
-    "id": "mantis-shrimp",
-    "label": "Mantis shrimp",
-    "kind": "group",
-    "parents": [],
-    "aliases": []
-  },
-  {
     "id": "stomatopoda",
     "label": "Stomatopoda",
     "kind": "taxon",
@@ -4267,7 +4227,8 @@
       "malacostraca"
     ],
     "aliases": [],
-    "rank": "order"
+    "rank": "order",
+    "common": "mantis shrimp"
   },
   {
     "id": "odontodactylidae",
@@ -4296,9 +4257,7 @@
     "parents": [
       "odontodactylus"
     ],
-    "aliases": [
-      "Mantis shrimp"
-    ],
+    "aliases": [],
     "rank": "species",
     "common": "peacock mantis shrimp"
   },
@@ -4382,9 +4341,14 @@
     "parents": [
       "bodianus"
     ],
-    "aliases": [],
+    "aliases": [
+      "sheephead"
+    ],
     "rank": "species",
-    "common": "California sheephead"
+    "common": "California sheephead",
+    "formerly": [
+      "Semicossyphus pulcher"
+    ]
   },
   {
     "id": "bodianus",
@@ -4394,7 +4358,8 @@
       "labridae"
     ],
     "aliases": [],
-    "rank": "genus"
+    "rank": "genus",
+    "common": "hogfishes"
   },
   {
     "id": "chondrocladia",
@@ -4442,7 +4407,9 @@
     "id": "slime-mold",
     "label": "Slime mold",
     "kind": "group",
-    "parents": [],
+    "parents": [
+      "life"
+    ],
     "aliases": []
   },
   {
@@ -4473,7 +4440,8 @@
       "ochrophyta"
     ],
     "aliases": [],
-    "rank": "class"
+    "rank": "class",
+    "common": "diatom"
   },
   {
     "id": "vibrio",
@@ -4532,7 +4500,8 @@
       "chordata"
     ],
     "aliases": [],
-    "rank": "class"
+    "rank": "class",
+    "common": "amphibian"
   },
   {
     "id": "anura",
@@ -4604,7 +4573,8 @@
       "bonelliidae"
     ],
     "aliases": [],
-    "rank": "genus"
+    "rank": "genus",
+    "common": "marine spoon worms"
   },
   {
     "id": "fake",
@@ -4665,7 +4635,8 @@
       "cacatuidae"
     ],
     "aliases": [],
-    "rank": "genus"
+    "rank": "genus",
+    "common": "white cockatoos and corellas"
   },
   {
     "id": "resistant-starch",
@@ -4697,20 +4668,15 @@
     "authority": "Wagler, 1832"
   },
   {
-    "id": "hummingbird",
-    "label": "Hummingbird",
-    "kind": "topic",
-    "parents": [],
-    "aliases": []
-  },
-  {
     "id": "trochilidae",
     "label": "Trochilidae",
     "kind": "taxon",
     "parents": [
       "apodiformes"
     ],
-    "aliases": [],
+    "aliases": [
+      "hummingbird"
+    ],
     "rank": "family",
     "common": "hummingbirds"
   },
@@ -4759,7 +4725,8 @@
       "monodontidae"
     ],
     "aliases": [],
-    "rank": "genus"
+    "rank": "genus",
+    "common": "belugas"
   },
   {
     "id": "delphinapterus-leucas",
@@ -4816,7 +4783,8 @@
       "ambystomatidae"
     ],
     "aliases": [],
-    "rank": "genus"
+    "rank": "genus",
+    "common": "mole salamanders"
   },
   {
     "id": "ambystoma-mexicanum",
@@ -4890,7 +4858,8 @@
       "palaemonidae"
     ],
     "aliases": [],
-    "rank": "genus"
+    "rank": "genus",
+    "common": "harlequin shrimps"
   },
   {
     "id": "morus-capensis",
@@ -4931,13 +4900,16 @@
       "sulidae"
     ],
     "aliases": [],
-    "rank": "genus"
+    "rank": "genus",
+    "common": "gannets"
   },
   {
     "id": "sardines",
     "label": "Sardines",
     "kind": "topic",
-    "parents": [],
+    "parents": [
+      "actinopterygii"
+    ],
     "aliases": []
   },
   {
@@ -5184,7 +5156,8 @@
       "ulmaridae"
     ],
     "aliases": [],
-    "rank": "genus"
+    "rank": "genus",
+    "common": "moon jellies"
   },
   {
     "id": "phidiana-lynceus",
@@ -5255,7 +5228,7 @@
     "label": "Physalia physalis",
     "kind": "taxon",
     "parents": [
-      "siphonophorae"
+      "physalia"
     ],
     "aliases": [],
     "rank": "species",
@@ -5319,7 +5292,8 @@
       "haemulidae"
     ],
     "aliases": [],
-    "rank": "genus"
+    "rank": "genus",
+    "common": "smallmouth grunts"
   },
   {
     "id": "anisotremus-davidsonii",
@@ -5374,7 +5348,8 @@
       "embiotocidae"
     ],
     "aliases": [],
-    "rank": "genus"
+    "rank": "genus",
+    "common": "rubberlip surfperches"
   },
   {
     "id": "rhacochilus-toxotes",
@@ -5426,7 +5401,8 @@
       "asteriidae"
     ],
     "aliases": [],
-    "rank": "genus"
+    "rank": "genus",
+    "common": "giant sea stars"
   },
   {
     "id": "hippocampus",
@@ -5657,9 +5633,12 @@
   {
     "id": "fungi",
     "label": "Fungi",
-    "kind": "topic",
-    "parents": [],
-    "aliases": []
+    "kind": "taxon",
+    "parents": [
+      "life"
+    ],
+    "aliases": [],
+    "rank": "kingdom"
   },
   {
     "id": "halichoeres-semicinctus",
@@ -5681,13 +5660,6 @@
     ],
     "aliases": [],
     "rank": "genus"
-  },
-  {
-    "id": "wrasse",
-    "label": "Wrasse",
-    "kind": "topic",
-    "parents": [],
-    "aliases": []
   },
   {
     "id": "halichoeres-nebulosus",
@@ -5719,7 +5691,7 @@
     ],
     "aliases": [],
     "rank": "species",
-    "common": "slingjaw wrasse"
+    "common": "latent slingjaw wrasse"
   },
   {
     "id": "novaculichthys-taeniourus",
@@ -5799,7 +5771,8 @@
       "pomacentridae"
     ],
     "aliases": [],
-    "rank": "genus"
+    "rank": "genus",
+    "common": "garibaldis"
   },
   {
     "id": "hypsypops-rubicundus",
@@ -5942,7 +5915,8 @@
       "enteroctopodidae"
     ],
     "aliases": [],
-    "rank": "genus"
+    "rank": "genus",
+    "common": "giant octopuses"
   },
   {
     "id": "hatchling",
@@ -5988,11 +5962,11 @@
     "label": "Pollicipes",
     "kind": "taxon",
     "parents": [
-      "thoracica"
+      "pollicipedidae"
     ],
     "aliases": [],
     "rank": "genus",
-    "common": "acorn barnacle"
+    "common": "gooseneck barnacle"
   },
   {
     "id": "octopus-wolfi",
@@ -6066,7 +6040,8 @@
       "diomedeidae"
     ],
     "aliases": [],
-    "rank": "genus"
+    "rank": "genus",
+    "common": "North Pacific albatrosses"
   },
   {
     "id": "phoebastria-immutabilis",
@@ -6084,7 +6059,7 @@
     "label": "Phalaropus",
     "kind": "taxon",
     "parents": [
-      "charadriiformes"
+      "scolopacidae"
     ],
     "aliases": [],
     "rank": "genus",
@@ -6140,7 +6115,8 @@
       "viperidae"
     ],
     "aliases": [],
-    "rank": "genus"
+    "rank": "genus",
+    "common": "neotropical lanceheads"
   },
   {
     "id": "phalaropus-lobatus",
@@ -6185,7 +6161,9 @@
     "label": "Rhodolith",
     "kind": "topic",
     "parents": [],
-    "aliases": [],
+    "aliases": [
+      "rotolith"
+    ],
     "common": ""
   },
   {
@@ -6348,7 +6326,7 @@
     "label": "Lophius",
     "kind": "taxon",
     "parents": [
-      "lophiiformes"
+      "lophiidae"
     ],
     "aliases": [
       "Lophius vomerinus"
@@ -6436,7 +6414,9 @@
     "parents": [
       "retaria"
     ],
-    "aliases": [],
+    "aliases": [
+      "polycystine"
+    ],
     "rank": "class"
   },
   {
@@ -6450,17 +6430,12 @@
     "rank": "order"
   },
   {
-    "id": "polycystine",
-    "label": "Polycystine",
-    "kind": "topic",
-    "parents": [],
-    "aliases": []
-  },
-  {
     "id": "lobster",
     "label": "Lobster",
     "kind": "topic",
-    "parents": [],
+    "parents": [
+      "decapoda"
+    ],
     "aliases": []
   },
   {
@@ -6487,7 +6462,9 @@
     "id": "corals",
     "label": "Corals",
     "kind": "topic",
-    "parents": [],
+    "parents": [
+      "anthozoa"
+    ],
     "aliases": []
   },
   {
@@ -6546,7 +6523,8 @@
       "beroidae"
     ],
     "aliases": [],
-    "rank": "genus"
+    "rank": "genus",
+    "common": "cigar comb jellies"
   },
   {
     "id": "tiburonia-granrojo",
@@ -6831,7 +6809,7 @@
       "Sepia latimanus"
     ],
     "rank": "species",
-    "common": ""
+    "common": "broadclub cuttlefish"
   },
   {
     "id": "toxopneustes-pileolus",
@@ -6986,7 +6964,8 @@
       "rhinidae"
     ],
     "aliases": [],
-    "rank": "genus"
+    "rank": "genus",
+    "common": "typical bowmouth guitarfishes"
   },
   {
     "id": "rhina-ancylostomus",
@@ -7159,7 +7138,8 @@
       "praya"
     ],
     "aliases": [],
-    "rank": "species"
+    "rank": "species",
+    "common": "giant siphonophore"
   },
   {
     "id": "prayidae",
@@ -7258,7 +7238,7 @@
     ],
     "aliases": [],
     "rank": "species",
-    "common": ""
+    "common": "two-spined sea star"
   },
   {
     "id": "balanidae",
@@ -7286,7 +7266,7 @@
     ],
     "aliases": [],
     "rank": "species",
-    "common": ""
+    "common": "comb sea star"
   },
   {
     "id": "dendronotus-venustus",
@@ -7297,7 +7277,7 @@
     ],
     "aliases": [],
     "rank": "species",
-    "common": ""
+    "common": "branched dendronotus"
   },
   {
     "id": "dendronotidae",
@@ -7421,7 +7401,7 @@
     "label": "Nanomia bijuga",
     "kind": "taxon",
     "parents": [
-      "siphonophorae"
+      "nanomia"
     ],
     "aliases": [],
     "rank": "species",
@@ -7456,7 +7436,8 @@
       "nautichthyidae"
     ],
     "aliases": [],
-    "rank": "genus"
+    "rank": "genus",
+    "common": "sailfin sculpins"
   },
   {
     "id": "oregonia-gracilis",
@@ -7500,7 +7481,9 @@
     "id": "oyster",
     "label": "Oyster",
     "kind": "topic",
-    "parents": [],
+    "parents": [
+      "bivalvia"
+    ],
     "aliases": []
   },
   {
@@ -7547,7 +7530,8 @@
       "batrachoididae"
     ],
     "aliases": [],
-    "rank": "genus"
+    "rank": "genus",
+    "common": "midshipmen"
   },
   {
     "id": "porichthys-notatus",
@@ -7599,13 +7583,6 @@
     ],
     "aliases": [],
     "rank": "genus"
-  },
-  {
-    "id": "cuttlefish",
-    "label": "Cuttlefish",
-    "kind": "topic",
-    "parents": [],
-    "aliases": []
   },
   {
     "id": "bathynomus-vaderi",
@@ -7769,7 +7746,7 @@
     "label": "Uranoscopus sulphureus",
     "kind": "taxon",
     "parents": [
-      "uranoscopidae"
+      "uranoscopus"
     ],
     "aliases": [],
     "rank": "species",
@@ -7985,7 +7962,7 @@
     ],
     "aliases": [],
     "rank": "species",
-    "common": ""
+    "common": "Esmark's brittle star"
   },
   {
     "id": "hemieuryalidae",
@@ -8056,8 +8033,7 @@
       "elpidiidae"
     ],
     "aliases": [],
-    "rank": "genus",
-    "common": "sea cucumber"
+    "rank": "genus"
   },
   {
     "id": "elasipodida",
@@ -8139,17 +8115,6 @@
     "rank": "genus"
   },
   {
-    "id": "broadclub-cuttlefish",
-    "label": "Sepia latimanus",
-    "kind": "taxon",
-    "parents": [
-      "sepia"
-    ],
-    "aliases": [],
-    "rank": "species",
-    "common": "broadclub cuttlefish"
-  },
-  {
     "id": "transcriptfailed",
     "label": "TranscriptFailed",
     "kind": "topic",
@@ -8175,7 +8140,8 @@
       "kiwaidae"
     ],
     "aliases": [],
-    "rank": "genus"
+    "rank": "genus",
+    "common": "yeti crabs"
   },
   {
     "id": "kiwa-hirsuta",
@@ -8196,7 +8162,9 @@
     "parents": [
       "lophiiformes"
     ],
-    "aliases": [],
+    "aliases": [
+      "batfish"
+    ],
     "rank": "family",
     "authority": "Gill, 1893",
     "common": "batfishes"
@@ -8222,13 +8190,6 @@
     "rank": "species",
     "authority": "Hubbs, 1958",
     "common": "red lipped batfish"
-  },
-  {
-    "id": "batfish",
-    "label": "Batfish",
-    "kind": "topic",
-    "parents": [],
-    "aliases": []
   },
   {
     "id": "congridae",
@@ -8418,7 +8379,8 @@
       "pelagiidae"
     ],
     "aliases": [],
-    "rank": "genus"
+    "rank": "genus",
+    "common": "sea nettles"
   },
   {
     "id": "blenniiformes",
@@ -8492,7 +8454,8 @@
       "carcinidae"
     ],
     "aliases": [],
-    "rank": "genus"
+    "rank": "genus",
+    "common": "green crabs"
   },
   {
     "id": "squatiniformes",
@@ -9173,7 +9136,8 @@
       "dalatiidae"
     ],
     "aliases": [],
-    "rank": "genus"
+    "rank": "genus",
+    "common": "pocket sharks"
   },
   {
     "id": "mollisquama-mississippiensis",
@@ -9191,7 +9155,9 @@
     "id": "larger-pacific-striped-octopus",
     "label": "Larger pacific striped octopus",
     "kind": "topic",
-    "parents": [],
+    "parents": [
+      "octopodidae"
+    ],
     "aliases": []
   },
   {
@@ -9252,7 +9218,8 @@
     "authority": "(Stimpson, 1857)",
     "formerly": [
       "Idotea resecata"
-    ]
+    ],
+    "common": "eelgrass isopod"
   },
   {
     "id": "grapsidae",
@@ -9341,7 +9308,8 @@
       "arthropoda"
     ],
     "aliases": [],
-    "rank": "class"
+    "rank": "class",
+    "common": "insect"
   },
   {
     "id": "hymenoptera",
@@ -9431,8 +9399,8 @@
       "other"
     ],
     "aliases": [],
-    "facts1": "<h3>Left alone on purpose (2026-12-13)</h3><p><b>WoRMS has a newer name; ours is kept for now</b></p><ul><li><i>Semicossyphus pulcher</i>: WoRMS says <i>Bodianus pulcher</i></li><li><i>Rhacochilus vacca</i>: WoRMS says <i>Phanerodon vacca</i></li><li><i>Oxyjulis californica</i>: WoRMS says <i>Halichoeres californicus</i></li><li><i>Vibrio paxillifer</i>: WoRMS says <i>Bacillaria paxillifera</i></li><li>Sebastidae: WoRMS now makes it a subfamily, Sebastinae, of Scorpaenidae</li></ul><p><b>Place not changed; sources differ</b></p><ul><li>Embiotocidae and Pomacentridae stay under Perciformes. WoRMS has them as Ovalentaria, order uncertain.</li><li>Sulidae stays under Suliformes. WoRMS uses Pelecaniformes.</li><li><i>Stereolepis</i> stays under Polyprionidae. WoRMS gives it its own family, Stereolepididae.</li><li>Pseudocerotidae stays under Turbellaria, a name WoRMS no longer accepts.</li><li>Single-celled groups: Aconchulinida, Labyrinthulea, Radiolaria, Collodaria, Foraminifera, Sarcodina, Bacillariophyceae and <i>Eupyxidicula</i>.</li></ul><p><b>Rank not changed</b></p><ul><li>Thoracica: class here, infraclass in WoRMS</li><li>Cetacea: order here, infraorder in WoRMS</li><li>Actinopterygii: class here, gigaclass in WoRMS</li><li>Anthozoa: class here, subphylum in WoRMS</li><li>Squamata: class here, order in WoRMS</li></ul><p><b>Now empty, kept</b></p><ul><li>Scorpaeniformes and Gasterosteiformes: WoRMS puts both inside Perciformes</li><li>Acanthochitonidae: <i>Cryptochiton</i> moved to Mopaliidae</li><li>Eupercaria incertae sedis: Labridae moved to Labriformes</li></ul>",
-    "facts2": "<h3>Decided (2026-12-13)</h3><ul><li>WoRMS is followed for placing a taxon. In-between ranks (subphylum, superfamily) are kept.</li><li>Onychophora, Monoblastozoa, Agmata, Petalonamae, Proarticulata, Saccorhytida, Trilobozoa and Vetulicolia are not in WoRMS; placed under Animalia.</li><li>Octopus is now a genus, but the word octopus typed as a tag still means the order Octopoda.</li><li>Bobbit worm was merged into <i>Eunice aphroditois</i>, and porcelain crab into Porcellanidae.</li><li>Broadclub cuttlefish is now <i>Sepia latimanus</i>.</li><li>Homer simpson, Tube man and Vitamin k are topics, not species.</li><li>Shark orders sit under Selachii (shark), not straight under Elasmobranchii (Phil, 2026-12-16): Orectolobiformes, Squatiniformes, Squaliformes, and any shark order added later. Rays and skates stay under Elasmobranchii.</li></ul>"
+    "facts1": "<h3>Left alone on purpose (2026-12-13)</h3><p><b>WoRMS has a newer name; ours is kept for now</b></p><ul><li><i>Rhacochilus vacca</i>: WoRMS says <i>Phanerodon vacca</i></li><li><i>Oxyjulis californica</i>: WoRMS says <i>Halichoeres californicus</i></li><li><i>Vibrio paxillifer</i>: WoRMS says <i>Bacillaria paxillifera</i></li><li>Sebastidae: WoRMS now makes it a subfamily, Sebastinae, of Scorpaenidae</li></ul><p><b>Place not changed; sources differ</b></p><ul><li>Embiotocidae and Pomacentridae stay under Perciformes. WoRMS has them as Ovalentaria, order uncertain.</li><li>Sulidae stays under Suliformes. WoRMS uses Pelecaniformes.</li><li><i>Stereolepis</i> stays under Polyprionidae. WoRMS gives it its own family, Stereolepididae.</li><li>Pseudocerotidae stays under Turbellaria, a name WoRMS no longer accepts.</li><li>Single-celled groups: Aconchulinida, Labyrinthulea, Radiolaria, Collodaria, Foraminifera, Sarcodina, Bacillariophyceae and <i>Eupyxidicula</i>.</li></ul><p><b>Rank not changed</b></p><ul><li>Thoracica: class here, infraclass in WoRMS</li><li>Cetacea: order here, infraorder in WoRMS</li><li>Actinopterygii: class here, gigaclass in WoRMS</li><li>Anthozoa: class here, subphylum in WoRMS</li><li>Squamata: class here, order in WoRMS</li></ul><p><b>Now empty, kept</b></p><ul><li>Scorpaeniformes and Gasterosteiformes: WoRMS puts both inside Perciformes</li><li>Acanthochitonidae: <i>Cryptochiton</i> moved to Mopaliidae</li><li>Eupercaria incertae sedis: Labridae moved to Labriformes</li></ul>",
+    "facts2": "<h3>Decided (2026-12-13)</h3><ul><li>WoRMS is followed for placing a taxon. In-between ranks (subphylum, superfamily) are kept.</li><li>Onychophora, Monoblastozoa, Agmata, Petalonamae, Proarticulata, Saccorhytida, Trilobozoa and Vetulicolia are not in WoRMS; placed under Animalia.</li><li>Octopus is now a genus, but the word octopus typed as a tag still means the order Octopoda.</li><li>Bobbit worm was merged into <i>Eunice aphroditois</i>, and porcelain crab into Porcellanidae.</li><li>Homer simpson, Tube man and Vitamin k are topics, not species.</li><li>Shark orders sit under Selachii (shark), not straight under Elasmobranchii (Phil, 2026-12-16): Orectolobiformes, Squatiniformes, Squaliformes, and any shark order added later. Rays and skates stay under Elasmobranchii.</li></ul><h3>Decided (2026-12-22)</h3><ul><li>One word, one tag: skeleton shrimp is Caprellidae; icefish and crocodile icefish are Channichthyidae; feather star is Comatulida; sea cucumber is Holothuroidea; basket star is Euryalida; chiton is Polyplacophora; water bear is Tardigrada; mantis shrimp is Stomatopoda; shark is Selachii. A species does not carry the name of its whole group.</li><li>The genus tag <i>Chiton</i> has the id chiton-genus, so the word chiton gives the class. Rows about chitons in general carry Polyplacophora; gumboot chiton rows carry <i>Cryptochiton stelleri</i>.</li><li><i>Semicossyphus pulcher</i> was merged into <i>Bodianus pulcher</i>, the name WoRMS accepts; the old name is under Formerly.</li><li>The tag labelled Sepia latimanus was merged into <i>Ascarosepion latimanus</i>; broadclub cuttlefish is its common name.</li><li>When D has the taxon, the English word is that taxon's common name or alias and there is no separate group tag. Merged into their taxa: Mammal, Bird, Amphibian, Insect, Diatom, Snipe eel, Moray eel, Mantis shrimp, Polycystine, Orca, Hummingbird, Cuttlefish, Wrasse, Batfish.</li><li>A group with no taxon in D hangs under the nearest taxon: Fish and Reptile under Chordata, Copepod under Crustacea, Bobtail squid under Cephalopoda, Solitary hydroid under Hydrozoa, Slime mold under Life, Arachnid and Spider under Chelicerata, Seal and Dog under Mammalia, Sardines under Actinopterygii, Lobster under Decapoda, Oyster under Bivalvia, Corals under Anthozoa, Larger pacific striped octopus under Octopodidae.</li><li><i>Urticina</i> is under Tealidae (WoRMS); iNaturalist still has Actiniidae. <i>Phalaropus</i> is under Scolopacidae (bird lists, iNaturalist); WoRMS says Phalaropodidae.</li><li><i>Pollicipes</i> is gooseneck barnacle, as the row's own text says. When a row's text and a tag disagree, the top of the text is the accurate one (Phil).</li></ul>"
   },
   {
     "id": "pronunciation",
@@ -9448,13 +9416,6 @@
     "parents": [
       "ai-search"
     ],
-    "aliases": []
-  },
-  {
-    "id": "rotolith",
-    "label": "Rotolith",
-    "kind": "topic",
-    "parents": [],
     "aliases": []
   },
   {
@@ -9508,5 +9469,392 @@
     "kind": "topic",
     "parents": [],
     "aliases": []
+  },
+  {
+    "id": "euryalida",
+    "label": "Euryalida",
+    "kind": "taxon",
+    "parents": [
+      "ophiuroidea"
+    ],
+    "aliases": [],
+    "rank": "order",
+    "common": "basket star"
+  },
+  {
+    "id": "gorgonocephalidae",
+    "label": "Gorgonocephalidae",
+    "kind": "taxon",
+    "parents": [
+      "euryalida"
+    ],
+    "aliases": [],
+    "rank": "family"
+  },
+  {
+    "id": "chromis",
+    "label": "Chromis",
+    "kind": "taxon",
+    "parents": [
+      "pomacentridae"
+    ],
+    "aliases": [],
+    "rank": "genus"
+  },
+  {
+    "id": "chromis-punctipinnis",
+    "label": "Chromis punctipinnis",
+    "kind": "taxon",
+    "parents": [
+      "chromis"
+    ],
+    "aliases": [
+      "blacksmith chromis"
+    ],
+    "authority": "(Cooper, 1863)",
+    "rank": "species",
+    "common": "blacksmith"
+  },
+  {
+    "id": "halichoeres-burekae",
+    "label": "Halichoeres burekae",
+    "kind": "taxon",
+    "parents": [
+      "halichoeres"
+    ],
+    "aliases": [],
+    "authority": "Weaver & Rocha, 2007",
+    "rank": "species",
+    "common": "mardi gras wrasse"
+  },
+  {
+    "id": "halichoeres-cyanocephalus",
+    "label": "Halichoeres cyanocephalus",
+    "kind": "taxon",
+    "parents": [
+      "halichoeres"
+    ],
+    "aliases": [],
+    "authority": "(Bloch, 1791)",
+    "rank": "species",
+    "common": "yellowcheek wrasse"
+  },
+  {
+    "id": "halichoeres-biocellatus",
+    "label": "Halichoeres biocellatus",
+    "kind": "taxon",
+    "parents": [
+      "halichoeres"
+    ],
+    "aliases": [
+      "red-lined wrasse"
+    ],
+    "authority": "Schultz, 1960",
+    "rank": "species",
+    "common": "twospot wrasse"
+  },
+  {
+    "id": "amphinomidae",
+    "label": "Amphinomidae",
+    "kind": "taxon",
+    "parents": [
+      "polychaeta"
+    ],
+    "aliases": [],
+    "rank": "family"
+  },
+  {
+    "id": "hermodice",
+    "label": "Hermodice",
+    "kind": "taxon",
+    "parents": [
+      "amphinomidae"
+    ],
+    "aliases": [],
+    "rank": "genus"
+  },
+  {
+    "id": "hermodice-carunculata",
+    "label": "Hermodice carunculata",
+    "kind": "taxon",
+    "parents": [
+      "hermodice"
+    ],
+    "aliases": [],
+    "authority": "(Pallas, 1766)",
+    "rank": "species",
+    "common": "bearded fireworm"
+  },
+  {
+    "id": "patellidae",
+    "label": "Patellidae",
+    "kind": "taxon",
+    "parents": [
+      "gastropoda"
+    ],
+    "aliases": [],
+    "rank": "family"
+  },
+  {
+    "id": "patella",
+    "label": "Patella",
+    "kind": "taxon",
+    "parents": [
+      "patellidae"
+    ],
+    "aliases": [],
+    "rank": "genus"
+  },
+  {
+    "id": "patella-pellucida",
+    "label": "Patella pellucida",
+    "kind": "taxon",
+    "parents": [
+      "patella"
+    ],
+    "aliases": [],
+    "authority": "Linnaeus, 1758",
+    "rank": "species",
+    "common": "blue-rayed limpet"
+  },
+  {
+    "id": "zoarcidae",
+    "label": "Zoarcidae",
+    "kind": "taxon",
+    "parents": [
+      "perciformes"
+    ],
+    "aliases": [],
+    "rank": "family"
+  },
+  {
+    "id": "thermarces",
+    "label": "Thermarces",
+    "kind": "taxon",
+    "parents": [
+      "zoarcidae"
+    ],
+    "aliases": [],
+    "rank": "genus"
+  },
+  {
+    "id": "microeledone",
+    "label": "Microeledone",
+    "kind": "taxon",
+    "parents": [
+      "megaleledonidae"
+    ],
+    "aliases": [],
+    "rank": "genus"
+  },
+  {
+    "id": "physaliidae",
+    "label": "Physaliidae",
+    "kind": "taxon",
+    "parents": [
+      "siphonophorae"
+    ],
+    "aliases": [],
+    "rank": "family"
+  },
+  {
+    "id": "physalia",
+    "label": "Physalia",
+    "kind": "taxon",
+    "parents": [
+      "physaliidae"
+    ],
+    "aliases": [],
+    "rank": "genus"
+  },
+  {
+    "id": "agalmatidae",
+    "label": "Agalmatidae",
+    "kind": "taxon",
+    "parents": [
+      "siphonophorae"
+    ],
+    "aliases": [],
+    "rank": "family"
+  },
+  {
+    "id": "nanomia",
+    "label": "Nanomia",
+    "kind": "taxon",
+    "parents": [
+      "agalmatidae"
+    ],
+    "aliases": [],
+    "rank": "genus"
+  },
+  {
+    "id": "uranoscopus",
+    "label": "Uranoscopus",
+    "kind": "taxon",
+    "parents": [
+      "uranoscopidae"
+    ],
+    "aliases": [],
+    "rank": "genus"
+  },
+  {
+    "id": "odontomachus",
+    "label": "Odontomachus",
+    "kind": "taxon",
+    "parents": [
+      "formicidae"
+    ],
+    "aliases": [],
+    "rank": "genus"
+  },
+  {
+    "id": "diadematoida",
+    "label": "Diadematoida",
+    "kind": "taxon",
+    "parents": [
+      "echinoidea"
+    ],
+    "aliases": [],
+    "rank": "order"
+  },
+  {
+    "id": "diadematidae",
+    "label": "Diadematidae",
+    "kind": "taxon",
+    "parents": [
+      "diadematoida"
+    ],
+    "aliases": [],
+    "rank": "family"
+  },
+  {
+    "id": "chitonidae",
+    "label": "Chitonidae",
+    "kind": "taxon",
+    "parents": [
+      "chitonida"
+    ],
+    "aliases": [],
+    "rank": "family"
+  },
+  {
+    "id": "pelagothuriidae",
+    "label": "Pelagothuriidae",
+    "kind": "taxon",
+    "parents": [
+      "elasipodida"
+    ],
+    "aliases": [],
+    "rank": "family"
+  },
+  {
+    "id": "actinostolidae",
+    "label": "Actinostolidae",
+    "kind": "taxon",
+    "parents": [
+      "actiniaria"
+    ],
+    "aliases": [],
+    "rank": "family"
+  },
+  {
+    "id": "tealidae",
+    "label": "Tealidae",
+    "kind": "taxon",
+    "parents": [
+      "actiniaria"
+    ],
+    "aliases": [],
+    "rank": "family"
+  },
+  {
+    "id": "ascidiacea",
+    "label": "Ascidiacea",
+    "kind": "taxon",
+    "parents": [
+      "tunicata"
+    ],
+    "aliases": [],
+    "rank": "class"
+  },
+  {
+    "id": "phlebobranchia",
+    "label": "Phlebobranchia",
+    "kind": "taxon",
+    "parents": [
+      "ascidiacea"
+    ],
+    "aliases": [],
+    "rank": "order"
+  },
+  {
+    "id": "octacnemidae",
+    "label": "Octacnemidae",
+    "kind": "taxon",
+    "parents": [
+      "phlebobranchia"
+    ],
+    "aliases": [],
+    "rank": "family"
+  },
+  {
+    "id": "pollicipedidae",
+    "label": "Pollicipedidae",
+    "kind": "taxon",
+    "parents": [
+      "thoracica"
+    ],
+    "aliases": [],
+    "rank": "family"
+  },
+  {
+    "id": "lophiidae",
+    "label": "Lophiidae",
+    "kind": "taxon",
+    "parents": [
+      "lophiiformes"
+    ],
+    "aliases": [],
+    "rank": "family"
+  },
+  {
+    "id": "chromodorididae",
+    "label": "Chromodorididae",
+    "kind": "taxon",
+    "parents": [
+      "nudibranchs"
+    ],
+    "aliases": [],
+    "rank": "family"
+  },
+  {
+    "id": "mantodea",
+    "label": "Mantodea",
+    "kind": "taxon",
+    "parents": [
+      "insecta"
+    ],
+    "aliases": [],
+    "rank": "order"
+  },
+  {
+    "id": "hymenopodidae",
+    "label": "Hymenopodidae",
+    "kind": "taxon",
+    "parents": [
+      "mantodea"
+    ],
+    "aliases": [],
+    "rank": "family"
+  },
+  {
+    "id": "hymenopus",
+    "label": "Hymenopus",
+    "kind": "taxon",
+    "parents": [
+      "hymenopodidae"
+    ],
+    "aliases": [],
+    "rank": "genus"
   }
 ]
