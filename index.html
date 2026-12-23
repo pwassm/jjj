@@ -1125,10 +1125,14 @@ window._salTurnGate = function (v, turnS, go) {
   <div style="padding:8px 18px; color:#444; font-size:10px; border-top:1px solid #222;">Press letter or Esc to close</div>
 </div>
 
-<!-- Filter bar — shown when F hotkey is pressed in T. Horizontal strip,
-     in DOM flow so table adjusts automatically. No overlay / no dimming. -->
-<div id="filterBar" style="display:none;align-items:center;justify-content:flex-end;gap:5px;flex-shrink:0;
-     padding:4px 10px;background:#0d0d1e;border-bottom:2px solid #c78;flex-wrap:wrap;">
+<!-- Filter bar — shown when F hotkey is pressed in T. (dev1410) A box of its
+     own, centred at the bottom of the window; the table keeps its full height
+     and gets room below its last row while the box is open. -->
+<div id="filterBar" style="display:none;align-items:center;justify-content:center;gap:5px;
+     position:fixed;left:50%;transform:translateX(-50%);bottom:5vh;z-index:90;box-sizing:border-box;
+     width:max-content;max-width:96vw;max-height:60vh;overflow:auto;
+     padding:6px 12px;background:#0d0d1e;border:2px solid #c78;border-radius:8px;
+     box-shadow:0 10px 40px rgba(0,0,0,.78);flex-wrap:wrap;">
   <!-- (dev0344) Media-type + orientation "Only" toggles — one compact line
        pinned far-left (margin-right:auto) so they don't eat vertical space.
        Multi-select pills: click toggles; several may be active (OR within each
@@ -1458,7 +1462,7 @@ window._salTurnGate = function (v, turnS, go) {
        • the ?v= cache-buster on every script tag below
        • the bottom-right ver-badge text (boot.js refreshes it on load) -->
 <script>
-  window.HELP_VERSION_STR = 'dev1409';
+  window.HELP_VERSION_STR = 'dev1410';
   (function() {
     var v = window.HELP_VERSION_STR.replace(/^(dev|user)/, '');
     // (dev0702) helpfloat.js MUST stay first: it registers the window-capture

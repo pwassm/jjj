@@ -2848,6 +2848,8 @@
           style="padding:5px 12px;border:1px solid #6c9;background:rgba(0,80,55,0.45);color:#8ec;border-radius:5px;cursor:pointer;font-family:monospace;font-size:12px;">🌳 Normalize tree</button>
         <button id="dictTaxonInfo" title="Taxon info (dev0847) — short Wikipedia notes, common names and IUCN status per taxon, kept in taxoninfo.json. Opens the review panel: see what has been fetched, fetch what is missing, and resolve names that several kingdoms share."
           style="padding:5px 12px;border:1px solid #9bd;background:rgba(20,45,90,0.5);color:#9bd;border-radius:5px;cursor:pointer;font-family:monospace;font-size:12px;">📖 Taxon info</button>
+        <button id="dictRules" title="Rules: every rule for tags on one page, kept in the tags Tag rules and Taxon decisions"
+          style="padding:5px 12px;border:1px solid #db8;background:rgba(80,60,10,0.45);color:#eca;border-radius:5px;cursor:pointer;font-family:monospace;font-size:12px;">📜 Rules</button>
         ${window.namesLib ? `<button id="dictNames" title="Names (Shift+D): how names are said and what they mean, scientific and common names apart"
           style="padding:5px 12px;border:1px solid #fc8;background:rgba(80,50,0,0.4);color:#fc8;border-radius:5px;cursor:pointer;font-family:monospace;font-size:12px;">🗣 Names</button>` : ''}
         <button id="dictClose" style="padding:5px 12px;border:1px solid #f66;background:rgba(80,0,0,0.4);color:#f88;border-radius:5px;cursor:pointer;font-family:monospace;font-size:12px;">✕ Close (Esc)</button>
@@ -3058,7 +3060,10 @@
     // For topic/technique/etc.: replaces parents with [newParent]. If you want
     // multi-parent, edit the tag directly (list view → edit panel).
     function renderTree() {
-      const q = search.value.trim().toLowerCase();
+      // (dev1410) The tree is searched from two letters on; one letter matched
+      // nearly every tag and drew them all.
+      let q = search.value.trim().toLowerCase();
+      if (q.length < 2) q = '';
       _searchOpen = new Set();
 
       // Optional search-match set. If empty query, show everything.
@@ -3922,6 +3927,28 @@
     // shut, open again, once per tag ever selected.
     const nmBtn = dictOverlay.querySelector('#dictNames');
     if (nmBtn) nmBtn.addEventListener('click', () => window.namesLib.open(selectedId ? { tag: selectedId } : {}));
+    // (dev1410) Rules: one page, read from the tags that hold them. To change a
+    // rule, open its tag (click the heading) and edit its Facts in Xe.
+    function showRules() {
+      const part = tid => {
+        const rt = byId.get(tid);
+        if (!rt) return '<div style="color:#c96;margin-bottom:14px;">No tag with the id ' + escapeHtml(tid) + '.</div>';
+        return '<div style="margin-bottom:18px;">'
+          + '<div data-rule-tag="' + escapeAttr(tid) + '" title="Open this tag to edit its rules" style="font-size:16px;font-weight:bold;color:#eca;cursor:pointer;'
+          + 'border-bottom:1px solid #654;padding-bottom:4px;margin-bottom:6px;">' + escapeHtml(labelFor(tid)) + ' <span style="font-size:11px;font-weight:normal;color:#876;">✎ open the tag</span></div>'
+          + TEXT_FIELDS.map(f => isBlankHtml(rt[f]) ? '' : '<div class="dict-rules-body">' + rt[f] + '</div>').join('')
+          + '</div>';
+      };
+      editEl.innerHTML = '<style>.dict-rules-body{color:#ccc;font:13px/1.5 system-ui,sans-serif;}'
+        + '.dict-rules-body h3{color:#ff8;font-size:14px;margin:12px 0 4px;}.dict-rules-body ul{margin:.2em 0 .5em;padding-left:20px;}'
+        + '.dict-rules-body p{margin:.3em 0;}</style>'
+        + '<div style="font-size:17px;color:#eca;font-weight:bold;margin-bottom:12px;">📜 Rules</div>'
+        + part('tag-rules') + part('taxon-decisions');
+      editEl.scrollTop = 0;
+      editEl.querySelectorAll('[data-rule-tag]').forEach(el => el.addEventListener('click', () => selectTag(el.dataset.ruleTag)));
+    }
+    dictOverlay.querySelector('#dictRules').addEventListener('click', showRules);
+
     const tiBtn = dictOverlay.querySelector('#dictTaxonInfo');
     if (tiBtn) {
       tiBtn.addEventListener('click', () => {

@@ -8075,7 +8075,7 @@ document.getElementById('clearFilterBtn').addEventListener('click', () => {
     dd.style.cssText = 'position:fixed;z-index:32000;background:#0d0d1e;border:1px solid #c78;'
       + 'border-top:none;border-radius:0 0 5px 5px;max-height:280px;overflow-y:auto;'
       + 'font-family:monospace;font-size:12px;min-width:220px;'
-      + 'box-shadow:0 6px 20px rgba(0,0,0,0.9);left:'+rect.left+'px;top:'+rect.bottom+'px;';
+      + 'box-shadow:0 6px 20px rgba(0,0,0,0.9);left:'+rect.left+'px;bottom:'+(window.innerHeight-rect.top)+'px;';
     ddMatches.forEach((t, i) => {
       const r = document.createElement('div');
       r.style.cssText = 'padding:5px 10px;cursor:pointer;border-bottom:1px solid #1a1a2e;color:#ddf;';
@@ -8153,7 +8153,7 @@ document.getElementById('clearFilterBtn').addEventListener('click', () => {
       tdd.style.cssText = 'position:fixed;z-index:32000;background:#0d0d1e;border:1px solid #345;'
         + 'border-top:none;max-height:200px;overflow-y:auto;font-family:monospace;font-size:11px;'
         + 'min-width:220px;box-shadow:0 6px 20px rgba(0,0,0,0.9);'
-        + 'left:'+rect.left+'px;top:'+rect.bottom+'px;';
+        + 'left:'+rect.left+'px;bottom:'+(window.innerHeight-rect.top)+'px;';
       tMatches.forEach((v, i) => {
         const r = document.createElement('div');
         r.style.cssText = 'padding:4px 8px;cursor:pointer;border-bottom:1px solid #1a1a2e;color:#ccf;'
@@ -8256,12 +8256,15 @@ document.getElementById('clearFilterBtn').addEventListener('click', () => {
     }
     renderChips(); paintToggles(); renderLtypePills();
     bar.style.display = 'flex';
+    // (dev1410) The box floats over the bottom of the table: leave room under the last row.
+    { const w = document.getElementById('wrap'); if (w) w.style.paddingBottom = (bar.offsetHeight + Math.round(window.innerHeight * 0.05) + 12) + 'px'; }
     setTimeout(() => anywhereInp.focus(), 30);
     applyLive();
   };
 
   window.closeFilterBar = function () {
     closeDd(); bar.style.display = 'none';
+    { const w = document.getElementById('wrap'); if (w) w.style.paddingBottom = ''; }
   };
 
   // Legacy alias kept for vp.js references

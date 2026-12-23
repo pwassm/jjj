@@ -1,7 +1,7 @@
 [
   {
     "_salMeta": true,
-    "_salPushTime": 1798003987790,
+    "_salPushTime": 1798044503880,
     "_salColWidths": {
       "VidRange": 123,
       "linkpage": 62,
@@ -99,7 +99,7 @@
     "_salHidden": [],
     "_salSort": {
       "col": "UID",
-      "dir": "desc"
+      "dir": "asc"
     },
     "_salGsize": 3,
     "_salViews": {
@@ -621,7 +621,7 @@
       }
     },
     "_salActiveView": "lastmodtop2",
-    "_salSavedAt": 1798004776191
+    "_salSavedAt": 1798044503880
   },
   {
     "UID": "1",
@@ -3384,7 +3384,7 @@
     "ttxt": "",
     "Mode": "P",
     "UOD": "",
-    "DictSize": "0"
+    "DictSize": "3788"
   },
   {
     "UID": "60",
@@ -3526,7 +3526,7 @@
     "Mode": "P",
     "vidLength": "2:54",
     "UOD": "",
-    "DictSize": "0"
+    "DictSize": "3108"
   },
   {
     "UID": "64",
@@ -3738,7 +3738,7 @@
     "ttxt": "",
     "Mode": "P",
     "UOD": "",
-    "DictSize": "0"
+    "DictSize": "4656"
   },
   {
     "UID": "71",
@@ -3828,7 +3828,7 @@
     "ttxt": "",
     "Mode": "P",
     "UOD": "",
-    "DictSize": "0"
+    "DictSize": "3788"
   },
   {
     "UID": "74",
@@ -11981,7 +11981,7 @@
     "Mode": "L",
     "linkpage": "noLinkpageYet",
     "UOD": "",
-    "DictSize": "0"
+    "DictSize": "1258"
   },
   {
     "UID": "378",
@@ -12004,7 +12004,7 @@
     "ttxt": "",
     "Mode": "X",
     "UOD": "",
-    "DictSize": "0",
+    "DictSize": "1258",
     "ftext": ""
   },
   {
@@ -13717,7 +13717,7 @@
     "ttxt": "",
     "Mode": "L",
     "UOD": "",
-    "DictSize": "0"
+    "DictSize": "759"
   },
   {
     "UID": "454",
@@ -13768,7 +13768,7 @@
     "ttxt": "",
     "Mode": "L",
     "UOD": "",
-    "DictSize": "0"
+    "DictSize": "2043"
   },
   {
     "UID": "456",
@@ -15056,7 +15056,7 @@
     "ttxt": "",
     "Mode": "L",
     "UOD": "",
-    "DictSize": "0"
+    "DictSize": "3525"
   },
   {
     "UID": "509",
@@ -15201,7 +15201,7 @@
     "Mode": "S",
     "linkpage": "noLinkpageYet",
     "UOD": "",
-    "DictSize": "0",
+    "DictSize": "1031",
     "ftext": ""
   },
   {
@@ -19606,12 +19606,12 @@
     "link": "https://youtu.be/i6lGSUgvrHs",
     "show": "1",
     "DateAdded": "2026-05-20 15:37:09",
-    "DateModified": "2026-06-07 23:03:00",
+    "DateModified": "2026-12-23 16:48:23",
     "tags": [
       "odontomachus-chelifer"
     ],
     "Mute": "0",
-    "VidTitle": "✅️꼭 연습해야 할 기본 코스 4가지  Four basic courses that you must practic #tabletennis #講乒 #pingpong #탁구",
+    "VidTitle": "Trap jaw Ant",
     "VidAuthor": "@boco_eyo",
     "vidLength": "0:31",
     "cell": "",
@@ -20998,7 +20998,7 @@
     "ttxt": "",
     "Mode": "L",
     "UOD": "",
-    "DictSize": "81"
+    "DictSize": "816"
   },
   {
     "UID": "791",
@@ -21024,7 +21024,7 @@
     "Mode": "X",
     "VidRange": "text",
     "UOD": "",
-    "DictSize": "81",
+    "DictSize": "816",
     "ftext": ""
   },
   {
@@ -21996,7 +21996,7 @@
     "ttxt": "",
     "Mode": "L",
     "UOD": "",
-    "DictSize": "0"
+    "DictSize": "2409"
   },
   {
     "UID": "835",
@@ -22954,7 +22954,7 @@
     "ttxt": "",
     "Mode": "X",
     "UOD": "",
-    "DictSize": "81",
+    "DictSize": "816",
     "ftext": ""
   },
   {
@@ -22979,7 +22979,7 @@
     "ttxt": "",
     "Mode": "X",
     "UOD": "",
-    "DictSize": "81",
+    "DictSize": "816",
     "ftext": ""
   },
   {
@@ -23002,7 +23002,7 @@
     "ttxt": "",
     "Mode": "X",
     "UOD": "",
-    "DictSize": "81",
+    "DictSize": "816",
     "ftext": ""
   },
   {
@@ -23026,7 +23026,7 @@
     "ttxt": "",
     "Mode": "X",
     "UOD": "",
-    "DictSize": "81",
+    "DictSize": "816",
     "ftext": ""
   },
   {
@@ -23186,7 +23186,7 @@
     "ttxt": "",
     "Mode": "L",
     "UOD": "",
-    "DictSize": "0",
+    "DictSize": "107",
     "FTLsaved": "9"
   },
   {
@@ -23587,7 +23587,7 @@
     "ttxt": "",
     "Mode": "L",
     "UOD": "",
-    "DictSize": "81"
+    "DictSize": "816"
   },
   {
     "UID": "899",
@@ -24072,7 +24072,7 @@
     "Mode": "L",
     "linkpage": "noLinkpageYet",
     "UOD": "",
-    "DictSize": "0"
+    "DictSize": "929"
   },
   {
     "UID": "920",
@@ -24093,7 +24093,7 @@
     "ttxt": "",
     "Mode": "X",
     "UOD": "",
-    "DictSize": "0",
+    "DictSize": "929",
     "ftext": ""
   },
   {
@@ -25771,7 +25771,7 @@
     "ttxt": "",
     "Mode": "L",
     "UOD": "",
-    "DictSize": "0"
+    "DictSize": "890"
   },
   {
     "UID": "1011",
@@ -27751,7 +27751,7 @@
     "cell": "",
     "Mode": "L",
     "UOD": "",
-    "DictSize": "0"
+    "DictSize": "1287"
   },
   {
     "UID": "1104",
@@ -34630,7 +34630,7 @@
     "FtextJunk": "0",
     "cell": "",
     "UOD": "",
-    "DictSize": "203",
+    "DictSize": "1189",
     "ftext": ""
   },
   {
@@ -34652,7 +34652,7 @@
     "FtextJunk": "0",
     "cell": "",
     "UOD": "",
-    "DictSize": "203",
+    "DictSize": "1189",
     "ftext": ""
   },
   {
@@ -34674,7 +34674,7 @@
     "FtextJunk": "0",
     "cell": "",
     "UOD": "",
-    "DictSize": "203",
+    "DictSize": "1189",
     "ftext": ""
   },
   {
@@ -34696,7 +34696,7 @@
     "FtextJunk": "0",
     "cell": "",
     "UOD": "",
-    "DictSize": "203",
+    "DictSize": "1189",
     "ftext": ""
   },
   {
@@ -34718,7 +34718,7 @@
     "FtextJunk": "0",
     "cell": "",
     "UOD": "",
-    "DictSize": "203",
+    "DictSize": "1189",
     "ftext": ""
   },
   {
@@ -34740,7 +34740,7 @@
     "FtextJunk": "0",
     "cell": "",
     "UOD": "",
-    "DictSize": "203",
+    "DictSize": "1189",
     "ftext": ""
   },
   {
@@ -34782,7 +34782,7 @@
     "FtextJunk": "0",
     "cell": "",
     "UOD": "",
-    "DictSize": "203",
+    "DictSize": "1189",
     "ftext": ""
   },
   {
@@ -34804,7 +34804,7 @@
     "FtextJunk": "0",
     "cell": "",
     "UOD": "",
-    "DictSize": "203",
+    "DictSize": "1189",
     "ftext": ""
   },
   {
@@ -34826,7 +34826,7 @@
     "FtextJunk": "0",
     "cell": "",
     "UOD": "",
-    "DictSize": "203",
+    "DictSize": "1189",
     "ftext": ""
   },
   {
@@ -34848,7 +34848,7 @@
     "FtextJunk": "0",
     "cell": "",
     "UOD": "",
-    "DictSize": "203",
+    "DictSize": "1189",
     "ftext": ""
   },
   {
@@ -34870,7 +34870,7 @@
     "FtextJunk": "0",
     "cell": "",
     "UOD": "",
-    "DictSize": "203",
+    "DictSize": "1189",
     "ftext": ""
   },
   {
@@ -34892,7 +34892,7 @@
     "FtextJunk": "0",
     "cell": "",
     "UOD": "",
-    "DictSize": "203",
+    "DictSize": "1189",
     "ftext": ""
   },
   {
@@ -34914,7 +34914,7 @@
     "FtextJunk": "0",
     "cell": "",
     "UOD": "",
-    "DictSize": "203",
+    "DictSize": "1189",
     "ftext": ""
   },
   {
@@ -34936,7 +34936,7 @@
     "FtextJunk": "0",
     "cell": "",
     "UOD": "",
-    "DictSize": "203",
+    "DictSize": "1189",
     "ftext": ""
   },
   {
@@ -35002,7 +35002,7 @@
     "FtextJunk": "0",
     "cell": "",
     "UOD": "",
-    "DictSize": "0",
+    "DictSize": "538",
     "ftext": ""
   },
   {
@@ -35024,7 +35024,7 @@
     "FtextJunk": "0",
     "cell": "",
     "UOD": "",
-    "DictSize": "0",
+    "DictSize": "538",
     "ftext": ""
   },
   {
@@ -35046,7 +35046,7 @@
     "FtextJunk": "0",
     "cell": "",
     "UOD": "",
-    "DictSize": "0",
+    "DictSize": "538",
     "ftext": ""
   },
   {
@@ -35812,7 +35812,7 @@
     "FtextJunk": "0",
     "cell": "",
     "UOD": "",
-    "DictSize": "0",
+    "DictSize": "84",
     "ftext": ""
   },
   {
@@ -35834,7 +35834,7 @@
     "FtextJunk": "0",
     "cell": "",
     "UOD": "",
-    "DictSize": "0",
+    "DictSize": "84",
     "ftext": ""
   },
   {
@@ -35856,7 +35856,7 @@
     "FtextJunk": "0",
     "cell": "",
     "UOD": "",
-    "DictSize": "0",
+    "DictSize": "84",
     "ftext": ""
   },
   {
@@ -43825,7 +43825,7 @@
     "Mode": "L",
     "cell": "",
     "UOD": "",
-    "DictSize": "203",
+    "DictSize": "1189",
     "VQ": "9",
     "ftext": ""
   },
@@ -44753,7 +44753,7 @@
     "FtextJunk": "0",
     "cell": "",
     "UOD": "",
-    "DictSize": "0",
+    "DictSize": "1031",
     "ftext": ""
   },
   {
@@ -45024,7 +45024,7 @@
     "vidLength": "4:27",
     "cell": "",
     "UOD": "",
-    "DictSize": "0",
+    "DictSize": "1031",
     "FTLsaved": "9",
     "ftext": ""
   },
@@ -45045,7 +45045,7 @@
     "cell": "",
     "UOD": "",
     "ftext": "",
-    "DictSize": "0"
+    "DictSize": "1031"
   },
   {
     "UID": "1963",
@@ -45065,7 +45065,7 @@
     "comment": "",
     "cell": "",
     "UOD": "",
-    "DictSize": "0",
+    "DictSize": "1031",
     "ftext": ""
   },
   {
@@ -45086,7 +45086,7 @@
     "comment": "",
     "cell": "",
     "UOD": "",
-    "DictSize": "0",
+    "DictSize": "1031",
     "ftext": ""
   },
   {
@@ -45107,7 +45107,7 @@
     "comment": "",
     "cell": "",
     "UOD": "",
-    "DictSize": "0",
+    "DictSize": "1031",
     "ftext": ""
   },
   {
@@ -45128,7 +45128,7 @@
     "comment": "",
     "cell": "",
     "UOD": "",
-    "DictSize": "0",
+    "DictSize": "1031",
     "ftext": ""
   },
   {
@@ -45148,7 +45148,7 @@
     "comment": "",
     "cell": "",
     "UOD": "",
-    "DictSize": "0",
+    "DictSize": "1031",
     "ftext": ""
   },
   {
@@ -45168,7 +45168,7 @@
     "comment": "",
     "cell": "",
     "UOD": "",
-    "DictSize": "0",
+    "DictSize": "1031",
     "ftext": ""
   },
   {
@@ -45187,7 +45187,7 @@
     "Mode": "L",
     "cell": "",
     "UOD": "",
-    "DictSize": "0"
+    "DictSize": "1031"
   },
   {
     "UID": "1970",
@@ -45206,7 +45206,7 @@
     "comment": "",
     "cell": "",
     "UOD": "",
-    "DictSize": "0",
+    "DictSize": "1031",
     "ftext": ""
   },
   {
@@ -45226,7 +45226,7 @@
     "comment": "",
     "cell": "",
     "UOD": "",
-    "DictSize": "0",
+    "DictSize": "1031",
     "ftext": ""
   },
   {
@@ -45246,7 +45246,7 @@
     "comment": "",
     "cell": "",
     "UOD": "",
-    "DictSize": "0",
+    "DictSize": "1031",
     "ftext": ""
   },
   {
@@ -45266,7 +45266,7 @@
     "comment": "",
     "cell": "",
     "UOD": "",
-    "DictSize": "0",
+    "DictSize": "1031",
     "ftext": ""
   },
   {
@@ -45286,7 +45286,7 @@
     "comment": "",
     "cell": "",
     "UOD": "",
-    "DictSize": "0",
+    "DictSize": "1031",
     "ftext": ""
   },
   {
@@ -45306,7 +45306,7 @@
     "comment": "",
     "cell": "",
     "UOD": "",
-    "DictSize": "0",
+    "DictSize": "1031",
     "ftext": ""
   },
   {
@@ -45326,7 +45326,7 @@
     "comment": "",
     "cell": "",
     "UOD": "",
-    "DictSize": "0",
+    "DictSize": "1031",
     "ftext": ""
   },
   {
@@ -45346,7 +45346,7 @@
     "Mode": "L",
     "cell": "",
     "UOD": "",
-    "DictSize": "0",
+    "DictSize": "1031",
     "ftext": ""
   },
   {
@@ -45367,7 +45367,7 @@
     "vidLength": "0:25",
     "cell": "",
     "UOD": "",
-    "DictSize": "0",
+    "DictSize": "1031",
     "ftext": ""
   },
   {
@@ -45387,7 +45387,7 @@
     "Mode": "L",
     "cell": "",
     "UOD": "",
-    "DictSize": "0",
+    "DictSize": "666",
     "ftext": ""
   },
   {
@@ -45407,7 +45407,7 @@
     "comment": "",
     "cell": "",
     "UOD": "",
-    "DictSize": "0",
+    "DictSize": "666",
     "ftext": ""
   },
   {
@@ -45424,7 +45424,7 @@
     "FtextJunk": "0",
     "cell": "",
     "UOD": "",
-    "DictSize": "0",
+    "DictSize": "666",
     "ftext": ""
   },
   {
@@ -45445,7 +45445,7 @@
     "comment": "",
     "cell": "",
     "UOD": "",
-    "DictSize": "0",
+    "DictSize": "666",
     "ftext": ""
   },
   {
@@ -45522,7 +45522,7 @@
     "comment": "",
     "cell": "",
     "UOD": "",
-    "DictSize": "0",
+    "DictSize": "1031",
     "ftext": ""
   },
   {
@@ -45542,7 +45542,7 @@
     "Mode": "S",
     "cell": "",
     "UOD": "",
-    "DictSize": "0"
+    "DictSize": "1031"
   },
   {
     "UID": "1988",
@@ -45617,7 +45617,7 @@
     "Mode": "P",
     "UOD": "",
     "cell": "",
-    "DictSize": "0"
+    "DictSize": "623"
   },
   {
     "UID": "1992",
@@ -45638,7 +45638,7 @@
     "Mode": "P",
     "UOD": "12",
     "cell": "",
-    "DictSize": "0",
+    "DictSize": "623",
     "ftext": "<p>Juvenile lobster</p><p>For more video experience:</p><p><a target=\"_blank\" rel=\"noopener noreferrer nofollow\" href=\"?i=1992\">]uvenile Lobster VideoPlay</a></p>"
   },
   {
@@ -45745,7 +45745,7 @@
     "Mode": "P",
     "UOD": "",
     "cell": "",
-    "DictSize": "0"
+    "DictSize": "1031"
   },
   {
     "UID": "1997",
@@ -45764,7 +45764,7 @@
     "comment": "",
     "UOD": "",
     "cell": "",
-    "DictSize": "0",
+    "DictSize": "1031",
     "ftext": ""
   },
   {
@@ -45819,7 +45819,7 @@
     "VQ": "8",
     "UOD": "",
     "cell": "",
-    "DictSize": "0",
+    "DictSize": "2215",
     "ftext": ""
   },
   {
@@ -45891,7 +45891,7 @@
     "Mode": "L",
     "UOD": "",
     "cell": "",
-    "DictSize": "0"
+    "DictSize": "1031"
   },
   {
     "UID": "2006",
@@ -48816,7 +48816,7 @@
     "MPix": "V",
     "vidLength": "0:11",
     "Mode": "L",
-    "DictSize": "0",
+    "DictSize": "1616",
     "cell": "",
     "UOD": "19",
     "ftext": ""
@@ -48837,7 +48837,7 @@
     "MPix": "V",
     "vidLength": "0:08",
     "Mode": "L",
-    "DictSize": "0",
+    "DictSize": "1616",
     "cell": "",
     "UOD": ""
   },
@@ -48872,7 +48872,7 @@
     "VidRange": "i",
     "ftextSize": "0",
     "FtextJunk": "0",
-    "DictSize": "0",
+    "DictSize": "1031",
     "MPix": "2.1",
     "Mode": "L",
     "cell": ""
@@ -48889,7 +48889,7 @@
     "ltype": "w",
     "ftextSize": "23642",
     "FtextJunk": "0",
-    "DictSize": "0",
+    "DictSize": "1031",
     "cell": "",
     "ftext": ""
   },
@@ -48905,7 +48905,7 @@
     "ltype": "w",
     "ftextSize": "17344",
     "FtextJunk": "0",
-    "DictSize": "0",
+    "DictSize": "1031",
     "cell": "",
     "ftext": ""
   },
@@ -51452,7 +51452,7 @@
     "FtextJunk": "0",
     "MPix": "2.1",
     "Mode": "L",
-    "DictSize": "0",
+    "DictSize": "2126",
     "cell": "",
     "UOD": "30"
   },
@@ -53552,7 +53552,7 @@
     "ltype": "w",
     "ftextSize": "6274",
     "FtextJunk": "0",
-    "DictSize": "0",
+    "DictSize": "3085",
     "cell": "",
     "ftext": ""
   },
@@ -53569,7 +53569,7 @@
     "Mute": "0",
     "ftextSize": "0",
     "FtextJunk": "0",
-    "DictSize": "0",
+    "DictSize": "3085",
     "MPix": "V",
     "vidLength": "0:10",
     "cell": ""
@@ -55774,7 +55774,7 @@
     "Mute": "0",
     "ftextSize": "18",
     "FtextJunk": "0",
-    "DictSize": "0",
+    "DictSize": "2215",
     "MPix": "V",
     "vidLength": "0:10",
     "cell": "",
@@ -55793,7 +55793,7 @@
     "ltype": "w",
     "ftextSize": "8064",
     "FtextJunk": "0",
-    "DictSize": "0",
+    "DictSize": "2215",
     "cell": "",
     "ftext": ""
   },
@@ -59190,7 +59190,7 @@
     "ltype": "i",
     "ftextSize": "0",
     "FtextJunk": "0",
-    "DictSize": "1286",
+    "DictSize": "244",
     "VidAuthor": "@oceana",
     "VidTitle": "MESMERIZING: Broadclub cuttlefish can change",
     "cell": "",
@@ -60158,7 +60158,7 @@
     "VidRange": "i",
     "ftextSize": "355",
     "FtextJunk": "0",
-    "DictSize": "81",
+    "DictSize": "816",
     "MPix": "2.3",
     "Mode": "L",
     "cell": "",
@@ -60176,7 +60176,7 @@
     "VidRange": "i",
     "ftextSize": "355",
     "FtextJunk": "0",
-    "DictSize": "81",
+    "DictSize": "816",
     "MPix": "2.3",
     "Mode": "L",
     "cell": "",
@@ -62930,17 +62930,19 @@
     "link": "https://parasiteecology.wordpress.com/wp-content/uploads/2017/10/coralhopper.jpg",
     "show": "1",
     "DateAdded": "2026-11-26 21:15:28",
-    "DateModified": "2026-11-26 21:15:48",
+    "DateModified": "2026-12-23 16:46:32",
     "tags": [
-      "coral-hopper-amaryllis"
+      "coral-hopper-amaryllis",
+      "google"
     ],
     "VidRange": "i",
-    "ftextSize": "0",
-    "FtextJunk": "0",
+    "ftextSize": "9421",
+    "FtextJunk": "2",
     "DictSize": "0",
     "MPix": "0.3",
     "Mode": "L",
-    "cell": ""
+    "cell": "",
+    "ftext": ""
   },
   {
     "UID": "2929",
@@ -63022,7 +63024,7 @@
     "Mute": "0",
     "ftextSize": "0",
     "FtextJunk": "0",
-    "DictSize": "0",
+    "DictSize": "1267",
     "VidTitle": "QUEMADO por un gusano de fuego gigante | Brave Wilderness Español",
     "VidAuthor": "@BraveWildernessEspanol",
     "Mode": "L",
@@ -63229,7 +63231,7 @@
     "VidRange": "i",
     "ftextSize": "0",
     "FtextJunk": "0",
-    "DictSize": "0",
+    "DictSize": "1545",
     "MPix": "0.5",
     "Mode": "L",
     "cell": ""
@@ -63246,7 +63248,7 @@
     "VidRange": "i",
     "ftextSize": "0",
     "FtextJunk": "0",
-    "DictSize": "0",
+    "DictSize": "1545",
     "MPix": "0.5",
     "Mode": "L",
     "cell": ""
@@ -63263,7 +63265,7 @@
     "VidRange": "i",
     "ftextSize": "0",
     "FtextJunk": "0",
-    "DictSize": "0",
+    "DictSize": "1545",
     "MPix": "2.2",
     "Mode": "L",
     "cell": ""
@@ -63280,7 +63282,7 @@
     "VidRange": "i",
     "ftextSize": "189",
     "FtextJunk": "0",
-    "DictSize": "0",
+    "DictSize": "1545",
     "MPix": "0.8",
     "Mode": "L",
     "comment": "",
@@ -63300,7 +63302,7 @@
     "ltype": "w",
     "ftextSize": "11483",
     "FtextJunk": "0",
-    "DictSize": "0",
+    "DictSize": "1545",
     "ftext": "",
     "cell": ""
   },
@@ -67642,7 +67644,7 @@
     "VidRange": "i",
     "ftextSize": "336",
     "FtextJunk": "0",
-    "DictSize": "0",
+    "DictSize": "98",
     "MPix": "0.7",
     "Mode": "L",
     "ftext": "",
@@ -67760,7 +67762,7 @@
     "Mute": "0",
     "ftextSize": "572",
     "FtextJunk": "13",
-    "DictSize": "0",
+    "DictSize": "98",
     "VidTitle": "Mysterious Octopus Pranks Its Prey",
     "VidAuthor": "@SmithsonianMagazine",
     "Mode": "L",
@@ -67781,7 +67783,7 @@
     "ltype": "w",
     "ftextSize": "14716",
     "FtextJunk": "0",
-    "DictSize": "0",
+    "DictSize": "98",
     "ftext": "",
     "cell": ""
   },
@@ -67797,7 +67799,7 @@
     "ltype": "w",
     "ftextSize": "2627",
     "FtextJunk": "0",
-    "DictSize": "0",
+    "DictSize": "98",
     "ftext": "",
     "cell": ""
   },
@@ -67813,7 +67815,7 @@
     "VidRange": "i",
     "ftextSize": "0",
     "FtextJunk": "0",
-    "DictSize": "0",
+    "DictSize": "98",
     "MPix": "7.7",
     "Mode": "L",
     "cell": ""
@@ -69505,7 +69507,7 @@
     ],
     "ftextSize": "9841",
     "FtextJunk": "0",
-    "DictSize": "81",
+    "DictSize": "816",
     "ftext": "<p>;Chiton Quiz, made 2026-12-12 from the pages saved on T</p><p>[1]</p><p>m G [3313] f0000</p><p>q</p><p>A chiton on a rock will not budge when you pull at it. How is it holding on?</p><p>h</p><p>Think of a sink plunger.</p><p>a</p><p>It glues itself down, as a barnacle does // Glue would keep it in one place, and a chiton has to crawl off to feed.</p><p>It hooks its teeth into the rock // The teeth are for scraping algae off the rock.</p><p>*It makes suction with its foot // It lifts the middle of the foot, like the cup of a plunger.</p><p>It grips with hundreds of tiny tube feet // Tube feet belong to sea stars and sea urchins. A chiton has one broad foot.</p><p>e</p><p>Its flat shape helps too, because waves slide over it with little drag.</p><p>Source: Elena Huynh, davisinvertebrates.wordpress.com (UID 864)</p><hr><p>[2]</p><p>m G [3313] f0000</p><p>q</p><p>What does a chiton gain from having eight separate plates, not one solid shell?</p><p>h</p><p>Look at the rock it lives on.</p><p>a</p><p>*It can bend to fit uneven rock and stay covered // A limpet's single shell cannot do that.</p><p>It can shed a plate to get away from a predator // Its last resort is to curl up, and it keeps all its plates.</p><p>It can clap the plates together to swim // Chitons crawl on one large foot.</p><p>It can shut the plates tight, as a clam does // The plates overlap like roof tiles. They do not close.</p><p>e</p><p>Eight is the rule, but a rare chiton with seven plates was photographed at Oak Bay, Washington.</p><p>Source: Joseph Amon, davisinvertebrates.wordpress.com (UID 866); Chitons - Mopaliidae, bily.com (UID 865)</p><hr><p>[3]</p><p>m G [3313] f0000</p><p>q</p><p>Pulled off its rock, a chiton curls into a ball. What is the weak point of that pose?</p><p>h</p><p>Think about what happens to roof tiles if the roof bends.</p><p>a</p><p>Its soft foot is left uncovered // The foot is the part the ball protects best.</p><p>It cannot uncurl until the tide comes back // One chiton in a lab began to right itself after about a minute.</p><p>It becomes too heavy for the waves to move // A wave can carry the ball away, which may even be a quick escape.</p><p>*Its back is less protected // Curled up, the plates overlap the least. Flat on the rock, they overlap the most.</p><p>e</p><p>Flat on the rock is the safest place to be. The ball is a last resort.</p><p>Source: Elena Huynh, davisinvertebrates.wordpress.com (UID 864)</p><hr><p>[4]</p><p>m G [3313] f0000</p><p>q</p><p>Some chitons hunker down before a predator touches them. What warns them?</p><p>h</p><p>The sense is one you are using now.</p><p>a</p><p>*Small eyes that sense light // Some species even have lenses made of aragonite, a shell mineral.</p><p>Long antennae that feel the water move // Chitons have no antennae.</p><p>Ears inside the foot // Nobody has reported ears in a chiton.</p><p>Alarm calls from other chitons // That would be a fine story, but there is no sign of it.</p><p>e</p><p>Not every chiton has eyes. The gumboot chiton has none.</p><p>Source: Elena Huynh, davisinvertebrates.wordpress.com (UID 864); VicHigh Marine, vichighmarine.ca (UID 1929)</p><hr><p>[5]</p><p>m G [3313] f0000</p><p>q</p><p>Many chitons have a girdle covered in tiny scales. What do the scales do when something sharp presses on them?</p><p>h</p><p>Engineers copied this for flexible armor.</p><p>a</p><p>They stand up like a porcupine's quills // They work by holding together, not by pricking.</p><p>*They hook into each other and tighten // Pressure locks them together.</p><p>They snap off and leave the attacker a mouthful of grit // They stay put, because the chiton needs them to cover its soft foot.</p><p>They slide apart so the point slips through to the rock // That would let the point reach the soft body.</p><p>e</p><p>The shape of the scales does the work, more than the material. Researchers have 3D printed armor that copies it.</p><p>Source: Joseph Amon, davisinvertebrates.wordpress.com (UID 866)</p><hr><p>[6]</p><p>m G [3313] f0000</p><p>q</p><p>Why would a chiton's teeth stick to a magnet?</p><p>h</p><p>The chiton makes the stuff itself.</p><p>a</p><p>Iron sand from the rocks gets stuck between them // The iron is built into the teeth.</p><p>They are made of pure iron metal // Close, but it is an iron oxide, not the metal.</p><p>Rust forms on them in salt water // The mineral is laid down while the tooth grows.</p><p>*They are tipped with magnetite, an iron mineral // Only a few animals are known to make it.</p><p>e</p><p>The tips are harder than stainless steel, and they are made at room temperature.</p><p>Source: tidesandtrails.org (UID 1778); UC Riverside News (UID 1932); UC Irvine News (UID 785)</p><hr><p>[7]</p><p>m G [3313] f0000</p><p>q</p><p>A chiton scrapes rock all its life. Why doesn't it run out of teeth?</p><p>h</p><p>Sharks have the same answer.</p><p>a</p><p>The teeth are too hard to wear down // They are very hard, but they do wear.</p><p>*New teeth keep replacing the worn ones // A fresh set forms every few days.</p><p>It sharpens them on the edges of its plates // The plates are on its back, out of reach of its mouth.</p><p>It eats only soft seaweed // It scrapes a thin film of algae off bare rock, and the teeth grind the rock too.</p><p>e</p><p>Several dozen rows sit on a ribbon called the radula, so teeth at every stage of growth are there at once.</p><p>Source: Popular Science (UID 2782); UC Riverside News (UID 1932)</p><hr><p>[8]</p><p>m G [3313] f0000</p><p>q</p><p>In 2021, a rare iron mineral known only from rocks was found in the gumboot chiton. Where was it?</p><p>h</p><p>A very hard thing has to be joined to a very soft thing.</p><p>a</p><p>In the cutting tip of each tooth // The tip is magnetite, which was already known.</p><p>In the eight plates // The find was in the mouth.</p><p>*In the stalk under each tooth // The stalk joins the tooth to the soft radula, like the root of a human tooth.</p><p>In the reddish-brown skin of its back // The color is a good guess, but the find was in the mouth.</p><p>e</p><p>The mineral is santabarbaraite. The stalk is 3 to 8 times as hard at the top as at the bottom, all within a millimeter (1/25 in).</p><p>Source: Northwestern University, phys.org (UID 788); IFLScience (UID 2249)</p><hr><p>[9]</p><p>m G [3313] f0000</p><p>q</p><p>The gumboot chiton looks like a slab of liver. Where are its eight plates?</p><p>h</p><p>The liver look comes from its thick skin.</p><p>a</p><p>*Under its skin, completely covered by the girdle // In most chitons the girdle covers only the edges of the plates.</p><p>It loses them as it grows up // The adult has all eight.</p><p>On its underside, around the foot // The underside is the soft orange to yellow foot.</p><p>Joined into one shell in the middle of its back // They are still eight separate plates.</p><p>e</p><p>Its nickname is the wandering meatloaf. It is the largest chiton in the world, up to 33 cm (13 in) long.</p><p>Source: tidesandtrails.org (UID 1778); VicHigh Marine, vichighmarine.ca (UID 1929)</p><hr><p>[10]</p><p>m G [3313] f0000</p><p>q</p><p>The gumboot chiton is the giant of the family. How good is its grip?</p><p>h</p><p>Think of where beach walkers find it after a storm.</p><p>a</p><p>The strongest, because its foot is the biggest // A bigger foot did not make a better grip.</p><p>About the same as any other chiton's // It stands out, but not in the way you might expect.</p><p>Strong by day and loose at night, when it feeds // It does feed at night, but that is not what is odd about its grip.</p><p>*The weakest, so waves pry it loose easily // That is why storms wash it ashore.</p><p>e</p><p>Source: tidesandtrails.org (UID 1778)</p><hr><p>[11]</p><p>m G [3313] f0000</p><p>q</p><p>Two gumboot chitons are spawning. How can you tell which one is the female?</p><p>h</p><p>Watch what comes out, not the animal.</p><p>a</p><p>She is the one that climbs on top // They do not need to touch. Egg and sperm meet in the water.</p><p>*She releases a long strand of eggs // The male releases a cloud of sperm.</p><p>She guards a pile of eggs under her foot // The eggs go into the water, and nobody guards them.</p><p>You can't, because each one is both male and female // Each gumboot chiton is one or the other.</p><p>e</p><p>A fertilized egg becomes a swimming larva, and then a tiny chiton.</p><p>Source: VicHigh Marine, vichighmarine.ca (UID 1929)</p><hr><p>[12]</p><p>m G [3313] f0000</p><p>q</p><p>In a Pacific Northwest tide pool you see a chiton with a smooth, black, leathery girdle. Only a narrow strip of its plates shows. Which is it?</p><p>h</p><p>The name gives the color.</p><p>a</p><p>Mossy chiton // Its girdle has thick, stiff hairs.</p><p>Gumboot chiton // None of its plates show at all.</p><p>*Black Katy chiton // Katharina tunicata. No other species there looks like it.</p><p>Woody chiton // It is known for lines running the length of its body, and its plates are in plain view.</p><p>e</p><p>It grows to 15 cm (6 in) and lives from southern California to Alaska and Siberia.</p><p>Source: Chitons - Mopaliidae, bily.com (UID 865)</p><hr><p>[13]</p><p>m G [3313] f0000</p><p>q</p><p>Most chitons graze on algae. What else does the veiled chiton do for a meal?</p><p>h</p><p>The front of its girdle is extra long.</p><p>a</p><p>*It traps small animals under a raised flap // The flap is the veil. It is the front end of the girdle.</p><p>It drills holes in barnacles // That is how some sea snails feed.</p><p>It strains plankton with its bristles // It does have a special feeding tool, but not for straining.</p><p>It steals food from sea anemones // It catches its own.</p><p>e</p><p>Placiphorella velata eats both plants and animals. It lives from northern Mexico to Alaska.</p><p>Source: Chitons - Mopaliidae, bily.com (UID 865)</p>",
     "VidRange": "text",
     "ltype": "qq",
@@ -70317,7 +70319,7 @@
     "Mute": "0",
     "ftextSize": "77",
     "FtextJunk": "0",
-    "DictSize": "0",
+    "DictSize": "2215",
     "VidTitle": "True Facts: Reef Coral is a Crazy Animal!",
     "VidAuthor": "@zefrank",
     "Mode": "L",
@@ -70337,7 +70339,7 @@
     "Mute": "0",
     "ftextSize": "181",
     "FtextJunk": "0",
-    "DictSize": "0",
+    "DictSize": "2215",
     "VidTitle": "Coral reefs don’t get much more amazing than this",
     "VidAuthor": "@EarthTouchTV",
     "Mode": "L",
@@ -70455,7 +70457,7 @@
     "Mute": "0",
     "ftextSize": "88",
     "FtextJunk": "0",
-    "DictSize": "0",
+    "DictSize": "2043",
     "VidTitle": "Facts: Copepods",
     "VidAuthor": "@DeepMarineScenes",
     "Mode": "L",
@@ -70593,7 +70595,7 @@
     "Mute": "0",
     "ftextSize": "181",
     "FtextJunk": "0",
-    "DictSize": "0",
+    "DictSize": "1287",
     "VidTitle": "The Ridiculously Extreme Lives of Mantis Shrimp",
     "VidAuthor": "@OfficialBeyondTheBlue",
     "Mode": "L",
@@ -74477,7 +74479,7 @@
     "Mute": "0",
     "ftextSize": "96",
     "FtextJunk": "0",
-    "DictSize": "81",
+    "DictSize": "1260",
     "VidTitle": "Gumboot Chiton Grazes Algae at FMR",
     "VidAuthor": "rob cala",
     "Mode": "L",
@@ -74498,7 +74500,7 @@
     "Mute": "0",
     "ftextSize": "103",
     "FtextJunk": "0",
-    "DictSize": "81",
+    "DictSize": "1260",
     "VidTitle": "Cryptochiton stelleri - Gumboot Chiton / Hidden Beach - 3/11/13",
     "VidAuthor": "Patrick Anders Webster",
     "Mode": "L",
@@ -74519,7 +74521,7 @@
     "Mute": "0",
     "ftextSize": "138",
     "FtextJunk": "0",
-    "DictSize": "81",
+    "DictSize": "1260",
     "VidTitle": "Gumboot chiton teeth look like.. #gumbot #nature #astonishingdiscoveries",
     "VidAuthor": "@globalgloartv",
     "Mode": "P",
@@ -74539,7 +74541,7 @@
     "Mute": "0",
     "ftextSize": "83",
     "FtextJunk": "0",
-    "DictSize": "81",
+    "DictSize": "1260",
     "VidTitle": "Gumboot Chiton",
     "VidAuthor": "@ilvs",
     "Mode": "P",
@@ -74559,7 +74561,7 @@
     "Mute": "0",
     "ftextSize": "85",
     "FtextJunk": "0",
-    "DictSize": "81",
+    "DictSize": "1260",
     "VidTitle": "Gumboot Chiton Radula",
     "VidAuthor": "@patriciahowe1907",
     "Mode": "L",
@@ -75389,7 +75391,7 @@
     "Mute": "0",
     "ftextSize": "359",
     "FtextJunk": "0",
-    "DictSize": "0",
+    "DictSize": "1031",
     "VidTitle": "Cytoplasmic Streaming in the Diatom Coscinodiscus wailesii",
     "VidAuthor": "@vichighmarine",
     "Mode": "L",
@@ -75409,7 +75411,7 @@
     "Mute": "0",
     "ftextSize": "70",
     "FtextJunk": "0",
-    "DictSize": "0",
+    "DictSize": "1031",
     "VidTitle": "These Kaleidoscopic Masterpieces Are Invisible to the Naked Eye | Short Film Showcase",
     "VidAuthor": "@NatGeo",
     "Mode": "L",
@@ -78539,15 +78541,23 @@
   },
   {
     "UID": "3465",
-    "link": "https://britannica.com/video/facts-sea-horses/-226165",
+    "link": "https://cdn.jwplayer.com/videos/BlppZA94-Qc3NyWj4.mp4",
     "show": "1",
     "DateAdded": "2026-12-23 05:16:54",
-    "DateModified": "2026-12-23 05:16:54",
+    "DateModified": "2026-12-23 05:50:46",
     "tags": [],
-    "ltype": "w",
+    "ltype": "v",
     "ftextSize": "0",
     "FtextJunk": "0",
-    "DictSize": "0"
+    "DictSize": "0",
+    "linkpage": "https://britannica.com/video/facts-sea-horses/-226165",
+    "VidTitle": "Five facts about seahorses",
+    "VidAuthor": "Encyclopaedia Britannica",
+    "vidLength": "1:02",
+    "Mode": "L",
+    "MPix": "V",
+    "Mute": "0",
+    "cell": ""
   },
   {
     "UID": "3466",
@@ -78563,5 +78573,24 @@
     "FtextJunk": "1",
     "DictSize": "697",
     "ftext": ""
+  },
+  {
+    "UID": "3467",
+    "link": "",
+    "show": "1",
+    "DateAdded": "2026-12-23 16:37:01",
+    "DateModified": "2026-12-23 16:39:03",
+    "ltype": 0,
+    "ftext": "",
+    "tags": [
+      "google",
+      "octopoda"
+    ],
+    "VidAuthor": "Google AI",
+    "VidTitle": "octopoda order vs octopodidae",
+    "ftextSize": "13362",
+    "FtextJunk": "2",
+    "DictSize": "1978",
+    "VidRange": "text"
   }
 ]
