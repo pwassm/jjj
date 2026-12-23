@@ -1315,7 +1315,9 @@
     "id": "attenborough",
     "label": "Attenborough, David",
     "kind": "person",
-    "parents": [],
+    "parents": [
+      "people"
+    ],
     "aliases": [],
     "common": ""
   },
@@ -2774,8 +2776,10 @@
   {
     "id": "jan-ove-waldner",
     "label": "Jan ove waldner",
-    "kind": "topic",
-    "parents": [],
+    "kind": "person",
+    "parents": [
+      "people"
+    ],
     "aliases": []
   },
   {
@@ -5077,8 +5081,10 @@
   {
     "id": "mozart",
     "label": "Mozart",
-    "kind": "topic",
-    "parents": [],
+    "kind": "person",
+    "parents": [
+      "people"
+    ],
     "aliases": []
   },
   {
@@ -6379,7 +6385,9 @@
     "id": "klaus-kemp",
     "label": "Klaus kemp",
     "kind": "person",
-    "parents": [],
+    "parents": [
+      "people"
+    ],
     "aliases": []
   },
   {
@@ -6448,7 +6456,9 @@
     "id": "haeckel",
     "label": "Haeckel",
     "kind": "person",
-    "parents": [],
+    "parents": [
+      "people"
+    ],
     "aliases": []
   },
   {
@@ -8671,7 +8681,9 @@
     "id": "contest-winner",
     "label": "Contest winner",
     "kind": "topic",
-    "parents": [],
+    "parents": [
+      "people"
+    ],
     "aliases": [],
     "common": ""
   },
@@ -9283,7 +9295,9 @@
     "id": "bob-dylan",
     "label": "Bob Dylan",
     "kind": "person",
-    "parents": [],
+    "parents": [
+      "people"
+    ],
     "aliases": [],
     "common": ""
   },
@@ -9888,6 +9902,6 @@
       "other"
     ],
     "aliases": [],
-    "facts1": "<h3>Rules for all tags</h3><ul><li>One word gives one tag. Where a word names two tags, the tag it gives is chosen in D, in the box on either tag (dev1409, 2026-12-23).</li><li>When a row&rsquo;s text and its tag disagree, the top of the ftext is the accurate one (Phil, 2026-12-22).</li><li>No tag from a machine&rsquo;s guess before Phil has looked: a list to approve first.</li><li>Common names are lowercase unless a proper noun.</li><li>Formerly holds older scientific names only; Aliases hold other words for the tag. Neither holds a comma, an author or a year.</li><li>How a name is said and what it means are kept in Names (Shift+D), not in D.</li><li>A fact goes on the tag at the rank where it is true: a family-wide fact goes on the family.</li><li>Every rule change adds a dated line on this page or on Taxon decisions.</li></ul><h3>Taxa</h3><ul><li>WoRMS first for placing a taxon, GBIF for what is not marine. The decisions and the exceptions are below, in Taxon decisions.</li><li>A taxon has one parent. In-between ranks (subphylum, superfamily, infraclass) are kept.</li><li>Extinct is said in the facts (&ldquo;Extinct.&rdquo; at the top of Facts 1); there is no checkbox.</li></ul><h3>People</h3><ul><li>A person is written Surname, First name (Attenborough, David; Adameyko, Igor) and sits under People (Phil, 2026-12-23).</li><li>Contest winners sit under Contest winner and are written as the contest writes them.</li></ul><h3>Left open</h3><ul><li>Homes for the loose topic tags: skipped for now (2026-12-22).</li><li>Tags on no row: deferred (2026-12-22).</li><li>Rows carrying a tag and a tag above it: left as they are (2026-12-22).</li></ul>"
+    "facts1": "<h3>Rules for all tags</h3><ul><li>One word gives one tag. Where a word names two tags, the tag it gives is chosen in D, in the box on either tag (dev1409, 2026-12-23).</li><li>When a row&rsquo;s text and its tag disagree, the top of the ftext is the accurate one (Phil, 2026-12-22).</li><li>No tag from a machine&rsquo;s guess before Phil has looked: a list to approve first.</li><li>Common names are lowercase unless a proper noun.</li><li>Formerly holds older scientific names only; Aliases hold other words for the tag. Neither holds a comma, an author or a year.</li><li>How a name is said and what it means are kept in Names (Shift+D), not in D.</li><li>A fact goes on the tag at the rank where it is true: a family-wide fact goes on the family.</li><li>Every rule change adds a dated line on this page or on Taxon decisions.</li></ul><h3>Taxa</h3><ul><li>WoRMS first for placing a taxon, GBIF for what is not marine. The decisions and the exceptions are below, in Taxon decisions.</li><li>A taxon has one parent. In-between ranks (subphylum, superfamily, infraclass) are kept.</li><li>Extinct is said in the facts (&ldquo;Extinct.&rdquo; at the top of Facts 1); there is no checkbox.</li></ul><h3>People</h3><ul><li>A person is written Surname, First name (Attenborough, David; Adameyko, Igor) and sits under People (Phil, 2026-12-23).</li><li>Under People since 2026-12-23: Attenborough, Haeckel, Klaus Kemp, Bob Dylan, Mozart, Jan-Ove Waldner, and Contest winner with every winner under it. Homer Simpson stays a topic.</li><li>Contest winners sit under Contest winner and are written as the contest writes them.</li></ul><h3>Left open</h3><ul><li>Homes for the loose topic tags: skipped for now (2026-12-22).</li><li>Tags on no row: deferred (2026-12-22).</li><li>Rows carrying a tag and a tag above it: left as they are (2026-12-22).</li></ul>"
   }
 ]
