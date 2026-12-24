@@ -8075,7 +8075,7 @@ document.getElementById('clearFilterBtn').addEventListener('click', () => {
     dd.style.cssText = 'position:fixed;z-index:32000;background:#0d0d1e;border:1px solid #c78;'
       + 'border-top:none;border-radius:0 0 5px 5px;max-height:280px;overflow-y:auto;'
       + 'font-family:monospace;font-size:14px;min-width:220px;'
-      + 'box-shadow:0 6px 20px rgba(0,0,0,0.9);left:'+rect.left+'px;bottom:'+(window.innerHeight-rect.top)+'px;';
+      + 'box-shadow:0 6px 20px rgba(0,0,0,0.9);left:'+rect.left+'px;'+fbDdY(rect);
     ddMatches.forEach((t, i) => {
       const r = document.createElement('div');
       r.style.cssText = 'padding:5px 10px;cursor:pointer;border-bottom:1px solid #1a1a2e;color:#ddf;';
@@ -8153,7 +8153,7 @@ document.getElementById('clearFilterBtn').addEventListener('click', () => {
       tdd.style.cssText = 'position:fixed;z-index:32000;background:#0d0d1e;border:1px solid #345;'
         + 'border-top:none;max-height:200px;overflow-y:auto;font-family:monospace;font-size:13px;'
         + 'min-width:220px;box-shadow:0 6px 20px rgba(0,0,0,0.9);'
-        + 'left:'+rect.left+'px;bottom:'+(window.innerHeight-rect.top)+'px;';
+        + 'left:'+rect.left+'px;'+fbDdY(rect);
       tMatches.forEach((v, i) => {
         const r = document.createElement('div');
         r.style.cssText = 'padding:4px 8px;cursor:pointer;border-bottom:1px solid #1a1a2e;color:#ccf;'
@@ -8215,6 +8215,47 @@ document.getElementById('clearFilterBtn').addEventListener('click', () => {
   // (dev1412) Right-click anywhere on the filter box closes it (no browser menu).
   bar.addEventListener('contextmenu', e => { e.preventDefault(); e.stopPropagation(); window.closeFilterBar(); });
 
+  // (dev1413) The box is dragged by its header and stays where it is left
+  // (localStorage 'sal-fb-pos' = {x,y} of its top-left corner). No saved place
+  // = the page's own bottom-centre spot.
+  function fbDdY(rect) {
+    return rect.top > window.innerHeight / 2 ? 'bottom:' + (window.innerHeight - rect.top) + 'px;'
+                                             : 'top:' + rect.bottom + 'px;';
+  }
+  function fbSavedPos() {
+    try { const p = JSON.parse(localStorage.getItem('sal-fb-pos') || 'null');
+          return p && isFinite(p.x) && isFinite(p.y) ? p : null; } catch (e) { return null; }
+  }
+  function fbPlace(x, y) {
+    x = Math.max(0, Math.min(x, window.innerWidth  - Math.min(bar.offsetWidth, 80)));
+    y = Math.max(0, Math.min(y, window.innerHeight - 30));
+    bar.style.left = x + 'px'; bar.style.top = y + 'px';
+    bar.style.bottom = 'auto'; bar.style.transform = 'none';
+    bar.style.maxHeight = Math.max(120, window.innerHeight - y - 4) + 'px';
+    return { x: x, y: y };
+  }
+  (function () {
+    const head = bar.querySelector('.fb-head');
+    if (!head) return;
+    let drag = null, last = null;
+    head.addEventListener('mousedown', e => {
+      if (e.button !== 0 || e.target.closest('button')) return;
+      const r = bar.getBoundingClientRect();
+      drag = { dx: e.clientX - r.left, dy: e.clientY - r.top };
+      closeDd(); e.preventDefault();
+    });
+    document.addEventListener('mousemove', e => {
+      if (!drag) return;
+      last = fbPlace(e.clientX - drag.dx, e.clientY - drag.dy);
+    });
+    document.addEventListener('mouseup', () => {
+      if (!drag) return;
+      drag = null;
+      if (last) { try { localStorage.setItem('sal-fb-pos', JSON.stringify(last)); } catch (e) {} last = null;
+                  const w = document.getElementById('wrap'); if (w) w.style.paddingBottom = ''; }
+    });
+  })();
+
   // (dev0344) Esc closes the filter bar from anywhere — the per-input handlers
   // only fire when a text field is focused, so clicking a toggle pill (or the
   // table) used to leave Esc dead. Bubble phase + a visibility guard so an open
@@ -8259,7 +8300,8 @@ document.getElementById('clearFilterBtn').addEventListener('click', () => {
     renderChips(); paintToggles(); renderLtypePills();
     bar.style.display = 'flex';
     // (dev1410) The box floats over the bottom of the table: leave room under the last row.
-    { const w = document.getElementById('wrap'); if (w) w.style.paddingBottom = (bar.offsetHeight + Math.round(window.innerHeight * 0.05) + 12) + 'px'; }
+    { const sp = fbSavedPos(); if (sp) fbPlace(sp.x, sp.y);
+      const w = document.getElementById('wrap'); if (w) w.style.paddingBottom = sp ? '' : (bar.offsetHeight + Math.round(window.innerHeight * 0.05) + 12) + 'px'; }
     setTimeout(() => anywhereInp.focus(), 30);
     applyLive();
   };

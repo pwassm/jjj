@@ -1130,29 +1130,29 @@ window._salTurnGate = function (v, turnS, go) {
      (dev1412) Taller than wide, larger print, one labelled line per thing.
      Right-click anywhere on it closes it. All ids are unchanged. -->
 <style>
-#filterBar { flex-direction:column; gap:6px; position:fixed; left:50%; transform:translateX(-50%);
+#filterBar { flex-direction:column; gap:3px; position:fixed; left:50%; transform:translateX(-50%);
   bottom:5vh; z-index:90; box-sizing:border-box; width:370px; max-width:96vw; max-height:90vh;
-  overflow:auto; padding:10px 12px 12px; background:#0d0d1e; border:2px solid #c78; border-radius:8px;
+  overflow:auto; padding:5px 10px 8px; background:#0d0d1e; border:2px solid #c78; border-radius:8px;
   box-shadow:0 10px 40px rgba(0,0,0,.78); font-family:monospace; font-size:14px; }
-#filterBar .fb-head { display:flex; align-items:center; gap:8px; }
+#filterBar .fb-head { display:flex; align-items:center; gap:8px; cursor:move; user-select:none; }
 #filterBar .fb-head b { color:#f8a; font-size:16px; margin-right:auto; white-space:nowrap; }
 #filterBar #fbCount { color:#8ef; font-size:14px; white-space:nowrap; }
-#filterBar .fb-head button { padding:3px 10px; border-radius:4px; cursor:pointer; font-family:monospace; font-size:13px; white-space:nowrap; }
-#filterBar .fb-sec { color:#c9a; font-size:12px; font-weight:bold; letter-spacing:1px; border-top:1px solid #334; padding-top:7px; margin-top:3px; }
+#filterBar .fb-head button { padding:1px 10px; border-radius:4px; cursor:pointer; font-family:monospace; font-size:13px; white-space:nowrap; }
+#filterBar .fb-sec { color:#c9a; font-size:12px; font-weight:bold; letter-spacing:1px; border-top:1px solid #334; padding-top:3px; margin-top:2px; }
 #filterBar .fb-row { display:flex; align-items:flex-start; gap:6px; }
-#filterBar .fb-row > label { flex:0 0 80px; color:#abc; font-size:14px; white-space:nowrap; padding-top:4px; }
-#filterBar .fb-row input[type=text] { flex:1 1 90px; min-width:0; box-sizing:border-box; padding:4px 7px; font-size:14px;
+#filterBar .fb-row > label { flex:0 0 80px; color:#abc; font-size:14px; white-space:nowrap; padding-top:2px; }
+#filterBar .fb-row input[type=text] { flex:1 1 90px; min-width:0; box-sizing:border-box; padding:1px 7px; font-size:14px;
   font-family:monospace; background:#0a0a1a; border:1px solid #456; border-radius:4px; color:#fff; outline:none; }
 #filterBar .fb-row input[type=text]:focus { border-color:#8ad; }
 #filterBar #fbAnywhere { border-color:#89a; }
 #filterBar #fbTagInput { border-color:#c78; }
-#filterBar .fb-pills { display:flex; flex-wrap:wrap; gap:5px; flex:1; min-width:0; align-items:center; }
-#filterBar .fb-toggle { font-size:13px; padding:3px 10px; border-radius:13px; }
+#filterBar .fb-pills { display:flex; flex-wrap:wrap; gap:3px 4px; flex:1; min-width:0; align-items:center; }
+#filterBar .fb-toggle { font-size:13px; padding:1px 9px; border-radius:11px; }
 #filterBar #fbChips { display:flex; flex-wrap:wrap; gap:4px; align-items:center; }
 #filterBar #fbChips > span { font-size:13px !important; }
 </style>
 <div id="filterBar" style="display:none;">
-  <div class="fb-head">
+  <div class="fb-head" title="Drag to move the box; it stays where you leave it">
     <b>🔍 Filter</b>
     <span id="fbCount"></span>
     <button id="fbClear" style="border:1px solid #fa6;background:rgba(80,40,0,0.35);color:#fc8;">Clear</button>
@@ -1464,7 +1464,7 @@ window._salTurnGate = function (v, turnS, go) {
        • the ?v= cache-buster on every script tag below
        • the bottom-right ver-badge text (boot.js refreshes it on load) -->
 <script>
-  window.HELP_VERSION_STR = 'dev1412';
+  window.HELP_VERSION_STR = 'dev1413';
   (function() {
     var v = window.HELP_VERSION_STR.replace(/^(dev|user)/, '');
     // (dev0702) helpfloat.js MUST stay first: it registers the window-capture
