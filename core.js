@@ -8074,7 +8074,7 @@ document.getElementById('clearFilterBtn').addEventListener('click', () => {
     dd = document.createElement('div');
     dd.style.cssText = 'position:fixed;z-index:32000;background:#0d0d1e;border:1px solid #c78;'
       + 'border-top:none;border-radius:0 0 5px 5px;max-height:280px;overflow-y:auto;'
-      + 'font-family:monospace;font-size:12px;min-width:220px;'
+      + 'font-family:monospace;font-size:14px;min-width:220px;'
       + 'box-shadow:0 6px 20px rgba(0,0,0,0.9);left:'+rect.left+'px;bottom:'+(window.innerHeight-rect.top)+'px;';
     ddMatches.forEach((t, i) => {
       const r = document.createElement('div');
@@ -8151,7 +8151,7 @@ document.getElementById('clearFilterBtn').addEventListener('click', () => {
       const rect = input.getBoundingClientRect();
       tdd = document.createElement('div');
       tdd.style.cssText = 'position:fixed;z-index:32000;background:#0d0d1e;border:1px solid #345;'
-        + 'border-top:none;max-height:200px;overflow-y:auto;font-family:monospace;font-size:11px;'
+        + 'border-top:none;max-height:200px;overflow-y:auto;font-family:monospace;font-size:13px;'
         + 'min-width:220px;box-shadow:0 6px 20px rgba(0,0,0,0.9);'
         + 'left:'+rect.left+'px;bottom:'+(window.innerHeight-rect.top)+'px;';
       tMatches.forEach((v, i) => {
@@ -8212,6 +8212,8 @@ document.getElementById('clearFilterBtn').addEventListener('click', () => {
     tagInp.focus();
   });
   closeBtn.addEventListener('click', () => window.closeFilterBar());
+  // (dev1412) Right-click anywhere on the filter box closes it (no browser menu).
+  bar.addEventListener('contextmenu', e => { e.preventDefault(); e.stopPropagation(); window.closeFilterBar(); });
 
   // (dev0344) Esc closes the filter bar from anywhere — the per-input handlers
   // only fire when a text field is focused, so clicking a toggle pill (or the
