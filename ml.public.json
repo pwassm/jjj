@@ -1,7 +1,7 @@
 [
   {
     "_salMeta": true,
-    "_salPushTime": 1798228372854,
+    "_salPushTime": 1798238866065,
     "_salColWidths": {
       "VidRange": 123,
       "linkpage": 62,
@@ -98,7 +98,7 @@
     ],
     "_salHidden": [],
     "_salSort": {
-      "col": "DateAdded",
+      "col": "UID",
       "dir": "desc"
     },
     "_salGsize": 3,
@@ -621,7 +621,7 @@
       }
     },
     "_salActiveView": "lastmodtop2",
-    "_salSavedAt": 1798228372854
+    "_salSavedAt": 1798238866066
   },
   {
     "UID": "1",
@@ -78892,5 +78892,985 @@
     "DictSize": "0",
     "MPix": "1.9",
     "Mode": "L"
+  },
+  {
+    "UID": "3490",
+    "link": "",
+    "show": "1",
+    "DateAdded": "2026-12-25 20:26:36",
+    "DateModified": "2026-12-25 20:26:36",
+    "ltype": 0,
+    "ftext": "",
+    "tags": [
+      "guinessrecord",
+      "grimpoteuthis"
+    ],
+    "VidAuthor": "guinnessworldrecords.com",
+    "VidTitle": "Deepest octopus",
+    "BA": "1",
+    "ftextSize": "2949",
+    "FtextJunk": "0",
+    "DictSize": "1978"
+  },
+  {
+    "UID": "3491",
+    "link": "",
+    "show": "1",
+    "DateAdded": "2026-12-25 20:26:37",
+    "DateModified": "2026-12-25 20:26:37",
+    "ltype": 0,
+    "ftext": "",
+    "tags": [
+      "guinessrecord",
+      "enteroctopus-dofleini"
+    ],
+    "VidAuthor": "guinnessworldrecords.com",
+    "VidTitle": "Largest octopus",
+    "BA": "1",
+    "ftextSize": "1755",
+    "FtextJunk": "0",
+    "DictSize": "1071"
+  },
+  {
+    "UID": "3492",
+    "link": "",
+    "show": "1",
+    "DateAdded": "2026-12-25 20:26:37",
+    "DateModified": "2026-12-25 20:26:37",
+    "ltype": 0,
+    "ftext": "",
+    "tags": [
+      "guinessrecord",
+      "octopus-genus"
+    ],
+    "VidAuthor": "guinnessworldrecords.com",
+    "VidTitle": "Largest genus of octopus",
+    "BA": "1",
+    "ftextSize": "1606",
+    "FtextJunk": "0",
+    "DictSize": "98"
+  },
+  {
+    "UID": "3493",
+    "link": "",
+    "show": "1",
+    "DateAdded": "2026-12-25 20:26:39",
+    "DateModified": "2026-12-25 20:26:39",
+    "ltype": 0,
+    "ftext": "",
+    "tags": [
+      "guinessrecord",
+      "octopus-arborescens"
+    ],
+    "VidAuthor": "guinnessworldrecords.com",
+    "VidTitle": "Smallest species of octopus",
+    "BA": "1",
+    "ftextSize": "385",
+    "FtextJunk": "0",
+    "DictSize": "98"
+  },
+  {
+    "UID": "3494",
+    "link": "",
+    "show": "1",
+    "DateAdded": "2026-12-25 20:26:40",
+    "DateModified": "2026-12-25 20:26:40",
+    "ltype": 0,
+    "ftext": "",
+    "tags": [
+      "guinessrecord",
+      "octopus-vulgaris"
+    ],
+    "VidAuthor": "guinnessworldrecords.com",
+    "VidTitle": "Octopus with most arms",
+    "BA": "1",
+    "ftextSize": "1849",
+    "FtextJunk": "0",
+    "DictSize": "98"
+  },
+  {
+    "UID": "3495",
+    "link": "",
+    "show": "1",
+    "DateAdded": "2026-12-25 20:26:41",
+    "DateModified": "2026-12-25 20:26:41",
+    "ltype": 0,
+    "ftext": "",
+    "tags": [
+      "guinessrecord",
+      "octopus-bimaculoides"
+    ],
+    "VidAuthor": "guinnessworldrecords.com",
+    "VidTitle": "First octopus genome sequenced",
+    "BA": "1",
+    "ftextSize": "2170",
+    "FtextJunk": "0",
+    "DictSize": "98"
+  },
+  {
+    "UID": "3496",
+    "link": "",
+    "show": "1",
+    "DateAdded": "2026-12-25 20:26:44",
+    "DateModified": "2026-12-25 20:26:44",
+    "ltype": 0,
+    "ftext": "",
+    "tags": [
+      "guinessrecord",
+      "larger-pacific-striped-octopus"
+    ],
+    "VidAuthor": "guinnessworldrecords.com",
+    "VidTitle": "Most sociable octopus",
+    "BA": "1",
+    "ftextSize": "2083",
+    "FtextJunk": "0",
+    "DictSize": "98"
+  },
+  {
+    "UID": "3497",
+    "link": "",
+    "show": "1",
+    "DateAdded": "2026-12-25 20:26:45",
+    "DateModified": "2026-12-25 20:26:45",
+    "ltype": 0,
+    "ftext": "",
+    "tags": [
+      "guinessrecord",
+      "thaumoctopus-mimicus"
+    ],
+    "VidAuthor": "guinnessworldrecords.com",
+    "VidTitle": "Greatest octopus mimic",
+    "BA": "1",
+    "ftextSize": "2462",
+    "FtextJunk": "0",
+    "DictSize": "481"
+  },
+  {
+    "UID": "3498",
+    "link": "",
+    "show": "1",
+    "DateAdded": "2026-12-25 20:26:47",
+    "DateModified": "2026-12-25 20:26:47",
+    "ltype": 0,
+    "ftext": "",
+    "tags": [
+      "guinessrecord",
+      "larger-pacific-striped-octopus"
+    ],
+    "VidAuthor": "guinnessworldrecords.com",
+    "VidTitle": "Most fecund octopus",
+    "BA": "1",
+    "ftextSize": "2104",
+    "FtextJunk": "0",
+    "DictSize": "98"
+  },
+  {
+    "UID": "3499",
+    "link": "",
+    "show": "1",
+    "DateAdded": "2026-12-25 20:26:48",
+    "DateModified": "2026-12-25 20:26:48",
+    "ltype": 0,
+    "ftext": "",
+    "tags": [
+      "guinessrecord",
+      "haliphron-atlanticus"
+    ],
+    "VidAuthor": "guinnessworldrecords.com",
+    "VidTitle": "Longest mantle for an octopus",
+    "BA": "1",
+    "ftextSize": "2256",
+    "FtextJunk": "0",
+    "DictSize": "637"
+  },
+  {
+    "UID": "3500",
+    "link": "",
+    "show": "1",
+    "DateAdded": "2026-12-25 20:26:49",
+    "DateModified": "2026-12-25 20:26:49",
+    "ltype": 0,
+    "ftext": "",
+    "tags": [
+      "guinessrecord",
+      "alloposidae"
+    ],
+    "VidAuthor": "guinnessworldrecords.com",
+    "VidTitle": "Smallest octopus family",
+    "BA": "1",
+    "ftextSize": "2133",
+    "FtextJunk": "0",
+    "DictSize": "1978"
+  },
+  {
+    "UID": "3501",
+    "link": "",
+    "show": "1",
+    "DateAdded": "2026-12-25 20:26:51",
+    "DateModified": "2026-12-25 20:26:51",
+    "ltype": 0,
+    "ftext": "",
+    "tags": [
+      "guinessrecord",
+      "stauroteuthis-syrtensis"
+    ],
+    "VidAuthor": "guinnessworldrecords.com",
+    "VidTitle": "Most bioluminescent octopus",
+    "BA": "1",
+    "ftextSize": "2103",
+    "FtextJunk": "0",
+    "DictSize": "1978"
+  },
+  {
+    "UID": "3502",
+    "link": "",
+    "show": "1",
+    "DateAdded": "2026-12-25 20:26:52",
+    "DateModified": "2026-12-25 20:26:52",
+    "ltype": 0,
+    "ftext": "",
+    "tags": [
+      "guinessrecord",
+      "pohlsepia-mazonensis"
+    ],
+    "VidAuthor": "guinnessworldrecords.com",
+    "VidTitle": "Earliest known octopus",
+    "BA": "1",
+    "ftextSize": "1328",
+    "FtextJunk": "0",
+    "DictSize": "1258"
+  },
+  {
+    "UID": "3503",
+    "link": "",
+    "show": "1",
+    "DateAdded": "2026-12-25 20:26:53",
+    "DateModified": "2026-12-25 20:26:53",
+    "ltype": 0,
+    "ftext": "",
+    "tags": [
+      "guinessrecord",
+      "enteroctopus-dofleini"
+    ],
+    "VidAuthor": "guinnessworldrecords.com",
+    "VidTitle": "Great Pacific Octopus",
+    "BA": "1",
+    "ftextSize": "5761",
+    "FtextJunk": "0",
+    "DictSize": "1071"
+  },
+  {
+    "UID": "3505",
+    "link": "",
+    "show": "1",
+    "DateAdded": "2026-12-25 20:26:55",
+    "DateModified": "2026-12-25 20:26:55",
+    "ltype": 0,
+    "ftext": "",
+    "tags": [
+      "guinessrecord",
+      "enteroctopus-dofleini"
+    ],
+    "VidAuthor": "guinnessworldrecords.com",
+    "VidTitle": "Help – there’s a giant octopus in my paddling pool!",
+    "BA": "1",
+    "ftextSize": "4452",
+    "FtextJunk": "0",
+    "DictSize": "1071"
+  },
+  {
+    "UID": "3506",
+    "link": "",
+    "show": "1",
+    "DateAdded": "2026-12-25 20:26:56",
+    "DateModified": "2026-12-25 20:26:56",
+    "ltype": 0,
+    "ftext": "",
+    "tags": [
+      "guinessrecord",
+      "thaumoctopus-mimicus"
+    ],
+    "VidAuthor": "guinnessworldrecords.com",
+    "VidTitle": "Meet the Mimic octopus, the curious cephalopod that can impersonate marine animals",
+    "BA": "1",
+    "ftextSize": "3359",
+    "FtextJunk": "0",
+    "DictSize": "481"
+  },
+  {
+    "UID": "3509",
+    "link": "",
+    "show": "1",
+    "DateAdded": "2026-12-25 20:26:59",
+    "DateModified": "2026-12-25 20:26:59",
+    "ltype": 0,
+    "ftext": "",
+    "tags": [
+      "guinessrecord",
+      "grimpoteuthis"
+    ],
+    "VidAuthor": "guinnessworldrecords.com",
+    "VidTitle": "Deepest cephalopod",
+    "BA": "1",
+    "ftextSize": "2961",
+    "FtextJunk": "0",
+    "DictSize": "1978"
+  },
+  {
+    "UID": "3510",
+    "link": "",
+    "show": "1",
+    "DateAdded": "2026-12-25 20:26:59",
+    "DateModified": "2026-12-25 20:26:59",
+    "ltype": 0,
+    "ftext": "",
+    "tags": [
+      "guinessrecord",
+      "graneledone-boropacifica"
+    ],
+    "VidAuthor": "guinnessworldrecords.com",
+    "VidTitle": "Longest egg-brooding period",
+    "BA": "1",
+    "ftextSize": "1724",
+    "FtextJunk": "0",
+    "DictSize": "131"
+  },
+  {
+    "UID": "3511",
+    "link": "",
+    "show": "1",
+    "DateAdded": "2026-12-25 20:27:02",
+    "DateModified": "2026-12-25 20:27:02",
+    "ltype": 0,
+    "ftext": "",
+    "tags": [
+      "guinessrecord",
+      "hapalochlaena-lunulata"
+    ],
+    "VidAuthor": "guinnessworldrecords.com",
+    "VidTitle": "Most venomous cephalopod",
+    "BA": "1",
+    "ftextSize": "1530",
+    "FtextJunk": "0",
+    "DictSize": "98"
+  },
+  {
+    "UID": "3512",
+    "link": "",
+    "show": "1",
+    "DateAdded": "2026-12-25 20:27:05",
+    "DateModified": "2026-12-25 20:27:05",
+    "ltype": 0,
+    "ftext": "",
+    "tags": [
+      "guinessrecord",
+      "conus-geographus"
+    ],
+    "VidAuthor": "guinnessworldrecords.com",
+    "VidTitle": "Most venomous gastropods",
+    "BA": "1",
+    "ftextSize": "2104",
+    "FtextJunk": "0",
+    "DictSize": "1545"
+  },
+  {
+    "UID": "3513",
+    "link": "",
+    "show": "1",
+    "DateAdded": "2026-12-25 20:27:06",
+    "DateModified": "2026-12-25 20:27:06",
+    "ltype": 0,
+    "ftext": "",
+    "tags": [
+      "guinessrecord",
+      "architeuthis-dux",
+      "mesonychoteuthis-hamiltoni"
+    ],
+    "VidAuthor": "guinnessworldrecords.com",
+    "VidTitle": "Largest invertebrate",
+    "BA": "1",
+    "ftextSize": "3411",
+    "FtextJunk": "0",
+    "DictSize": "1258"
+  },
+  {
+    "UID": "3514",
+    "link": "",
+    "show": "1",
+    "DateAdded": "2026-12-25 20:27:07",
+    "DateModified": "2026-12-25 20:27:07",
+    "ltype": 0,
+    "ftext": "",
+    "tags": [
+      "guinessrecord",
+      "dreissena-polymorpha"
+    ],
+    "VidAuthor": "guinnessworldrecords.com",
+    "VidTitle": "Most water filtered by an animal",
+    "BA": "1",
+    "ftextSize": "1412",
+    "FtextJunk": "0",
+    "DictSize": "3085"
+  },
+  {
+    "UID": "3515",
+    "link": "",
+    "show": "1",
+    "DateAdded": "2026-12-25 20:27:10",
+    "DateModified": "2026-12-25 20:27:10",
+    "ltype": 0,
+    "ftext": "",
+    "tags": [
+      "guinessrecord",
+      "mesonychoteuthis-hamiltoni"
+    ],
+    "VidAuthor": "guinnessworldrecords.com",
+    "VidTitle": "Heaviest colossal squid",
+    "BA": "1",
+    "ftextSize": "1043",
+    "FtextJunk": "0",
+    "DictSize": "1258"
+  },
+  {
+    "UID": "3516",
+    "link": "",
+    "show": "1",
+    "DateAdded": "2026-12-25 20:27:12",
+    "DateModified": "2026-12-25 20:27:12",
+    "ltype": 0,
+    "ftext": "",
+    "tags": [
+      "guinessrecord",
+      "parateuthis-tunicata"
+    ],
+    "VidAuthor": "guinnessworldrecords.com",
+    "VidTitle": "Smallest species of squid",
+    "BA": "1",
+    "ftextSize": "502",
+    "FtextJunk": "0",
+    "DictSize": "1258"
+  },
+  {
+    "UID": "3517",
+    "link": "",
+    "show": "1",
+    "DateAdded": "2026-12-25 20:27:14",
+    "DateModified": "2026-12-25 20:27:14",
+    "ltype": 0,
+    "ftext": "",
+    "tags": [
+      "guinessrecord",
+      "parapuzosia-seppenradensis"
+    ],
+    "VidAuthor": "guinnessworldrecords.com",
+    "VidTitle": "Largest ammonite",
+    "BA": "1",
+    "ftextSize": "850",
+    "FtextJunk": "0",
+    "DictSize": "1258"
+  },
+  {
+    "UID": "3518",
+    "link": "",
+    "show": "1",
+    "DateAdded": "2026-12-25 20:27:15",
+    "DateModified": "2026-12-25 20:27:15",
+    "ltype": 0,
+    "ftext": "",
+    "tags": [
+      "guinessrecord",
+      "priscansermarinus-barnetti"
+    ],
+    "VidAuthor": "guinnessworldrecords.com",
+    "VidTitle": "Earliest barnacle",
+    "BA": "1",
+    "ftextSize": "1543",
+    "FtextJunk": "0",
+    "DictSize": "2043"
+  },
+  {
+    "UID": "3519",
+    "link": "",
+    "show": "1",
+    "DateAdded": "2026-12-25 20:27:16",
+    "DateModified": "2026-12-25 20:27:16",
+    "ltype": 0,
+    "ftext": "",
+    "tags": [
+      "guinessrecord",
+      "pinctada-maxima"
+    ],
+    "VidAuthor": "guinnessworldrecords.com",
+    "VidTitle": "Largest pearl oyster",
+    "BA": "1",
+    "ftextSize": "1651",
+    "FtextJunk": "0",
+    "DictSize": "3085"
+  },
+  {
+    "UID": "3520",
+    "link": "",
+    "show": "1",
+    "DateAdded": "2026-12-25 20:27:18",
+    "DateModified": "2026-12-25 20:27:18",
+    "ltype": 0,
+    "ftext": "",
+    "tags": [
+      "guinessrecord",
+      "macrocypraea-cervus"
+    ],
+    "VidAuthor": "guinnessworldrecords.com",
+    "VidTitle": "Largest cowry",
+    "BA": "1",
+    "ftextSize": "1417",
+    "FtextJunk": "0",
+    "DictSize": "1543"
+  },
+  {
+    "UID": "3521",
+    "link": "",
+    "show": "1",
+    "DateAdded": "2026-12-25 20:27:19",
+    "DateModified": "2026-12-25 20:27:19",
+    "ltype": 0,
+    "ftext": "",
+    "tags": [
+      "guinessrecord",
+      "haliotis-rufescens"
+    ],
+    "VidAuthor": "guinnessworldrecords.com",
+    "VidTitle": "Largest abalone",
+    "BA": "1",
+    "ftextSize": "1366",
+    "FtextJunk": "0",
+    "DictSize": "1545"
+  },
+  {
+    "UID": "3522",
+    "link": "",
+    "show": "1",
+    "DateAdded": "2026-12-25 20:27:20",
+    "DateModified": "2026-12-25 20:27:20",
+    "ltype": 0,
+    "ftext": "",
+    "tags": [
+      "guinessrecord",
+      "arctica-islandica"
+    ],
+    "VidAuthor": "guinnessworldrecords.com",
+    "VidTitle": "Oldest animal ever",
+    "BA": "1",
+    "ftextSize": "1448",
+    "FtextJunk": "0",
+    "DictSize": "3085"
+  },
+  {
+    "UID": "3523",
+    "link": "",
+    "show": "1",
+    "DateAdded": "2026-12-25 20:27:21",
+    "DateModified": "2026-12-25 20:27:21",
+    "ltype": 0,
+    "ftext": "",
+    "tags": [
+      "guinessrecord",
+      "architeuthis-dux"
+    ],
+    "VidAuthor": "guinnessworldrecords.com",
+    "VidTitle": "First capture of living giant squid",
+    "BA": "1",
+    "ftextSize": "1396",
+    "FtextJunk": "0",
+    "DictSize": "1258"
+  },
+  {
+    "UID": "3524",
+    "link": "",
+    "show": "1",
+    "DateAdded": "2026-12-25 20:27:22",
+    "DateModified": "2026-12-25 20:27:22",
+    "ltype": 0,
+    "ftext": "",
+    "tags": [
+      "guinessrecord",
+      "siboglinidae"
+    ],
+    "VidAuthor": "guinnessworldrecords.com",
+    "VidTitle": "Longest living marine invertebrate",
+    "BA": "1",
+    "ftextSize": "980",
+    "FtextJunk": "0",
+    "DictSize": "687"
+  },
+  {
+    "UID": "3525",
+    "link": "",
+    "show": "1",
+    "DateAdded": "2026-12-25 20:27:24",
+    "DateModified": "2026-12-25 22:46:28",
+    "ltype": 0,
+    "ftext": "",
+    "tags": [
+      "guinessrecord"
+    ],
+    "VidAuthor": "guinnessworldrecords.com",
+    "VidTitle": "Fastest snail racing",
+    "BA": "1",
+    "ftextSize": "1667",
+    "FtextJunk": "0",
+    "DictSize": "0"
+  },
+  {
+    "UID": "3526",
+    "link": "",
+    "show": "1",
+    "DateAdded": "2026-12-25 20:27:26",
+    "DateModified": "2026-12-25 22:46:27",
+    "ltype": 0,
+    "ftext": "",
+    "tags": [
+      "guinessrecord"
+    ],
+    "VidAuthor": "guinnessworldrecords.com",
+    "VidTitle": "Largest land snail species",
+    "BA": "1",
+    "ftextSize": "738",
+    "FtextJunk": "0",
+    "DictSize": "0"
+  },
+  {
+    "UID": "3527",
+    "link": "",
+    "show": "1",
+    "DateAdded": "2026-12-25 20:27:27",
+    "DateModified": "2026-12-25 20:27:27",
+    "ltype": 0,
+    "ftext": "",
+    "tags": [
+      "guinessrecord",
+      "syrinx-aruana"
+    ],
+    "VidAuthor": "guinnessworldrecords.com",
+    "VidTitle": "Largest snail - marine",
+    "BA": "1",
+    "ftextSize": "772",
+    "FtextJunk": "0",
+    "DictSize": "1545"
+  },
+  {
+    "UID": "3528",
+    "link": "",
+    "show": "1",
+    "DateAdded": "2026-12-25 20:27:28",
+    "DateModified": "2026-12-25 20:27:28",
+    "ltype": 0,
+    "ftext": "",
+    "tags": [
+      "guinessrecord",
+      "tridacna-gigas"
+    ],
+    "VidAuthor": "guinnessworldrecords.com",
+    "VidTitle": "Largest clam",
+    "BA": "1",
+    "ftextSize": "844",
+    "FtextJunk": "0",
+    "DictSize": "3085"
+  },
+  {
+    "UID": "3529",
+    "link": "",
+    "show": "1",
+    "DateAdded": "2026-12-25 20:27:32",
+    "DateModified": "2026-12-25 20:27:32",
+    "ltype": 0,
+    "ftext": "",
+    "tags": [
+      "guinessrecord",
+      "watasenia-scintillans"
+    ],
+    "VidAuthor": "guinnessworldrecords.com",
+    "VidTitle": "Most bioluminescent squid",
+    "BA": "1",
+    "ftextSize": "755",
+    "FtextJunk": "0",
+    "DictSize": "1258"
+  },
+  {
+    "UID": "3530",
+    "link": "",
+    "show": "1",
+    "DateAdded": "2026-12-25 20:27:34",
+    "DateModified": "2026-12-25 20:27:34",
+    "ltype": 0,
+    "ftext": "",
+    "tags": [
+      "guinessrecord",
+      "lymnaea-stagnalis"
+    ],
+    "VidAuthor": "guinnessworldrecords.com",
+    "VidTitle": "Most parasitically controlled mollusc",
+    "BA": "1",
+    "ftextSize": "1057",
+    "FtextJunk": "0",
+    "DictSize": "1545"
+  },
+  {
+    "UID": "3531",
+    "link": "",
+    "show": "1",
+    "DateAdded": "2026-12-25 20:27:36",
+    "DateModified": "2026-12-25 20:27:36",
+    "ltype": 0,
+    "ftext": "",
+    "tags": [
+      "guinessrecord",
+      "callistocypraea-leucodon"
+    ],
+    "VidAuthor": "guinnessworldrecords.com",
+    "VidTitle": "Rarest seashell",
+    "BA": "1",
+    "ftextSize": "974",
+    "FtextJunk": "0",
+    "DictSize": "1543"
+  },
+  {
+    "UID": "3532",
+    "link": "",
+    "show": "1",
+    "DateAdded": "2026-12-25 20:27:37",
+    "DateModified": "2026-12-25 20:27:37",
+    "ltype": 0,
+    "ftext": "",
+    "tags": [
+      "guinessrecord",
+      "arctica-islandica"
+    ],
+    "VidAuthor": "guinnessworldrecords.com",
+    "VidTitle": "Oldest mollusc ever",
+    "BA": "1",
+    "ftextSize": "2017",
+    "FtextJunk": "0",
+    "DictSize": "3085"
+  },
+  {
+    "UID": "3533",
+    "link": "",
+    "show": "1",
+    "DateAdded": "2026-12-25 20:27:40",
+    "DateModified": "2026-12-25 20:27:40",
+    "ltype": 0,
+    "ftext": "",
+    "tags": [
+      "guinessrecord",
+      "aplysia-vaccaria"
+    ],
+    "VidAuthor": "guinnessworldrecords.com",
+    "VidTitle": "Largest sea slug",
+    "BA": "1",
+    "ftextSize": "852",
+    "FtextJunk": "0",
+    "DictSize": "659"
+  },
+  {
+    "UID": "3534",
+    "link": "",
+    "show": "1",
+    "DateAdded": "2026-12-25 20:27:43",
+    "DateModified": "2026-12-25 22:46:25",
+    "ltype": 0,
+    "ftext": "",
+    "tags": [
+      "guinessrecord"
+    ],
+    "VidAuthor": "guinnessworldrecords.com",
+    "VidTitle": "Fastest snail, land snail",
+    "BA": "1",
+    "ftextSize": "640",
+    "FtextJunk": "0",
+    "DictSize": "0"
+  },
+  {
+    "UID": "3535",
+    "link": "",
+    "show": "1",
+    "DateAdded": "2026-12-25 20:27:44",
+    "DateModified": "2026-12-25 22:46:24",
+    "ltype": 0,
+    "ftext": "",
+    "tags": [
+      "guinessrecord"
+    ],
+    "VidAuthor": "guinnessworldrecords.com",
+    "VidTitle": "Most rock eaten by a land animal",
+    "BA": "1",
+    "ftextSize": "2275",
+    "FtextJunk": "0",
+    "DictSize": "0"
+  },
+  {
+    "UID": "3538",
+    "link": "",
+    "show": "1",
+    "DateAdded": "2026-12-25 20:27:48",
+    "DateModified": "2026-12-25 20:27:48",
+    "ltype": 0,
+    "ftext": "",
+    "tags": [
+      "guinessrecord",
+      "eledone-cirrhosa"
+    ],
+    "VidAuthor": "guinnessworldrecords.com",
+    "VidTitle": "First hexapus",
+    "BA": "1",
+    "ftextSize": "1585",
+    "FtextJunk": "0",
+    "DictSize": "1978"
+  },
+  {
+    "UID": "3540",
+    "link": "",
+    "show": "1",
+    "DateAdded": "2026-12-25 20:27:50",
+    "DateModified": "2026-12-25 22:35:39",
+    "ltype": 0,
+    "ftext": "",
+    "tags": [
+      "guinessrecord"
+    ],
+    "VidAuthor": "guinnessworldrecords.com",
+    "VidTitle": "Softest robot",
+    "BA": "1",
+    "ftextSize": "832",
+    "FtextJunk": "0",
+    "DictSize": "0"
+  },
+  {
+    "UID": "3541",
+    "link": "",
+    "show": "1",
+    "DateAdded": "2026-12-25 20:27:51",
+    "DateModified": "2026-12-25 20:27:51",
+    "ltype": 0,
+    "ftext": "",
+    "tags": [
+      "guinessrecord",
+      "magnapinna"
+    ],
+    "VidAuthor": "guinnessworldrecords.com",
+    "VidTitle": "Deepest squid",
+    "BA": "1",
+    "ftextSize": "2277",
+    "FtextJunk": "0",
+    "DictSize": "1258"
+  },
+  {
+    "UID": "3542",
+    "link": "",
+    "show": "1",
+    "DateAdded": "2026-12-25 20:27:53",
+    "DateModified": "2026-12-25 22:35:41",
+    "ltype": 0,
+    "ftext": "",
+    "tags": [
+      "guinessrecord"
+    ],
+    "VidAuthor": "guinnessworldrecords.com",
+    "VidTitle": "Longest leaf lifespan",
+    "BA": "1",
+    "ftextSize": "1324",
+    "FtextJunk": "0",
+    "DictSize": "0"
+  },
+  {
+    "UID": "3543",
+    "link": "",
+    "show": "1",
+    "DateAdded": "2026-12-25 20:27:54",
+    "DateModified": "2026-12-25 22:38:48",
+    "ltype": 0,
+    "ftext": "",
+    "tags": [
+      "guinessrecord"
+    ],
+    "VidAuthor": "guinnessworldrecords.com",
+    "VidTitle": "Fastest-accelerating underwater robot",
+    "BA": "1",
+    "ftextSize": "1281",
+    "FtextJunk": "0",
+    "DictSize": "0"
+  },
+  {
+    "UID": "3544",
+    "link": "",
+    "show": "1",
+    "DateAdded": "2026-12-25 20:27:55",
+    "DateModified": "2026-12-25 22:25:01",
+    "ltype": 0,
+    "ftext": "",
+    "tags": [
+      "guinessrecord"
+    ],
+    "VidAuthor": "guinnessworldrecords.com",
+    "VidTitle": "Longest gestation period",
+    "BA": "1",
+    "ftextSize": "2066",
+    "FtextJunk": "0",
+    "DictSize": "0"
+  },
+  {
+    "UID": "3549",
+    "link": "",
+    "show": "1",
+    "DateAdded": "2026-12-25 20:28:01",
+    "DateModified": "2026-12-25 20:28:01",
+    "ltype": 0,
+    "ftext": "",
+    "tags": [
+      "guinessrecord"
+    ],
+    "VidAuthor": "guinnessworldrecords.com",
+    "VidTitle": "Record-breaking animal mums which go the extra mile – and why some eat their young",
+    "BA": "1",
+    "ftextSize": "7255",
+    "FtextJunk": "0",
+    "DictSize": "0"
+  },
+  {
+    "UID": "3556",
+    "link": "",
+    "show": "1",
+    "DateAdded": "2026-12-25 20:28:07",
+    "DateModified": "2026-12-25 20:28:07",
+    "ltype": 0,
+    "ftext": "",
+    "tags": [
+      "guinessrecord"
+    ],
+    "VidAuthor": "guinnessworldrecords.com",
+    "VidTitle": "Sea giants explained: discover the largest creatures of the ocean",
+    "BA": "1",
+    "ftextSize": "8065",
+    "FtextJunk": "0",
+    "DictSize": "0"
+  },
+  {
+    "UID": "3558",
+    "link": "",
+    "show": "1",
+    "DateAdded": "2026-12-25 20:28:09",
+    "DateModified": "2026-12-25 22:47:45",
+    "ltype": 0,
+    "ftext": "",
+    "tags": [
+      "guinessrecord",
+      "fish",
+      "pseudoliparis"
+    ],
+    "VidAuthor": "guinnessworldrecords.com",
+    "VidTitle": "Snailfish sink to new lows to extend their record as the world’s deepest fish",
+    "BA": "1",
+    "ftextSize": "13130",
+    "FtextJunk": "0",
+    "DictSize": "2409"
   }
 ]

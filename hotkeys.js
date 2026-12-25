@@ -479,7 +479,7 @@ window.HOTKEYS = [
     } },
 
   { key: 'd', label: 'D', group: 'Screens', scope: 'global',
-    desc: 'Open the Dictionary — on the focused row’s first tag when in the Table',
+    desc: 'Open the Dictionary — in the Table on the tag under the mouse (else the focused row’s first tag), and checks it as a taxon name',
     fn(ctx) {
       // (zip0158) If T is the active screen and the focused row has any tag,
       // open the dictionary FOR that tag (tree view, ancestors expanded, tag
@@ -493,8 +493,14 @@ window.HOTKEYS = [
         const di = vr(focus.r);
         const row = data[di];
         const ids = row && Array.isArray(row.tags) ? row.tags : [];
-        if (ids.length > 0 && typeof window.openDictForTag === 'function') {
-          window.openDictForTag(ids[0]);
+        // (dev1445) The tag under the mouse wins (any row's chip on T); with the
+        // mouse on no tag, the focused row's first tag as before. D then checks
+        // the tag as a taxon name by itself (openDictCheckTag in tags.js).
+        const hov = document.querySelector('#wrap .tag-chip:hover') || document.querySelector('.tag-chip:hover');
+        const tid = (hov && hov.getAttribute('data-tag-id')) || ids[0];
+        const open = window.openDictCheckTag || window.openDictForTag;
+        if (tid && typeof open === 'function') {
+          open(tid);
           opened = true;
         }
       }

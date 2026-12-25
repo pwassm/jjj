@@ -2647,6 +2647,13 @@
       if (btn) btn.click();
     }));
   }
+  // (dev1445) T's d key: open D on the tag and, when the tag is not yet known
+  // as a taxon, run Check taxonomy at once. A tag that is already a taxon just opens.
+  window.openDictCheckTag = function (tagId) {
+    const t = byId.get(tagId);
+    if (t && t.kind !== 'taxon') checkTaxonomyForTag(tagId);
+    else openDictForTag(tagId);
+  };
 
   // (dev0575) The T-view chip right-click menu was removed: R-click now copies
   // the tag and Ctrl+R-click deletes it from the row directly (see core.js
