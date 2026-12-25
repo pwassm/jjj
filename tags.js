@@ -3713,12 +3713,32 @@
         </div>
         <div id="de-gbif-result" style="margin-top:10px;"></div>
 
-        ${children.length ? `<div style="margin-top:18px;border-top:1px solid #333;padding-top:10px;"><div style="color:#666;font-size:11px;margin-bottom:6px;">CHILDREN (${children.length})</div><div style="display:flex;flex-wrap:wrap;gap:4px;">${children.map(c => chipHtml(c.id)).join('')}</div></div>` : ''}
+        ${children.length ? `<div style="margin-top:18px;border-top:1px solid #333;padding-top:10px;"><div style="color:#666;font-size:11px;margin-bottom:6px;">CHILDREN (${children.length})</div><div id="de-children" style="display:flex;flex-wrap:wrap;gap:4px;cursor:pointer;">${children.map(c => chipHtml(c.id)).join('')}</div></div>` : ''}
       `;
 
       // Any node in the CLASSIFIED UNDER path jumps the panel to that tag.
       editEl.querySelectorAll('[data-lin]').forEach(el => {
         el.addEventListener('click', () => selectTag(el.dataset.lin));
+      });
+      // (dev1447) A CHILDREN chip opens that child. When D was opened with d on a
+      // T row's chip and this is still that tag, the row's tag becomes the child
+      // (Pseudoliparis -> Pseudoliparis belyaevi), in the same place in the row.
+      editEl.querySelectorAll('#de-children .tag-chip').forEach(el => {
+        el.addEventListener('click', () => {
+          const cid = el.getAttribute('data-tag-id');
+          if (!cid || !byId.get(cid)) return;
+          const o = window._dictFromRow;
+          if (o && o.tagId === id && o.row && Array.isArray(o.row.tags) && o.row.tags.includes(id)) {
+            const at = o.row.tags.indexOf(id);
+            if (o.row.tags.includes(cid)) o.row.tags.splice(at, 1);
+            else o.row.tags[at] = cid;
+            o.tagId = cid;
+            if (typeof save === 'function') save();
+            if (typeof render === 'function') render();
+            if (typeof toast === 'function') toast('Row tag changed: ' + t.label + ' -> ' + byId.get(cid).label, 1800);
+          }
+          selectTag(cid);
+        });
       });
       editEl.querySelectorAll('select[data-word]').forEach(el => {
         el.addEventListener('change', () => {
@@ -4398,6 +4418,7 @@
   };
 
   window.closeDictionary = function () {
+    window._dictFromRow = null;   // (dev1447) the row d was pressed on
     if (dictOverlay) {
       // Persist UI state so a return trip lands the user in the same spot
       if (dictOverlay._snapshot) {

@@ -500,6 +500,11 @@ window.HOTKEYS = [
         const tid = (hov && hov.getAttribute('data-tag-id')) || ids[0];
         const open = window.openDictCheckTag || window.openDictForTag;
         if (tid && typeof open === 'function') {
+          // (dev1447) Remember which row the tag came from: a click on a CHILDREN
+          // chip in D then changes this row's tag to that child (tags.js).
+          const htr = hov && hov.closest('tr[data-vrow]');
+          const hrow = htr ? data[vr(+htr.getAttribute('data-vrow'))] : row;
+          window._dictFromRow = hrow ? { row: hrow, tagId: tid } : null;
           open(tid);
           opened = true;
         }
