@@ -1549,7 +1549,9 @@ function _delRowLines(r) {
           'tags: ' + (tags || '(none)'),
           link.length > 90 ? link.slice(0, 89) + '…' : (link || '(no link)')];
 }
-function _salDeleteRows(dis, inV) {
+// (dev1442) quiet = no toast (Phil): the chip, the Delete key and Ctrl+Alt+WheelDown.
+// Only the row menu's delete still names what went.
+function _salDeleteRows(dis, quiet) {
   dis = [...new Set(dis)].filter(di => di >= 0 && di < data.length && data[di]).sort((a, b) => b - a);
   if (!dis.length) return;
   const stamp = new Date().toISOString();
@@ -1562,17 +1564,18 @@ function _salDeleteRows(dis, inV) {
   _delUndo.push({ items: items, stamp: stamp });
   if (_delUndo.length > 50) _delUndo.shift();
   save(); buildSort(); render();
+  if (quiet) return;
   const head = items.length === 1 ? '🗑 Deleted' : '🗑 Deleted ' + items.length + ' rows';
   const body = items.length === 1 ? _delRowLines(items[0].row)
     : ['UIDs ' + items.slice(0, 12).map(x => x.row.UID).join(', ') + (items.length > 12 ? ' …' : ''),
        'first: ' + _delRowLines(items[0].row).join('\n')];
-  toast(head + '\n' + body.join('\n') + (inV ? '\nCtrl+Z on T to undelete' : '\nCtrl+Z to undelete'), 5000);
+  toast(head + '\n' + body.join('\n') + '\nCtrl+Z to undelete', 5000);
 }
 // (dev1436) ONE delete for T, whichever way it is asked for: the toolbar's Delete
 // chip, the Delete key and Ctrl+Alt+WheelDown. Checked rows go when there are any,
 // else the focused row. The focus then sits on the next row of T's list (its filter
 // and order), never on a row the filter hides, so a second press is safe.
-// Returns nothing; the archive, the toast and Ctrl+Z are _salDeleteRows'.
+// Returns nothing; the archive and Ctrl+Z are _salDeleteRows', no toast (dev1442).
 function _tDeleteAction() {
   const checked = [...checkedRows].filter(di => data[di]);
   // C lists its own rows on this table and has its own delete for the focused one
@@ -1585,7 +1588,7 @@ function _tDeleteAction() {
     dis = [fdi];
   }
   const keep = _tRowAfterDelete(dis, fdi);
-  _salDeleteRows(dis);
+  _salDeleteRows(dis, true);
   _tFocusKept(keep);
 }
 // The row that takes the focus once `dis` are gone: the focused row itself if it
