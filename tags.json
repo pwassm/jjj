@@ -586,7 +586,8 @@
     "label": "Actinopterygii",
     "kind": "taxon",
     "parents": [
-      "chordata"
+      "chordata",
+      "fish"
     ],
     "rank": "class",
     "aliases": [
@@ -4989,7 +4990,7 @@
     "label": "Scorpaeniformes",
     "kind": "taxon",
     "parents": [
-      "chordata"
+      "actinopterygii"
     ],
     "aliases": [],
     "rank": "order"
@@ -11000,10 +11001,23 @@
     "id": "pseudoliparis",
     "label": "Pseudoliparis",
     "kind": "taxon",
-    "parents": [],
+    "parents": [
+      "liparidae"
+    ],
     "aliases": [],
     "rank": "genus",
     "authority": "Andriashev, 1955",
     "common": ""
+  },
+  {
+    "id": "pseudoliparis-belyaevi",
+    "label": "Pseudoliparis belyaevi",
+    "kind": "taxon",
+    "parents": [
+      "pseudoliparis"
+    ],
+    "aliases": [],
+    "rank": "species",
+    "authority": "Andriashev & Pitruk, 1993"
   }
 ]

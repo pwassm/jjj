@@ -2650,9 +2650,8 @@
   // (dev1445) T's d key: open D on the tag and, when the tag is not yet known
   // as a taxon, run Check taxonomy at once. A tag that is already a taxon just opens.
   window.openDictCheckTag = function (tagId) {
-    const t = byId.get(tagId);
-    if (t && t.kind !== 'taxon') checkTaxonomyForTag(tagId);
-    else openDictForTag(tagId);
+    // (dev1446) Phil: run the check every time, also on taxon tags, for now.
+    checkTaxonomyForTag(tagId);
   };
 
   // (dev0575) The T-view chip right-click menu was removed: R-click now copies
