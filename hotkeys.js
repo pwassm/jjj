@@ -201,7 +201,7 @@ window.HOTKEYS = [
     } },
 
   { key: 'e', label: 'E', group: 'Screens', scope: 'global',
-    desc: 'Open the Editor for the focused row — video → Ev, ftext → Xe, image → Ie; ttxt/ctxt/ss/pres column focus edits THAT field. (dev1368) Mouse over ftext: e opens the ftext. (dev1437) Shift+E, mouse anywhere, on a YouTube row that has a transcript on disk → edit the transcript (saves to ytsummaries/)',
+    desc: 'Open the Editor for the focused row — video → Ev, ftext → Xe, image → Ie; ttxt/ctxt/ss/pres column focus edits THAT field. (dev1368) Mouse over ftext: e opens the ftext. (dev1438) Ctrl+E, mouse anywhere, on a YouTube row that has a transcript on disk → edit the transcript (saves to ytsummaries/)',
     fn(ctx) {
       // E = Editor — Video Editor for video rows, Text/HTML editor for ftext rows
       // (zip0133) Routing is row-content based:
@@ -219,7 +219,7 @@ window.HOTKEYS = [
       // and the editor's save() routes to c.json via the boot.js patch.
       // (dev0383) C's `ss` field edits in the SAME editor.
       // (dev0644) C's `pres` (instructional presentation deck) too.
-      if (!ctx.gridOpen && focus !== null && typeof visCols === 'function') {
+      if (!ctx.transcript && !ctx.gridOpen && focus !== null && typeof visCols === 'function') {
         const _fcol = visCols()[focus.c];
         if (_fcol === 'ttxt' || _fcol === 'ctxt' || _fcol === 'ss' || _fcol === 'pres') {
           if (ctx.vpOpen) vpClose();
@@ -285,9 +285,9 @@ window.HOTKEYS = [
       const _overFtextCol = !ctx.gridOpen
         && (typeof _colUnderMouse === 'function') && _colUnderMouse() === 'ftext';
       const _isVidRow = isVideoRow(rowToEdit);
-      // (dev1437) Shift+E on T = the transcript of a transcribed YouTube row, whichever
+      // (dev1438) Ctrl+E on T = the transcript of a transcribed YouTube row, whichever
       // column the mouse is over. None on disk (or no proxy): as plain e.
-      if (ctx.shift && !ctx.gridOpen && typeof window.yttEditTranscript === 'function'
+      if (ctx.transcript && !ctx.gridOpen && typeof window.yttEditTranscript === 'function'
           && typeof yttVideoId === 'function' && yttVideoId(rowToEdit.link)) {
         const _xe = () => { if (typeof gridOpenTextEditor === 'function') gridOpenTextEditor(rowToEdit.cell || '', rowToEdit); };
         window.yttEditTranscript(rowToEdit, _xe).then(opened => {
@@ -872,7 +872,7 @@ window.HOTKEYS = [
 // Called by core.js's window-capture listener for bare-letter keys. Preamble
 // order is verbatim from the old vp.js chain: preview/tag-editor teardown →
 // Xe auto-save → user-mode block → staging-screen toggles → registry lookup.
-window._executeHotkey = function(key, shift) {
+window._executeHotkey = function(key, transcript) {
   // (dev0330/0332) Leaving T for any screen → hide the focused-row preview pane
   // (rowPreviewHide REMEMBERS the pane; returning to T re-shows it).
   if (window.rowPreviewHide) window.rowPreviewHide();
@@ -880,7 +880,7 @@ window._executeHotkey = function(key, shift) {
   if (window._tCloseTagEditor) window._tCloseTagEditor();
 
   const ctx = _hkCtx();
-  ctx.shift = !!shift;   // (dev1368) only E reads it
+  ctx.transcript = transcript === true;   // (dev1438) Ctrl+E (core.js); only the e entry reads it
 
   // (zip0183) TGAD hotkeys work from Xe (text editor) even when the overlay is
   // focused (editor blurred). Auto-save and close Xe first, then dispatch. Keys

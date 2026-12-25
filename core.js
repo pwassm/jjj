@@ -286,6 +286,21 @@ window.addEventListener('keydown', function(e) {
   }
 
   // Skip if modifiers (let Alt+N, Ctrl+Alt+G etc through)
+  // (dev1438) Ctrl+E on T = the transcript of the focused row (hotkeys.js, the e entry).
+  // preventDefault keeps Chrome from jumping to its address bar.
+  if ((e.key === 'e' || e.key === 'E') && e.ctrlKey && !e.shiftKey && !e.altKey && !e.metaKey
+      && typeof _tScreenActive === 'function' && _tScreenActive()
+      && !((typeof window.isOScreenOpen  === 'function' && window.isOScreenOpen())
+        || (typeof window.isXScreenOpen  === 'function' && window.isXScreenOpen())
+        || (typeof window.isStScreenOpen === 'function' && window.isStScreenOpen())
+        || (typeof window.isIgScreenOpen === 'function' && window.isIgScreenOpen()))) {
+    e.preventDefault();
+    e.stopPropagation();
+    if (!e.repeat) setTimeout(function() {
+      if (window._executeHotkey) window._executeHotkey('e', true);
+    }, 0);
+    return false;
+  }
   if (e.ctrlKey || e.metaKey || e.altKey) return;
 
   // Skip when overlays that own their own letter shortcuts are open. Each
@@ -797,10 +812,9 @@ window.addEventListener('keydown', function(e) {
     if (k === 'm' && window._cMode) return;
     e.preventDefault();
     e.stopPropagation();
-    const _hkShift = !!e.shiftKey || e.key === 'E';   // (dev1368) capital E = the transcript; (dev1437) by Caps Lock too
     window._pendingHotkey = k;
     setTimeout(function() {
-      if (window._executeHotkey) window._executeHotkey(k, _hkShift);
+      if (window._executeHotkey) window._executeHotkey(k);
     }, 0);
     return false;
   }
@@ -4809,8 +4823,8 @@ function showCtx(x, y, target) {
           addCI(menu, 'Transcribe & summarise', () => yttRunRow(di, false));
         }
         if (typeof yttRunTranscriptRows === 'function') {
-          // (dev1025) No "add to ftext": the transcript stays in ytsummaries/, and Shift+E
-          // with the mouse over this row's ftext cell edits it there.
+          // (dev1025) No "add to ftext": the transcript stays in ytsummaries/, and Ctrl+E
+          // on the focused row edits it there.
           // (dev1129) A failed caption fetch no longer falls back to whisper: the row gets
           // the TranscriptFailed chip, and these two are the ways on from it.
           if (_yHave && _yHave.transcript) {
@@ -13778,7 +13792,7 @@ const HELP_DATA = [
         { key: 'V',       desc: 'View focused row fullscreen — video/image/quiz/text', dev: false },
         { key: 'T',       desc: 'Return to Table (saves open E screen first)', dev: true  },
         { key: 'E',       desc: 'Open Editor (Ev/Xe/Ie) for focused T row; selects row 1 if none focused', dev: true },
-        { key: 'Shift+E', desc: 'Edit the saved transcript of the focused YouTube row, wherever the mouse is (plain e with the mouse over ftext opens its ftext)', dev: true },
+        { key: 'Ctrl+E',  desc: 'Edit the saved transcript of the focused YouTube row, wherever the mouse is (plain e with the mouse over ftext opens its ftext)', dev: true },
         { key: 'A',       desc: 'Open Annotate panel (A)',                     dev: true  },
         { key: 'D',       desc: 'Open Dictionary on focused row\'s first tag', dev: true  },
         { key: 'm / ⇧M',  desc: 'T: open Mark4Grid chooser (digits pick size: 3/4/9 direct, 1 cycles 12/16/17/19, 2 cycles 25/27) · Shift+M fills from focused row, landscape or portrait', dev: true },
