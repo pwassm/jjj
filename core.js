@@ -1535,7 +1535,7 @@ function _delRowLines(r) {
           'tags: ' + (tags || '(none)'),
           link.length > 90 ? link.slice(0, 89) + '…' : (link || '(no link)')];
 }
-function _salDeleteRows(dis) {
+function _salDeleteRows(dis, inV) {
   dis = [...new Set(dis)].filter(di => di >= 0 && di < data.length && data[di]).sort((a, b) => b - a);
   if (!dis.length) return;
   const stamp = new Date().toISOString();
@@ -1552,13 +1552,96 @@ function _salDeleteRows(dis) {
   const body = items.length === 1 ? _delRowLines(items[0].row)
     : ['UIDs ' + items.slice(0, 12).map(x => x.row.UID).join(', ') + (items.length > 12 ? ' …' : ''),
        'first: ' + _delRowLines(items[0].row).join('\n')];
-  toast(head + '\n' + body.join('\n') + '\nCtrl+Z to undelete', 5000);
+  toast(head + '\n' + body.join('\n') + (inV ? '\nCtrl+Z on T to undelete' : '\nCtrl+Z to undelete'), 5000);
 }
+// (dev1436) ONE delete for T, whichever way it is asked for: the toolbar's Delete
+// chip, the Delete key and Ctrl+Alt+WheelDown. Checked rows go when there are any,
+// else the focused row. The focus then sits on the next row of T's list (its filter
+// and order), never on a row the filter hides, so a second press is safe.
+// Returns nothing; the archive, the toast and Ctrl+Z are _salDeleteRows'.
+function _tDeleteAction() {
+  const checked = [...checkedRows].filter(di => data[di]);
+  // C lists its own rows on this table and has its own delete for the focused one
+  if (!checked.length && typeof _cMode !== 'undefined' && _cMode) { toast('No rows checked', 1800); return; }
+  const fdi = focus !== null ? vr(focus.r) : -1;
+  let dis = checked;
+  if (!dis.length) {
+    if (!data[fdi]) { toast('No row to delete: click a row first, or check some', 1800); return; }
+    if (!rowMatchesFilter(data[fdi])) { toast('The focused row is hidden by the filter: click a row first', 2200); return; }
+    dis = [fdi];
+  }
+  const keep = _tRowAfterDelete(dis, fdi);
+  _salDeleteRows(dis);
+  _tFocusKept(keep);
+}
+// The row that takes the focus once `dis` are gone: the focused row itself if it
+// stays, else the next one in T's list, else the one before. null = none left.
+function _tRowAfterDelete(dis, fdi) {
+  const gone = new Set(dis), rows = brGetVisibleRows(), at = rows.indexOf(fdi);
+  if (at < 0) return null;
+  for (let i = at; i < rows.length; i++) if (!gone.has(rows[i])) return data[rows[i]];
+  for (let i = at - 1; i >= 0; i--) if (!gone.has(rows[i])) return data[rows[i]];
+  return null;
+}
+function _tFocusKept(row) {
+  if (row) window._setFocusToRow(row); else focus = null;
+  render();
+  if (focus !== null) _tScrollRowIntoView(focus.r);
+}
+// (dev1436) The same delete while a row opened from T is up in V: that row goes and
+// V shows the next one of T's list. Checked rows are left alone here (they cannot
+// be seen). false = V is not over T, or something else is up: nothing done.
+function _tDeleteShown() {
+  if (typeof _isUserMode === 'function' && _isUserMode()) return false;
+  if (!window._vpForcedGridFromT || window._lockedUid || window._fromShareableMenu || window._vpReturnTo) return false;
+  if (typeof _slideshowState !== 'undefined' && _slideshowState) return false;
+  if (document.getElementById('teSlideOverlay') || document.getElementById('textEditorOverlay')) return false;
+  if ((window.salCb && window.salCb.isOpen()) || (window._vpStill && window._vpStill.play)) return false;
+  const row = window._vpCurrentRow, di = row ? data.indexOf(row) : -1;
+  if (di < 0) return false;
+  const keep = _tRowAfterDelete([di], di);
+  _salDeleteRows([di], true);
+  _tFocusKept(keep);
+  if (keep) _vpSwapRow(keep); else vpClose();
+  return true;
+}
+window._tDeleteShown = _tDeleteShown;
+// (dev1436) Ctrl+Alt+WheelDown on T, or in V opened from T. One turn of the wheel
+// (until it rests for 1/4 s) = one delete, however many notches it makes. The page
+// zoom of Ctrl+wheel is stopped both ways. A video FILE in V keeps its frame steps
+// (vp.js _vpAltWheel). V's text page hands its wheel on from inside its frame.
+let _tDwAcc = 0, _tDwLast = -1e9, _tDwDone = false;
+function _tDeleteWheel(e) {
+  if (!e.ctrlKey || !e.altKey || e.shiftKey || e.metaKey) return;
+  const fs = document.getElementById('gridFullscreen');
+  const inV = !!fs && fs.style.display === 'flex';
+  if (inV) {
+    if (!window._vpForcedGridFromT) return;
+    const st = _vpState, el = st && st.player && st.player.el;
+    if (!window._vpStill && st && !st.isYT && el && el.tagName === 'VIDEO') return;
+  } else if (!_tScreenActive() || _tArrowsBlocked()) return;
+  e.preventDefault(); e.stopPropagation();
+  const now = performance.now();
+  if (now - _tDwLast > 250) { _tDwAcc = 0; _tDwDone = false; }
+  _tDwLast = now;
+  _tDwAcc += e.deltaMode === 1 ? e.deltaY * 33 : (e.deltaMode === 2 ? e.deltaY * 100 : e.deltaY);
+  if (_tDwDone || _tDwAcc < 30) return;
+  _tDwDone = true;
+  if (inV) { _tDeleteShown(); return; }
+  if (_editing) return;
+  const t = e.target;   // over the table or its toolbar, not over a window on top of them
+  if (!t || !t.closest || !t.closest('#wrap,#toolbar')) return;
+  _tDeleteAction();
+}
+window._tDeleteWheel = _tDeleteWheel;
+window.addEventListener('wheel', _tDeleteWheel, { capture: true, passive: false });
 function _salUndoDelete() {
   const u = _delUndo.pop();
   if (!u) return false;
   u.items.forEach(x => data.splice(Math.min(x.di, data.length), 0, x.row));
-  save(); buildSort(); render();
+  save(); buildSort();
+  window._setFocusToRow(u.items[0].row);   // (dev1436) the focus goes back with it
+  render();
   _removeFromDeletedJson(u.stamp, new Set(u.items.map(x => String(x.row.UID))));
   toast('↩ Undeleted ' + (u.items.length === 1 ? _delRowLines(u.items[0].row)[0]
                                                : u.items.length + ' rows'), 2500);
@@ -4176,13 +4259,11 @@ document.addEventListener('keydown', e => {
     return;
   }
 
-  // Delete key — remove focused row, save to deleted.json, no confirmation
-  if (e.key === 'Delete' && focus !== null) {
-    const di = vr(focus.r);
-    if (di >= 0 && di < data.length) {
-      e.preventDefault();
-      _salDeleteRows([di]);   // (dev1291) archive + toast + Ctrl+Z
-    }
+  // Delete key: the checked rows, else the focused one, to deleted.json, no
+  // confirmation. (dev1436) Shared with the Delete chip and Ctrl+Alt+WheelDown.
+  if (e.key === 'Delete' && (focus !== null || checkedRows.size)) {
+    e.preventDefault();
+    if (!e.repeat) _tDeleteAction();   // a held key deletes once
     return;
   }
 
@@ -5833,8 +5914,7 @@ document.getElementById('saveFtextImgsBtn')?.addEventListener('click', saveFtext
 
 // Delete Checked Rows button
 document.getElementById('deleteCheckedBtn').addEventListener('click', () => {
-  if (checkedRows.size === 0) { toast('No rows checked — use checkboxes to select rows', 1800); return; }
-  deleteChecked();
+  _tDeleteAction();   // (dev1436) checked rows, else the focused row
 });
 
 // (dev0242) Duplicate the focused row. Deep-copies all fields, assigns a fresh
@@ -14198,7 +14278,7 @@ const T_HOTKEY_HELP = [
     ['↑ / ↓', 'Move the row focus (respects the active filter + sort)'],
     ['Double-click', 'Edit a cell inline (the tags column opens Annotate instead)'],
     ['Shift+click', 'Select a range down one column, then type to bulk-set'],
-    ['Delete', 'Delete the focused row → archived to deleted.json'],
+    ['Delete  or  Ctrl+Alt+Wheel down', 'Delete the checked rows, or the focused row if none is checked → archived to deleted.json (also the ✕ Delete chip; Ctrl+Z undoes)'],
     ['Ctrl+D', 'Duplicate the focused row'],
     ['Alt+R', 'Re-sort by DateModified — newest rows to the top'],
     ['A  or  Ctrl+I', 'Toggle a floating preview of the focused row (Space = play/pause)'],

@@ -566,6 +566,10 @@ window.HOTKEYS = [
     impl: 'core.js window-capture + vp.js _vpOpenCoFromT (dev1323)',
     desc: 'The focused row opens in V with the ControlOverlay (CO) panel beside it, on the first command of its numbered list (dev1324: the opening popup when it has one, the video at the start); with no command the panel waits on its list. Video FILE rows only.' },
 
+  { label: 'Delete  or  Ctrl+Alt+Wheel down', group: 'Table', scope: 'T', dev: true,
+    impl: 'core.js _tDeleteAction / _tDeleteWheel (dev1436); AutoHotkey passes Ctrl+Alt+Wheel through in the SLAM tab',
+    desc: 'Delete the checked rows, or the focused row when none is checked; the Delete chip on the toolbar does the same. They go to deleted.json and Ctrl+Z on T brings them back. One turn of the wheel = one delete. In V opened from T: deletes the row on the screen and shows the next one (a video FILE keeps Ctrl+Alt+Wheel for its frames: use Delete there).' },
+
   { label: 'Wheel', group: 'Table', scope: 'T', dev: false,
     impl: 'core.js _tRowWheel → _tStepFocus (dev1331)',
     desc: 'Over the table: mouse wheel down / up = the focused row moves one row down / up, as the arrow keys do (the annotate panel goes along), not a scroll of the screen. No focused row yet: the first notch takes the top row on the screen. To travel further: the scrollbar, PageUp / PageDown, Home / End. Shift+wheel and Ctrl+wheel are left to the browser.' },

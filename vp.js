@@ -2602,6 +2602,10 @@ function gridOpenFullscreen(row, contained) {
         if (!d || performance.now() - d.t > 350 || Math.hypot(ev.clientX - d.x, ev.clientY - d.y) > 6) return;
         window._vpReaderActive = iframe;
       }, true);
+      // (dev1436) Ctrl+Alt+WheelDown over the text = delete this row (core.js)
+      doc.addEventListener('wheel', function (ev) {
+        if (ev.ctrlKey && ev.altKey) window._tDeleteWheel(ev);
+      }, { passive: false });
       doc.addEventListener('wheel', function (ev) {
         if (ev.defaultPrevented || ev.ctrlKey || ev.altKey || ev.shiftKey || ev.metaKey) return;
         const t = ev.target;
@@ -4636,6 +4640,16 @@ function vpKeyHandler(e) {
     if (e.key === 'Escape') {
       e.preventDefault(); e.stopImmediatePropagation();
       _vpArrowDeselect();
+      return;
+    }
+  }
+
+  // (dev1436) Delete in V opened from T = delete this row, as on T (core.js).
+  if (e.key === 'Delete' && !e.ctrlKey && !e.altKey && !e.metaKey && !e.shiftKey && window._vpForcedGridFromT) {
+    const _t = e.target, _tag = _t && _t.tagName;
+    if (!(_tag === 'INPUT' || _tag === 'TEXTAREA' || _tag === 'SELECT' || (_t && _t.isContentEditable))
+        && (e.repeat || window._tDeleteShown())) {
+      e.preventDefault(); e.stopImmediatePropagation();
       return;
     }
   }
