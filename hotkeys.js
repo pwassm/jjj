@@ -201,7 +201,7 @@ window.HOTKEYS = [
     } },
 
   { key: 'e', label: 'E', group: 'Screens', scope: 'global',
-    desc: 'Open the Editor for the focused row — video → Ev, ftext → Xe, image → Ie; ttxt/ctxt/ss/pres column focus edits THAT field. (dev1368) Mouse over ftext: e opens the ftext, Shift+E on a YouTube row that has a transcript on disk → edit the transcript (saves to ytsummaries/)',
+    desc: 'Open the Editor for the focused row — video → Ev, ftext → Xe, image → Ie; ttxt/ctxt/ss/pres column focus edits THAT field. (dev1368) Mouse over ftext: e opens the ftext. (dev1437) Shift+E, mouse anywhere, on a YouTube row that has a transcript on disk → edit the transcript (saves to ytsummaries/)',
     fn(ctx) {
       // E = Editor — Video Editor for video rows, Text/HTML editor for ftext rows
       // (zip0133) Routing is row-content based:
@@ -285,6 +285,18 @@ window.HOTKEYS = [
       const _overFtextCol = !ctx.gridOpen
         && (typeof _colUnderMouse === 'function') && _colUnderMouse() === 'ftext';
       const _isVidRow = isVideoRow(rowToEdit);
+      // (dev1437) Shift+E on T = the transcript of a transcribed YouTube row, whichever
+      // column the mouse is over. None on disk (or no proxy): as plain e.
+      if (ctx.shift && !ctx.gridOpen && typeof window.yttEditTranscript === 'function'
+          && typeof yttVideoId === 'function' && yttVideoId(rowToEdit.link)) {
+        const _xe = () => { if (typeof gridOpenTextEditor === 'function') gridOpenTextEditor(rowToEdit.cell || '', rowToEdit); };
+        window.yttEditTranscript(rowToEdit, _xe).then(opened => {
+          if (opened) return;
+          toast('No transcript on disk for UID ' + rowToEdit.UID, 2000);
+          window._executeHotkey('e');
+        });
+        return;
+      }
       const isText = _overFtextCol
         || rowToEdit.VidRange === 'text'
         || rowToEdit.ltype === 'w'
@@ -300,15 +312,6 @@ window.HOTKEYS = [
             toast('Text editor not available', 1800);
           }
         };
-        // (dev1025, Shift since dev1368) Shift+E, mouse over the ftext cell of a YouTube row: a transcript in
-        // ytsummaries/ wins — it opens in a plain edit box that saves back to disk,
-        // with an "Edit ftext (Xe) instead" button. No transcript (or no proxy, or the
-        // public build without d_yt.js), or plain e → Xe exactly as before.
-        if (ctx.shift && _overFtextCol && typeof window.yttEditTranscript === 'function'
-            && typeof yttVideoId === 'function' && yttVideoId(rowToEdit.link)) {
-          window.yttEditTranscript(rowToEdit, _openXe).then(opened => { if (!opened) _openXe(); });
-          return;
-        }
         _openXe();
         return;
       }

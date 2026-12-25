@@ -1,7 +1,7 @@
 [
   {
     "_salMeta": true,
-    "_salPushTime": 1798216785871,
+    "_salPushTime": 1798217867110,
     "_salColWidths": {
       "VidRange": 123,
       "linkpage": 62,
@@ -621,7 +621,7 @@
       }
     },
     "_salActiveView": "lastmodtop2",
-    "_salSavedAt": 1798216785871
+    "_salSavedAt": 1798217867110
   },
   {
     "UID": "1",
@@ -78594,20 +78594,6 @@
     "VidRange": "text"
   },
   {
-    "UID": "3468",
-    "link": "",
-    "show": "1",
-    "DateAdded": "2026-12-25 13:53:50",
-    "DateModified": "2026-12-25 13:53:50",
-    "ltype": 0,
-    "ftext": "",
-    "tags": [],
-    "VidAuthor": "guinnessworldrecords.com",
-    "ftextSize": "12487",
-    "FtextJunk": "0",
-    "DictSize": "0"
-  },
-  {
     "UID": "3469",
     "link": "",
     "show": "1",
@@ -78796,24 +78782,6 @@
     "DictSize": "1398"
   },
   {
-    "UID": "3479",
-    "link": "",
-    "show": "1",
-    "DateAdded": "2026-12-25 16:38:46",
-    "DateModified": "2026-12-25 16:38:46",
-    "ltype": 0,
-    "ftext": "",
-    "tags": [
-      "guinessrecord"
-    ],
-    "VidAuthor": "guinnessworldrecords.com",
-    "VidTitle": "Most pledges received for an animal protection campaign in one month",
-    "BA": "1",
-    "ftextSize": "968",
-    "FtextJunk": "0",
-    "DictSize": "0"
-  },
-  {
     "UID": "3480",
     "link": "",
     "show": "1",
@@ -78869,24 +78837,6 @@
     "DictSize": "0"
   },
   {
-    "UID": "3483",
-    "link": "",
-    "show": "1",
-    "DateAdded": "2026-12-25 16:38:50",
-    "DateModified": "2026-12-25 16:38:50",
-    "ltype": 0,
-    "ftext": "",
-    "tags": [
-      "guinessrecord"
-    ],
-    "VidAuthor": "guinnessworldrecords.com",
-    "VidTitle": "Smallest handmade sculpture of an animated character",
-    "BA": "1",
-    "ftextSize": "1875",
-    "FtextJunk": "0",
-    "DictSize": "0"
-  },
-  {
     "UID": "3484",
     "link": "",
     "show": "1",
@@ -78901,24 +78851,6 @@
     "VidTitle": "First hadal organisms collected",
     "BA": "1",
     "ftextSize": "1816",
-    "FtextJunk": "0",
-    "DictSize": "0"
-  },
-  {
-    "UID": "3485",
-    "link": "",
-    "show": "1",
-    "DateAdded": "2026-12-25 16:38:53",
-    "DateModified": "2026-12-25 16:38:53",
-    "ltype": 0,
-    "ftext": "",
-    "tags": [
-      "guinessrecord"
-    ],
-    "VidAuthor": "guinnessworldrecords.com",
-    "VidTitle": "Most magic tricks underwater in three minutes",
-    "BA": "1",
-    "ftextSize": "2687",
     "FtextJunk": "0",
     "DictSize": "0"
   }
