@@ -3642,7 +3642,7 @@ function _tBuildRow(vi, di) {
       // markup stays in the tooltip (and is what editing operates on).
       } else if (_RICH_PREVIEW_COLS.has(col) && val) {
         td.textContent = _richCellPreview(val) || val;
-        if (col !== 'ftext') td.title = val;   // (dev1437) ftext has its own box: _ftTipShow
+        if (col !== 'ftext') td.title = val;   // (dev1439) nothing pops up over ftext
       } else {
         td.textContent = val; td.title = val;
       }
@@ -4082,7 +4082,7 @@ function commitEdit() {
   _editing = null;
   const newVal = inp.value;
   td.classList.remove('editing');
-  td.textContent = newVal; td.title = newVal;
+  td.textContent = newVal; td.title = col === 'ftext' ? '' : newVal;
   if (newVal !== oldVal) {
     data[di][col] = newVal;
     if (_cMode && col !== 'DateModified') {
@@ -4105,10 +4105,10 @@ function commitEdit() {
 
 function cancelEdit() {
   if (!_editing) return;
-  const { td, oldVal } = _editing;
+  const { td, col, oldVal } = _editing;
   _editing = null;
   td.classList.remove('editing');
-  td.textContent = oldVal; td.title = oldVal;
+  td.textContent = oldVal; td.title = col === 'ftext' ? '' : oldVal;
 }
 
 // (dev1331) One row up (dir -1) or down (+1) in T, as the arrow keys do;
@@ -8972,7 +8972,7 @@ function brLiveRenderRow(di) {
     if (td.classList.contains('editing')) return; // don't clobber inline edit
     const val = row[col] !== undefined ? String(row[col]) : '';
     td.textContent = val;
-    td.title = val;
+    td.title = col === 'ftext' ? '' : val;
   });
 }
 
@@ -10409,75 +10409,6 @@ function _salWireUidHover(doc, frame) {
 window._salWireUidHover = _salWireUidHover;
 _salWireUidHover(document);
 
-
-// (dev1437) Phil: resting the mouse on an ftext cell of T shows the ftext RENDERED,
-// not its raw html, just below the mouse as the browser's own tooltip was, but with
-// its left edge at the COI column (COI hidden: at the mouse). The mouse passes
-// through the box. It goes when the mouse leaves the cell, on a press, a key or the
-// wheel, and comes back only once the mouse has really moved.
-const _ftTip = { el: null, td: null, t: 0, x: 0, y: 0, quiet: false };
-function _ftTipHide() {
-  clearTimeout(_ftTip.t); _ftTip.t = 0; _ftTip.td = null;
-  if (_ftTip.el) { _ftTip.el.remove(); _ftTip.el = null; }
-}
-// The ftext as nodes for the box: built in an inert document, so nothing loads or
-// plays from it by itself; a clip shows its first frame, an embedded page is left out.
-function _ftTipBody(html) {
-  const host = _salInertDiv();
-  host.innerHTML = renderFtext(html);
-  host.querySelectorAll('script,style,iframe,object,embed').forEach(n => n.remove());
-  host.querySelectorAll('video,audio').forEach(v => {
-    ['autoplay', 'controls', 'loop'].forEach(a => v.removeAttribute(a));
-    v.setAttribute('muted', ''); v.setAttribute('preload', 'metadata');
-  });
-  let n = 0;   // a long article: only what can fit the box
-  [...host.childNodes].forEach(c => { if (n > 6000) c.remove(); else n += (c.textContent || '').length; });
-  if (!host.textContent.trim() && !host.querySelector('img,video')) host.textContent = html;
-  return host;
-}
-function _ftTipShow(td) {
-  _ftTip.t = 0;
-  if (!td.isConnected || _editing || _salUidPop.el || !_tScreenActive() || _tArrowsBlocked()) return;
-  if (document.getElementById('ctxmenu').classList.contains('open')) return;
-  const row = data[vr(+td.getAttribute('data-vi'))];
-  const html = row && row.ftext ? String(row.ftext) : '';
-  if (!html.trim()) return;
-  const el = document.createElement('div');
-  el.id = 'tFtTip';
-  const body = document.importNode(_ftTipBody(html), true);
-  body.querySelectorAll('video').forEach(v => { v.muted = true; });
-  el.appendChild(body);
-  const vw = window.innerWidth, vh = window.innerHeight;
-  const th = document.querySelector('#thead th[data-col="COI"]');
-  const r = th ? th.getBoundingClientRect() : null;
-  let left = r && r.width > 0 && r.left >= 0 && r.left < vw ? r.left : _ftTip.x;
-  const w = Math.min(640, vw - 16);
-  left = Math.max(8, Math.min(left, vw - w - 8));
-  // Below the mouse; above the row only when it would be cut there and has more room above.
-  const top = _ftTip.y + 20, below = vh - top - 8, above = td.getBoundingClientRect().top - 12;
-  el.style.width = w + 'px'; el.style.left = left + 'px';
-  el.style.maxHeight = Math.max(below, 60) + 'px'; el.style.top = top + 'px';
-  document.body.appendChild(el);
-  _ftTip.el = el;
-  if (above > below && el.scrollHeight > below) {
-    el.style.top = ''; el.style.bottom = (vh - above - 4) + 'px'; el.style.maxHeight = above + 'px';
-  }
-}
-document.addEventListener('mousemove', e => {
-  if (e.clientX !== _ftTip.x || e.clientY !== _ftTip.y) _ftTip.quiet = false;
-  _ftTip.x = e.clientX; _ftTip.y = e.clientY;
-  const t = e.target, c = t && t.closest ? t.closest('#tbody td[data-ci]') : null;
-  const td = c && visCols()[+c.getAttribute('data-ci')] === 'ftext' ? c : null;
-  if (td) td.removeAttribute('title');   // the browser's own tooltip = the raw html
-  if (td === _ftTip.td) return;
-  _ftTipHide();
-  if (!td || _ftTip.quiet || e.buttons) return;
-  _ftTip.td = td;
-  _ftTip.t = setTimeout(() => _ftTipShow(td), 500);
-}, { passive: true });
-['mousedown', 'keydown', 'wheel'].forEach(ev => window.addEventListener(ev, () => { _ftTip.quiet = true; _ftTipHide(); }, { capture: true, passive: true }));
-document.addEventListener('mouseleave', _ftTipHide);
-window.addEventListener('blur', _ftTipHide);
 
 // NOTE: renderFtext is the DISPLAY path (Xs, G thumbs/cells, V fullscreen).
 // Never use it to fill an editor — the cut above would delete the author's
