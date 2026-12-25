@@ -1395,6 +1395,9 @@
     search: searchTags,
     fold: salFold,
     resolveTaxon: (name, opts) => resolveTaxon(name, opts),
+    // (dev1433) The look-up D's Check taxonomy runs: a scientific name first, then a
+    // common name by the vote of the sources. For a tag made from a page's own words.
+    resolveTaxonOrCommon: (name, opts) => resolveTaxonOrCommon(name, opts),
     closeMenu: closeChipContextMenu,
     TEXT_FIELDS,
     factsText,
@@ -2334,7 +2337,11 @@
 
     function showDd() {
       closeDd();
-      const q = input.value.trim().toLowerCase();
+      // (dev1433) The text as typed is kept beside the lowercase copy used for
+      // matching: a NEW tag is made from the typed one, so "GuinessRecords" stays
+      // GuinessRecords. It used to be made from the lowercase copy ("Guinessrecords").
+      const typedRaw = input.value.trim();
+      const q = typedRaw.toLowerCase();
       const currentIds = new Set((opts.getIds && opts.getIds()) || []);
 
       // Build matches: for each tag, check label + aliases + common name
@@ -2456,13 +2463,13 @@
         const item = document.createElement('div');
         item.className = 'tag-dd-item';
         item.dataset.idx = ci;
-        item.innerHTML = '<span style="color:#ff8;">+ Create new tag:</span> <span style="color:#fff;">' + escapeHtml(q) + '</span>'
+        item.innerHTML = '<span style="color:#ff8;">+ Create new tag:</span> <span style="color:#fff;">' + escapeHtml(typedRaw) + '</span>'
           + ' <span style="color:#555;font-size:10px;">(kind=topic, no parent)</span>';
         item.style.cssText = 'padding:6px 10px;cursor:pointer;border-top:1px solid #444;background:rgba(255,255,100,0.05);';
         item.addEventListener('mouseenter', () => setDdIdx(ci));
         item.addEventListener('mousedown', (e) => {
           e.preventDefault();
-          const r = createTag({ label: q });  // let createTag guess kind/rank
+          const r = createTag({ label: typedRaw });  // let createTag guess kind/rank
           if (r.ok) {
             addTag(r.id);
             input.value = '';
@@ -2473,9 +2480,9 @@
               const guessNote = r.guessed
                 ? '\n(auto-detected: ' + r.guessed.kind + (r.guessed.rank ? ' · ' + r.guessed.rank : '') + ' — edit in D)'
                 : '\n(set kind/parent in Dictionary: D)';
-              toast('Created new tag: ' + (created ? created.label : q) + guessNote, 1800);
+              toast('Created new tag: ' + (created ? created.label : typedRaw) + guessNote, 1800);
             }
-            afterCreate(r.id, q);
+            afterCreate(r.id, typedRaw);
           } else {
             if (typeof toast === 'function') toast('Could not create: ' + r.err);
           }

@@ -9313,6 +9313,14 @@ async function _wantLinksInner() {
     // (dev1390) Say where the text was copied from: VidAuthor on T (Google AI,
     // Perplexity, or the site's name) and a small last line in the text.
     const src = await _salPasteSource(prep);
+    // (dev1433) A paste from a site that a local dev file knows how to turn into a
+    // finished row is handed to that file first; it answers ok when the row is made.
+    // Without the file, or with any other answer, the paste is added as before.
+    if (src.url && typeof window._salPasteSiteHook === 'function') {
+      let site = null;
+      try { site = await window._salPasteSiteHook(src, prep); } catch (e) { site = null; }
+      if (site && site.ok) return;
+    }
     if (src.name) ftext += _salPasteSourceLine(src, now);
     const row = { UID: nextUID(), link: '', show: '1', DateAdded: now, DateModified: now, ltype: 0, ftext, tags: [] };
     if (src.name) row.VidAuthor = src.name;
