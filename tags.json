@@ -11264,5 +11264,14 @@
     ],
     "aliases": [],
     "rank": "genus"
+  },
+  {
+    "id": "pelagia-noctiluca",
+    "label": "Pelagia noctiluca",
+    "kind": "taxon",
+    "parents": [],
+    "aliases": [],
+    "rank": "species",
+    "authority": "(Forsskål, 1775)"
   }
 ]

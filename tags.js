@@ -1398,6 +1398,8 @@
     // (dev1433) The look-up D's Check taxonomy runs: a scientific name first, then a
     // common name by the vote of the sources. For a tag made from a page's own words.
     resolveTaxonOrCommon: (name, opts) => resolveTaxonOrCommon(name, opts),
+    // (dev1456) The usual English name + the older names of a look-up's answer.
+    taxonExtras: (res, resolution) => taxonExtras(res, resolution),
     closeMenu: closeChipContextMenu,
     TEXT_FIELDS,
     factsText,
@@ -2606,11 +2608,18 @@
   // Used by chip clicks in Annotate/Video Editor — one click takes you from
   // a chip to the full editor (and from there one more click to GBIF, merge,
   // parents, etc.).
+  // (dev1456) Phil: "When opening in D, automatically check taxonomy." Every door
+  // that opens D ON a tag from another screen comes through here (a chip click,
+  // d on T, the chip menus, Xe's Tag chip, the Names screen). The tag is noted,
+  // and the edit panel presses its own Check taxonomy the moment it is drawn for
+  // that tag (selectTag). A click on a tag inside D does not come through here.
+  let _dictAutoCheckId = null;
   function openDictForTag(tagId) {
     if (!byId.get(tagId)) {
       if (typeof toast === 'function') toast('Tag not found in dictionary', 1500);
       return;
     }
+    _dictAutoCheckId = tagId;
     // (zip0158) Force tree view when opening for a specific tag — the
     // tree puts the tag in its hierarchical context (parent → grandparent
     // up to a root) which is what users want when navigating from a chip
@@ -2640,12 +2649,11 @@
 
   // Open the Dictionary on a tag and press its 🔎 Check taxonomy button. Used by
   // the chip menu's "g" item and (dev1115) by a chip input with autoCheckTaxonomy.
+  // (dev1456) The check now runs for every tag opened this way (openDictForTag), so
+  // the two timed frames and the click that stood here are gone: they could fire
+  // before the panel was drawn, and after it a second look-up would run.
   function checkTaxonomyForTag(tagId) {
     openDictForTag(tagId);
-    requestAnimationFrame(() => requestAnimationFrame(() => {
-      const btn = document.getElementById('de-gbif');
-      if (btn) btn.click();
-    }));
   }
   // (dev1445) T's d key: open D on the tag and, when the tag is not yet known
   // as a taxon, run Check taxonomy at once. A tag that is already a taxon just opens.
@@ -3570,6 +3578,7 @@
 
     function selectTag(id) {
       selectedId = id;
+      if (_dictAutoCheckId && _dictAutoCheckId !== id) _dictAutoCheckId = null;   // (dev1456) another tag took the panel
       renderView();
       const t = byId.get(id);
       if (!t) {
@@ -3901,6 +3910,8 @@
             gbifBtn.disabled = false;
           }
         });
+        // (dev1456) D was opened ON this tag from another screen: check it at once.
+        if (_dictAutoCheckId === id) { _dictAutoCheckId = null; gbifBtn.click(); }
       }
       editEl.querySelector('#de-viewrecs').addEventListener('click', () => {
         // Set hierarchical tag filter (matches descendants too) and close dict
@@ -4282,6 +4293,27 @@
         if (e.key === 'f') { search.focus(); search.select(); }
         else clearFilters();
         return;
+      }
+
+      // (dev1456) After a taxonomy check, Space or Enter presses Apply All (Phil:
+      // "unless in text field"). Left alone: a key going into a text box or the
+      // search box, a press on another button, link or drop-down (its own press),
+      // an open menu or panel, and Enter while the tree's keyboard focus is on
+      // ANOTHER tag (Enter opens that tag, as before).
+      if ((e.key === ' ' || e.key === 'Enter') && !e.ctrlKey && !e.altKey && !e.metaKey && !e.shiftKey
+          && !e.repeat && !isTextField(ae) && ae !== search
+          && !document.getElementById('treeCtxMenu') && !document.getElementById('chipCtxMenu')
+          && !document.getElementById('ecologyPanel') && !document.getElementById('normalizePanel')) {
+        const applyBtn = editEl.querySelector('#de-gbif-result button[data-action="apply-all"]');
+        const tn = ae && ae.tagName;
+        const ownPress = !!ae && ae !== applyBtn && ae.id !== 'de-gbif'
+          && (tn === 'BUTTON' || tn === 'A' || tn === 'SUMMARY' || tn === 'SELECT' || tn === 'INPUT');
+        const treeEnter = e.key === 'Enter' && keyboardFocusedId && keyboardFocusedId !== selectedId;
+        if (applyBtn && !applyBtn.disabled && !ownPress && !treeEnter) {
+          e.preventDefault(); e.stopPropagation();
+          applyBtn.click();
+          return;
+        }
       }
 
       // Right panel: confine Tab cycling, allow T/G escape only when NOT in text field
@@ -5469,6 +5501,135 @@
     return null;
   }
 
+  // (dev1456) What a register's own answer leaves out: the usual English name and
+  // the names the taxon had before. Phil: "I'd like to have common names added
+  // automatically, and aliases (often older names), too."
+  //   Common name. WoRMS and GBIF list English names in alphabetical order, so
+  //     "first English" was a lottery ("basking shark" for the whale shark).
+  //     Now: iNaturalist's own choice for exactly this name, same rank, same
+  //     kingdom (Mertensia the comb jelly is not the plant "bluebells"); else the
+  //     English name WoRMS and GBIF list most often between them.
+  //   Older names. WoRMS's synonyms of the accepted name (GBIF's for a name only
+  //     GBIF knows): the same rank, a plain name (no subgenus brackets, no var.),
+  //     never a misapplied one. The name it was first described under comes
+  //     first. At most 15; `more` says how many were left out.
+  // Asked once per result: the promise is kept on res._extras, so the panel's
+  // line and Apply All share one look-up. A source that does not answer just
+  // adds nothing.
+  const EXTRAS_MAX_OLD = 15;
+  function taxonExtras(res, resolution) {
+    if (!res || !(res.matchType === 'EXACT' || res.matchType === 'FUZZY')) return Promise.resolve(null);
+    if (!res._extras) res._extras = _taxonExtrasFetch(res, resolution).catch(() => null);
+    return res._extras;
+  }
+  async function _taxonExtrasFetch(res, resolution) {
+    const out = { sci: '', common: '', commonSrc: '', formerly: [], more: 0 };
+    const tier = rankTier(res.rank);
+    // GBIF answers an out-of-date name with that name; the accepted one is in its chain.
+    const accepted = (res._source !== 'worms' && String(res.status || '').toUpperCase() === 'SYNONYM'
+      && tier === 'species' && res.species) ? res.species : '';
+    const sci = stripAuthorship(accepted || res.canonicalName || res.scientificName || '').trim();
+    if (!sci) return out;
+    out.sci = sci;
+    const sciLc = sci.toLowerCase();
+    const get = async url => {
+      try {
+        const r = await fetch(url);
+        if (!r.ok || r.status === 204) return null;
+        const txt = await r.text();
+        return txt ? JSON.parse(txt) : null;
+      } catch (e) { return null; }
+    };
+    const isWorms = res._source === 'worms' && !!res._aphiaId;
+    // GBIF's number for the same taxon: its own answer, or (WoRMS answered) GBIF's
+    // exact match of the same name from the comparison D asks for.
+    const g = isWorms ? (resolution && resolution.gbif) : res;
+    const gbifKey = (g && g.matchType === 'EXACT' && (g.acceptedUsageKey || g.usageKey)
+      && (!isWorms || String(g.canonicalName || '').toLowerCase() === sciLc)) ? (g.acceptedUsageKey || g.usageKey) : 0;
+
+    const [nat, wormsV, gbifV, wormsS, gbifS] = await Promise.all([
+      get('https://api.inaturalist.org/v1/taxa?per_page=10&q=' + encodeURIComponent(sci)),
+      (isWorms && !(res.vernacularNames || []).length) ? wormsVernaculars(res._aphiaId) : null,
+      gbifKey ? get('https://api.gbif.org/v1/species/' + gbifKey + '/vernacularNames?limit=200') : null,
+      isWorms ? get(WORMS_REST + '/AphiaSynonymsByAphiaID/' + res._aphiaId + '?offset=1') : null,
+      (!isWorms && gbifKey) ? get('https://api.gbif.org/v1/species/' + gbifKey + '/synonyms?limit=100') : null
+    ]);
+
+    // ── the common name
+    const notAName = n => !n || /\ballies\b|\bcomplex\b|\bgroup\b/i.test(n);
+    const natRow = ((nat && nat.results) || []).find(x => String(x.name || '').toLowerCase() === sciLc
+      && (!tier || !x.rank || rankTier(x.rank) === tier)
+      && !_kingdomClash({ iconic: x.iconic_taxon_name }, res));
+    const natName = natRow ? String(natRow.preferred_common_name || '').trim() : '';
+    if (natName && !notAName(natName)) { out.common = natName; out.commonSrc = 'iNaturalist'; }
+    else {
+      const tally = new Map();
+      const vote = name => {
+        const nm = String(name || '').trim(), k = _vKey(nm);
+        if (!k || notAName(nm)) return;
+        const e = tally.get(k) || { name: nm, n: 0, at: tally.size };
+        e.n++; tally.set(k, e);
+      };
+      const isEng = v => /^en/i.test(String((v && (v.language || v.language_code)) || ''));
+      const wv = (res.vernacularNames && res.vernacularNames.length) ? res.vernacularNames
+        : (Array.isArray(wormsV) ? wormsV.map(v => ({ vernacularName: v.vernacular, language: v.language_code || v.language || '' })) : []);
+      wv.filter(isEng).forEach(v => vote(v.vernacularName));
+      const gv = (gbifV && Array.isArray(gbifV.results)) ? gbifV.results : [];
+      gv.filter(isEng).forEach(v => vote(v.vernacularName));
+      const best = [...tally.values()].sort((a, b) => (b.n - a.n) || (a.at - b.at))[0];
+      if (best) {
+        out.common = best.name;
+        out.commonSrc = (wv.some(v => _vKey(v.vernacularName) === _vKey(best.name)) ? ['WoRMS'] : [])
+          .concat(gv.some(v => _vKey(v.vernacularName) === _vKey(best.name)) ? ['GBIF'] : []).join(' + ');
+      }
+    }
+
+    // ── the older names
+    const plain = n => tier === 'species' ? /^[A-Z][a-z-]+ [a-z-]+$/.test(n)
+      : tier ? /^[A-Z][a-z-]+$/.test(n) : /^[A-Z][a-z-]+( [a-z-]+)?$/.test(n);
+    const seen = new Set([sciLc]);
+    const first = [], rest = [];
+    const take = (name, isFirst) => {
+      const n = String(name || '').trim(), k = n.toLowerCase();
+      if (!n || seen.has(k) || !plain(n)) return;
+      seen.add(k);
+      (isFirst ? first : rest).push(n);
+    };
+    // The very same rank: a superfamily's old name is not a family's.
+    const sameRank = r => !res.rank || !r || String(r).toLowerCase() === String(res.rank).toLowerCase();
+    (Array.isArray(wormsS) ? wormsS : []).forEach(x => {
+      if (!x || !sameRank(x.rank)) return;
+      const why = String(x.unacceptreason || '') + ' ' + String(x.status || '');
+      if (/misappl|misident/i.test(why)) return;
+      take(x.scientificname, /basionym|original combination/i.test(why));
+    });
+    ((gbifS && Array.isArray(gbifS.results)) ? gbifS.results : []).forEach(x => {
+      if (!x || !sameRank(x.rank)) return;
+      if (/MISAPPLIED|PROPARTE/i.test(String(x.taxonomicStatus || ''))) return;
+      take(x.canonicalName, false);
+    });
+    const all = first.concat(rest);
+    out.formerly = all.slice(0, EXTRAS_MAX_OLD);
+    out.more = all.length - out.formerly.length;
+    return out;
+  }
+  // One line for D's result box: what the look-up above found.
+  function taxonExtrasHtml(ex, typed) {
+    if (!ex) return '';
+    const bits = [];
+    // A common name typed as the tag's label stays the common name (dev1169).
+    if (typed) bits.push('Common name: stays <b style="color:#cfe;">' + escapeHtml(typed) + '</b>, as typed'
+      + (ex.common && _vKey(ex.common) !== _vKey(typed) ? ' <span style="color:#789;">(' + escapeHtml(ex.commonSrc) + ' has “' + escapeHtml(ex.common) + '”)</span>' : ''));
+    else if (ex.common) bits.push('Common name: <b style="color:#cfe;">' + escapeHtml(commonCase(ex.common, ex.sci)) + '</b>'
+      + ' <span style="color:#789;">(' + escapeHtml(ex.commonSrc) + ')</span>');
+    else bits.push('<span style="color:#789;">No English common name found (iNaturalist, WoRMS, GBIF).</span>');
+    if (ex.formerly.length) bits.push('Older names (' + ex.formerly.length + (ex.more ? ' of ' + (ex.formerly.length + ex.more) : '') + '): '
+      + '<span style="color:#cfe;">' + escapeHtml(ex.formerly.join(', ')) + '</span>');
+    else bits.push('<span style="color:#789;">No older names listed.</span>');
+    return bits.map(b => '<div>' + b + '</div>').join('')
+      + '<div style="color:#789;">Apply All adds them: the common name where the tag has none, the older names under Formerly.</div>';
+  }
+
   // Fetch full taxonomic detail for a usageKey (used to fill in missing ranks
   // and to get the most authoritative hierarchy).
   async function getGbifSpecies(usageKey) {
@@ -6009,6 +6170,9 @@
     }
 
     let actionsHtml = '';
+    const extrasHtml = (matchType === 'EXACT' || matchType === 'FUZZY')
+      ? '<div id="de-extras" style="margin-top:6px;color:#9ab;font-size:11px;line-height:1.5;">Looking up the common name and older names…</div>'
+      : '';
     if (matchType === 'EXACT' || matchType === 'FUZZY') {
       // Headline ApplyAll button
       const englishCommon = pickVernacular(res);
@@ -6077,9 +6241,15 @@
 
     container.innerHTML =
       '<div style="padding:10px 12px;background:' + bgColor + ';border:1px solid ' + borderColor + ';border-radius:5px;font-size:11px;line-height:1.5;">'
-      + headerHtml + supersededHtml + chainHtml + linkHtml + disagreeHtml + actionsHtml
+      + headerHtml + supersededHtml + chainHtml + linkHtml + disagreeHtml + extrasHtml + actionsHtml
       + '</div>'
       + candidatesContainerHtml;
+
+    // (dev1456) The usual English name and the older names arrive a moment after
+    // the match; the line says what Apply All will add. Apply All waits for the
+    // same look-up, so a press before the line is filled still files them.
+    const exEl = container.querySelector('#de-extras');
+    if (exEl) taxonExtras(res, resolution).then(ex => { if (exEl.isConnected) exEl.innerHTML = taxonExtrasHtml(ex, res._commonName || ''); });
 
     // Always also fetch common-name candidates so user can pick a different
     // species if the auto-match was wrong.
@@ -6091,7 +6261,11 @@
       btn.addEventListener('click', async () => {
         const action = btn.dataset.action;
         if (action === 'apply-all') {
-          await applyChainImport(tagId, res, { withAliasAndCommon: true });
+          // (dev1456) One press, one apply: Space or Enter can come twice.
+          if (btn.disabled) return;
+          btn.disabled = true;
+          try { await applyChainImport(tagId, res, { withAliasAndCommon: true, resolution: resolution }); }
+          finally { btn.disabled = false; }
           return;
         }
         if (action === 'apply-chain') {
@@ -6443,7 +6617,7 @@
     }
 
     // ── Apply All extras: scientific-name-with-author alias + English common name
-    let aliasAdded = false, commonSet = false;
+    let aliasAdded = false, commonSet = false, formerlyAdded = 0;
     if (options.withAliasAndCommon) {
       const mostSpecificId = idsByRank[chain[chain.length - 1].rank];
       if (mostSpecificId) {
@@ -6471,12 +6645,34 @@
           // (dev1174) Who named it, when the answer is the target's own name.
           const auth = String(res.authorship || '').trim();
           if (auth && !target.authority && sciLc === String(target.label || '').toLowerCase()) patch.authority = auth;
+          // (dev1456) The usual English name and the older names (taxonExtras). Used
+          // only when the look-up was about this very tag's name: a subfamily's
+          // answer says nothing about the family its chain ends in.
+          let ex = null;
+          try { ex = await taxonExtras(res, options.resolution); } catch (e) { ex = null; }
+          const exHere = !!ex && String(ex.sci || '').toLowerCase() === String(target.label || '').toLowerCase();
           // 2) Set English common name if target lacks one
           if (!target.common && !res._commonName) {
             const v = pickVernacular(res);
-            if (v && v.lang === 'en') {
-              patch.common = v.name;
+            const nm = (exHere && ex.common) || (v && v.lang === 'en' ? v.name : '');
+            if (nm) {
+              patch.common = nm;
               commonSet = true;
+            }
+          }
+          // 3) (dev1456) Older names go under Formerly. Not one the tag already
+          // answers to, and not one that is another tag's name.
+          if (exHere && ex.formerly.length) {
+            const have = new Set((target.formerly || []).concat(target.aliases || [], [target.label, target.common || ''])
+              .map(x => String(x).toLowerCase().trim()));
+            const add = ex.formerly.filter(o => {
+              if (have.has(o.toLowerCase())) return false;
+              const held = resolveInput(o);
+              return !held || held === mostSpecificId;
+            });
+            if (add.length) {
+              patch.formerly = (target.formerly || []).concat(add);
+              formerlyAdded = add.length;
             }
           }
           if (Object.keys(patch).length) updateTag(mostSpecificId, patch);
@@ -6595,6 +6791,7 @@
       if (parentChainEdits) lines.push(parentChainEdits + ' parent links set');
       if (aliasAdded) lines.push('scientific name + author added as alias');
       if (commonSet) lines.push('English common name set');
+      if (formerlyAdded) lines.push(formerlyAdded + ' older name' + (formerlyAdded === 1 ? '' : 's') + ' filed under Formerly');
       if (originalRehomed) lines.push('Original tag merged into species (records re-tagged)');
       if (demoteBlocked) {
         lines.push('⚠ Original tag "' + (t.label || '') + '" kept — GBIF chain stopped at '

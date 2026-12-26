@@ -870,6 +870,10 @@ window.HOTKEYS = [
     impl: 'tags.js D _navHandler (dev1152)',
     desc: 'Outside a text box: f jumps to the search (filter) box — the list and tree filter live as you type; Shift+F clears the filter' },
 
+  { label: 'Space  /  Enter', group: 'Dictionary', scope: 'D', dev: true,
+    impl: 'tags.js D _navHandler (dev1456)',
+    desc: 'After a taxonomy check, outside a text box: presses Apply All (the chain of parents, rank, the common name, older names under Formerly). The check runs by itself whenever D is opened on a tag from another screen. Enter still opens another tag when the tree’s keyboard focus is on it.' },
+
   { label: 'R-click a Dictionary node', group: 'Menus', scope: 'D', dev: true, helpSection: 'Menus',
     impl: 'dictionary context menu',
     desc: 'Node menu — Cut / Paste / Delete / GBIF lookup' },
