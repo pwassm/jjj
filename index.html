@@ -1200,6 +1200,12 @@ window._salTurnGate = function (v, turnS, go) {
       <button type="button" class="fb-toggle" data-source="ttxt" title="Rows with a ttxt name: the shared items on the /play and /simple list">▶ ttxt</button>
       <button type="button" class="fb-toggle" data-source="ss" title="Rows used in a c.json grid that has an ss name: the slideshows on the /play and /simple list">🎞 ss</button>
     </span></div>
+  <div class="fb-row"><label>DL</label>
+    <span id="fbDlBar" class="fb-pills">
+      <button type="button" class="fb-toggle" data-dl="1" title="DL = 1">SLAM</button>
+      <button type="button" class="fb-toggle" data-dl="A" title="DL = A">AHK</button>
+      <button type="button" class="fb-toggle" data-dl="*" title="DL = 1 or A">Both</button>
+    </span></div>
 
   <div class="fb-sec">LTYPE</div>
   <!-- (dev0585) ltype pills injected by core.js from the values present in the data -->
@@ -1464,7 +1470,7 @@ window._salTurnGate = function (v, turnS, go) {
        • the ?v= cache-buster on every script tag below
        • the bottom-right ver-badge text (boot.js refreshes it on load) -->
 <script>
-  window.HELP_VERSION_STR = 'dev1458';
+  window.HELP_VERSION_STR = 'dev1460';
   (function() {
     var v = window.HELP_VERSION_STR.replace(/^(dev|user)/, '');
     // (dev0702) helpfloat.js MUST stay first: it registers the window-capture

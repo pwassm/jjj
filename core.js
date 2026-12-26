@@ -4014,6 +4014,11 @@ function rowMatchesFilter(row) {
     // marker (linkpage == "noLinkpageYet").
     const source = rowFilter.source || [];
     if (source.includes('needs') && row.linkpage !== 'noLinkpageYet') return false;
+    // (dev1460) DL column: '1', 'A', or '*' = either.
+    if (rowFilter.dl) {
+      const d = String(row.DL == null ? '' : row.DL).trim();
+      if (rowFilter.dl === '*' ? (d !== '1' && d !== 'A') : d !== rowFilter.dl) return false;
+    }
     // (dev1291) The /play (= /simple) list in one click: 'ttxt' = the row has a
     // ttxt name; 'ss' = the row sits in a c.json grid that has an ss name. OR'd.
     if (source.includes('ttxt') || source.includes('ss')) {
@@ -8019,6 +8024,7 @@ document.getElementById('clearFilterBtn').addEventListener('click', () => {
   let media  = [];  // (dev0343) media-type toggles: 'image'|'video'|'other' (OR)
   let orient = [];  // (dev0343) orientation toggles: 'landscape'|'portrait' (OR)
   let source = [];  // (dev0549) source-page toggle: 'needs' = linkpage=='noLinkpageYet'
+  let dl = '';      // (dev1460) DL column: '' off, '1', 'A' or '*' (either); one at a time
   const ltype = []; // (dev0585) ltype toggles: exact ltype values + 'none' = blank (OR)
   let dd = null, ddIdx = -1, ddMatches = [];
 
@@ -8026,11 +8032,11 @@ document.getElementById('clearFilterBtn').addEventListener('click', () => {
 
   let _flTimer = null;
   function applyLive() {
-    const hasAny = chips.length || media.length || orient.length || source.length || ltype.length
+    const hasAny = chips.length || media.length || orient.length || source.length || ltype.length || dl
                 || Object.values(text).some(v => v && v.trim());
     rowFilter = hasAny ? { composite: true, tags: chips.slice(), text: Object.assign({}, text),
                            media: media.slice(), orient: orient.slice(), source: source.slice(),
-                           ltype: ltype.slice() } : null;
+                           ltype: ltype.slice(), dl: dl } : null;
     if (rowFilter) _lastRowFilter = rowFilter;
     // (dev0326) Debounce the expensive render + count scan: typing in the filter
     // otherwise rebuilds the whole tbody (O(rows)) on EVERY keystroke. rowFilter
@@ -8074,7 +8080,9 @@ document.getElementById('clearFilterBtn').addEventListener('click', () => {
   const mediaBtns  = Array.from(document.querySelectorAll('#fbMediaBar  [data-media]'));
   const orientBtns = Array.from(document.querySelectorAll('#fbOrientBar [data-orient]'));
   const sourceBtns = Array.from(document.querySelectorAll('#fbSourceBar [data-source]'));
+  const dlBtns     = Array.from(document.querySelectorAll('#fbDlBar [data-dl]'));
   function paintToggles() {
+    dlBtns.forEach(b => b.classList.toggle('on', dl === b.dataset.dl));
     mediaBtns.forEach(b  => b.classList.toggle('on', media.includes(b.dataset.media)));
     orientBtns.forEach(b => b.classList.toggle('on', orient.includes(b.dataset.orient)));
     sourceBtns.forEach(b => b.classList.toggle('on', source.includes(b.dataset.source)));
@@ -8089,6 +8097,10 @@ document.getElementById('clearFilterBtn').addEventListener('click', () => {
   mediaBtns.forEach(b  => wireToggle(b, media,  b.dataset.media));
   orientBtns.forEach(b => wireToggle(b, orient, b.dataset.orient));
   sourceBtns.forEach(b => wireToggle(b, source, b.dataset.source));
+  dlBtns.forEach(b => b.addEventListener('click', () => {
+    dl = dl === b.dataset.dl ? '' : b.dataset.dl;
+    paintToggles(); applyLive();
+  }));
 
   // ── (dev0585) ltype toggle pills — built from the values actually present in
   // the data (plus 'none' for blank), rebuilt each time the bar opens so new
@@ -8313,7 +8325,7 @@ document.getElementById('clearFilterBtn').addEventListener('click', () => {
   // Buttons
   clearBtn.addEventListener('click', () => {
     chips = []; Object.keys(text).forEach(k => text[k] = '');
-    media.length = 0; orient.length = 0; source.length = 0; ltype.length = 0;   // mutate in place — toggle handlers hold these refs
+    media.length = 0; orient.length = 0; source.length = 0; ltype.length = 0; dl = '';   // mutate in place — toggle handlers hold these refs
     ['fbTagInput','fbAuthor','fbTitle','fbLink','fbFtext','fbUid','fbAnywhere'].forEach(id => {
       const el = document.getElementById(id); if (el) el.value = '';
     });
@@ -8378,7 +8390,7 @@ document.getElementById('clearFilterBtn').addEventListener('click', () => {
 
   // Public API — called by F hotkey (vp.js) and Shift-F
   window.openFilterBar = function () {
-    media.length = 0; orient.length = 0; source.length = 0; ltype.length = 0;   // reset toggles (refilled below if composite)
+    media.length = 0; orient.length = 0; source.length = 0; ltype.length = 0; dl = '';   // reset toggles (refilled below if composite)
     if (rowFilter && rowFilter.composite) {
       // Restore full composite filter state
       chips = (rowFilter.tags || []).slice();
@@ -8387,6 +8399,7 @@ document.getElementById('clearFilterBtn').addEventListener('click', () => {
       (rowFilter.orient || []).forEach(v => orient.push(v));
       (rowFilter.source || []).forEach(v => source.push(v));
       (rowFilter.ltype  || []).forEach(v => ltype.push(v));
+      dl = rowFilter.dl || '';
       document.getElementById('fbAuthor').value  = text.VidAuthor || '';
       document.getElementById('fbTitle').value   = text.VidTitle  || '';
       document.getElementById('fbLink').value    = text.link      || '';
