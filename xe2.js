@@ -1199,6 +1199,7 @@
     if (_saveTimer && _api && _row && !_lossHold) { try { doSave(); } catch (e) {} }
     clearTimeout(_saveTimer); _saveTimer = null;
     _dirty = false; _wrote = false; _lossHold = false;
+    _parked = false;   // (dev1455)
     if (_api) { try { _api.editor.destroy(); } catch (e) {} _api = null; }
     var ov = document.getElementById('xe2Overlay'); if (ov) ov.remove();
     var st = document.getElementById('xe2Styles'); if (st) st.remove();
@@ -3158,6 +3159,115 @@
     editor.view.focus();   // not commands.focus(): that scrolls to the cursor
   }
 
+  // (dev1455) Tag chip: the SELECTED words become a tag on the row being edited.
+  //   - A name the Dictionary has (label, common name, alias, former name): the tag
+  //     is added, with a short note at the lower right. Already on the row: the note
+  //     says "tag already there" and nothing changes.
+  //   - A new name: the tag is made and added, and D opens on it with Check taxonomy
+  //     running (WoRMS first, then GBIF, which is the one that knows land plants),
+  //     for Phil to review. Nothing of the look-up is applied unasked: Apply All
+  //     stays his click, as with d on T.
+  // D sits at z-index 29500 and this editor at 35000, so the editor is put aside
+  // while D is up (hidden, its keys off, and the marker the hotkey gates and D's own
+  // Esc read is renamed). It comes back when D closes (window._dictAfterClose in
+  // tags.js), with its cursor, selection and Undo steps as they were.
+  var _parked = false;
+  function _cornerNote(msg) {
+    if (typeof window.toast === 'function') window.toast(msg, 2200, { corner: true });
+  }
+  function _parkForDict() {
+    var ov = document.getElementById('xe2Overlay');
+    if (!ov || _parked) return false;
+    _parked = true;
+    var mark = ov.querySelector('#textEditorOverlay');
+    if (mark) mark.id = 'xe2ParkedMark';
+    ov.style.display = 'none';
+    return true;
+  }
+  function _unpark() {
+    if (!_parked) return;
+    _parked = false;
+    var ov = document.getElementById('xe2Overlay');
+    if (!ov) return;
+    var mark = ov.querySelector('#xe2ParkedMark');
+    if (mark) mark.id = 'textEditorOverlay';
+    ov.style.display = 'flex';
+    _dockRefresh();   // a merge or a CHILDREN click in D may have changed the row's tags
+    // After core.js has put T's focus back (30 ms after D closes).
+    setTimeout(function () {
+      try { if (_api && _api.editor && document.getElementById('xe2Overlay')) _api.editor.view.focus(); } catch (e) {}
+    }, 80);
+  }
+  // The Annotate dock beside the editor lists this row's tags: draw it again.
+  function _dockRefresh() {
+    try {
+      var dock = document.getElementById('browseOverlay');
+      if (!dock || dock.style.display !== 'flex' || !_row) return;
+      if (typeof brShow !== 'function' || typeof _brRows === 'undefined' || typeof _brIdx === 'undefined'
+          || typeof data === 'undefined') return;
+      if (data[_brRows[_brIdx]] === _row) brShow(_brIdx);
+    } catch (e) {}
+  }
+  function tagFromSelection(editor) {
+    var L = window.tagsLib;
+    if (!L || typeof L.resolve !== 'function' || typeof L.createTag !== 'function') {
+      _cornerNote('The tag dictionary did not load'); return;
+    }
+    // Only a row of T has tags: not a config cell (c.json), not a tag's own text.
+    if (_ext || _field !== 'ftext' || !_row || (_row.UID === undefined && _row.gname !== undefined)) {
+      _cornerNote('No tags here: this text is not a row of T'); return;
+    }
+    var sel = editor.state.selection;
+    var text = sel.empty ? '' : editor.state.doc.textBetween(sel.from, sel.to, ' ', ' ');
+    var EDGE = '[\\s.,;:!?()\\[\\]{}"\'\\u2018\\u2019\\u201c\\u201d\\u2013\\u2014-]+';
+    text = String(text || '').replace(/[\u00a0\u200b]/g, ' ').replace(/\s+/g, ' ')
+      .replace(new RegExp('^' + EDGE + '|' + EDGE + '$', 'g'), '');
+    if (!text) { _cornerNote('Select the words for the tag first'); return; }
+    if (text.length > 60 || text.split(' ').length > 6) { _cornerNote('Too long for a tag: select the name only'); return; }
+
+    if (!Array.isArray(_row.tags)) _row.tags = [];
+    var id = L.resolve(text), isNew = false;
+    if (!id) {
+      var made = null;
+      try { made = L.createTag({ label: text }); } catch (e) { made = null; }
+      if (made && made.ok) { id = made.id; isNew = true; }
+      else {
+        // The words spell the id of a tag whose label now reads otherwise.
+        var m = /^id exists: (.+)$/.exec((made && made.err) || '');
+        if (m && typeof L.has === 'function' && L.has(m[1])) id = m[1];
+        else { _cornerNote('Could not make the tag' + (made && made.err ? ': ' + made.err : '')); return; }
+      }
+    }
+    if (_row.tags.indexOf(id) >= 0) {
+      _cornerNote('tag already there');
+      editor.view.focus();
+      return;
+    }
+    _row.tags.push(id);
+    _row.DateModified = nowIso();
+    _persistRow();
+    _dockRefresh();
+    var label = (typeof L.labelFor === 'function' && L.labelFor(id)) || text;
+
+    if (!isNew) {
+      _cornerNote('Tag added: ' + label);
+      editor.view.focus();
+      return;
+    }
+    // A new entry: D, with the look-up running, for review.
+    var openD = window.openDictCheckTag || window.openDictForTag;
+    if (typeof openD !== 'function') { _cornerNote('New tag added: ' + label); return; }
+    _parkForDict();
+    window._dictAfterClose = _unpark;
+    window._dictFromRow = { row: _row, tagId: id };   // as d on T: a CHILDREN click in D changes this row's tag
+    try { openD(id); } catch (e) { console.warn('[xe2] could not open D', e); }
+    if (!document.getElementById('dictOverlay')) {
+      window._dictAfterClose = null;
+      _unpark();
+      _cornerNote('New tag added: ' + label);
+    }
+  }
+
   // (dev1358) THE CURSOR. The browser's own bar is 1px with no way to widen it
   // (caret-shape only offers bar / block / underscore, and block sits ON a
   // letter), so this draws a steady 2px one between the letters and hides the
@@ -3300,6 +3410,8 @@
       // (dev1308)
       ['&#127916;', 'ControlOverlay command (Alt+V) — for a VIDEO row: pick a command by its number (overlay during the video, overlay at the end, choices at the end, opening popup, named texts, TextArrow), fill in its parts, Enter writes the line (when, type, referent: f321-602 overlay 3272) under the line the cursor is on. With the cursor ON a command line it opens that line to change it.', function (e) { _openVideoCmd(e); }],
       ['&#128203;T', 'Paste as PLAIN TEXT - the words only, no avatars, pictures, colours or web-page styling', function (e) { pastePlainText(e); }],
+      // (dev1455)
+      ['&#127991; Tag', 'Tag this row with the SELECTED words. A name the Dictionary already has is added at once, with a short note at the lower right ("tag already there" when the row has it). A new name is made a tag, added, and the Dictionary opens on it with Check taxonomy running (WoRMS, then GBIF) for you to review; Esc there brings you back to this text.', function (e) { tagFromSelection(e); }],
       ['&#8856; HideLine', 'Hide just the line the cursor is on — no selection needed. It stays here, faded red, as a note; everything after it still shows. TOGGLE: cursor on a hidden line and click again. Alt+X does the same.', function (e) { hideLine(e); }],
       ['&#8856; HideSection', 'Hide the SELECTED lines from the rendered slide — they stay here, faded red, as notes. Everything after them still shows. TOGGLE: put the cursor inside a hidden block and click again to un-hide it.', function (e) { toggleHide(e); }],
       ['&#8856; HideFromHere', 'Hide everything BELOW this point from the rendered slide — it stays here, red-tinted, as notes. Click on the last line that should still show. TOGGLE: cursor on the red line and click again to remove it.', function (e) { insertCutLine(e); }],
@@ -3441,6 +3553,8 @@
   function _onKeydown(e) {
     var ov = document.getElementById('xe2Overlay');
     if (!ov) return;
+    // (dev1455) Put aside while D is up (the Tag chip): D owns every key, Esc too.
+    if (_parked) return;
     // (dev0626) Xs on top owns the keys (Esc must close Xs, not this editor;
     // Alt+S must not re-open a second preview). This handler registered before
     // Xs's, so without the guard Esc closed BOTH layers at once.
@@ -3835,6 +3949,8 @@
     // V./C. → deep-link mapping can be exercised without driving a prompt().
     _setLink: setLink,
     _stripHighlights: stripHighlights,   // (dev1358)
+    _tagFromSelection: tagFromSelection,   // (dev1455) for the headless check
+    _isParked: function () { return _parked; },
     _insertCite: insertCite,
     _salLinkHref: _salLinkHref,
     _salLinkShorthand: _salLinkShorthand,

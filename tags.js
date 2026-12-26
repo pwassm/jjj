@@ -4419,6 +4419,10 @@
 
   window.closeDictionary = function () {
     window._dictFromRow = null;   // (dev1447) the row d was pressed on
+    // (dev1455) One caller may ask to be told, once, that D has gone: Xe's Tag chip
+    // puts the editor aside while D is up and brings it back from here (xe2.js).
+    const afterClose = window._dictAfterClose;
+    window._dictAfterClose = null;
     if (dictOverlay) {
       // Persist UI state so a return trip lands the user in the same spot
       if (dictOverlay._snapshot) {
@@ -4432,6 +4436,9 @@
       }
       dictOverlay.remove();
       dictOverlay = null;
+    }
+    if (typeof afterClose === 'function') {
+      try { afterClose(); } catch (e) { console.warn('dict after-close failed:', e); }
     }
   };
 

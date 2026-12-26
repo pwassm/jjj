@@ -9410,6 +9410,9 @@ async function _wantLinksInner() {
     // (dev1390) Say where the text was copied from: VidAuthor on T (Google AI,
     // Perplexity, or the site's name) and a small last line in the text.
     const src = await _salPasteSource(prep);
+    // (dev1455) No yellow highlight in a paste from Google, also when the answer
+    // carried none of Google's links and is known only by where it was copied from.
+    if (/^Google/.test(src.name || '')) ftext = ftext.replace(/<\/?mark\b[^>]*>/gi, '');
     // (dev1433) A paste from a site that a local dev file knows how to turn into a
     // finished row is handed to that file first; it answers ok when the row is made.
     // Without the file, or with any other answer, the paste is added as before.
@@ -10575,6 +10578,15 @@ function _salGoogleAiTidy(body, force) {
   const kg = as.filter(a => { const h = a.getAttribute('href') || ''; return G.test(h) && /\/search\?[^#]*kgmid=/i.test(h); });
   const go = as.some(a => { const h = a.getAttribute('href') || ''; return G.test(h) && /\/goto\?/i.test(h); });
   if (!force && !kg.length && !go) return false;
+  // (dev1455) Google marks one phrase of its answer in yellow. Phil: take it out.
+  // Only here, where the paste is known to be Google's own answer: a piece of one
+  // of Phil's own pages never gets this far and keeps the highlights he made.
+  body.querySelectorAll('mark').forEach(m => {
+    const p = m.parentNode;
+    if (!p) return;
+    while (m.firstChild) p.insertBefore(m.firstChild, m);
+    p.removeChild(m);
+  });
   kg.forEach(a => {
     a.querySelectorAll('u').forEach(u => { while (u.firstChild) u.parentNode.insertBefore(u.firstChild, u); u.remove(); });
     const p = a.parentNode;
@@ -13591,7 +13603,12 @@ function toast(msg, ms, opts) {
   // (dev0351) Optional positioning. Default = the screen-centered CSS. With
   // opts.aboveEl, sit ~30px above that element's TOP edge, horizontally centered
   // on it (the G size/zoom toasts use this so they don't cover the grid middle).
-  if (opts && opts.atXY) {
+  t.style.right = '';
+  if (opts && opts.corner) {
+    // (dev1455) A short note at the lower right, clear of the version and UID badges.
+    t.style.left = 'auto'; t.style.right = '14px'; t.style.top = 'auto'; t.style.bottom = '44px';
+    t.style.transform = 'none';
+  } else if (opts && opts.atXY) {
     // (dev0373) Position the toast at a specific point (e.g. under the mouse / on the
     // grid cell just clicked), centered just above it and clamped into the viewport.
     t.style.left = Math.max(70, Math.min(window.innerWidth - 70, opts.atXY.x)) + 'px';
