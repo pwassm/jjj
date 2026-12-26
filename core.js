@@ -1284,12 +1284,24 @@ function _mlCreditOnly(row) {
 function _mlIsPrivate(row) {
   return [].concat(row.tags || []).join(',').split(',').some(x => x.trim().toLowerCase() === 'vimeoprivate');
 }
+// (dev1457) The DL column is not named in the public copy's table settings either.
+function _mlPublicMeta(m) {
+  const c = Object.assign({}, m);
+  if (Array.isArray(c._salColOrder)) c._salColOrder = c._salColOrder.filter(k => k !== 'DL');
+  for (const k of ['_salColWidths', '_salHidden']) {
+    if (Array.isArray(c[k])) c[k] = c[k].filter(x => x !== 'DL');
+    else if (c[k] && typeof c[k] === 'object' && 'DL' in c[k]) { c[k] = Object.assign({}, c[k]); delete c[k].DL; }
+  }
+  return c;
+}
 function _mlPublicRows(rows, gridUids, plusUids) {
   return rows.map(r => {
-    if (!r || r._salMeta) return r;
+    if (r && r._salMeta) return _mlPublicMeta(r);
+    if (!r) return r;
     if (_mlIsPrivate(r)) return { UID: r.UID, link: '', show: '0', tags: [], ftext: '' };
     // (dev1245) Ig (a photographer's Instagram name) is local-only: never published.
-    if (r.Ig !== undefined) { r = Object.assign({}, r); delete r.Ig; }
+    // (dev1457) DL: a local-only column too.
+    if (r.Ig !== undefined || r.DL !== undefined) { r = Object.assign({}, r); delete r.Ig; delete r.DL; }
     if (typeof r.ftext !== 'string' || !r.ftext) return r;
     if (_mlFtextRoute(r, gridUids, plusUids)) return r;
     const c = Object.assign({}, r);

@@ -11269,9 +11269,117 @@
     "id": "pelagia-noctiluca",
     "label": "Pelagia noctiluca",
     "kind": "taxon",
-    "parents": [],
+    "parents": [
+      "pelagia"
+    ],
     "aliases": [],
     "rank": "species",
-    "authority": "(Forsskål, 1775)"
+    "authority": "(Forsskål, 1775)",
+    "common": "mauve stinger",
+    "formerly": [
+      "Medusa noctiluca",
+      "Medusa perla",
+      "Pelagia neglecta",
+      "Pelagia parthenopensis",
+      "Pelagia perla",
+      "Pelagia purpuroviolacea",
+      "Pelagia rosacea"
+    ]
+  },
+  {
+    "id": "pelagia",
+    "label": "Pelagia",
+    "kind": "taxon",
+    "parents": [
+      "pelagiidae"
+    ],
+    "aliases": [],
+    "rank": "genus"
+  },
+  {
+    "id": "gorgonocephalus-eucnemis",
+    "label": "Gorgonocephalus eucnemis",
+    "kind": "taxon",
+    "parents": [
+      "gorgonocephalus"
+    ],
+    "aliases": [],
+    "rank": "species",
+    "authority": "(Müller & Troschel, 1842)",
+    "common": "common basket star",
+    "formerly": [
+      "Astrophyton caryi",
+      "Astrophyton eucnemis",
+      "Astrophyton malmgreni",
+      "Astrophyton stimpsoni",
+      "Gorgonocephalus caryi",
+      "Gorgonocephalus japonicus",
+      "Gorgonocephalus malmgreni",
+      "Gorgonocephalus stimpsoni"
+    ]
+  },
+  {
+    "id": "scyllaridae",
+    "label": "Scyllaridae",
+    "kind": "taxon",
+    "parents": [
+      "decapoda"
+    ],
+    "aliases": [],
+    "rank": "family"
+  },
+  {
+    "id": "scyllarides",
+    "label": "Scyllarides",
+    "kind": "taxon",
+    "parents": [
+      "scyllaridae"
+    ],
+    "aliases": [],
+    "rank": "genus"
+  },
+  {
+    "id": "scyllarides-squammosus",
+    "label": "Scyllarides squammosus",
+    "kind": "taxon",
+    "parents": [
+      "scyllarides"
+    ],
+    "aliases": [],
+    "rank": "species",
+    "authority": "(H. Milne Edwards, 1837)",
+    "formerly": [
+      "Scyllarides sieboldi",
+      "Scyllarus sieboldi",
+      "Scyllarus squammosus"
+    ],
+    "common": "slipper lobster"
+  },
+  {
+    "id": "dardanus",
+    "label": "Dardanus",
+    "kind": "taxon",
+    "parents": [
+      "diogenidae"
+    ],
+    "aliases": [],
+    "rank": "genus"
+  },
+  {
+    "id": "dardanus-crassimanus",
+    "label": "Dardanus crassimanus",
+    "kind": "taxon",
+    "parents": [
+      "dardanus"
+    ],
+    "aliases": [],
+    "rank": "species",
+    "authority": "(H. Milne Edwards, 1836)",
+    "formerly": [
+      "Pagurus crassimanus",
+      "Pagurus pavimentatus",
+      "Pagurus sculptipes"
+    ],
+    "common": "mauve-eyed hermit crab"
   }
 ]

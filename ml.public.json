@@ -1,7 +1,7 @@
 [
   {
     "_salMeta": true,
-    "_salPushTime": 1798305931129,
+    "_salPushTime": 1798308835614,
     "_salColWidths": {
       "VidRange": 123,
       "linkpage": 62,
@@ -98,8 +98,8 @@
     ],
     "_salHidden": [],
     "_salSort": {
-      "col": "UID",
-      "dir": "desc"
+      "col": "BA",
+      "dir": "asc"
     },
     "_salGsize": 3,
     "_salViews": {
@@ -621,7 +621,7 @@
       }
     },
     "_salActiveView": "lastmodtop2",
-    "_salSavedAt": 1798305931129
+    "_salSavedAt": 1798308835614
   },
   {
     "UID": "1",
@@ -22345,9 +22345,10 @@
     "link": "https://www.atlasobscura.com/articles/deep-sea-monterey-bay",
     "show": "1",
     "DateAdded": "2026-05-31 12:45:14",
-    "DateModified": "2026-06-03 00:21:44",
+    "DateModified": "2026-12-26 18:01:46",
     "tags": [
-      "mbaq"
+      "mbaq",
+      "gorgonocephalus-eucnemis"
     ],
     "ltype": "w",
     "ftextSize": "26152",
@@ -22360,7 +22361,7 @@
     "ttxt": "",
     "Mode": "X",
     "UOD": "",
-    "DictSize": "0",
+    "DictSize": "467",
     "ftext": ""
   },
   {
@@ -37040,8 +37041,10 @@
     "link": "https://vimeo.com/15443064",
     "show": "1",
     "DateAdded": "2026-07-06 02:21:22",
-    "DateModified": "2026-07-06 02:21:26",
-    "tags": [],
+    "DateModified": "2026-12-26 17:57:45",
+    "tags": [
+      "pelagia-noctiluca"
+    ],
     "Mute": "0",
     "ftextSize": "856",
     "FtextJunk": "9",
@@ -37050,8 +37053,9 @@
     "Mode": "L",
     "cell": "",
     "UOD": "",
-    "DictSize": "0",
-    "ftext": ""
+    "DictSize": "417",
+    "ftext": "",
+    "FTLsaved": "9"
   },
   {
     "UID": "1587",
@@ -66645,12 +66649,14 @@
     "link": "https://live.staticflickr.com/7291/16412670551_41799960f7_o.jpg",
     "show": "1",
     "DateAdded": "2026-11-30 07:44:05",
-    "DateModified": "2026-11-30 07:44:06",
-    "tags": [],
+    "DateModified": "2026-12-26 18:13:55",
+    "tags": [
+      "dardanus-crassimanus"
+    ],
     "VidRange": "i",
     "ftextSize": "376",
     "FtextJunk": "0",
-    "DictSize": "0",
+    "DictSize": "343",
     "linkpage": "https://www.flickr.com/photos/johnwturnbull/16412670551/",
     "VidTitle": "Ol' mauve eyes (not black) - ID correction - Dardanus crassimanus #marineexplorer",
     "VidAuthor": "John Turnbull",
@@ -77251,7 +77257,7 @@
     ],
     "ftextSize": "6115",
     "FtextJunk": "3",
-    "DictSize": "0",
+    "DictSize": "417",
     "VidRange": "text",
     "VidAuthor": "Google AI",
     "VidTitle": "which juvenile lobster rides the mauve jellyfish?",
@@ -77262,15 +77268,16 @@
     "link": "",
     "show": "1",
     "DateAdded": "2026-12-19 03:16:49",
-    "DateModified": "2026-12-19 03:51:50",
+    "DateModified": "2026-12-26 17:55:46",
     "ltype": 0,
     "ftext": "",
     "tags": [
-      "perplexity"
+      "perplexity",
+      "pelagia-noctiluca"
     ],
     "ftextSize": "4572",
     "FtextJunk": "2",
-    "DictSize": "0",
+    "DictSize": "417",
     "VidAuthor": "Perplexity",
     "cell": ""
   },
@@ -77279,11 +77286,14 @@
     "link": "https://media.rnztools.nz/rnz/image/upload/s--2fGEGOMd--/t_kt-crop-16x10/w_1920/f_auto/q_auto:eco/4LH8VCR_BreamBay_IreneMiddleton1_jpg#.jpg",
     "show": "1",
     "DateAdded": "2026-12-19 03:24:06",
-    "DateModified": "2026-12-19 03:51:50",
-    "tags": [],
-    "ftextSize": "0",
+    "DateModified": "2026-12-26 18:04:55",
+    "tags": [
+      "pelagia-noctiluca",
+      "scyllarides-squammosus"
+    ],
+    "ftextSize": "75",
     "FtextJunk": "0",
-    "DictSize": "0",
+    "DictSize": "417",
     "ftext": "",
     "linkpage": "https://www.rnz.co.nz/news/science-and-technology/502506/in-photos-jellyfish-lobster-larvae-and-soft-coral-images-captured-by-niwa-scientists",
     "VidRange": "i",
