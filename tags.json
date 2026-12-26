@@ -4526,16 +4526,28 @@
   },
   {
     "id": "vibrio-paxillifer",
-    "label": "Vibrio paxillifer",
+    "label": "Bacillaria paxillifera",
     "kind": "taxon",
     "parents": [
-      "vibrio"
+      "bacillaria"
     ],
     "aliases": [
       "Bacillaria paxillifer"
     ],
     "rank": "species",
-    "common": "Bacillaria paxiliver"
+    "common": "carpenter's rule diatom",
+    "authority": "(O.F.Müller) T.Marsson, 1901",
+    "formerly": [
+      "Vibrio paxillifer",
+      "Bacillaria paradoxa",
+      "Diatoma paxilliferum",
+      "Homoeocladia paxillifer",
+      "Nitzschia paradoxa",
+      "Nitzschia paxillifer",
+      "Oscillaria paxillifera",
+      "Oscillatoria paxillifer",
+      "Oscillatoria paxillifera"
+    ]
   },
   {
     "id": "taurine",
@@ -5415,14 +5427,22 @@
   },
   {
     "id": "rhacochilus-vacca",
-    "label": "Rhacochilus vacca",
+    "label": "Phanerodon vacca",
     "kind": "taxon",
     "parents": [
-      "rhacochilus"
+      "phanerodon"
     ],
     "aliases": [],
     "rank": "species",
-    "common": "pile perch"
+    "common": "pile perch",
+    "authority": "(Girard, 1855)",
+    "formerly": [
+      "Rhacochilus vacca",
+      "Damalichthys argyrosomus",
+      "Damalichthys vacca",
+      "Ditrema vacca",
+      "Embiotoca argyrosoma"
+    ]
   },
   {
     "id": "embiotocidae",
@@ -5757,7 +5777,10 @@
       "labridae"
     ],
     "aliases": [],
-    "rank": "genus"
+    "rank": "genus",
+    "formerly": [
+      "Oxyjulis"
+    ]
   },
   {
     "id": "halichoeres-nebulosus",
@@ -5887,27 +5910,21 @@
     "common": "garibaldi"
   },
   {
-    "id": "oxyjulis",
-    "label": "Oxyjulis",
-    "kind": "taxon",
-    "parents": [
-      "labridae"
-    ],
-    "aliases": [],
-    "rank": "genus"
-  },
-  {
     "id": "oxyjulis-californica",
-    "label": "Oxyjulis californica",
+    "label": "Halichoeres californicus",
     "kind": "taxon",
     "parents": [
-      "oxyjulis"
+      "halichoeres"
     ],
     "aliases": [
       "Oxyjulis californicus"
     ],
     "rank": "species",
-    "common": "señorita"
+    "common": "señorita",
+    "authority": "Günther, 1861",
+    "formerly": [
+      "Oxyjulis californica"
+    ]
   },
   {
     "id": "juv",
@@ -11550,5 +11567,25 @@
     "kind": "topic",
     "parents": [],
     "aliases": []
+  },
+  {
+    "id": "bacillaria",
+    "label": "Bacillaria",
+    "kind": "taxon",
+    "parents": [
+      "bacillariophyceae"
+    ],
+    "aliases": [],
+    "rank": "genus"
+  },
+  {
+    "id": "phanerodon",
+    "label": "Phanerodon",
+    "kind": "taxon",
+    "parents": [
+      "embiotocidae"
+    ],
+    "aliases": [],
+    "rank": "genus"
   }
 ]
