@@ -2040,9 +2040,25 @@ function updateDictSizes() {
 }
 
 // Master save: localStorage + disk (non-blocking)
+// (dev1461) A YouTube or Vimeo row with a blank ltype gets 'yt' / 'vimeo', so T's
+// ltype chips find them all. Done here, at every save, so each way a row comes in
+// is covered. An ltype that is set (j = single frame, v, ...) is never changed.
+function fillVideoLtypes(rows) {
+  let n = 0;
+  (rows || []).forEach(r => {
+    if (!r || r._salMeta || !r.link) return;
+    if (r.ltype != null && String(r.ltype).trim() !== '') return;
+    const l = String(r.link);
+    const v = /^https?:\/\/([\w-]+\.)?(youtube(-nocookie)?\.com|youtu\.be)\//i.test(l) ? 'yt'
+            : /^https?:\/\/([\w-]+\.)?vimeo\.com\//i.test(l) ? 'vimeo' : '';
+    if (v) { r.ltype = v; n++; }
+  });
+  return n;
+}
 function save() {
   updateFtextSizes();
   updateDictSizes();
+  fillVideoLtypes(data);
   // _salIg rows live in instagram.json and are merged in at load(); strip
   // them out of every ml.json write path so the sandbox stays excisable.
   const mlRows = data.filter(r => !(r && r._salIg));
@@ -11520,7 +11536,7 @@ async function _importBareLinks(lines, opts) {
   const nytNote  = nytRows.length ? '\n   ' + nytRows.length + ' NYT video(s): resolving direct MP4 + title...' : '';
   const tibNote  = tibRows.length ? '\n   ' + tibRows.length + ' TIB AV-Portal video(s): fetching title, author, licence...' : '';
   const webNote  = webRows.length ? '\n   ' + webRows.length + ' web URL(s) — fetching text…' : '';
-  const metaNote = newRows.some(r => !r.ltype && !_flickrPhotoId(r.link)) ? '\n   fetching metadata…' : '';
+  const metaNote = newRows.some(r => (!r.ltype || r.ltype === 'yt' || r.ltype === 'vimeo') && !_flickrPhotoId(r.link)) ? '\n   fetching metadata…' : '';
   toast(
     '✓ Added ' + added + ' bare link' + (added === 1 ? '' : 's')
     + dupNote + dupAddedNote + pasteDupNote + ytNote + flickrNote + pinNote + rdNote + nytNote + tibNote + webNote + metaNote,

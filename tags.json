@@ -71,7 +71,8 @@
     ],
     "rank": "phylum",
     "aliases": [],
-    "authority": "Lamarck, 1802 [as Annelides]"
+    "authority": "Lamarck, 1802 [as Annelides]",
+    "common": "segmented worms"
   },
   {
     "id": "arthropoda",
@@ -112,7 +113,8 @@
       "animalia"
     ],
     "rank": "phylum",
-    "aliases": []
+    "aliases": [],
+    "common": "arrow worms"
   },
   {
     "id": "chordata",
@@ -142,7 +144,8 @@
       "animalia"
     ],
     "rank": "phylum",
-    "aliases": []
+    "aliases": [],
+    "common": "comb jellies"
   },
   {
     "id": "cycliophora",
@@ -202,7 +205,8 @@
       "animalia"
     ],
     "rank": "phylum",
-    "aliases": []
+    "aliases": [],
+    "common": "jaw worms"
   },
   {
     "id": "hemichordata",
@@ -222,7 +226,8 @@
       "animalia"
     ],
     "rank": "phylum",
-    "aliases": []
+    "aliases": [],
+    "common": "mud dragons"
   },
   {
     "id": "loricifera",
@@ -282,7 +287,8 @@
       "animalia"
     ],
     "rank": "phylum",
-    "aliases": []
+    "aliases": [],
+    "common": "horsehair worms"
   },
   {
     "id": "nemertea",
@@ -292,7 +298,8 @@
       "animalia"
     ],
     "rank": "phylum",
-    "aliases": []
+    "aliases": [],
+    "common": "ribbon worms"
   },
   {
     "id": "onychophora",
@@ -322,7 +329,8 @@
       "animalia"
     ],
     "rank": "phylum",
-    "aliases": []
+    "aliases": [],
+    "common": "horseshoe worms"
   },
   {
     "id": "placozoa",
@@ -342,7 +350,8 @@
       "animalia"
     ],
     "rank": "phylum",
-    "aliases": []
+    "aliases": [],
+    "common": "flatworms"
   },
   {
     "id": "porifera",
@@ -352,7 +361,8 @@
       "animalia"
     ],
     "rank": "phylum",
-    "aliases": []
+    "aliases": [],
+    "common": "sponges"
   },
   {
     "id": "priapulida",
@@ -559,7 +569,8 @@
       "phtisica"
     ],
     "rank": "species",
-    "aliases": []
+    "aliases": [],
+    "common": "least skeleton shrimp"
   },
   {
     "id": "liropus",
@@ -579,7 +590,8 @@
       "liropus"
     ],
     "rank": "species",
-    "aliases": []
+    "aliases": [],
+    "common": "skeleton shrimp"
   },
   {
     "id": "actinopterygii",
@@ -647,7 +659,8 @@
       "pempheriformes"
     ],
     "rank": "family",
-    "aliases": []
+    "aliases": [],
+    "common": "wreckfishes"
   },
   {
     "id": "stereolepis",
@@ -706,7 +719,7 @@
     "aliases": [
       "yellowfin rockfish"
     ],
-    "common": "yellowfin rockfish"
+    "common": "yellowtail rockfish"
   },
   {
     "id": "labridae",
@@ -719,7 +732,8 @@
     "aliases": [
       "wrasses",
       "wrasse"
-    ]
+    ],
+    "common": "wrasses and parrotfishes"
   },
   {
     "id": "echinoidea",
@@ -769,7 +783,8 @@
     "aliases": [
       "sea lily",
       "crinoid"
-    ]
+    ],
+    "common": "sea lilies"
   },
   {
     "id": "holothuroidea",
@@ -821,7 +836,8 @@
       "sea star",
       "starfish",
       "leather star"
-    ]
+    ],
+    "common": "sea stars"
   },
   {
     "id": "ophiuroidea",
@@ -833,7 +849,8 @@
     "rank": "class",
     "aliases": [
       "brittle star"
-    ]
+    ],
+    "common": "brittle stars"
   },
   {
     "id": "gorgonocephalus",
@@ -870,7 +887,8 @@
     "aliases": [
       "sea anemone",
       "sea anemones"
-    ]
+    ],
+    "common": "sea anemones"
   },
   {
     "id": "urticina",
@@ -987,7 +1005,8 @@
       "octopuses",
       "octopi"
     ],
-    "authority": "Leach, 1818"
+    "authority": "Leach, 1818",
+    "common": "octopuses"
   },
   {
     "id": "polychaeta",
@@ -1544,7 +1563,8 @@
       "blenniiformes"
     ],
     "aliases": [],
-    "rank": "family"
+    "rank": "family",
+    "common": "pike-blennies, tube-blennies, and flagblennies"
   },
   {
     "id": "neoclinus",
@@ -1565,7 +1585,8 @@
       "teleostei"
     ],
     "aliases": [],
-    "rank": "order"
+    "rank": "order",
+    "common": "puffers and filefishes"
   },
   {
     "id": "tetraodontidae",
@@ -1575,7 +1596,8 @@
       "tetraodontiformes"
     ],
     "aliases": [],
-    "rank": "family"
+    "rank": "family",
+    "common": "pufferfishes"
   },
   {
     "id": "torquigener",
@@ -1687,7 +1709,8 @@
       "aves"
     ],
     "aliases": [],
-    "rank": "order"
+    "rank": "order",
+    "common": "waterfowl"
   },
   {
     "id": "anatidae",
@@ -1697,7 +1720,8 @@
       "anseriformes"
     ],
     "aliases": [],
-    "rank": "family"
+    "rank": "family",
+    "common": "ducks, geese, and swans"
   },
   {
     "id": "branta",
@@ -1917,7 +1941,8 @@
       "cetacea"
     ],
     "aliases": [],
-    "rank": "family"
+    "rank": "family",
+    "common": "bowhead and right whales"
   },
   {
     "id": "balaena",
@@ -1949,7 +1974,8 @@
       "gobiiformes"
     ],
     "aliases": [],
-    "rank": "family"
+    "rank": "family",
+    "common": "gobies"
   },
   {
     "id": "lubricogobius",
@@ -1992,7 +2018,8 @@
       "tetraodontiformes"
     ],
     "aliases": [],
-    "rank": "family"
+    "rank": "family",
+    "common": "molas"
   },
   {
     "id": "mola",
@@ -2104,7 +2131,8 @@
       "squamata"
     ],
     "aliases": [],
-    "rank": "family"
+    "rank": "family",
+    "common": "chameleons"
   },
   {
     "id": "bradypodion",
@@ -2298,7 +2326,7 @@
       "Enhydra lutis"
     ],
     "rank": "species",
-    "common": "southern sea otter"
+    "common": "sea otter"
   },
   {
     "id": "mbaq",
@@ -2355,7 +2383,8 @@
       "vampyrellida"
     ],
     "aliases": [],
-    "rank": "family"
+    "rank": "family",
+    "common": "vampire amoebae"
   },
   {
     "id": "vampyrella",
@@ -2406,7 +2435,8 @@
       "cetacea"
     ],
     "aliases": [],
-    "rank": "family"
+    "rank": "family",
+    "common": "rorquals"
   },
   {
     "id": "megaptera",
@@ -2448,7 +2478,8 @@
       "cetacea"
     ],
     "aliases": [],
-    "rank": "family"
+    "rank": "family",
+    "common": "oceanic dolphins"
   },
   {
     "id": "orcinus",
@@ -2480,7 +2511,8 @@
       "gastropoda"
     ],
     "aliases": [],
-    "rank": "order"
+    "rank": "order",
+    "common": "sea hares and Akera snails"
   },
   {
     "id": "aplysiidae",
@@ -2576,7 +2608,8 @@
       "hydrozoa"
     ],
     "aliases": [],
-    "rank": "order"
+    "rank": "order",
+    "common": "athecate hydroids"
   },
   {
     "id": "porpitidae",
@@ -2641,7 +2674,8 @@
       "gastropoda"
     ],
     "aliases": [],
-    "rank": "order"
+    "rank": "order",
+    "common": "sea butterflies"
   },
   {
     "id": "clionidae",
@@ -2714,7 +2748,7 @@
     ],
     "aliases": [],
     "rank": "family",
-    "common": "anglerfishes"
+    "common": "frogfishes"
   },
   {
     "id": "lophiiformes",
@@ -2724,7 +2758,8 @@
       "teleostei"
     ],
     "aliases": [],
-    "rank": "order"
+    "rank": "order",
+    "common": "anglerfishes"
   },
   {
     "id": "ambush-predator",
@@ -2752,7 +2787,8 @@
       "cetacea"
     ],
     "aliases": [],
-    "rank": "family"
+    "rank": "family",
+    "common": "true sperm whales"
   },
   {
     "id": "physeter",
@@ -2936,7 +2972,8 @@
       "trochida"
     ],
     "aliases": [],
-    "rank": "family"
+    "rank": "family",
+    "common": "turban snails"
   },
   {
     "id": "lithopoma",
@@ -3023,7 +3060,8 @@
       "octopoda"
     ],
     "aliases": [],
-    "rank": "family"
+    "rank": "family",
+    "common": "typical octopuses"
   },
   {
     "id": "thaumoctopus",
@@ -3130,7 +3168,8 @@
       "sabellida"
     ],
     "aliases": [],
-    "rank": "family"
+    "rank": "family",
+    "common": "beard worms"
   },
   {
     "id": "riftia-pachyptila",
@@ -3247,7 +3286,8 @@
       "anthozoa"
     ],
     "aliases": [],
-    "rank": "order"
+    "rank": "order",
+    "common": "stony corals"
   },
   {
     "id": "merulinidae",
@@ -3483,7 +3523,8 @@
       "tentaculata"
     ],
     "aliases": [],
-    "rank": "order"
+    "rank": "order",
+    "common": "lobate comb jellies"
   },
   {
     "id": "lampoctenidae",
@@ -3660,7 +3701,8 @@
       "decapoda"
     ],
     "aliases": [],
-    "rank": "superfamily"
+    "rank": "superfamily",
+    "common": "hermit crabs"
   },
   {
     "id": "longevity",
@@ -3695,7 +3737,8 @@
       "chordata"
     ],
     "aliases": [],
-    "rank": "class"
+    "rank": "class",
+    "common": "sharks and rays"
   },
   {
     "id": "myliobatiformes",
@@ -3705,7 +3748,8 @@
       "elasmobranchii"
     ],
     "aliases": [],
-    "rank": "order"
+    "rank": "order",
+    "common": "stingrays"
   },
   {
     "id": "myliobatidae",
@@ -3715,7 +3759,8 @@
       "myliobatiformes"
     ],
     "aliases": [],
-    "rank": "family"
+    "rank": "family",
+    "common": "eagle rays"
   },
   {
     "id": "remora",
@@ -3735,7 +3780,8 @@
       "carangiformes"
     ],
     "aliases": [],
-    "rank": "family"
+    "rank": "family",
+    "common": "remoras"
   },
   {
     "id": "remora-remora",
@@ -3756,7 +3802,8 @@
       "teleostei"
     ],
     "aliases": [],
-    "rank": "order"
+    "rank": "order",
+    "common": "true eels"
   },
   {
     "id": "nemichthyidae",
@@ -3790,7 +3837,8 @@
       "sepiida"
     ],
     "aliases": [],
-    "rank": "family"
+    "rank": "family",
+    "common": "cuttlefishes"
   },
   {
     "id": "ascarosepion",
@@ -3835,7 +3883,7 @@
       "Sepia pharaonis"
     ],
     "rank": "species",
-    "common": "pharoh cuttlefish"
+    "common": "pharaoh cuttlefish"
   },
   {
     "id": "hypsibius-exemplaris",
@@ -3856,7 +3904,8 @@
       "tardigrada"
     ],
     "aliases": [],
-    "rank": "class"
+    "rank": "class",
+    "common": "smooth-bodied tardigrades"
   },
   {
     "id": "parachela",
@@ -3936,7 +3985,8 @@
       "tardigrada"
     ],
     "aliases": [],
-    "rank": "class"
+    "rank": "class",
+    "common": "rough-bodied tardigrades"
   },
   {
     "id": "echiniscoidea",
@@ -4033,7 +4083,8 @@
     ],
     "aliases": [],
     "rank": "family",
-    "authority": "Ortmann, 1892"
+    "authority": "Ortmann, 1892",
+    "common": "left-handed hermit crabs"
   },
   {
     "id": "calcinus",
@@ -4076,7 +4127,8 @@
       "bivalvia"
     ],
     "aliases": [],
-    "rank": "order"
+    "rank": "order",
+    "common": "file clams"
   },
   {
     "id": "limidae",
@@ -4086,7 +4138,8 @@
       "limida"
     ],
     "aliases": [],
-    "rank": "family"
+    "rank": "family",
+    "common": "file clams"
   },
   {
     "id": "ctenoides",
@@ -4128,7 +4181,8 @@
       "littorinimorpha"
     ],
     "aliases": [],
-    "rank": "family"
+    "rank": "family",
+    "common": "helmet and bonnet snails"
   },
   {
     "id": "cassis",
@@ -4192,7 +4246,8 @@
       "platyhelminthes"
     ],
     "aliases": [],
-    "rank": "class"
+    "rank": "class",
+    "common": "flatworms"
   },
   {
     "id": "pseudocerotidae",
@@ -4527,7 +4582,8 @@
       "amphibia"
     ],
     "aliases": [],
-    "rank": "order"
+    "rank": "order",
+    "common": "frogs and toads"
   },
   {
     "id": "rhinodermatidae",
@@ -4537,7 +4593,8 @@
       "anura"
     ],
     "aliases": [],
-    "rank": "family"
+    "rank": "family",
+    "common": "Darwin's frogs"
   },
   {
     "id": "rhinoderma",
@@ -4569,7 +4626,8 @@
       "polychaeta"
     ],
     "aliases": [],
-    "rank": "order"
+    "rank": "order",
+    "common": "spoonworms"
   },
   {
     "id": "bonelliidae",
@@ -4631,7 +4689,8 @@
       "aves"
     ],
     "aliases": [],
-    "rank": "order"
+    "rank": "order",
+    "common": "parrots"
   },
   {
     "id": "psittacidae",
@@ -4641,7 +4700,8 @@
       "psittaciformes"
     ],
     "aliases": [],
-    "rank": "family"
+    "rank": "family",
+    "common": "New World and African parrots"
   },
   {
     "id": "cacatua",
@@ -4704,7 +4764,8 @@
       "aves"
     ],
     "aliases": [],
-    "rank": "order"
+    "rank": "order",
+    "common": "swifts and hummingbirds"
   },
   {
     "id": "diabetes",
@@ -4731,7 +4792,8 @@
       "cetacea"
     ],
     "aliases": [],
-    "rank": "family"
+    "rank": "family",
+    "common": "narwhals and belugas"
   },
   {
     "id": "delphinapterus",
@@ -4779,7 +4841,8 @@
       "amphibia"
     ],
     "aliases": [],
-    "rank": "order"
+    "rank": "order",
+    "common": "salamanders"
   },
   {
     "id": "ambystomatidae",
@@ -4789,7 +4852,8 @@
       "caudata"
     ],
     "aliases": [],
-    "rank": "family"
+    "rank": "family",
+    "common": "mole salamanders"
   },
   {
     "id": "ambystoma",
@@ -4906,7 +4970,8 @@
       "suliformes"
     ],
     "aliases": [],
-    "rank": "family"
+    "rank": "family",
+    "common": "boobies and gannets"
   },
   {
     "id": "morus",
@@ -5006,7 +5071,8 @@
       "perciformes"
     ],
     "aliases": [],
-    "rank": "family"
+    "rank": "family",
+    "common": "scorpionfishes"
   },
   {
     "id": "rhinopias",
@@ -5040,7 +5106,8 @@
       "selachii"
     ],
     "aliases": [],
-    "rank": "order"
+    "rank": "order",
+    "common": "carpet sharks"
   },
   {
     "id": "orectolobidae",
@@ -5050,7 +5117,8 @@
       "orectolobiformes"
     ],
     "aliases": [],
-    "rank": "family"
+    "rank": "family",
+    "common": "wobbegongs"
   },
   {
     "id": "orectolobus",
@@ -5148,7 +5216,8 @@
       "cnidaria"
     ],
     "aliases": [],
-    "rank": "class"
+    "rank": "class",
+    "common": "true jellies"
   },
   {
     "id": "semaeostomeae",
@@ -5158,7 +5227,8 @@
       "scyphozoa"
     ],
     "aliases": [],
-    "rank": "order"
+    "rank": "order",
+    "common": "flag-mouth jellies"
   },
   {
     "id": "ulmaridae",
@@ -5271,7 +5341,8 @@
       "decapoda"
     ],
     "aliases": [],
-    "rank": "family"
+    "rank": "family",
+    "common": "round crabs"
   },
   {
     "id": "lybia",
@@ -5304,7 +5375,8 @@
       "eupercaria-incertae-sedis1"
     ],
     "aliases": [],
-    "rank": "family"
+    "rank": "family",
+    "common": "grunts"
   },
   {
     "id": "anisotremus",
@@ -5360,7 +5432,8 @@
       "perciformes"
     ],
     "aliases": [],
-    "rank": "family"
+    "rank": "family",
+    "common": "surfperches"
   },
   {
     "id": "rhacochilus",
@@ -5455,7 +5528,8 @@
       "syngnathiformes"
     ],
     "aliases": [],
-    "rank": "family"
+    "rank": "family",
+    "common": "pipefishes, seahorses, and seadragons"
   },
   {
     "id": "hippocampus-bargibanti",
@@ -5466,7 +5540,7 @@
     ],
     "aliases": [],
     "rank": "species",
-    "common": "Bargibant's Seahorse pygmy seahorse"
+    "common": "Bargibant's seahorse, pygmy seahorse"
   },
   {
     "id": "syngnathiformes",
@@ -5595,7 +5669,8 @@
       "octopoda"
     ],
     "aliases": [],
-    "rank": "family"
+    "rank": "family",
+    "common": "seven-armed octopuses"
   },
   {
     "id": "haliphron",
@@ -5633,7 +5708,8 @@
       "scombriformes"
     ],
     "aliases": [],
-    "rank": "family"
+    "rank": "family",
+    "common": "manefishes"
   },
   {
     "id": "caristius",
@@ -5783,7 +5859,8 @@
       "perciformes"
     ],
     "aliases": [],
-    "rank": "family"
+    "rank": "family",
+    "common": "damselfishes"
   },
   {
     "id": "hypsypops",
@@ -5865,7 +5942,8 @@
       "ochrophyta"
     ],
     "aliases": [],
-    "rank": "class"
+    "rank": "class",
+    "common": "brown algae"
   },
   {
     "id": "laminariales",
@@ -5875,7 +5953,8 @@
       "phaeophyceae"
     ],
     "aliases": [],
-    "rank": "order"
+    "rank": "order",
+    "common": "kelps"
   },
   {
     "id": "laminariaceae",
@@ -5927,7 +6006,8 @@
       "octopoda"
     ],
     "aliases": [],
-    "rank": "family"
+    "rank": "family",
+    "common": "giant, muse, and rough octopuses"
   },
   {
     "id": "enteroctopus",
@@ -6042,7 +6122,8 @@
       "aves"
     ],
     "aliases": [],
-    "rank": "order"
+    "rank": "order",
+    "common": "tubenoses"
   },
   {
     "id": "diomedeidae",
@@ -6052,7 +6133,8 @@
       "procellariiformes"
     ],
     "aliases": [],
-    "rank": "family"
+    "rank": "family",
+    "common": "albatrosses"
   },
   {
     "id": "phoebastria",
@@ -6074,7 +6156,7 @@
     ],
     "aliases": [],
     "rank": "species",
-    "common": "albatross"
+    "common": "Laysan albatross"
   },
   {
     "id": "phalaropus",
@@ -6085,7 +6167,7 @@
     ],
     "aliases": [],
     "rank": "genus",
-    "common": "phalalarope"
+    "common": "phalarope"
   },
   {
     "id": "photo-contest",
@@ -6117,7 +6199,7 @@
     ],
     "aliases": [],
     "rank": "species",
-    "common": "green jacaranda"
+    "common": "green jararaca"
   },
   {
     "id": "viperidae",
@@ -6127,7 +6209,8 @@
       "squamata"
     ],
     "aliases": [],
-    "rank": "family"
+    "rank": "family",
+    "common": "vipers"
   },
   {
     "id": "bothrops",
@@ -6169,7 +6252,8 @@
       "charadriiformes"
     ],
     "aliases": [],
-    "rank": "family"
+    "rank": "family",
+    "common": "sandpipers"
   },
   {
     "id": "jazz",
@@ -6234,7 +6318,8 @@
       "lophiiformes"
     ],
     "aliases": [],
-    "rank": "family"
+    "rank": "family",
+    "common": "sea toads"
   },
   {
     "id": "psoas",
@@ -6690,7 +6775,8 @@
       "caprimulgiformes"
     ],
     "aliases": [],
-    "rank": "family"
+    "rank": "family",
+    "common": "potoos"
   },
   {
     "id": "nyctibius",
@@ -6711,7 +6797,8 @@
       "aves"
     ],
     "aliases": [],
-    "rank": "order"
+    "rank": "order",
+    "common": "potoos"
   },
   {
     "id": "nyctibius-grandis",
@@ -6759,7 +6846,8 @@
     ],
     "aliases": [],
     "rank": "family",
-    "authority": "Rafinesque, 1815"
+    "authority": "Rafinesque, 1815",
+    "common": "snapping shrimps"
   },
   {
     "id": "synalpheus",
@@ -6791,7 +6879,8 @@
       "elasmobranchii"
     ],
     "aliases": [],
-    "rank": "order"
+    "rank": "order",
+    "common": "electric rays"
   },
   {
     "id": "torpedinidae",
@@ -6905,7 +6994,8 @@
       "gastropoda"
     ],
     "aliases": [],
-    "rank": "order"
+    "rank": "order",
+    "common": "common land snails and slugs"
   },
   {
     "id": "vertiginidae",
@@ -6915,7 +7005,8 @@
       "stylommatophora"
     ],
     "aliases": [],
-    "rank": "family"
+    "rank": "family",
+    "common": "whorl snails"
   },
   {
     "id": "vertigo",
@@ -6950,7 +7041,7 @@
     ],
     "aliases": [],
     "rank": "species",
-    "common": "Asian sheephead wrass, kobudai"
+    "common": "Asian sheepshead wrasse, kobudai"
   },
   {
     "id": "eupercaria-incertae-sedis",
@@ -6970,7 +7061,8 @@
       "elasmobranchii"
     ],
     "aliases": [],
-    "rank": "order"
+    "rank": "order",
+    "common": "shovelnose rays"
   },
   {
     "id": "rhinidae",
@@ -6980,7 +7072,8 @@
       "rhinopristiformes"
     ],
     "aliases": [],
-    "rank": "family"
+    "rank": "family",
+    "common": "wedgefishes"
   },
   {
     "id": "rhina",
@@ -7064,7 +7157,8 @@
       "dactylopteriformes"
     ],
     "aliases": [],
-    "rank": "family"
+    "rank": "family",
+    "common": "seamoths"
   },
   {
     "id": "eurypegasus",
@@ -7085,7 +7179,7 @@
     ],
     "aliases": [],
     "rank": "species",
-    "common": "longtail seamouth"
+    "common": "longtail seamoth"
   },
   {
     "id": "pegasus",
@@ -7243,7 +7337,8 @@
       "paxillosida"
     ],
     "aliases": [],
-    "rank": "family"
+    "rank": "family",
+    "common": "comb stars"
   },
   {
     "id": "astropecten",
@@ -7354,7 +7449,8 @@
       "rodentia"
     ],
     "aliases": [],
-    "rank": "family"
+    "rank": "family",
+    "common": "African molerats"
   },
   {
     "id": "heterocephalus",
@@ -7452,7 +7548,8 @@
       "perciformes"
     ],
     "aliases": [],
-    "rank": "family"
+    "rank": "family",
+    "common": "sailfin sculpins"
   },
   {
     "id": "nautichthys",
@@ -7536,7 +7633,8 @@
       "teleostei"
     ],
     "aliases": [],
-    "rank": "order"
+    "rank": "order",
+    "common": "toadfishes"
   },
   {
     "id": "batrachoididae",
@@ -7546,7 +7644,8 @@
       "batrachoidiformes"
     ],
     "aliases": [],
-    "rank": "family"
+    "rank": "family",
+    "common": "toadfishes"
   },
   {
     "id": "porichthys",
@@ -7690,7 +7789,8 @@
       "hydrozoa"
     ],
     "aliases": [],
-    "rank": "order"
+    "rank": "order",
+    "common": "thecate hydroids"
   },
   {
     "id": "mitrocomidae",
@@ -7916,7 +8016,8 @@
       "myliobatiformes"
     ],
     "aliases": [],
-    "rank": "family"
+    "rank": "family",
+    "common": "devil rays"
   },
   {
     "id": "medial-epicondylitis",
@@ -8039,7 +8140,8 @@
       "phyllodocida"
     ],
     "aliases": [],
-    "rank": "family"
+    "rank": "family",
+    "common": "paddle worms"
   },
   {
     "id": "nereiphylla",
@@ -8156,7 +8258,8 @@
       "decapoda"
     ],
     "aliases": [],
-    "rank": "family"
+    "rank": "family",
+    "common": "yeti crabs"
   },
   {
     "id": "kiwa",
@@ -8225,7 +8328,8 @@
       "anguilliformes"
     ],
     "aliases": [],
-    "rank": "family"
+    "rank": "family",
+    "common": "congers and garden eels"
   },
   {
     "id": "heteroconger",
@@ -8276,7 +8380,8 @@
       "ophiuroidea"
     ],
     "aliases": [],
-    "rank": "order"
+    "rank": "order",
+    "common": "brittlestars"
   },
   {
     "id": "ophiuridae",
@@ -8314,7 +8419,8 @@
       "decapoda"
     ],
     "aliases": [],
-    "rank": "family"
+    "rank": "family",
+    "common": "rock crabs"
   },
   {
     "id": "cancer",
@@ -8427,7 +8533,8 @@
       "blenniiformes"
     ],
     "aliases": [],
-    "rank": "family"
+    "rank": "family",
+    "common": "combtooth blennies"
   },
   {
     "id": "parablennius",
@@ -8492,7 +8599,8 @@
       "selachii"
     ],
     "aliases": [],
-    "rank": "order"
+    "rank": "order",
+    "common": "angel sharks"
   },
   {
     "id": "squatinidae",
@@ -8502,7 +8610,8 @@
       "squatiniformes"
     ],
     "aliases": [],
-    "rank": "family"
+    "rank": "family",
+    "common": "angel sharks"
   },
   {
     "id": "squatina",
@@ -8548,7 +8657,8 @@
       "scyphozoa"
     ],
     "aliases": [],
-    "rank": "order"
+    "rank": "order",
+    "common": "root-mouth jellies"
   },
   {
     "id": "cepheidae",
@@ -8558,7 +8668,8 @@
       "rhizostomeae"
     ],
     "aliases": [],
-    "rank": "family"
+    "rank": "family",
+    "common": "crowned jellies"
   },
   {
     "id": "cotylorhiza",
@@ -9155,7 +9266,8 @@
       "squaliformes"
     ],
     "aliases": [],
-    "rank": "family"
+    "rank": "family",
+    "common": "kitefin sharks"
   },
   {
     "id": "mollisquama",
@@ -9223,7 +9335,8 @@
       "isopoda"
     ],
     "aliases": [],
-    "rank": "family"
+    "rank": "family",
+    "common": "common valvetails"
   },
   {
     "id": "pentidotea",
@@ -9258,7 +9371,8 @@
       "decapoda"
     ],
     "aliases": [],
-    "rank": "family"
+    "rank": "family",
+    "common": "shore crabs"
   },
   {
     "id": "grapsus",
@@ -9319,7 +9433,8 @@
       "psittaciformes"
     ],
     "aliases": [],
-    "rank": "family"
+    "rank": "family",
+    "common": "cockatoos"
   },
   {
     "id": "mopaliidae",
@@ -9350,7 +9465,8 @@
       "insecta"
     ],
     "aliases": [],
-    "rank": "order"
+    "rank": "order",
+    "common": "ants, bees, wasps, and sawflies"
   },
   {
     "id": "formicidae",
@@ -9360,7 +9476,8 @@
       "hymenoptera"
     ],
     "aliases": [],
-    "rank": "family"
+    "rank": "family",
+    "common": "ants"
   },
   {
     "id": "gobiiformes",
@@ -9520,7 +9637,8 @@
       "euryalida"
     ],
     "aliases": [],
-    "rank": "family"
+    "rank": "family",
+    "common": "basket stars"
   },
   {
     "id": "chromis",
@@ -9592,7 +9710,8 @@
       "polychaeta"
     ],
     "aliases": [],
-    "rank": "family"
+    "rank": "family",
+    "common": "bristle worms"
   },
   {
     "id": "hermodice",
@@ -9656,7 +9775,8 @@
       "perciformes"
     ],
     "aliases": [],
-    "rank": "family"
+    "rank": "family",
+    "common": "eelpouts"
   },
   {
     "id": "thermarces",
@@ -9686,7 +9806,8 @@
       "siphonophorae"
     ],
     "aliases": [],
-    "rank": "family"
+    "rank": "family",
+    "common": "man o' wars"
   },
   {
     "id": "physalia",
@@ -9696,7 +9817,8 @@
       "physaliidae"
     ],
     "aliases": [],
-    "rank": "genus"
+    "rank": "genus",
+    "common": "man o' wars"
   },
   {
     "id": "agalmatidae",
@@ -9736,7 +9858,8 @@
       "formicidae"
     ],
     "aliases": [],
-    "rank": "genus"
+    "rank": "genus",
+    "common": "typical trap-jaw ants"
   },
   {
     "id": "diadematoida",
@@ -9776,7 +9899,8 @@
       "elasipodida"
     ],
     "aliases": [],
-    "rank": "family"
+    "rank": "family",
+    "common": "swimming sea cucumbers"
   },
   {
     "id": "actinostolidae",
@@ -9806,7 +9930,8 @@
       "tunicata"
     ],
     "aliases": [],
-    "rank": "class"
+    "rank": "class",
+    "common": "sea squirts"
   },
   {
     "id": "phlebobranchia",
@@ -9846,7 +9971,8 @@
       "lophiiformes"
     ],
     "aliases": [],
-    "rank": "family"
+    "rank": "family",
+    "common": "goosefishes"
   },
   {
     "id": "chromodorididae",
@@ -9866,7 +9992,8 @@
       "insecta"
     ],
     "aliases": [],
-    "rank": "order"
+    "rank": "order",
+    "common": "mantises"
   },
   {
     "id": "hymenopodidae",
@@ -9876,7 +10003,8 @@
       "mantodea"
     ],
     "aliases": [],
-    "rank": "family"
+    "rank": "family",
+    "common": "flower mantises"
   },
   {
     "id": "hymenopus",
@@ -9982,7 +10110,8 @@
     ],
     "aliases": [],
     "rank": "species",
-    "authority": "Pope & Rowe, 1977"
+    "authority": "Pope & Rowe, 1977",
+    "common": "Catala's star"
   },
   {
     "id": "valvatida",
@@ -10023,7 +10152,8 @@
     ],
     "aliases": [],
     "rank": "species",
-    "authority": "(Keough & Dartnall, 1978)"
+    "authority": "(Keough & Dartnall, 1978)",
+    "common": "South Australian live-bearing sea star"
   },
   {
     "id": "asterinidae",
@@ -10033,7 +10163,8 @@
       "valvatida"
     ],
     "aliases": [],
-    "rank": "family"
+    "rank": "family",
+    "common": "cushion stars"
   },
   {
     "id": "parvulastra",
@@ -10043,7 +10174,8 @@
       "asterinidae"
     ],
     "aliases": [],
-    "rank": "genus"
+    "rank": "genus",
+    "common": "cushion stars"
   },
   {
     "id": "pycnopodia-helianthoides",
@@ -10227,7 +10359,8 @@
       "octopoda"
     ],
     "aliases": [],
-    "rank": "family"
+    "rank": "family",
+    "common": "dumbo octopuses"
   },
   {
     "id": "octopus-arborescens",
@@ -10284,7 +10417,8 @@
       "octopoda"
     ],
     "aliases": [],
-    "rank": "family"
+    "rank": "family",
+    "common": "bioluminescent octopuses"
   },
   {
     "id": "stauroteuthis",
@@ -10294,7 +10428,8 @@
       "stauroteuthidae"
     ],
     "aliases": [],
-    "rank": "genus"
+    "rank": "genus",
+    "common": "bioluminescent octopuses"
   },
   {
     "id": "pohlsepia-mazonensis",
@@ -10345,7 +10480,8 @@
       "octopodidae"
     ],
     "aliases": [],
-    "rank": "genus"
+    "rank": "genus",
+    "common": "blue-ringed octopuses"
   },
   {
     "id": "conus-geographus",
@@ -10377,7 +10513,8 @@
       "neogastropoda"
     ],
     "aliases": [],
-    "rank": "family"
+    "rank": "family",
+    "common": "cone snails"
   },
   {
     "id": "conus",
@@ -10387,7 +10524,8 @@
       "conidae"
     ],
     "aliases": [],
-    "rank": "genus"
+    "rank": "genus",
+    "common": "cone snails"
   },
   {
     "id": "architeuthis-dux",
@@ -10409,7 +10547,8 @@
       "cephalopoda"
     ],
     "aliases": [],
-    "rank": "order"
+    "rank": "order",
+    "common": "pelagic squids"
   },
   {
     "id": "architeuthidae",
@@ -10419,7 +10558,8 @@
       "oegopsida"
     ],
     "aliases": [],
-    "rank": "family"
+    "rank": "family",
+    "common": "giant squids"
   },
   {
     "id": "architeuthis",
@@ -10429,7 +10569,8 @@
       "architeuthidae"
     ],
     "aliases": [],
-    "rank": "genus"
+    "rank": "genus",
+    "common": "giant squids"
   },
   {
     "id": "dreissena-polymorpha",
@@ -10636,7 +10777,8 @@
       "ostreida"
     ],
     "aliases": [],
-    "rank": "family"
+    "rank": "family",
+    "common": "pearl oysters"
   },
   {
     "id": "pinctada",
@@ -10646,7 +10788,8 @@
       "margaritidae"
     ],
     "aliases": [],
-    "rank": "genus"
+    "rank": "genus",
+    "common": "pearl oysters"
   },
   {
     "id": "macrocypraea-cervus",
@@ -10668,7 +10811,8 @@
       "littorinimorpha"
     ],
     "aliases": [],
-    "rank": "family"
+    "rank": "family",
+    "common": "cowries"
   },
   {
     "id": "macrocypraea",
@@ -10710,7 +10854,8 @@
       "lepetellida"
     ],
     "aliases": [],
-    "rank": "family"
+    "rank": "family",
+    "common": "ear shells"
   },
   {
     "id": "haliotis",
@@ -10720,7 +10865,8 @@
       "haliotidae"
     ],
     "aliases": [],
-    "rank": "genus"
+    "rank": "genus",
+    "common": "abalones"
   },
   {
     "id": "arctica-islandica",
@@ -10752,7 +10898,8 @@
       "venerida"
     ],
     "aliases": [],
-    "rank": "family"
+    "rank": "family",
+    "common": "ocean quahogs"
   },
   {
     "id": "arctica",
@@ -10826,7 +10973,8 @@
       "cardiida"
     ],
     "aliases": [],
-    "rank": "family"
+    "rank": "family",
+    "common": "true cockles"
   },
   {
     "id": "tridacna",
@@ -10858,7 +11006,8 @@
       "oegopsida"
     ],
     "aliases": [],
-    "rank": "family"
+    "rank": "family",
+    "common": "enope squids"
   },
   {
     "id": "watasenia",
@@ -10890,7 +11039,8 @@
       "gastropoda"
     ],
     "aliases": [],
-    "rank": "family"
+    "rank": "family",
+    "common": "pond and Melantho snails"
   },
   {
     "id": "lymnaea",
@@ -10900,7 +11050,8 @@
       "lymnaeidae"
     ],
     "aliases": [],
-    "rank": "genus"
+    "rank": "genus",
+    "common": "great pond snails"
   },
   {
     "id": "callistocypraea-leucodon",
@@ -10944,7 +11095,8 @@
       "aplysiidae"
     ],
     "aliases": [],
-    "rank": "genus"
+    "rank": "genus",
+    "common": "sea hares"
   },
   {
     "id": "eledone-cirrhosa",
@@ -10998,7 +11150,8 @@
       "oegopsida"
     ],
     "aliases": [],
-    "rank": "family"
+    "rank": "family",
+    "common": "bigfin squids"
   },
   {
     "id": "pseudoliparis",
@@ -11055,7 +11208,8 @@
       "stylommatophora"
     ],
     "aliases": [],
-    "rank": "family"
+    "rank": "family",
+    "common": "giant land snails"
   },
   {
     "id": "achatina",
@@ -11087,7 +11241,8 @@
       "stylommatophora"
     ],
     "aliases": [],
-    "rank": "family"
+    "rank": "family",
+    "common": "helix snails"
   },
   {
     "id": "cornu",
@@ -11118,7 +11273,8 @@
       "stylommatophora"
     ],
     "aliases": [],
-    "rank": "family"
+    "rank": "family",
+    "common": "bulin snails"
   },
   {
     "id": "euchondrus",
@@ -11150,7 +11306,8 @@
       "life"
     ],
     "aliases": [],
-    "rank": "kingdom"
+    "rank": "kingdom",
+    "common": "plants"
   },
   {
     "id": "tracheophyta",
@@ -11221,7 +11378,8 @@
       "caudata"
     ],
     "aliases": [],
-    "rank": "family"
+    "rank": "family",
+    "common": "true salamanders and newts"
   },
   {
     "id": "salamandra",
@@ -11231,7 +11389,8 @@
       "salamandridae"
     ],
     "aliases": [],
-    "rank": "genus"
+    "rank": "genus",
+    "common": "fire salamanders"
   },
   {
     "id": "rhincodon-typus",
@@ -11253,7 +11412,8 @@
       "orectolobiformes"
     ],
     "aliases": [],
-    "rank": "family"
+    "rank": "family",
+    "common": "whale sharks"
   },
   {
     "id": "rhincodon",
@@ -11263,7 +11423,8 @@
       "rhincodontidae"
     ],
     "aliases": [],
-    "rank": "genus"
+    "rank": "genus",
+    "common": "whale sharks"
   },
   {
     "id": "pelagia-noctiluca",
@@ -11326,7 +11487,8 @@
       "decapoda"
     ],
     "aliases": [],
-    "rank": "family"
+    "rank": "family",
+    "common": "slipper lobsters"
   },
   {
     "id": "scyllarides",
