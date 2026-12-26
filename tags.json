@@ -4515,16 +4515,6 @@
     "common": "diatom"
   },
   {
-    "id": "vibrio",
-    "label": "Vibrio",
-    "kind": "taxon",
-    "parents": [
-      "bacillariophyceae"
-    ],
-    "aliases": [],
-    "rank": "genus"
-  },
-  {
     "id": "vibrio-paxillifer",
     "label": "Bacillaria paxillifera",
     "kind": "taxon",
