@@ -2135,7 +2135,10 @@
     "parents": [
       "mollusca"
     ],
-    "aliases": [],
+    "aliases": [
+      "snail",
+      "snails"
+    ],
     "rank": "class",
     "authority": "Cuvier, 1795"
   },
@@ -11018,6 +11021,248 @@
     ],
     "aliases": [],
     "rank": "species",
-    "authority": "Andriashev & Pitruk, 1993"
+    "authority": "Andriashev & Pitruk, 1993",
+    "common": "snailfish"
+  },
+  {
+    "id": "lamellibrachia",
+    "label": "Lamellibrachia",
+    "kind": "taxon",
+    "parents": [
+      "siboglinidae"
+    ],
+    "aliases": [],
+    "rank": "genus",
+    "authority": "Webb, 1969"
+  },
+  {
+    "id": "achatina-achatina",
+    "label": "Achatina achatina",
+    "kind": "taxon",
+    "parents": [
+      "achatina"
+    ],
+    "aliases": [],
+    "rank": "species",
+    "authority": "(Linnaeus, 1758)",
+    "common": "giant tiger land snail"
+  },
+  {
+    "id": "achatinidae",
+    "label": "Achatinidae",
+    "kind": "taxon",
+    "parents": [
+      "stylommatophora"
+    ],
+    "aliases": [],
+    "rank": "family"
+  },
+  {
+    "id": "achatina",
+    "label": "Achatina",
+    "kind": "taxon",
+    "parents": [
+      "achatinidae"
+    ],
+    "aliases": [],
+    "rank": "genus"
+  },
+  {
+    "id": "cornu-aspersum",
+    "label": "Cornu aspersum",
+    "kind": "taxon",
+    "parents": [
+      "cornu"
+    ],
+    "aliases": [],
+    "rank": "species",
+    "common": "garden snail",
+    "authority": "(O. F. Müller, 1774)"
+  },
+  {
+    "id": "helicidae",
+    "label": "Helicidae",
+    "kind": "taxon",
+    "parents": [
+      "stylommatophora"
+    ],
+    "aliases": [],
+    "rank": "family"
+  },
+  {
+    "id": "cornu",
+    "label": "Cornu",
+    "kind": "taxon",
+    "parents": [
+      "helicidae"
+    ],
+    "aliases": [],
+    "rank": "genus"
+  },
+  {
+    "id": "euchondrus-albulus",
+    "label": "Euchondrus albulus",
+    "kind": "taxon",
+    "parents": [
+      "euchondrus"
+    ],
+    "aliases": [],
+    "rank": "species",
+    "authority": "(Mousson, 1861)"
+  },
+  {
+    "id": "enidae",
+    "label": "Enidae",
+    "kind": "taxon",
+    "parents": [
+      "stylommatophora"
+    ],
+    "aliases": [],
+    "rank": "family"
+  },
+  {
+    "id": "euchondrus",
+    "label": "Euchondrus",
+    "kind": "taxon",
+    "parents": [
+      "enidae"
+    ],
+    "aliases": [],
+    "rank": "genus"
+  },
+  {
+    "id": "welwitschia-mirabilis",
+    "label": "Welwitschia mirabilis",
+    "kind": "taxon",
+    "parents": [
+      "welwitschia"
+    ],
+    "aliases": [],
+    "rank": "species",
+    "authority": "Hook.f.",
+    "common": "welwitschia"
+  },
+  {
+    "id": "plantae",
+    "label": "Plantae",
+    "kind": "taxon",
+    "parents": [
+      "life"
+    ],
+    "aliases": [],
+    "rank": "kingdom"
+  },
+  {
+    "id": "tracheophyta",
+    "label": "Tracheophyta",
+    "kind": "taxon",
+    "parents": [
+      "plantae"
+    ],
+    "aliases": [],
+    "rank": "phylum"
+  },
+  {
+    "id": "gnetopsida",
+    "label": "Gnetopsida",
+    "kind": "taxon",
+    "parents": [
+      "tracheophyta"
+    ],
+    "aliases": [],
+    "rank": "class"
+  },
+  {
+    "id": "welwitschiales",
+    "label": "Welwitschiales",
+    "kind": "taxon",
+    "parents": [
+      "gnetopsida"
+    ],
+    "aliases": [],
+    "rank": "order"
+  },
+  {
+    "id": "welwitschiaceae",
+    "label": "Welwitschiaceae",
+    "kind": "taxon",
+    "parents": [
+      "welwitschiales"
+    ],
+    "aliases": [],
+    "rank": "family"
+  },
+  {
+    "id": "welwitschia",
+    "label": "Welwitschia",
+    "kind": "taxon",
+    "parents": [
+      "welwitschiaceae"
+    ],
+    "aliases": [],
+    "rank": "genus"
+  },
+  {
+    "id": "salamandra-atra",
+    "label": "Salamandra atra",
+    "kind": "taxon",
+    "parents": [
+      "salamandra"
+    ],
+    "aliases": [],
+    "rank": "species",
+    "common": "alpine salamander"
+  },
+  {
+    "id": "salamandridae",
+    "label": "Salamandridae",
+    "kind": "taxon",
+    "parents": [
+      "caudata"
+    ],
+    "aliases": [],
+    "rank": "family"
+  },
+  {
+    "id": "salamandra",
+    "label": "Salamandra",
+    "kind": "taxon",
+    "parents": [
+      "salamandridae"
+    ],
+    "aliases": [],
+    "rank": "genus"
+  },
+  {
+    "id": "rhincodon-typus",
+    "label": "Rhincodon typus",
+    "kind": "taxon",
+    "parents": [
+      "rhincodon"
+    ],
+    "aliases": [],
+    "rank": "species",
+    "common": "whale shark",
+    "authority": "Smith, 1828"
+  },
+  {
+    "id": "rhincodontidae",
+    "label": "Rhincodontidae",
+    "kind": "taxon",
+    "parents": [
+      "orectolobiformes"
+    ],
+    "aliases": [],
+    "rank": "family"
+  },
+  {
+    "id": "rhincodon",
+    "label": "Rhincodon",
+    "kind": "taxon",
+    "parents": [
+      "rhincodontidae"
+    ],
+    "aliases": [],
+    "rank": "genus"
   }
 ]
