@@ -11577,5 +11577,33 @@
     ],
     "aliases": [],
     "rank": "genus"
+  },
+  {
+    "id": "myliobatis",
+    "label": "Myliobatis",
+    "kind": "taxon",
+    "parents": [
+      "myliobatidae"
+    ],
+    "aliases": [],
+    "rank": "genus"
+  },
+  {
+    "id": "myliobatis-californica",
+    "label": "Myliobatis californica",
+    "kind": "taxon",
+    "parents": [
+      "myliobatis"
+    ],
+    "aliases": [],
+    "rank": "species",
+    "authority": "Gill, 1865",
+    "formerly": [
+      "Holorhinus californicus",
+      "Myliobatis californicus",
+      "Rhinoptera encenadae",
+      "Rhinoptera vespertilio"
+    ],
+    "common": "bat ray"
   }
 ]
