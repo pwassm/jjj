@@ -1,7 +1,7 @@
 [
   {
     "_salMeta": true,
-    "_salPushTime": 1798350425087,
+    "_salPushTime": 1798350784986,
     "_salColWidths": {
       "VidRange": 123,
       "linkpage": 62,
@@ -621,7 +621,7 @@
       }
     },
     "_salActiveView": "lastmodtop2",
-    "_salSavedAt": 1798350425087
+    "_salSavedAt": 1798350784987
   },
   {
     "UID": "1",
@@ -81874,18 +81874,19 @@
     "link": "https://media.sealifeandmore.com/Brittlestar%20Size%2020261221_123211-00.00.17.842.jpg",
     "show": "1",
     "DateAdded": "2026-12-26 22:57:09",
-    "DateModified": "2026-12-27 05:44:53",
+    "DateModified": "2026-12-27 05:53:04",
     "tags": [
       "myvideo",
       "ophiuroidea"
     ],
     "Mute": "0",
-    "ftextSize": "0",
+    "ftextSize": "1",
     "FtextJunk": "0",
     "MPix": "8.3",
     "Mode": "P",
     "DictSize": "697",
-    "ttxt": "Bat ray backflip"
+    "ttxt": "Bat ray backflip",
+    "ftext": "b"
   },
   {
     "UID": "3570",
@@ -81928,19 +81929,20 @@
     "link": "https://media.sealifeandmore.com/BrittlestarUSE%20720p%20L_20261221_123501_00.00.46.186_Tiny%20brittle%20star%20on%20green%20algae%20The%20Best__crop.mp4",
     "show": "1",
     "DateAdded": "2026-12-26 22:57:09",
-    "DateModified": "2026-12-27 05:44:05",
+    "DateModified": "2026-12-27 05:53:01",
     "tags": [
       "myvideo",
       "ophiuroidea"
     ],
     "Mute": "0",
-    "ftextSize": "0",
+    "ftextSize": "1",
     "FtextJunk": "0",
     "MPix": "V",
     "vidLength": "0:46",
     "Mode": "L",
     "DictSize": "697",
-    "ttxt": "Brittle Star"
+    "ttxt": "Brittle Star",
+    "ftext": "a"
   },
   {
     "UID": "3573",
