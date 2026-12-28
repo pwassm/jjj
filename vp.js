@@ -5,348 +5,9 @@
 
 let _vpState = null; // { row, player, segs, segIdx, isSelected, speed, muted, ccOn, aPoint, bPoint }
 
-// Quiz HTML builder
-// Handles two JSON formats:
-// Format A (simple): array of {question, options:string[], correct:int, explanation, hint}
-// Format B (rich):   object {title, questions:[{question, options:[{label,text,isCorrect,rationale}],
-//                            hint, correctAnswer}]}  OR array of same rich question objects
-function buildQuizHtml(parsed, titleFallback) {
-  // Normalise to {title, questions:[]}
-  let title = titleFallback || 'Quiz';
-  let questions = [];
-  if (Array.isArray(parsed)) {
-    questions = parsed;
-  } else if (parsed && typeof parsed === 'object') {
-    if (parsed.title) title = parsed.title;
-    if (Array.isArray(parsed.questions)) questions = parsed.questions;
-    else if (Array.isArray(parsed.items)) questions = parsed.items;
-  }
-  if (!questions.length) return '<body style="font:14px monospace;padding:20px;color:#f44;">No questions found in JSON</body>';
-
-  // Normalise each question: { qtext, opts:[{letter,text,rationale}], correctIdx, hint }
-  const qs = questions.map((q) => {
-    const qtext = q.question || q.q || '';
-    let opts = [], correctIdx = -1;
-    if (Array.isArray(q.options) && q.options.length) {
-      if (typeof q.options[0] === 'string') {
-        opts = q.options.map((o, j) => ({ letter: String.fromCharCode(65+j), text: o, rationale: '' }));
-        correctIdx = (typeof q.correct === 'number') ? q.correct : -1;
-      } else {
-        opts = q.options.map((o, j) => ({
-          letter: o.label || String.fromCharCode(65+j),
-          text:   o.text || o.label || '',
-          rationale: o.rationale || ''
-        }));
-        const ca = q.correctAnswer || q.correct_answer || '';
-        correctIdx = opts.findIndex((o, j) =>
-          q.options[j].isCorrect === true || (ca && o.letter === ca));
-      }
-    }
-    return { qtext, opts, correctIdx, hint: q.hint || '' };
-  });
-
-  const safeTitle = escH(title);
-  const rawTitle  = title; // for JS use (JSON-safe via JSON.stringify below)
-
-  // Build question HTML
-  let qHtml = '';
-  qs.forEach((q, i) => {
-    const optsHtml = q.opts.map((o, j) =>
-      `<li class="opt" id="opt-${i}-${j}" onclick="var inp=this.querySelector('input:not([disabled])');if(inp){inp.checked=true;}">` +
-      `<label style="pointer-events:none;"><input type="radio" name="q${i}" value="${j}" style="pointer-events:none;"> ` +
-      `<strong>${escH(o.letter)}.</strong> ${escH(o.text)}</label>` +
-      `<div class="rat" id="rat-${i}-${j}"></div></li>`
-    ).join('');
-    const hintHtml = q.hint
-      ? `<button class="btn-hint" onclick="th(${i})">Hint</button>` +
-        `<div class="hint-box" id="h${i}">${escH(q.hint)}</div>`
-      : '';
-    qHtml += `<div class="q">
-      <h3>${i+1}. ${escH(q.qtext)}</h3>
-      <ul class="opts">${optsHtml}</ul>
-      ${hintHtml}
-      <div class="fb" id="fb${i}"></div>
-    </div>`;
-  });
-
-  const jsData = JSON.stringify(qs.map(q => ({
-    correctIdx: q.correctIdx,
-    opts: q.opts
-  })));
-
-  const js = `
-var D=${jsData};
-var TITLE=${JSON.stringify(rawTitle)};
-var sc=0,ah=false,startTime=Date.now(),endTime=null,checked=false;
-
-// Timer
-var _timerEl=null;
-function _tick(){
-  if(!_timerEl)return;
-  var s=Math.floor((Date.now()-startTime)/1000);
-  var m=Math.floor(s/60); s=s%60;
-  _timerEl.textContent='\u23f1 '+m+':'+(s<10?'0':'')+s+(checked?' (done)':'');
-}
-window.addEventListener('load',function(){
-  _timerEl=document.getElementById('timer');
-  setInterval(_tick,1000); _tick();
-  // Download blank quiz silently at start (no browser multiple-download prompt later)
-  setTimeout(buildBlankSilent, 800);
-});
-
-// Hint toggles
-function th(i){var b=document.getElementById('h'+i);
-  var on=b.classList.contains('vis');b.classList.toggle('vis',!on);
-  b.previousElementSibling.textContent=on?'Hint':'Hide Hint';}
-function tah(){ah=!ah;
-  document.querySelectorAll('.hint-box').forEach(function(b){b.classList.toggle('vis',ah);});
-  document.querySelectorAll('.btn-hint').forEach(function(b){b.textContent=ah?'Hide Hint':'Hint';});
-  document.getElementById('hbtn').textContent=ah?'Hide All Hints':'Show All Hints';}
-
-// Score bar
-function upd(n,tot){
-  var p=tot?Math.round(n/tot*100):0;
-  var el=document.getElementById('score-bar');
-  el.textContent='Score: '+n+' / '+tot+' ('+p+'%)';
-  el.style.background=p>=80?'linear-gradient(135deg,#27ae60,#2ecc71)':
-    p>=60?'linear-gradient(135deg,#f39c12,#e67e22)':'linear-gradient(135deg,#e74c3c,#c0392b)';}
-
-// Toast notification
-function toast(msg,ms){
-  var t=document.getElementById('qtoast');
-  if(!t){t=document.createElement('div');t.id='qtoast';
-    t.style.cssText='position:fixed;bottom:24px;left:50%;transform:translateX(-50%);'+
-      'background:#222;color:#fff;padding:12px 22px;border-radius:8px;font-size:14px;'+
-      'z-index:9999;box-shadow:0 4px 16px rgba(0,0,0,0.4);pointer-events:none;transition:opacity .4s;';
-    document.body.appendChild(t);}
-  t.textContent=msg;t.style.opacity='1';
-  clearTimeout(t._tid);
-  t._tid=setTimeout(function(){t.style.opacity='0';},ms||3000);}
-
-// Exit: notify + signal parent to close
-function exitQuiz(){
-  // Save answered quiz
-  var taker=(document.getElementById('qname')||{value:''}).value.trim()||'anon';
-  var mins=endTime?Math.round((endTime-startTime)/60000):0;
-  var fn=_slug(TITLE)+'_'+_slug(taker)+'_'+_tsMin(new Date(endTime||Date.now()))+'_'+mins+'min_'+sc+'of'+D.length+'.html';
-  var ahtml='<!DOCTYPE html>'+document.documentElement.outerHTML;
-  var a1=document.createElement('a');
-  a1.href=URL.createObjectURL(new Blob([ahtml],{type:'text/html'}));
-  a1.download=fn;document.body.appendChild(a1);a1.click();
-  document.body.removeChild(a1);URL.revokeObjectURL(a1.href);
-  toast('\u2713 Answered quiz saved',3000);
-  setTimeout(function(){
-    try{ window.parent.postMessage({type:'quizExit'},'\u002a'); }catch(e){}
-  },1200);
-}
-
-function buildBlankSilent(){
-  var clone=document.documentElement.cloneNode(true);
-  clone.querySelectorAll('.fb').forEach(function(el){el.style.display='none';el.textContent='';});
-  clone.querySelectorAll('.rat').forEach(function(el){el.style.cssText='';el.className='rat';el.innerHTML='';});
-  clone.querySelectorAll('input[type=radio]').forEach(function(inp){inp.checked=false;inp.disabled=false;});
-  clone.querySelectorAll('.opt').forEach(function(li){li.classList.remove('opt-correct','opt-wrong','opt-neutral');});
-  clone.querySelectorAll('.hint-box').forEach(function(b){b.classList.remove('vis');});
-  var sb=clone.querySelector('#score-bar');
-  if(sb){sb.textContent='Score: 0 / '+D.length+' (0%)';sb.style.background='linear-gradient(135deg,#667eea,#764ba2)';}
-  clone.querySelectorAll('.btn-exit').forEach(function(b){
-    b.textContent='\u2713 Check Answers';b.className='btn-check';});
-  clone.querySelectorAll('.btn-blank-wrap').forEach(function(w){w.style.display='none';});
-  var ti=clone.querySelector('#timer');if(ti)ti.textContent='\u23f1 0:00';
-  var qn=clone.querySelector('#qname');if(qn)qn.value='';
-  var now=new Date();
-  var bfn=_slug(TITLE)+'_blank_'+_tsMin(now)+'.html';
-  var a2=document.createElement('a');
-  a2.href=URL.createObjectURL(new Blob(['<!DOCTYPE html>'+clone.outerHTML],{type:'text/html'}));
-  a2.download=bfn;document.body.appendChild(a2);a2.click();
-  document.body.removeChild(a2);URL.revokeObjectURL(a2.href);
-}
-
-// Switch buttons after submission
-function _showExitBtns(){
-  document.querySelectorAll('.btn-check').forEach(function(b){
-    b.textContent='\u2715 Exit Quiz';
-    b.className='btn-exit';
-    b.onclick=exitQuiz;
-  });
-  document.querySelectorAll('.btn-blank-wrap').forEach(function(w){w.style.display='inline-flex';});}
-
-// Check Answers
-function chk(){
-  if(checked)return;
-  endTime=Date.now();checked=true;_tick();
-  sc=0;
-  D.forEach(function(q,i){
-    var s=document.querySelector('input[name="q'+i+'"]:checked');
-    var chosen=s?parseInt(s.value):-1;
-    var f=document.getElementById('fb'+i);
-    q.opts.forEach(function(o,j){
-      var li=document.getElementById('opt-'+i+'-'+j);
-      var rat=document.getElementById('rat-'+i+'-'+j);
-      var isCorrect=(j===q.correctIdx);
-      var isChosen=(j===chosen);
-      if(li){
-        li.classList.remove('opt-correct','opt-wrong','opt-neutral');
-        if(isCorrect) li.classList.add('opt-correct');
-        else if(isChosen) li.classList.add('opt-wrong');
-        else li.classList.add('opt-neutral');
-        var inp=li.querySelector('input');if(inp)inp.disabled=true;
-      }
-      if(rat){
-        rat.className='rat';
-        if(isCorrect) rat.classList.add('rat-correct');
-        else if(isChosen) rat.classList.add('rat-wrong');
-        else rat.classList.add('rat-neutral');
-        var icon=isCorrect?'\u2713 ':isChosen?'\u2717 ':'\u2022 ';
-        rat.innerHTML='<em>'+icon+(o.rationale||'')+'</em>';
-      }
-    });
-    if(f){
-      f.style.display='block';
-      if(chosen===-1){
-        f.className='fb skipped';f.textContent='\u2014 Not answered';
-      } else if(chosen===q.correctIdx){
-        sc++;f.className='fb correct';f.textContent='\u2713 Correct!';
-      } else {
-        var cOpt=q.opts[q.correctIdx]||{};
-        f.className='fb incorrect';
-        f.textContent='\u2717 Correct: '+cOpt.letter+'. '+cOpt.text;
-      }
-    }
-  });
-  document.querySelectorAll('.hint-box').forEach(function(b){b.classList.add('vis');});
-  document.querySelectorAll('.btn-hint').forEach(function(b){b.textContent='Hide Hint';});
-  ah=true;document.getElementById('hbtn').textContent='Hide All Hints';
-  upd(sc,D.length);
-  _showExitBtns();
-  window.scrollTo({top:0,behavior:'smooth'});
-}
-
-// Reset
-function rst(){
-  sc=0;checked=false;endTime=null;startTime=Date.now();ah=false;
-  document.querySelectorAll('.fb').forEach(function(f){f.style.display='none';});
-  D.forEach(function(q,i){
-    q.opts.forEach(function(o,j){
-      var li=document.getElementById('opt-'+i+'-'+j);
-      if(li){li.classList.remove('opt-correct','opt-wrong','opt-neutral');
-        var inp=li.querySelector('input');if(inp){inp.disabled=false;inp.checked=false;}}
-      var rat=document.getElementById('rat-'+i+'-'+j);
-      if(rat){rat.style.cssText='';rat.className='rat';rat.innerHTML='';}
-    });
-  });
-  document.querySelectorAll('.hint-box').forEach(function(b){b.classList.remove('vis');});
-  document.querySelectorAll('.btn-hint').forEach(function(b){b.textContent='Hint';});
-  document.getElementById('hbtn').textContent='Show All Hints';
-  document.querySelectorAll('.btn-exit').forEach(function(b){
-    b.textContent='\u2713 Check Answers';b.className='btn-check';b.onclick=chk;});
-  document.querySelectorAll('.btn-blank-wrap').forEach(function(w){w.style.display='none';});
-  upd(0,D.length);}
-
-// Filename helpers
-function _slug(s){return (s||'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');}
-function _tsMin(d){
-  return d.getFullYear()+'-'
-    +String(d.getMonth()+1).padStart(2,'0')+'-'
-    +String(d.getDate()).padStart(2,'0')+'_'
-    +String(d.getHours()).padStart(2,'0')
-    +String(d.getMinutes()).padStart(2,'0');}
-
-
-`;
-
-  const css = `
-*{box-sizing:border-box;margin:0;padding:0;}
-body{font-family:Arial,sans-serif;max-width:860px;margin:0 auto;padding:20px;
-     background:#f5f5f5;line-height:1.5;color:#111;}
-h1{text-align:center;color:#111;margin-bottom:10px;}
-#meta-bar{display:flex;align-items:center;justify-content:center;gap:16px;flex-wrap:wrap;margin-bottom:12px;}
-#name-wrap{display:flex;align-items:center;gap:6px;font-size:14px;color:#111;}
-#qname{border:1px solid #bbb;border-radius:5px;padding:5px 9px;font-size:14px;
-       font-family:inherit;width:200px;outline:none;color:#111;}
-#qname:focus{border-color:#3498db;box-shadow:0 0 0 2px rgba(52,152,219,0.25);}
-#timer{font-size:14px;color:#111;font-family:monospace;background:#ddd;
-       padding:4px 10px;border-radius:5px;min-width:90px;text-align:center;}
-#score-bar{font-size:1.15em;font-weight:bold;padding:12px;color:#fff;border-radius:8px;
-           text-align:center;margin-bottom:14px;background:linear-gradient(135deg,#667eea,#764ba2);}
-.controls{margin-bottom:14px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap;align-items:center;}
-.q{margin-bottom:22px;padding:18px;border:2px solid #ccc;border-radius:10px;background:#fff;}
-.q h3{color:#111;margin-bottom:12px;font-size:1em;font-weight:bold;}
-.opts{list-style:none;padding:0;display:flex;flex-direction:column;gap:0;}
-.opt{margin:0;padding:11px 13px;background:#f9f9f9;border-radius:0;
-     border-left:4px solid #3498db;border-bottom:1px solid #e0e0e0;
-     transition:border-color .15s,background .15s;cursor:pointer;}
-.opts .opt:first-child{border-radius:6px 6px 0 0;}
-.opts .opt:last-child{border-radius:0 0 6px 6px;border-bottom:none;}
-.opts .opt:only-child{border-radius:6px;border-bottom:none;}
-.opt:hover{background:#eef4ff !important;cursor:pointer;}
-.opt-correct:hover,.opt-wrong:hover,.opt-neutral:hover{cursor:default;}
-.opt label{cursor:pointer;display:block;color:#111;font-size:14px;}
-.opt input[type=radio]{margin-right:8px;cursor:pointer;
-  appearance:none;-webkit-appearance:none;
-  width:15px;height:15px;border:2px solid #888;border-radius:50%;
-  vertical-align:middle;position:relative;top:-1px;flex-shrink:0;
-  background:#fff;transition:border-color .1s,background .1s;}
-.opt input[type=radio]:checked{border-color:#111;background:#111;
-  box-shadow:inset 0 0 0 3px #fff;}
-.opt input[type=radio][disabled]{cursor:default;}
-.opt input[type=radio][disabled]:checked{border-color:#111;background:#111;
-  box-shadow:inset 0 0 0 3px #fff;}
-.opt-correct input[type=radio][disabled]:checked{border-color:#1a6630;background:#1a6630;
-  box-shadow:inset 0 0 0 3px #fff;}
-.opt-wrong input[type=radio][disabled]:checked{border-color:#8b1a1a;background:#8b1a1a;
-  box-shadow:inset 0 0 0 3px #fff;}
-.opt-correct{background:#c8f5d8 !important;border-left-color:#27ae60 !important;}
-.opt-wrong  {background:#fcd6d0 !important;border-left-color:#e74c3c !important;}
-.opt-neutral{background:#fff !important;border-left-color:#3498db !important;}
-/* Rationale: italic, same font-size as answers, colored backgrounds */
-.rat{display:none;font-size:14px;font-style:italic;margin-top:7px;
-     padding:8px 12px;border-radius:4px;line-height:1.55;border-left:3px solid transparent;color:#111;}
-.rat-correct{display:block;background:#d4f5e2;border-left-color:#27ae60;}
-.rat-wrong  {display:block;background:#fce4e1;border-left-color:#e74c3c;}
-.rat-neutral{display:block;background:#fff;border-left-color:#bbb;}
-.fb{padding:10px;border-radius:6px;margin-top:12px;font-weight:bold;
-    display:none;font-size:14px;color:#111;}
-.correct {background:#c8f5d8;border:1px solid #27ae60;}
-.incorrect{background:#fcd6d0;border:1px solid #e74c3c;}
-.skipped  {background:#e8e8e8;border:1px solid #aaa;}
-.hint-box{display:none;background:#fff8d6;padding:10px;border-radius:6px;
-          margin-top:9px;border-left:4px solid #f0c020;font-style:italic;
-          font-size:14px;color:#111;}
-.hint-box.vis{display:block;}
-button{padding:8px 16px;border:none;border-radius:6px;cursor:pointer;
-       font-size:13px;color:#fff;font-family:inherit;}
-.btn-check{background:#27ae60;} .btn-check:hover{background:#219a52;}
-.btn-exit {background:#c0392b;} .btn-exit:hover{background:#a93226;}
-.btn-blank{background:#2471a3;} .btn-blank:hover{background:#1a5276;}
-.btn-reset{background:#7f8c8d;} .btn-reset:hover{background:#707b7c;}
-.btn-hints{background:#e67e22;} .btn-hints:hover{background:#ca6f1e;}
-.btn-hint{background:#e0a800;font-size:12px;padding:4px 10px;margin-top:7px;display:inline-block;}
-.btn-blank-wrap{display:none;}`;
-
-  return `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>${safeTitle}</title>
-<style>${css}</style></head><body>
-<h1>${safeTitle}</h1>
-<div id="meta-bar">
-  <div id="name-wrap">
-    <label for="qname">Name:</label>
-    <input id="qname" type="text" placeholder="Your name (optional)" maxlength="60" autocomplete="off">
-  </div>
-  <div id="timer">\u23f1 0:00</div>
-</div>
-<div id="score-bar">Score: 0 / ${qs.length} (0%)</div>
-<div class="controls">
-  <button class="btn-check" onclick="chk()">\u2713 Check Answers</button>
-  <button class="btn-reset" onclick="rst()">\u21ba Reset</button>
-  <button class="btn-hints" id="hbtn" onclick="tah()">Show All Hints</button>
-</div>
-${qHtml}
-<div class="controls">
-  <button class="btn-check" onclick="chk()">\u2713 Check Answers</button>
-  <button class="btn-reset" onclick="rst()">\u21ba Reset</button>
-</div>
-<script>${js}<\/script></body></html>`;
-}
+// (dev1462) The old quiz builder is gone (a quiz written as JSON in ftext, the
+// form NotebookLM gives). A quiz is a question row (ltype q), played by
+// _vpQqStage below.
 
 
 // (dev0741) Keep the video host's bottom inset equal to the toolbar's REAL
@@ -888,8 +549,15 @@ function gridOpenFullscreen(row, contained) {
   const _sfFreeze = _sfT != null && !!window.mountVideoFreeze
     && (window.isYouTubeLink(row.link) || !!(window.isDirectVideoLink && window.isDirectVideoLink(row.link)));
   const isVid = !_sfFreeze && isVideoRow(row);
-  const _qqPlay = window._vpQqPlay === row ? window._vpQqGo : null;   // (dev1357) this open only
+  let _qqPlay = window._vpQqPlay === row ? window._vpQqGo : null;   // (dev1357) this open only
   window._vpQqPlay = null; window._vpQqGo = null;
+  // (dev1462) A question row opened from a grid cell, a link or the menu, or by
+  // any viewer, is PLAYED: it took the place of the old JSON quiz. Opened from T
+  // by the developer it shows as its text, where Ctrl+V plays it.
+  if (!_qqPlay && _vpIsQq(row) && (!_fromT || (typeof _isUserMode === 'function' && _isUserMode()))) {
+    const _go = _vpQqList(row);
+    if (_go.n) { _go.back = ''; _qqPlay = _go; }
+  }
 
   if (_qqPlay) {
     _vpQqStage(row, _qqPlay, content);
@@ -2683,16 +2351,7 @@ function gridOpenFullscreen(row, contained) {
       // same string it always was on every other path. READ ONLY: the tick-box
       // write-back below deliberately keeps using row.ftext.
       const ft = ((typeof window.salFtext === 'function' ? window.salFtext(row) : row.ftext) || '').trim();
-      if (ft.startsWith('[') || ft.startsWith('{')) {
-        try {
-          const parsed = JSON.parse(ft);
-          loadIframe(buildQuizHtml(parsed, row.n1 || row.title || 'Quiz'));
-        } catch(e) {
-          loadIframe('<body style="font:14px monospace;padding:20px;">'
-            + '<div style="color:#f44">JSON parse error: ' + escH(e.message) + '</div>'
-            + '<pre style="font-size:11px;color:#888;white-space:pre-wrap;">' + escH(ft.slice(0,200)) + '</pre></body>');
-        }
-      } else {
+      {   // (dev1462) the old JSON quiz text is no longer read: a quiz is a question row (ltype q), played by _vpQqStage
         // (zip0168) Linkify URL patterns at render time so old ftext also
         // gets clickable links, not just freshly-pasted articles.
         const ftLink = (typeof renderFtext === 'function') ? renderFtext(ft) : ft;
@@ -3946,14 +3605,14 @@ function _vpStillStart(row, kind, content, o) {
   if (window._vpStillPage) st.away = true; else st.mount();
   return st;
 }
-// (dev1357) A QUESTION ROW (ltype qq) PLAYED BY ITSELF (Phil: "play qq rows
+// (dev1357) A QUESTION ROW (ltype q) PLAYED BY ITSELF (Phil: "play qq rows
 // with control-V"). Ctrl+V on T plays the focused one and comes back to T;
 // Ctrl+V in V, where such a row shows as its text, plays it and comes back to
 // the text. All its questions are asked one after the other, as on a picture
 // (Space skips one). Behind a question is what it is about, when its first line
 // names a picture row or a frame of a video file; else a plain page. It ends
 // with the last one, with No more quizzes, ✕, Esc, or Ctrl+V again.
-function _vpIsQq(row) { return !!row && String(row.ltype || '').trim().toLowerCase() === 'qq'; }
+function _vpIsQq(row) { return !!row && String(row.ltype || '').trim().toLowerCase() === 'q'; }
 function _vpQqList(row) {
   const qq = window._salPz && window._salPz.qq;
   return qq && typeof qq.play === 'function' ? qq.play(row) : { n: 0, left: 0 };
@@ -4747,7 +4406,7 @@ function vpKeyHandler(e) {
     let target = curFi + step;
     // (dev1350) a viewer does not walk into a question row (it holds the answers)
     if (typeof _isUserMode === 'function' && _isUserMode()) {
-      while (rows[target] != null && data[rows[target]] && String(data[rows[target]].ltype || '').trim().toLowerCase() === 'qq') target += step;
+      while (rows[target] != null && data[rows[target]] && String(data[rows[target]].ltype || '').trim().toLowerCase() === 'q') target += step;
     }
     if (target < 0 || target >= rows.length) {
       if (typeof toast === 'function')

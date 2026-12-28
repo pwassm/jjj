@@ -928,11 +928,11 @@ async function _showShareableMenu() {
 
   // (dev0361) Classify an ml.json row so page 2 can badge it image / video /
   // slide / quiz. Order mirrors the V & grid fill branches (quiz → slide →
-  // video → image). `slide` = HTML ftext with no link; `quiz` = JSON-ish
-  // ftext or a qfile.
+  // video → image). `slide` = HTML ftext with no link; `quiz` = a question row (ltype q)
+  // or a qfile.
   const _smType = r => {
     const ft = String(r.ftext || '').trim();
-    if (r.qfile || (ft && !r.link && /^[\[{]/.test(ft))) return 'quiz';
+    if (r.qfile || String(r.ltype || '').trim().toLowerCase() === 'q') return 'quiz';   // (dev1462) a question row
     if (ft && !r.link) return 'slide';
     if (window.isVideoRow && window.isVideoRow(r)) return 'video';
     if (window.isImageLink && window.isImageLink(r.link)) return 'image';

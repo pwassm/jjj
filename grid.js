@@ -4187,7 +4187,7 @@ function gridShow() {
         // (dev1061) a short web-link quote reads as text too — see _salLinkTextRow
         const isLinkText = window._salLinkTextRow(row, _GRID_LINK_TEXT_MAX);
         const isText = row.VidRange === 'text' || (row.ftext && !row.link) || isLinkText;
-        const isQuiz = !!(row.qfile || (row.ftext && !row.link && (row.ftext.trim().startsWith('[') || row.ftext.trim().startsWith('{'))));
+        const isQuiz = !!(row.qfile || String(row.ltype || '').trim().toLowerCase() === 'q');   // (dev1462) a question row; the old JSON quiz text is no longer read
         const isImgLink = /\.(jpe?g|png|gif|webp|svg|bmp|tiff?)(\?.*)?$/i.test(row.link || '');
         const hasFtextImgs = !!(row.ftext && row.ftext.includes('<img'));
         const isIG = !!(row.link && window.isInstagramLink && window.isInstagramLink(row.link));
@@ -4636,7 +4636,7 @@ function gridUpdateCell(cellStr, row) {
     // (dev1061) a short web-link quote reads as text too — see _salLinkTextRow
     const isLinkText = window._salLinkTextRow(row, _GRID_LINK_TEXT_MAX);
     const isText = row.VidRange === 'text' || (row.ftext && !row.link) || isLinkText;
-    const isQuiz = !!(row.qfile || (row.ftext && !row.link && (row.ftext.trim().startsWith('[') || row.ftext.trim().startsWith('{'))));
+    const isQuiz = !!(row.qfile || String(row.ltype || '').trim().toLowerCase() === 'q');   // (dev1462) a question row; the old JSON quiz text is no longer read
     const isImgLink = /\.(jpe?g|png|gif|webp|svg|bmp|tiff?)(\?.*)?$/i.test(row.link || '');
     const hasFtextImgs = !!(row.ftext && row.ftext.includes('<img'));
     const isIG = !!(row.link && window.isInstagramLink && window.isInstagramLink(row.link));
@@ -5350,8 +5350,7 @@ function gridWireInteractor(interactor, cell, cellStr) {
     if (userMode) return; // dev-only path; user mode never edits from G
     const row = cellEl._rowData;
     if (row) {
-      const isQuizRow = !!(row.qfile || (row.ftext && !row.link &&
-        (row.ftext.trim().startsWith('[') || row.ftext.trim().startsWith('{'))));
+      const isQuizRow = !!(row.qfile || String(row.ltype || '').trim().toLowerCase() === 'q');   // (dev1462) a question row
       if (isQuizRow) {
         _lastGridRow = row;
         gridOpenFullscreen(row);
@@ -7287,7 +7286,7 @@ function gridWriteToT() {
     return String(s || "").split(/\s+\/\/(?=\s|$)/).map(function (l) { return l.replace(/\s+/g, " ").trim(); })
       .join("\n").replace(/^\n+|\n+$/g, "");
   }
-  // (dev1344) QUESTIONS KEPT IN A ROW OF THEIR OWN (ltype qq; Phil's row 3303).
+  // (dev1344) QUESTIONS KEPT IN A ROW OF THEIR OWN (ltype q; Phil's row 3303).
   // Such a row is a store of questions, each a section that starts with its
   // number in brackets alone on a line and runs to the next divider line (or
   // the next number):
@@ -7890,7 +7889,7 @@ function gridWriteToT() {
   // line names a picture row, or a video FILE row and a frame of it) }
   function qqPlay(r) {
     var out = { row: null, n: 0, left: 0, pics: {} }, L = [], had = {};
-    if (!r || r.UID == null || String(r.ltype || "").trim().toLowerCase() !== "qq" || typeof r.ftext !== "string") return out;
+    if (!r || r.UID == null || String(r.ltype || "").trim().toLowerCase() !== "q" || typeof r.ftext !== "string") return out;
     var uid = String(r.UID);
     qqSecsOf(r).forEach(function (sec) {
       var id = (uid + "." + sec.id).toLowerCase(), q = had[id] ? null : qqFind({ uid: uid, n: sec.id }, uid, 0);
@@ -7919,7 +7918,7 @@ function gridWriteToT() {
   // picture its box or click zone was drawn on. The list below is for the
   // ControlOverlay panel only: it offers those the video does not ask.
   // (dev1346) THE QUESTIONS KEPT FOR A ROW: every section of every question
-  // row (ltype qq) whose first line names row uid, in the order they stand:
+  // row (ltype q) whose first line names row uid, in the order they stand:
   // [{ ref ({ uid, n }), t0 (seconds; null = no spot: a picture row), ts,
   // P, items, msg, say }]. Only those that can be answered rightly.
   // all = those that cannot be answered yet too (open true): the builder lists them.
@@ -7929,7 +7928,7 @@ function gridWriteToT() {
     try { rows = typeof window.teMlRows === "function" ? window.teMlRows() : (typeof data !== "undefined" ? data : null); } catch (_) {}
     if (!Array.isArray(rows)) return out;
     rows.forEach(function (r) {
-      if (!r || r.UID == null || String(r.ltype || "").trim().toLowerCase() !== "qq") return;
+      if (!r || r.UID == null || String(r.ltype || "").trim().toLowerCase() !== "q") return;
       if (typeof r.ftext !== "string" || r.ftext.indexOf("[") < 0) return;
       qqSecsOf(r).forEach(function (sec) {
         var P0 = qqParse(sec.lines, uid);
@@ -8561,7 +8560,7 @@ function gridWriteToT() {
   // picture's address written out: core.js makes one <p> of each line, and
   // _salVcPics reads an address in words the same as a pasted picture.
   // (dev1350) A line that names a question goes out as it stands too: the
-  // question rows (ltype qq) are in the public file themselves.
+  // question rows (ltype q) are in the public file themselves.
   // (dev1354) still = a picture row: only its f0000 commands
   window._salOvLines = function (ftext, still) {
     var list = ovParse(ftext).filter(function (x) { return !still || x.still; }), out = list.map(function (x) { return x.src; }).filter(Boolean), done = {};
@@ -8679,7 +8678,7 @@ function gridWriteToT() {
   // The rows whose page takes f0000 commands in V: a picture, or a text page
   // (no link, or a web page's words). Not a video of any kind, not a question row.
   window._salStillRow = function (row) {
-    if (!row || String(row.ltype || "").trim().toLowerCase() === "qq") return false;
+    if (!row || String(row.ltype || "").trim().toLowerCase() === "q") return false;
     var k = typeof window.rowMediaKind === "function" ? window.rowMediaKind(row) : "";
     if (k === "video") return false;
     return k === "image" || !String(row.link || "").trim() || (typeof window._salLinkTextRow === "function" && !!window._salLinkTextRow(row));
@@ -10924,7 +10923,7 @@ function gridWriteToT() {
   };
   // (dev1343) QUESTION: in the list its kind stays 'pause'.
   // (dev1344) Phil: an easier entry, and questions that can be used again. A
-  // question is KEPT IN A QUESTION ROW (ltype qq: the SHOW section's
+  // question is KEPT IN A QUESTION ROW (ltype q: the SHOW section's
   // "QUESTIONS KEPT IN A ROW OF THEIR OWN") and typed in a box over the
   // picture. (dev1350) The video's line says when it is asked and names it,
   // "f258 quiz 3307.4", and that line alone asks it (dev1346 to dev1348 the
@@ -10938,7 +10937,7 @@ function gridWriteToT() {
   // written out in the video's line keeps the TextArrow form.
   // (dev1351) …and never one after the video's last (it stands at its end)
   function cbFrIn(now, fps, tgt) { return String(Math.min(cbLastFr(tgt && tgt.dur ? tgt.dur() : 0, fps), +cbFrOf(now, fps))); }
-  function cbQqIs(r) { return !!r && String(r.ltype || '').trim().toLowerCase() === 'qq'; }
+  function cbQqIs(r) { return !!r && String(r.ltype || '').trim().toLowerCase() === 'q'; }
   // The video's frames a second, as far as V knows it (30 until it has asked)
   function cbFps() {
     if (cbStill()) return 30;   // (dev1354)
@@ -11046,9 +11045,9 @@ function gridWriteToT() {
   // base, lock } or { err }.
   function cbQqOpen(S, uid) {
     var X = window.XE2, r = uid ? rowInc(uid) : null, rows = cbQqRows();
-    if (!uid) return { err: 'Type the number of the question row (a row whose ltype is qq)' };
+    if (!uid) return { err: 'Type the number of the question row (a row whose ltype is q)' };
     if (!r) return { err: 'There is no row ' + uid };
-    if (!cbQqIs(r)) return { err: 'Row ' + r.UID + ' is not a question row: its ltype has to be qq' };
+    if (!cbQqIs(r)) return { err: 'Row ' + r.UID + ' is not a question row: its ltype has to be q' };
     if (S.tgt && r === S.tgt.row) return { err: 'That is this row itself' };
     if (!rows || rows.indexOf(r) < 0) return { err: 'Row ' + r.UID + ' is not a row of ml.json' };
     if (typeof _cMode !== 'undefined' && _cMode) return { err: 'The C screen is open. Close it first.' };
@@ -11141,9 +11140,9 @@ function gridWriteToT() {
   }
   KIND.ask = {
     name: 'Question: the video waits for an answer', stName: 'Question', stEg: 'f0000.01 quiz 3307.5 = question 5 of question row 3307, asked first on this page',   // (dev1354)
-    stHelp: 'The question comes up as soon as the page is open; with several they come one after the other, in the order of their numbers, f0000.01, f0000.02 and so on (99 at most). This row’s text gets one line, "f0000.01 quiz 3307.5". The question itself lives in a question row (ltype qq) and other rows can ask it too. It is typed in a box over the page (E, or a double-click on it), where letters alone on a line part the sections. Multiple choice: q the question, h a hint (may be left out), a the answers, one per line with * in front of the right one, e explanatory text. Click on the picture: bc before the click, ac after it.',
+    stHelp: 'The question comes up as soon as the page is open; with several they come one after the other, in the order of their numbers, f0000.01, f0000.02 and so on (99 at most). This row’s text gets one line, "f0000.01 quiz 3307.5". The question itself lives in a question row (ltype q) and other rows can ask it too. It is typed in a box over the page (E, or a double-click on it), where letters alone on a line part the sections. Multiple choice: q the question, h a hint (may be left out), a the answers, one per line with * in front of the right one, e explanatory text. Click on the picture: bc before the click, ac after it.',
     eg: 'f258 quiz 3307.4 = question 4 of question row 3307, asked on frame 258',
-    help: 'The video stops on the Start frame and waits for the viewer’s answer. This row’s text gets one line, "f258 quiz 3307.4": the frame, and which question. The question itself lives in a question row (ltype qq) and can be asked by other videos too. It is typed in a box over the picture (E, or a double-click on it), where letters alone on a line part the sections. Multiple choice: q the question, h a hint (optional: the viewer gets a Hint button, key H), a the answers, one per line with * in front of the right one, "Answer // words" = what the viewer is told, e explanatory text shown after the right answer (optional). Click: bc the message before the click, ac up to three lines said when right / after a wrong click / when the tries are used up (optional). What stands after a letter’s ; is only a guide. A line starting with ; is a note. Its first line says the kind (m = multiple choice, c = click) and the picture its box or click zone was drawn on. The yellow frame (B) is the box the question and answers are fitted into; a click zone is a rectangle not seen until it is hit: drag them, their corners size them, the green dot turns a zone. A click: three wrong tries and the viewer is sent on; multiple choice: as many tries as they want (J = one try). Two questions on the same frame are asked one after the other. Playing the video (Space) goes on without an answer.',
+    help: 'The video stops on the Start frame and waits for the viewer’s answer. This row’s text gets one line, "f258 quiz 3307.4": the frame, and which question. The question itself lives in a question row (ltype q) and can be asked by other videos too. It is typed in a box over the picture (E, or a double-click on it), where letters alone on a line part the sections. Multiple choice: q the question, h a hint (optional: the viewer gets a Hint button, key H), a the answers, one per line with * in front of the right one, "Answer // words" = what the viewer is told, e explanatory text shown after the right answer (optional). Click: bc the message before the click, ac up to three lines said when right / after a wrong click / when the tries are used up (optional). What stands after a letter’s ; is only a guide. A line starting with ; is a note. Its first line says the kind (m = multiple choice, c = click) and the picture its box or click zone was drawn on. The yellow frame (B) is the box the question and answers are fitted into; a click zone is a rectangle not seen until it is hit: drag them, their corners size them, the green dot turns a zone. A click: three wrong tries and the viewer is sent on; multiple choice: as many tries as they want (J = one try). Two questions on the same frame are asked one after the other. Playing the video (Space) goes on without an answer.',
     blank: function (tgt) {
       var now = tgt && tgt.now ? tgt.now() : null, ok = now != null && isFinite(now), fps = cbFpsHere(), f0 = ok ? cbFrOf(now, fps) : '';
       return cbTimes('pause', { qq: true, ask: true, f0: f0, fps: fps, dur: '0', plays: false, once: false, tries: null,
@@ -11166,7 +11165,7 @@ function gridWriteToT() {
       var Z = window._salPz;
       if (!Z || !Z.qq) return { err: 'The question command did not load', at: 'f0' };
       if (!cbDig(v.f0)) return { err: 'Start: the frame of the video, a whole number like 3126', at: 'f0' };
-      if (!UID_TOK.test(v.qrow)) return { err: 'Kept in: the number of the question row (a row whose ltype is qq)', at: 'qrow' };
+      if (!UID_TOK.test(v.qrow)) return { err: 'Kept in: the number of the question row (a row whose ltype is q)', at: 'qrow' };
       if (v.qn && !/^[A-Za-z0-9_-]+$/.test(v.qn)) return { err: 'Question: its number in that row, like 2 (empty = a new one)', at: 'qn' };
       var P = Z.qq.parse(String(v.text || '').split('\n')), w = '';
       if (!P.q && !P.items.length) w = 'No question yet: press E and type it';
@@ -13276,7 +13275,7 @@ function gridWriteToT() {
         });
         return i;
       };
-      row('Kept in', cbEl('span', 'sal-cb-note', 'row'), mkIn('qrow', '5.5em', 'qq row'),
+      row('Kept in', cbEl('span', 'sal-cb-note', 'row'), mkIn('qrow', '5.5em', 'q row'),
         cbEl('span', 'sal-cb-note', 'question'), mkIn('qn', '3.6em', 'new'));
       var keptNote = cbEl('div', 'sal-cb-note', '');
       W.appendChild(keptNote);
@@ -14586,7 +14585,7 @@ function gridWriteToT() {
     if (c) cbForm(c.kind, c); else cbPickView();
     return true;
   }
-  // (dev1347) Alt+V in Xe on a QUESTION ROW (ltype qq): an empty question is put
+  // (dev1347) Alt+V in Xe on a QUESTION ROW (ltype q): an empty question is put
   // in at the end of its text, with the next number, the letters of its
   // sections and the guides beside them (Phil: "Lines for me to insert quiz
   // questions should have letters between sections (with ; explanation as

@@ -270,7 +270,7 @@ window.addEventListener('keydown', function(e) {
       if (typeof window._vpOpenCoFromT === 'function') window._vpOpenCoFromT();
       return false;
     }
-    // (dev1357) Ctrl+V on a question row (ltype qq) plays its questions (vp.js
+    // (dev1357) Ctrl+V on a question row (ltype q) plays its questions (vp.js
     // _vpPlayQqFromT). Any other row: nothing here, and on a highlighted ftext
     // cell the key pastes (the paste listener below).
     if (e.ctrlKey && !e.altKey && !e.metaKey && !e.shiftKey && e.code === 'KeyV' && !e.repeat && !_editing
@@ -912,7 +912,7 @@ window.rowMediaKind = rowMediaKind;
 
 // (dev0538) Finer four-way classification for the top-of-T "kind" dropdown
 // (All / Image / Video / WebOrText / Quiz). Splits rowMediaKind's 'other' bucket
-// into 'quiz' (qfile, or JSON-ish ftext with no media link) and 'webortext'
+// into 'quiz' (qfile, or a question row, ltype q) and 'webortext'
 // (html slides + non-media web links + everything else). Mirrors the branch
 // order in _rpvFillHost so a row previews as the same kind it filters into.
 function rowKindFilter(row) {
@@ -920,7 +920,7 @@ function rowKindFilter(row) {
   if (isVideoRow(row)) return 'video';
   if (isImageLink(row.link)) return 'image';
   const ft = String(row.ftext || '').trim();
-  if (row.qfile || (ft && !row.link && (ft.startsWith('[') || ft.startsWith('{')))) return 'quiz';
+  if (row.qfile || String(row.ltype || '').trim().toLowerCase() === 'q') return 'quiz';   // (dev1462) a question row; the old JSON quiz text is no longer read
   return 'webortext';
 }
 window.rowKindFilter = rowKindFilter;
@@ -1216,10 +1216,9 @@ function _mlFtextRoute(row, gridUids, plusUids) {
   // (dev1350) a question row (grid.js, "QUESTIONS KEPT IN A ROW OF THEIR OWN"):
   // the videos on the site that name its questions, "f258 quiz 3307.4", read them
   // there. Menus and searches leave it out (no link, so it is not playable).
-  if (String(row.ltype || '').trim().toLowerCase() === 'qq') return 'qq';
+  if (String(row.ltype || '').trim().toLowerCase() === 'q') return 'qq';   // (dev1462) the type's letter is q now; the route keeps its name
   const nz = v => !!(v && String(v).trim());
   const t = ft.trim();
-  if (t.startsWith('[') || t.startsWith('{')) return 'quiz';       // ftext IS the quiz
   if (String(row.Direct || '') === 'Greeting') return 'greeting';  // boot.js greeting block
   if (nz(row.ttxt)) return 'single';                               // menu Singles
   if (nz(row.UOD))  return 'uod';                                  // image of the day caption
@@ -2946,7 +2945,7 @@ function _rpvMaybeReshow() {
 function _rpvFillHost(host, row) {
   const isVid     = window.isVideoRow ? window.isVideoRow(row) : false;
   const isText    = row.VidRange === 'text' || (row.ftext && !row.link);
-  const isQuiz    = !!(row.qfile || (row.ftext && !row.link && (row.ftext.trim().startsWith('[') || row.ftext.trim().startsWith('{'))));
+  const isQuiz    = !!(row.qfile || String(row.ltype || '').trim().toLowerCase() === 'q');   // (dev1462) a question row
   const isImgLink = /\.(jpe?g|png|gif|webp|svg|bmp|tiff?)(\?.*)?$/i.test(row.link || '');
   const hasFtextImgs = !!(row.ftext && row.ftext.includes('<img'));   // (dev0540) gate the ftext-montage branch (mirrors grid.js)
   const isIG      = !!(row.link && window.isInstagramLink && window.isInstagramLink(row.link));
@@ -10367,7 +10366,7 @@ function _salUidShow(uid, rect, frame) {
   _salUidHide(true);
   if (!row) return;
   // (dev1350) a question row holds the right answers: no card of it for a viewer
-  if (String(row.ltype || '').trim().toLowerCase() === 'qq' && typeof _isUserMode === 'function' && _isUserMode()) return;
+  if (String(row.ltype || '').trim().toLowerCase() === 'q' && typeof _isUserMode === 'function' && _isUserMode()) return;
   // The word's box in the top document.
   let L = rect.left, T = rect.top, B = rect.bottom;
   if (frame) { const f = frame.getBoundingClientRect(); L += f.left; T += f.top; B += f.top; }
