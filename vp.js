@@ -2065,6 +2065,13 @@ function gridOpenFullscreen(row, contained) {
             if (!ev.repeat) { try { iframe.blur(); window.focus(); } catch (_) {} _vpQqToggle(); }
             return;
           }
+          // (dev1463) …and Alt+V opens its quiz page
+          if (ev.code === 'KeyV' && ev.altKey && !ev.ctrlKey && !ev.metaKey && !ev.shiftKey && _vpIsQq(window._vpCurrentRow)
+              && !(typeof _isUserMode === 'function' && _isUserMode())) {
+            ev.preventDefault();
+            if (!ev.repeat) { try { iframe.blur(); window.focus(); } catch (_) {} _vpQuizFromV(); }
+            return;
+          }
           // (dev1354) the ControlOverlay panel, or a question over the page, is
           // asked first, as on the rest of the site
           if (window._vpStill && window._vpStill.kind === 'text') {
@@ -3665,6 +3672,16 @@ function _vpQqToggle() {
 function _vpQqStage(row, go, content) {
   content.style.background = '#0d1b26';
   let el = null, key = '', st = null;
+  // (dev1463) THE SCORE of this run: every answer, as the questions record them
+  // (grid.js choose → the salCoChoice event). first = right on the first try.
+  const tally = {};
+  const onChoice = (ev) => {
+    const c = ev && ev.detail;
+    if (!c || !c.ask || !c.q) return;
+    const id = String(c.q).toLowerCase(), r = tally[id] || (tally[id] = { first: false, right: false });
+    if (c.right) { r.right = true; if (c.tries === 1) r.first = true; }
+  };
+  window.addEventListener('salCoChoice', onChoice);
   const drop = () => {
     if (el && el.tagName === 'VIDEO') { try { el.pause(); el.removeAttribute('src'); el.load(); } catch (_) {} }
     if (el) el.remove();
@@ -3688,9 +3705,57 @@ function _vpQqStage(row, go, content) {
     }
   };
   const leave = () => {
+    window.removeEventListener('salCoChoice', onChoice);
     if (!st || window._vpStill !== st) return;   // V shows something else by now
     drop();
-    if (go.back === 'v') gridOpenFullscreen(row); else vpCloseX();
+    if (go.back === 'v') gridOpenFullscreen(row);
+    else {
+      vpCloseX();
+      if (typeof go.after === 'function') setTimeout(go.after, 0);   // (dev1463) back to the quiz page it was played from
+    }
+  };
+  // (dev1463) Once more from the first question
+  const again = () => {
+    if (!st || window._vpStill !== st) return;
+    const g2 = _vpQqList(row);
+    if (!g2.n) { leave(); return; }
+    window.removeEventListener('salCoChoice', onChoice);
+    drop();
+    g2.back = go.back; g2.after = go.after;
+    _vpQqOpen(row, g2);
+  };
+  // (dev1463) After the last question: the score, and what to do next. The page
+  // stays (it used to close with a toast), so the score can be read.
+  const ended = () => {
+    if (!st || window._vpStill !== st) return;
+    try { if (typeof window.salOvClose === 'function') window.salOvClose(); } catch (_) {}
+    drop();
+    const ids = String(go.row.ftext || '').split('<br>').map(l => (/quiz\s+(\S+)/i.exec(l) || [])[1]).filter(Boolean);
+    let first = 0, later = 0;
+    ids.forEach(id => { const r = tally[String(id).toLowerCase()]; if (r && r.first) first++; else if (r && r.right) later++; });
+    const rest = ids.length - first - later;
+    _vpQzCss();
+    const card = document.createElement('div');
+    card.className = 'sqz-end';
+    const add = (cls, text) => { const d = document.createElement('div'); d.className = cls; d.textContent = text; card.appendChild(d); return d; };
+    add('n', first + ' of ' + ids.length);
+    add('w', 'right on the first try');
+    const more = [];
+    if (later) more.push(later + ' more after another try');
+    if (rest) more.push(rest + ' left without the right answer');
+    if (more.length) add('m', more.join(' · '));
+    const bb = add('b', '');
+    const btn = (label, cls, fn) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'sqz-btn' + (cls ? ' ' + cls : ''); b.textContent = label;
+      b.addEventListener('click', (e) => { e.stopPropagation(); fn(); });
+      bb.appendChild(b);
+    };
+    btn('↻ Again', '', again);
+    btn('☰ All at once', '', () => _vpQuizOpen(row, { mode: 'take' }));
+    btn('✕ Close', 'x', leave);
+    ['pointerdown', 'mousedown', 'touchstart', 'dblclick'].forEach(t => card.addEventListener(t, e => e.stopPropagation(), { passive: true }));
+    content.appendChild(card);
   };
   const x = document.createElement('button');
   x.className = 'vp-btn';
@@ -3699,6 +3764,16 @@ function _vpQqStage(row, go, content) {
     + 'padding:6px 14px;font-size:16px;touch-action:manipulation;';
   x.addEventListener('click', leave);
   content.appendChild(x);
+  // (dev1463) The whole quiz on one page (the quiz page below), for any viewer:
+  // an answer per question, Check answers, the score, the time, Print.
+  const all = document.createElement('button');
+  all.className = 'vp-btn';
+  all.textContent = '☰ All at once';
+  all.title = 'The whole quiz on one page, with a score';
+  all.style.cssText = 'position:absolute;top:12px;right:72px;z-index:60;background:rgba(10,20,45,0.8);border-color:#6af;color:#cfe3ff;'
+    + 'padding:6px 12px;font-size:15px;touch-action:manipulation;';
+  all.addEventListener('click', (e) => { e.stopPropagation(); _vpQuizOpen(row, { mode: 'take' }); });
+  content.appendChild(all);
   st = _vpStillStart(row, 'qq', content, {
     src: go.row,
     // the whole page; its shape is the picture's, or a wide screen's, so the
@@ -3707,11 +3782,654 @@ function _vpQqStage(row, go, content) {
       nw: (el && (el.naturalWidth || el.videoWidth)) || 16, nh: (el && (el.naturalHeight || el.videoHeight)) || 9 }),
     onAsk: show,
     onAskEnd: (quit) => {
-      if (!quit && typeof toast === 'function') toast('End of the quiz', 1600);
-      setTimeout(leave, 0);   // the question's own click or key is finished first
+      // the question's own click or key is finished first. (dev1463) The last
+      // question answered: the score. No more quizzes: out, as before.
+      setTimeout(quit ? leave : ended, 0);
     }
   });
   if (st) st.quit = leave; else x.addEventListener('click', () => vpCloseX());
+}
+// (dev1463) A given question row played one by one (from its quiz page); after =
+// what is done once it is left. false = it has nothing to ask yet.
+function _vpQqPlayRow(row, after) {
+  const go = _vpQqList(row);
+  if (!go.n) { if (typeof toast === 'function') toast(_VP_QQ_NONE, 2400); return false; }
+  const gOvl = document.getElementById('gridOverlay');
+  if (gOvl && gOvl.style.display !== 'flex') {
+    gOvl.style.display = 'flex';
+    window._vpForcedGridFromT = true;   // as V does: vpClose hides it again
+  }
+  go.back = ''; go.after = after || null;
+  _vpQqOpen(row, go);
+  return true;
+}
+
+// ══════════════════════════════════════════════════════════════════════════
+// (dev1463) THE QUIZ PAGE of a question row (ltype q). Phil: "!v on a row q
+// should show a quiz on a blank background (I'd probably make it black) … a
+// format that could be either played or altered … a split screen, the text on
+// one side and the rendering on the other. And a button to make quiz all at
+// once (like the google quiz format)."
+//   · Alt+V on T, or in V where the row shows, opens it (developer): the row's
+//     text in the real Xe editor on the left half, its questions as cards on
+//     the right, redrawn as the text changes. The card of the question the
+//     cursor is in is lit; a click on a card puts the cursor on that question.
+//     What keeps a question from being asked is said on its card.
+//   · All at once = the whole quiz on one page, to be taken: an answer per
+//     question, Show all hints, Check answers, the time, the score, Try
+//     again, Print (what the JSON quiz had, retired in dev1462). Any viewer
+//     gets it from the button over a question row being played.
+//   · Play = one by one, as a viewer meets it (_vpQqStage); it comes back here.
+// The editor is Xe itself (xe2.js), only narrower: its saves, its Revert and
+// its own Alt+V (a new question) are untouched. Keys: window._salQuizKey,
+// asked first by helpfloat.js. All text is put in with textContent.
+// ══════════════════════════════════════════════════════════════════════════
+let _vpQz = null;
+function _vpQzCss() {
+  if (document.getElementById('salQzCss')) return;
+  const s = document.createElement('style');
+  s.id = 'salQzCss';
+  s.textContent = [
+    '#salQuizPage{position:fixed;inset:0;z-index:34990;background:#000;color:#e8ecf4;font-family:system-ui,Segoe UI,Arial,sans-serif;line-height:1.35;-webkit-text-size-adjust:100%;}',
+    '#salQuizPage *{box-sizing:border-box;}',
+    '#salQuizPage .sqz-pane{position:absolute;top:0;bottom:0;left:0;right:0;display:flex;flex-direction:column;min-width:0;}',
+    '#salQuizPage.split .sqz-pane{left:50%;border-left:1px solid #2a3444;}',
+    '.sqz-bar{flex:none;display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;padding:10px 14px;border-bottom:1px solid #2a3444;background:#05070b;}',
+    '.sqz-title{flex:1 1 10em;min-width:0;font-weight:700;font-size:19px;color:#ffe98a;overflow-wrap:anywhere;}',
+    '.sqz-title small{display:block;font-weight:400;font-size:12.5px;color:#93a0b4;margin-top:1px;}',
+    '.sqz-btns{display:flex;flex-wrap:wrap;gap:6px;align-items:center;}',
+    '.sqz-btn{font-family:inherit;font-size:14px;line-height:1.3;padding:6px 11px;border-radius:7px;border:1px solid #47566e;background:#141a25;color:#e8ecf4;cursor:pointer;touch-action:manipulation;white-space:nowrap;}',
+    '.sqz-btn:hover{background:#1d2636;border-color:#7d93b5;}',
+    '.sqz-btn.on{background:#1e3a8a;border-color:#93c5fd;color:#fff;}',
+    '.sqz-btn.go{background:#14532d;border-color:#4ade80;color:#fff;font-weight:600;}',
+    '.sqz-btn.x{border-color:#f87171;color:#fca5a5;background:#2a0f12;}',
+    '.sqz-btn kbd{font-family:inherit;font-size:11px;color:#9fb0c8;margin-left:6px;padding:0 4px;border:1px solid #3a475b;border-radius:4px;}',
+    '.sqz-take{flex:none;display:none;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:8px 14px;border-bottom:1px solid #2a3444;background:#080b11;font-size:15px;}',
+    '#salQuizPage.take .sqz-take{display:flex;}',
+    '.sqz-time{font-variant-numeric:tabular-nums;font-weight:700;color:#93c5fd;min-width:3.2em;}',
+    '.sqz-count{color:#aeb9c9;}',
+    '.sqz-score{font-weight:700;font-size:17px;color:#86efac;}',
+    '.sqz-list{flex:1 1 auto;min-height:0;overflow-y:auto;padding:16px 14px 90px;touch-action:pan-y;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;}',
+    '.sqz-in{max-width:46em;margin:0 auto;display:flex;flex-direction:column;gap:14px;font-size:17px;}',
+    '@media (min-width:1500px){#salQuizPage:not(.split) .sqz-in{font-size:19px;}}',
+    '.sqz-note{color:#aeb9c9;font-size:.88em;}',
+    '.sqz-card{border:1px solid #2a3444;border-radius:10px;background:#0b0e14;padding:12px 14px;display:flex;flex-direction:column;gap:7px;}',
+    '#salQuizPage.edit.split .sqz-card{cursor:pointer;}',
+    '.sqz-card.bad{border-color:#b91c1c;}',
+    '.sqz-card.lit{border-color:#facc15;box-shadow:0 0 0 1px #facc15;}',
+    '.sqz-head{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:.8em;color:#93a0b4;}',
+    '.sqz-head b{color:#ffe98a;font-size:1.15em;margin-right:2px;}',
+    '.sqz-chip{padding:1px 7px;border-radius:99px;border:1px solid #3a475b;color:#b8c4d6;}',
+    '.sqz-why{font-size:.84em;padding:4px 8px;border-radius:6px;background:#2b2108;color:#fde68a;border:1px solid #a16207;}',
+    '.sqz-why.stop{background:#2a0f12;color:#fecaca;border-color:#b91c1c;}',
+    '.sqz-q{font-weight:600;color:#fff;white-space:pre-wrap;overflow-wrap:anywhere;}',
+    '.sqz-hint{color:#ffe98a;font-size:.9em;white-space:pre-wrap;overflow-wrap:anywhere;padding:3px 9px;border-left:3px solid #ffe98a;}',
+    '.sqz-hintb{align-self:flex-start;font-family:inherit;font-size:.84em;padding:2px 10px;border-radius:7px;border:1px solid #ffe98a;background:transparent;color:#ffe98a;cursor:pointer;touch-action:manipulation;}',
+    '.sqz-ans{display:flex;gap:.55em;align-items:baseline;padding:.32em .8em .32em .45em;border-radius:.45em;background:#f5f7fc;color:#10131a;border:2px solid #2563eb;overflow-wrap:anywhere;}',
+    '.sqz-ans b{flex:none;min-width:1.4em;text-align:center;padding:0 .25em;border-radius:.3em;background:#2563eb;color:#fff;font-weight:700;}',
+    '#salQuizPage.take:not(.checked) .sqz-ans{cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:manipulation;}',
+    '#salQuizPage.take:not(.checked) .sqz-ans:hover{background:#fff;border-color:#1d4ed8;}',
+    '#salQuizPage .sqz-ans.sel{background:#1d4ed8;border-color:#bfdbfe;color:#fff;}',
+    '#salQuizPage .sqz-ans.ok{background:#16a34a;border-color:#bbf7d0;color:#fff;}',
+    '#salQuizPage .sqz-ans.no{background:#dc2626;border-color:#fecaca;color:#fff;}',
+    '.sqz-ans.sel b,.sqz-ans.ok b,.sqz-ans.no b{background:rgba(0,0,0,.3);}',
+    '.sqz-ans.key{border-color:#22c55e;box-shadow:0 0 0 2px #22c55e;}',
+    '.sqz-ans.dim{opacity:.55;}',
+    '.sqz-says{font-size:.86em;color:#aeb9c9;white-space:pre-wrap;overflow-wrap:anywhere;margin:-3px 0 2px 2.2em;}',
+    '.sqz-says.ok{color:#86efac;}',
+    '.sqz-says.no{color:#fca5a5;}',
+    '.sqz-expl{font-size:.9em;color:#d5dceb;white-space:pre-wrap;overflow-wrap:anywhere;padding:5px 9px;border-left:3px solid #60a5fa;background:#0f1522;border-radius:0 6px 6px 0;}',
+    // the score after a quiz played one by one (_vpQqStage)
+    '.sqz-end{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:61;width:max-content;max-width:92%;padding:20px 26px;border-radius:14px;background:rgba(8,11,17,.96);border:1px solid #47566e;color:#e8ecf4;text-align:center;font-family:system-ui,Segoe UI,Arial,sans-serif;box-shadow:0 10px 40px rgba(0,0,0,.6);}',
+    '.sqz-end .n{font-size:44px;font-weight:800;color:#86efac;line-height:1.1;}',
+    '.sqz-end .w{font-size:17px;margin:4px 0 2px;}',
+    '.sqz-end .m{font-size:14px;color:#aeb9c9;}',
+    '.sqz-end .b{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:16px;}'
+  ].join('\n');
+  document.head.appendChild(s);
+}
+function _vpQzEl(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text != null) e.textContent = text;
+  return e;
+}
+function _vpQzFmt(ms) {
+  const s = Math.max(0, Math.round(ms / 1000));
+  return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+}
+// Its name: the note the row's text opens with (";Chiton Quiz, made …"), up to its first comma
+function _vpQzTitle(row, html) {
+  const m = /^\s*(?:<p[^>]*>)?\s*;\s*([^<]+)/i.exec(String(html || ''));
+  let t = m ? m[1] : '';
+  if (t) { const d = document.createElement('textarea'); d.innerHTML = t; t = d.value; }   // &amp; and the like (no tag can be in it)
+  t = t.split(',')[0].replace(/\s+/g, ' ').trim();
+  return t || String(row.VidTitle || row.n1 || row.ttxt || '').trim() || 'Quiz';
+}
+// The questions of the text, in the order they stand: [{ id, kind (m | c), q,
+// hint, expl, ans, zones, gs, at, ok (it is asked when the row is played),
+// stop (why it is not), note (what else looks wrong) }]
+function _vpQzRead(html, uid) {
+  const qq = window._salPz && window._salPz.qq, out = [], seen = {};
+  if (!qq) return out;
+  let secs = [];
+  try { secs = qq.sections(html) || []; } catch (_) {}
+  secs.forEach(sec => {
+    let P = null;
+    try { P = qq.parse(sec.lines, uid); } catch (_) {}
+    if (!P) return;
+    const ans = [], zones = [];
+    (P.items || []).forEach(x => { if (x.type === 'ans') ans.push(x); else if (x.type === 'area') zones.push(x); });
+    const kind = P.type || (zones.length && !ans.length ? 'c' : 'm');
+    const it = { id: String(sec.id), kind: kind, q: P.q || '', hint: P.hint || '', expl: P.expl || '', ans: ans, zones: zones,
+      gs: '', at: '', ok: false, stop: [], note: [], say: [P.okW || '', P.againW || '', P.laterW || ''] };
+    const idl = it.id.toLowerCase(), h = P.form === 2 ? P.head : null;
+    if (kind === 'm') { try { it.gs = String(qq.gs(P, uid) || '').toUpperCase(); } catch (_) {} }
+    if (h) it.at = '[' + h.uid + ']' + (h.t != null && h.ts !== '' ? ' ' + (h.frame ? 'f' : 't') + h.ts : '');
+    if (seen[idl]) it.stop.push('the number [' + it.id + '] is used twice in this row, and the first one is the one asked');
+    seen[idl] = 1;
+    if (kind === 'm') {
+      if (!ans.length) it.stop.push('it has no answers yet (they go under the letter a, one per line)');
+      else if (!P.right) it.stop.push('no answer is marked right (a * in front of the right one)');
+      else if (P.right > 1) it.note.push(P.right + ' answers are marked right');
+      if (ans.length === 1) it.note.push('Only one answer to choose from');
+    } else if (!zones.length) it.stop.push('it has no zone to click yet');
+    if (!it.q) it.note.push(kind === 'c' ? 'Nothing says what to click (the words under bc)' : 'It has no question (the words under q)');
+    if (P.lettered && P.form !== 2) it.note.push('No first line under its number, like m G [' + uid + '] f0000');
+    it.ok = !it.stop.length && (P.nAns + P.nZone) > 0 && P.right > 0;
+    out.push(it);
+  });
+  return out;
+}
+// The lines of the text that are a question's number ([1] alone on a line), in
+// order: each(pos of its paragraph), false ends it. Same lines as the reader's.
+function _vpQzHeads(ed, each) {
+  const RE = /^\[\s*[A-Za-z0-9_-]+\s*\]$/;
+  let go = true;
+  ed.state.doc.descendants((node, pos) => {
+    if (!go) return false;
+    if (!node.isTextblock) return true;
+    node.textBetween(0, node.content.size, '\n', '\n').split('\n').forEach(l => {
+      if (go && RE.test(l.replace(/\s+/g, ' ').trim()) && each(pos) === false) go = false;
+    });
+    return false;
+  });
+}
+// Which question the cursor is in (-1 = above the first one)
+function _vpQzCursor(ed) {
+  let n = -1;
+  try { const at = ed.state.selection.from; _vpQzHeads(ed, pos => { if (pos > at) return false; n++; }); } catch (_) {}
+  return n;
+}
+// The cursor put on question k of the text
+function _vpQzGoto(k) {
+  const Q = _vpQz;
+  if (!Q || !Q.edit || Q.mode !== 'edit') return;
+  if (!Q.textOn) _vpQzText(true);
+  const ed = _vpQz === Q && Q.xe ? Q.xe.editor : null;
+  if (!ed) return;
+  let n = -1, hit = -1;
+  try {
+    _vpQzHeads(ed, pos => { if (++n === k) { hit = pos; return false; } });
+    if (hit < 0) return;
+    ed.commands.setTextSelection(hit + 1);
+    ed.commands.focus();   // (it also brings the cursor's line into sight)
+  } catch (_) {}
+}
+function _vpQzLit(scroll) {
+  const Q = _vpQz;
+  if (!Q || Q.mode !== 'edit') return;
+  const k = Q.xe && Q.textOn ? _vpQzCursor(Q.xe.editor) : -1, moved = k !== Q.lit;
+  Q.lit = k;
+  Q.el.querySelectorAll('.sqz-card').forEach(c => c.classList.toggle('lit', +c.getAttribute('data-k') === k));
+  if (scroll && moved && k >= 0) {
+    const c = Q.el.querySelector('.sqz-card[data-k="' + k + '"]');
+    if (c && c.scrollIntoView) { try { c.scrollIntoView({ block: 'nearest' }); } catch (_) {} }
+  }
+}
+// opt: edit (the developer's page, with the text), mode 'take' (All at once
+// from the start), text false (the text put aside), after (done when it closes)
+function _vpQuizOpen(row, opt) {
+  opt = opt || {};
+  if (!_vpIsQq(row) || !(window._salPz && window._salPz.qq)) return false;
+  if (_vpQz) _vpQuizClose();
+  _vpQzCss();
+  const dev = !(typeof _isUserMode === 'function' && _isUserMode()) && !window._lockedUid;
+  let inMl = false;
+  try { inMl = typeof data !== 'undefined' && Array.isArray(data) && data.indexOf(row) >= 0 && !(typeof _cMode !== 'undefined' && _cMode); } catch (_) {}
+  const edit = !!opt.edit && dev && inMl;
+  const el = document.createElement('div');
+  el.id = 'salQuizPage';
+  const Q = _vpQz = { row: row, uid: String(row.UID), el: el, edit: edit, mode: edit && opt.mode !== 'take' ? 'edit' : 'take',
+    textOn: false, textWas: opt.text !== false, xe: null, list: [], title: '', lit: -1, take: null, tick: 0, upT: 0, parked: false, after: opt.after || null };
+  el.innerHTML = '<div class="sqz-pane"><div class="sqz-bar"><div class="sqz-title"></div><div class="sqz-btns"></div></div>'
+    + '<div class="sqz-take"></div><div class="sqz-list"><div class="sqz-in"></div></div></div>';
+  // what is pressed or turned here is the page's alone
+  ['pointerdown', 'mousedown', 'touchstart', 'dblclick', 'wheel', 'contextmenu'].forEach(t => el.addEventListener(t, e => e.stopPropagation(), { passive: true }));
+  el.addEventListener('click', _vpQzClick);
+  document.body.appendChild(el);
+  if (Q.mode === 'take') _vpQzTakeNew();
+  else if (opt.text !== false) _vpQzText(true, true);
+  if (_vpQz !== Q) return false;   // the older editor came up in its place: the page went
+  _vpQzDraw();
+  return true;
+}
+// The page taken away; the editor stays as it is
+function _vpQzDrop() {
+  const Q = _vpQz;
+  if (!Q) return;
+  _vpQz = null;
+  clearInterval(Q.tick); clearTimeout(Q.upT);
+  if (Q.xe && Q.xe.mo) { try { Q.xe.mo.disconnect(); } catch (_) {} }
+  Q.el.remove();
+  const pr = document.getElementById('salQzPrint');
+  if (pr) pr.remove();
+  if (typeof Q.after === 'function') { try { Q.after(); } catch (_) {} }
+}
+// …and with its editor, which writes its last second first (xe2.js close)
+function _vpQuizClose() {
+  const Q = _vpQz;
+  if (!Q) return;
+  const x = Q.xe;
+  _vpQzDrop();
+  if (x && x.ov.isConnected && window.XE2 && typeof window.XE2._live === 'function') {
+    const lv = window.XE2._live();
+    if (lv && lv.editor === x.editor) { try { window.XE2.close(); } catch (_) {} }
+  }
+}
+// Esc: from All at once back to the text; else out
+function _vpQzBack() {
+  const Q = _vpQz;
+  if (!Q) return;
+  if (Q.mode === 'take' && Q.edit) _vpQzMode('edit'); else _vpQuizClose();
+}
+// The row's text in Xe, on the left half. false = it did not come up.
+function _vpQzXeOn() {
+  const Q = _vpQz;
+  if (!Q || !window.XE2 || typeof window.XE2._live !== 'function' || typeof gridOpenTextEditor !== 'function') {
+    if (typeof toast === 'function') toast('The text editor did not load', 2200);
+    return false;
+  }
+  try { gridOpenTextEditor(Q.row.cell || '', Q.row); } catch (e) { console.warn('[quiz page]', e); }
+  const lv = window.XE2._live(), ov = document.getElementById('xe2Overlay');
+  if (!lv || lv.row !== Q.row || !ov) {
+    // the older editor came up in its place (xe.js says why on screen): it has the screen
+    if (!ov && document.getElementById('textEditorOverlay')) _vpQzDrop();
+    return false;
+  }
+  return _vpQzXeTake(lv, ov);
+}
+function _vpQzXeTake(lv, ov) {
+  const Q = _vpQz, ed = lv.editor;
+  ov.style.right = '50%';
+  ov.style.padding = '10px';
+  const x = Q.xe = { editor: ed, ov: ov, html: lv.html, mo: null };
+  ed.on('update', () => {
+    if (_vpQz !== Q || Q.xe !== x) return;
+    clearTimeout(Q.upT);
+    Q.upT = setTimeout(() => { if (_vpQz === Q && Q.xe === x && Q.mode === 'edit') _vpQzDraw(); }, 250);
+  });
+  ed.on('selectionUpdate', () => { if (_vpQz === Q && Q.xe === x) _vpQzLit(true); });
+  ed.on('destroy', () => setTimeout(() => _vpQzXeGone(x), 0));
+  // Xe's Tag chip puts the editor aside and shows D (which lies under this
+  // page): the page steps aside with it, and comes back with it
+  try {
+    x.mo = new MutationObserver(() => {
+      if (_vpQz !== Q || Q.xe !== x) return;
+      Q.parked = !!(window.XE2._isParked && window.XE2._isParked());
+      Q.el.style.display = Q.parked ? 'none' : '';
+    });
+    x.mo.observe(ov, { attributes: true, attributeFilter: ['style'] });
+  } catch (_) {}
+  return true;
+}
+// The editor is gone. Closed (Esc, ✕, Save, Revert): the page goes too. Gone on
+// to another question row (the row wheel): the page shows that one.
+function _vpQzXeGone(x) {
+  const Q = _vpQz;
+  if (!Q || Q.xe !== x) return;
+  try { if (x.mo) x.mo.disconnect(); } catch (_) {}
+  Q.xe = null; Q.textOn = false; Q.parked = false;
+  const lv = window.XE2 && typeof window.XE2._live === 'function' ? window.XE2._live() : null, ov = document.getElementById('xe2Overlay');
+  if (lv && ov && _vpIsQq(lv.row) && Q.mode === 'edit') {
+    Q.row = lv.row; Q.uid = String(lv.row.UID); Q.lit = -1;
+    Q.el.style.display = '';
+    if (_vpQzXeTake(lv, ov)) { Q.textOn = true; _vpQzDraw(); return; }
+  }
+  _vpQzDrop();
+}
+// The text shown beside the quiz, or put aside (the editor stays open underneath)
+function _vpQzText(on, quiet) {
+  const Q = _vpQz;
+  if (!Q || !Q.edit || (on && Q.mode !== 'edit')) return;
+  if (on && !Q.xe && !_vpQzXeOn()) {
+    if (_vpQz === Q) { Q.textOn = false; if (!quiet) _vpQzDraw(); }
+    return;
+  }
+  if (_vpQz !== Q) return;
+  Q.textOn = !!on;
+  if (Q.xe) {
+    Q.xe.ov.style.display = on ? 'flex' : 'none';
+    try {
+      if (on) Q.xe.editor.commands.focus();
+      else if (document.activeElement && Q.xe.ov.contains(document.activeElement)) document.activeElement.blur();
+    } catch (_) {}
+  }
+  if (!quiet) _vpQzDraw();
+}
+function _vpQzTakeNew() {
+  const Q = _vpQz;
+  clearInterval(Q.tick);
+  Q.take = { pick: {}, hint: {}, all: false, usedAll: false, done: false, t0: Date.now(), t1: 0, right: 0, n: 0 };
+  Q.tick = setInterval(() => {
+    if (_vpQz !== Q) { clearInterval(Q.tick); return; }
+    const c = Q.el.querySelector('.sqz-time');
+    if (c && Q.take && !Q.take.done) c.textContent = _vpQzFmt(Date.now() - Q.take.t0);
+  }, 500);
+}
+// 'take' = All at once (the text put aside, a fresh start); 'edit' = back to the cards and the text
+function _vpQzMode(m) {
+  const Q = _vpQz;
+  if (!Q || m === Q.mode || (m === 'edit' && !Q.edit)) return;
+  if (m === 'take') {
+    Q.textWas = Q.textOn;
+    if (Q.textOn) _vpQzText(false, true);
+    Q.mode = 'take';
+    _vpQzTakeNew();
+  } else {
+    clearInterval(Q.tick); Q.take = null;
+    Q.mode = 'edit';
+    if (Q.textWas !== false) _vpQzText(true, true);
+    if (_vpQz !== Q) return;
+  }
+  _vpQzDraw();
+  const L = Q.el.querySelector('.sqz-list');
+  if (L) L.scrollTop = 0;
+  if (Q.mode === 'edit') _vpQzLit(true);
+}
+function _vpQzPlay() {
+  const Q = _vpQz;
+  if (!Q || !Q.edit) return;
+  if (!Q.list.some(it => it.ok)) { if (typeof toast === 'function') toast(_VP_QQ_NONE, 2400); return; }
+  const row = Q.row, back = { edit: true, text: Q.mode === 'edit' ? Q.textOn : Q.textWas !== false };
+  _vpQuizClose();   // the editor writes what was typed last, so that is what is played
+  if (!_vpQqPlayRow(row, () => _vpQuizOpen(row, back))) _vpQuizOpen(row, back);
+}
+function _vpQzCheck() {
+  const Q = _vpQz, T = Q && Q.take;
+  if (!T || T.done) return;
+  T.done = true; T.t1 = Date.now();
+  clearInterval(Q.tick);
+  let n = 0, right = 0;
+  Q.list.forEach((it, k) => {
+    if (!it.ok || it.kind !== 'm') return;
+    n++;
+    const a = T.pick[k] != null ? it.ans[T.pick[k]] : null;
+    if (a && a.ok) right++;
+  });
+  T.n = n; T.right = right;
+  _vpQzDraw();
+  const L = Q.el.querySelector('.sqz-list');
+  if (L) L.scrollTop = 0;
+}
+function _vpQzDo(a) {
+  const Q = _vpQz;
+  if (!Q) return;
+  if (a === 'close') _vpQuizClose();
+  else if (a === 'text') _vpQzText(!Q.textOn);
+  else if (a === 'take') _vpQzMode(Q.mode === 'take' ? 'edit' : 'take');
+  else if (a === 'play') _vpQzPlay();
+  else if (a === 'print') _vpQzPrint();
+  else if (a === 'check') _vpQzCheck();
+  else if (a === 'hints' && Q.take) { Q.take.all = !Q.take.all; if (Q.take.all) Q.take.usedAll = true; _vpQzDraw(); }
+  else if (a === 'again' && Q.take) {
+    _vpQzTakeNew(); _vpQzDraw();
+    const L = Q.el.querySelector('.sqz-list');
+    if (L) L.scrollTop = 0;
+  }
+}
+function _vpQzClick(e) {
+  e.stopPropagation();
+  const Q = _vpQz, t = e.target;
+  if (!Q || !t || !t.closest) return;
+  const b = t.closest('[data-a]');
+  if (b) { _vpQzDo(b.getAttribute('data-a')); return; }
+  const T = Q.take;
+  if (Q.mode === 'take' && T) {
+    const hb = t.closest('.sqz-hintb');
+    if (hb) { T.hint[+hb.getAttribute('data-k')] = true; _vpQzList(); return; }
+    const a = t.closest('.sqz-ans');
+    if (a && !T.done) {
+      const k = +a.getAttribute('data-k'), i = +a.getAttribute('data-i');
+      if (T.pick[k] === i) delete T.pick[k]; else T.pick[k] = i;   // pressed again: no answer
+      _vpQzList(); _vpQzStrip();
+    }
+    return;
+  }
+  const c = t.closest('.sqz-card');
+  if (c) _vpQzGoto(+c.getAttribute('data-k'));
+}
+// Everything drawn again from the text as it stands (the editor's, while it is open)
+function _vpQzDraw() {
+  const Q = _vpQz;
+  if (!Q) return;
+  let html = String(Q.row.ftext || '');
+  if (Q.xe) { try { html = String(Q.xe.html() || ''); } catch (_) {} }
+  Q.list = _vpQzRead(html, Q.uid);
+  Q.title = _vpQzTitle(Q.row, html);
+  Q.el.className = Q.mode + (Q.mode === 'edit' && Q.textOn && Q.xe ? ' split' : '') + (Q.take && Q.take.done ? ' checked' : '');
+  _vpQzBar(); _vpQzStrip(); _vpQzList();
+}
+function _vpQzBtn(box, a, label, key, cls, tip) {
+  const b = _vpQzEl('button', 'sqz-btn' + (cls ? ' ' + cls : ''), label);
+  b.type = 'button';
+  b.setAttribute('data-a', a);
+  if (tip) b.title = tip;
+  if (key) b.appendChild(_vpQzEl('kbd', '', key));
+  box.appendChild(b);
+}
+function _vpQzBar() {
+  const Q = _vpQz, tt = Q.el.querySelector('.sqz-title'), bb = Q.el.querySelector('.sqz-btns');
+  const nOk = Q.list.filter(it => it.ok).length, nNo = Q.list.length - nOk;
+  tt.textContent = Q.title;
+  tt.appendChild(_vpQzEl('small', '', (Q.edit ? 'row ' + Q.uid + ' · ' : '') + nOk + (nOk === 1 ? ' question' : ' questions')
+    + (Q.edit && nNo ? ' · ' + nNo + ' not asked yet (marked red)' : '')));
+  bb.textContent = '';
+  if (Q.edit) {
+    if (Q.mode === 'edit') _vpQzBtn(bb, 'text', '✎ Text', 'Alt+T', Q.textOn ? 'on' : '', 'The row’s text beside the quiz, in the editor. In the text, Alt+V puts in a new question');
+    _vpQzBtn(bb, 'take', Q.mode === 'take' ? '← Back' : '☰ All at once', 'Alt+A', Q.mode === 'take' ? 'on' : '',
+      Q.mode === 'take' ? 'Back to the questions with their answers shown, and the text' : 'The whole quiz on one page, to be taken: Check answers, score, time, Print');
+    _vpQzBtn(bb, 'play', '▶ Play', 'Alt+G', '', 'One question after the other, as a viewer meets them. It comes back here');
+  }
+  _vpQzBtn(bb, 'print', '🖨 Print', '', '', Q.mode === 'edit' ? 'The questions with their answers' : 'The quiz on paper; after Check answers, the result');
+  _vpQzBtn(bb, 'close', '✕', '', 'x', Q.edit && Q.mode === 'take' ? 'Close the quiz page (Esc goes back to the text)' : 'Close (Esc)');
+}
+function _vpQzStrip() {
+  const Q = _vpQz, T = Q.take, s = Q.el.querySelector('.sqz-take');
+  s.textContent = '';
+  if (Q.mode !== 'take' || !T) return;
+  const m = [];
+  Q.list.forEach((it, k) => { if (it.ok && it.kind === 'm') m.push(k); });
+  if (!T.done) {
+    s.appendChild(_vpQzEl('span', 'sqz-time', _vpQzFmt(Date.now() - T.t0)));
+    s.appendChild(_vpQzEl('span', 'sqz-count', m.filter(k => T.pick[k] != null).length + ' of ' + m.length + ' answered'));
+    if (m.some(k => Q.list[k].hint)) _vpQzBtn(s, 'hints', T.all ? 'Hide the hints' : 'Show all hints', '', T.all ? 'on' : '');
+    if (m.length) _vpQzBtn(s, 'check', '✓ Check answers', '', 'go');
+  } else {
+    const hints = T.usedAll ? 'all hints shown' : (Object.keys(T.hint).length ? Object.keys(T.hint).length + (Object.keys(T.hint).length === 1 ? ' hint read' : ' hints read') : '');
+    s.appendChild(_vpQzEl('span', 'sqz-score', 'Score: ' + T.right + ' of ' + T.n + (T.n ? ' (' + Math.round(T.right / T.n * 100) + ' %)' : '')));
+    s.appendChild(_vpQzEl('span', 'sqz-count', 'time ' + _vpQzFmt(T.t1 - T.t0) + (hints ? ' · ' + hints : '')));
+    _vpQzBtn(s, 'again', '↻ Try again', '', '');
+    _vpQzBtn(s, 'print', '🖨 Print the result', '', '');
+  }
+}
+function _vpQzAns(a, i) {
+  const row = _vpQzEl('div', 'sqz-ans');
+  row.appendChild(_vpQzEl('b', '', String.fromCharCode(65 + i)));
+  row.appendChild(_vpQzEl('span', '', a.text));
+  return row;
+}
+function _vpQzList() {
+  const Q = _vpQz, box = Q.el.querySelector('.sqz-in'), T = Q.take, take = Q.mode === 'take' && !!T;
+  const OK = (window._salPz && window._salPz.qq && window._salPz.qq.ok) || 'Correct';
+  box.textContent = '';
+  let num = 0, clicks = 0;
+  Q.list.forEach((it, k) => {
+    if (take && !it.ok) return;
+    if (take && it.kind !== 'm') { clicks++; return; }
+    const c = _vpQzEl('div', 'sqz-card' + (!take && !it.ok ? ' bad' : ''));
+    c.setAttribute('data-k', k);
+    const head = _vpQzEl('div', 'sqz-head');
+    c.appendChild(head);
+    if (take) {
+      head.appendChild(_vpQzEl('b', '', String(++num)));
+      if (it.q) c.appendChild(_vpQzEl('div', 'sqz-q', it.q));
+      if (it.hint) {
+        if (T.all || T.hint[k]) c.appendChild(_vpQzEl('div', 'sqz-hint', it.hint));
+        else if (!T.done) { const hb = _vpQzEl('button', 'sqz-hintb', 'Hint'); hb.type = 'button'; hb.setAttribute('data-k', k); c.appendChild(hb); }
+      }
+      it.ans.forEach((a, i) => {
+        const row = _vpQzAns(a, i), sel = T.pick[k] === i;
+        row.setAttribute('data-k', k); row.setAttribute('data-i', i);
+        if (!T.done) { row.setAttribute('role', 'button'); row.tabIndex = 0; if (sel) row.classList.add('sel'); }
+        else row.classList.add(sel ? (a.ok ? 'ok' : 'no') : (a.ok ? 'key' : 'dim'));
+        c.appendChild(row);
+        if (T.done && sel) c.appendChild(_vpQzEl('div', 'sqz-says ' + (a.ok ? 'ok' : 'no'), a.fb || (a.ok ? OK : 'Not right')));
+      });
+      if (T.done && T.pick[k] == null) c.appendChild(_vpQzEl('div', 'sqz-says no', 'Not answered'));
+      if (T.done && it.expl) c.appendChild(_vpQzEl('div', 'sqz-expl', it.expl));
+    } else {
+      // the developer's card: everything the question holds, the right answer green
+      head.appendChild(_vpQzEl('b', '', Q.uid + '.' + it.id));
+      head.appendChild(_vpQzEl('span', 'sqz-chip', it.kind === 'c' ? 'click' : 'multiple choice'));
+      if (it.gs) head.appendChild(_vpQzEl('span', 'sqz-chip', it.gs === 'S' ? 'S specific' : 'G general'));
+      if (it.at) head.appendChild(_vpQzEl('span', 'sqz-chip', it.at));
+      it.stop.forEach(w => c.appendChild(_vpQzEl('div', 'sqz-why stop', 'Not asked: ' + w)));
+      it.note.forEach(w => c.appendChild(_vpQzEl('div', 'sqz-why', w)));
+      if (it.q) c.appendChild(_vpQzEl('div', 'sqz-q', it.q));
+      if (it.hint) c.appendChild(_vpQzEl('div', 'sqz-hint', 'Hint: ' + it.hint));
+      it.ans.forEach((a, i) => {
+        const row = _vpQzAns(a, i);
+        if (a.ok) row.classList.add('ok');
+        c.appendChild(row);
+        if (a.fb) c.appendChild(_vpQzEl('div', 'sqz-says', a.fb));
+      });
+      if (it.kind === 'c') {
+        it.zones.forEach(z => c.appendChild(_vpQzEl('div', 'sqz-says', (z.ok ? 'Right zone: ' : 'Wrong zone: ') + [z.x1, z.y1, z.x2, z.y2].join(' ')
+          + (z.tilt ? ' tilt' + z.tilt : '') + (z.shape === 'oval' ? ' oval' : '') + (z.fb ? ' — ' + z.fb : ''))));
+        const sy = it.say.filter(Boolean);
+        if (sy.length) c.appendChild(_vpQzEl('div', 'sqz-says', 'Said after the click: ' + sy.join(' / ')));
+        c.appendChild(_vpQzEl('div', 'sqz-note', 'Answered by a click on its picture: it is asked by Play, not on the All at once page.'));
+      }
+      if (it.expl) c.appendChild(_vpQzEl('div', 'sqz-expl', it.expl));
+    }
+    box.appendChild(c);
+  });
+  if (!Q.list.length) {
+    box.appendChild(_vpQzEl('div', 'sqz-note', take ? 'This quiz has no questions yet.'
+      : 'No question in this row yet. A question starts with its number alone on a line, like [1]. In the text, Alt+V puts in an empty one with its letters.'));
+  } else if (take && !num) box.appendChild(_vpQzEl('div', 'sqz-note', 'No question of this quiz can be answered on one page yet.'));
+  if (take && clicks) {
+    box.appendChild(_vpQzEl('div', 'sqz-note', clicks + (clicks === 1 ? ' more question is' : ' more questions are')
+      + ' answered by a click on a picture: ' + (clicks === 1 ? 'it comes' : 'they come') + ' when the quiz is played one by one, and ' + (clicks === 1 ? 'is' : 'are') + ' not counted here.'));
+  }
+  if (!take) _vpQzLit(false);
+}
+// On paper. The developer's page: the questions with their answers. All at
+// once: the empty quiz; after Check answers, the result with the score.
+function _vpQzPrint() {
+  const Q = _vpQz;
+  if (!Q) return;
+  const esc = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const br = s => esc(s).replace(/\n/g, '<br>');
+  const T = Q.take, take = Q.mode === 'take' && !!T, done = take && T.done, day = new Date().toLocaleDateString();
+  const P = ['<h1>' + esc(Q.title) + '</h1>'];
+  if (done) P.push('<p class="sc">Score: ' + T.right + ' of ' + T.n + (T.n ? ' (' + Math.round(T.right / T.n * 100) + ' %)' : '') + ' · time ' + _vpQzFmt(T.t1 - T.t0) + ' · ' + esc(day) + '</p>');
+  else if (take) P.push('<p class="sc">Name ______________________________ &nbsp; Date ______________</p>');
+  else P.push('<p class="sc">The questions with their answers · row ' + esc(Q.uid) + ' · ' + esc(day) + '</p>');
+  let num = 0;
+  Q.list.forEach((it, k) => {
+    if (take && (!it.ok || it.kind !== 'm')) return;
+    num++;
+    const L = ['<div class="q"><p class="qt"><b>' + (take ? num : esc(it.id)) + '.</b> ' + br(it.q) + '</p>'];
+    if (!take && it.stop.length) L.push('<p class="h">Not asked: ' + esc(it.stop.join('; ')) + '</p>');
+    if (!take && it.hint) L.push('<p class="h">Hint: ' + br(it.hint) + '</p>');
+    if (!take && it.kind === 'c') L.push('<p class="h">Answered by a click on its picture.</p>');
+    it.ans.forEach((a, i) => {
+      const sel = take && T.pick[k] === i;
+      const mark = done ? (sel ? (a.ok ? '✔' : '✘') : (a.ok ? '➜' : '○')) : (take ? '○' : (a.ok ? '✔' : '○'));
+      L.push('<p class="a' + ((done || !take) && a.ok ? ' ok' : '') + '"><span class="m">' + mark + '</span> <b>' + String.fromCharCode(65 + i) + '</b> ' + esc(a.text) + '</p>');
+      if (a.fb && (!take || (done && sel))) L.push('<p class="s">' + br(a.fb) + '</p>');
+    });
+    if (done && T.pick[k] == null) L.push('<p class="s">Not answered</p>');
+    if (it.expl && (done || !take)) L.push('<p class="e">' + br(it.expl) + '</p>');
+    L.push('</div>');
+    P.push(L.join(''));
+  });
+  if (done) P.push('<p class="sc">✔ your answer, right · ✘ your answer, wrong · ➜ the right answer</p>');
+  const css = 'body{font-family:Georgia,"Times New Roman",serif;font-size:12pt;line-height:1.35;color:#000;margin:14mm;}'
+    + 'h1{font-size:18pt;margin:0 0 4pt;}.sc{color:#333;margin:0 0 14pt;}'
+    + '.q{break-inside:avoid;page-break-inside:avoid;margin:0 0 13pt;}.qt{margin:0 0 4pt;}'
+    + '.a{margin:2pt 0 2pt 14pt;}.a.ok{font-weight:bold;}.m{display:inline-block;width:1.3em;}'
+    + '.s{margin:0 0 3pt 36pt;font-size:10pt;color:#444;}.h{margin:0 0 4pt 14pt;font-size:10.5pt;font-style:italic;color:#333;}'
+    + '.e{margin:5pt 0 0 14pt;font-size:10.5pt;border-left:2pt solid #888;padding-left:6pt;}';
+  const old = document.getElementById('salQzPrint');
+  if (old) old.remove();
+  const fr = document.createElement('iframe');
+  fr.id = 'salQzPrint';
+  fr.setAttribute('aria-hidden', 'true');
+  fr.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;';
+  document.body.appendChild(fr);
+  try {
+    const d = fr.contentDocument;
+    d.open();
+    d.write('<!doctype html><html><head><meta charset="utf-8"><title>' + esc(Q.title) + '</title><style>' + css + '</style></head><body>' + P.join('') + '</body></html>');
+    d.close();
+    setTimeout(() => { try { fr.contentWindow.focus(); fr.contentWindow.print(); } catch (_) { if (typeof toast === 'function') toast('Printing did not start', 2200); } }, 200);
+  } catch (_) { if (typeof toast === 'function') toast('Printing did not start', 2200); }
+}
+// The keys while the page is up; asked before every other listener
+// (helpfloat.js). With the text in sight the editor has them, Esc too (it
+// closes the editor, and the page goes with it); else nothing under the page
+// gets a key. true = used here.
+window._salQuizKey = function (e) {
+  const Q = _vpQz;
+  if (!Q) return false;
+  if (Q.xe && !Q.xe.ov.isConnected) { _vpQzXeGone(Q.xe); if (_vpQz !== Q) return false; }
+  if (Q.parked || document.getElementById('teSlideOverlay')) return false;
+  if (window.salCb && typeof window.salCb.isOpen === 'function' && window.salCb.isOpen()) return false;
+  const used = () => { e.preventDefault(); e.stopImmediatePropagation(); return true; };
+  const xeUp = !!(Q.xe && Q.textOn && Q.mode === 'edit');
+  if (Q.edit && e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey) {
+    if (e.code === 'KeyA') { if (!e.repeat) _vpQzMode(Q.mode === 'take' ? 'edit' : 'take'); return used(); }
+    if (e.code === 'KeyG') { if (!e.repeat) _vpQzPlay(); return used(); }
+    if (e.code === 'KeyT' && Q.mode === 'edit') { if (!e.repeat) _vpQzText(!Q.textOn); return used(); }
+    if (e.code === 'KeyV' && !xeUp) {   // the text again (with it in sight, Alt+V is the editor's: a new question)
+      if (!e.repeat) { if (Q.mode === 'take') _vpQzMode('edit'); if (_vpQz === Q && !Q.textOn) _vpQzText(true); }
+      return used();
+    }
+  }
+  if (xeUp) return false;
+  if (e.key === 'Escape') { if (!e.repeat) _vpQzBack(); return used(); }
+  if ((e.key === 'Enter' || e.key === ' ') && !e.ctrlKey && !e.altKey && !e.metaKey) {
+    const a = document.activeElement;
+    if (a && a.classList && a.classList.contains('sqz-ans') && Q.el.contains(a)) { if (!e.repeat) a.click(); return used(); }
+  }
+  // Ctrl+V and Ctrl+X would still reach T's highlighted cell as a paste or a cut
+  if ((e.ctrlKey || e.metaKey) && !e.altKey && (e.code === 'KeyV' || e.code === 'KeyX')) return used();
+  e.stopImmediatePropagation();
+  return true;
+};
+window._vpQuizOpen = _vpQuizOpen;
+window._vpQuizClose = _vpQuizClose;
+// Alt+V in V on a question row (shown as its text, or being played): V is left
+// and the quiz page opens. Where V cannot be left, the page goes over it.
+function _vpQuizFromV() {
+  const row = window._vpCurrentRow;
+  if (!_vpIsQq(row)) return;
+  if (window._lockedUid || window._vpReturnTo || window._fromShareableMenu) { _vpQuizOpen(row, { mode: 'take' }); return; }
+  vpClose();
+  setTimeout(() => _vpQuizOpen(row, { edit: true }), 0);
 }
 
 // A text page of several pages: they belong to the first one.
@@ -3806,6 +4524,8 @@ function _vpOpenCoFromT() {
     if (di >= 0 && di < data.length) row = data[di];
   }
   if (!row) { if (typeof toast === 'function') toast('Select a row first', 1500); return; }
+  // (dev1463) a question row (ltype q): its quiz page, the text beside the quiz
+  if (_vpIsQq(row)) { _vpQuizOpen(row, { edit: true }); return; }
   const gOvl = document.getElementById('gridOverlay');
   if (gOvl && gOvl.style.display !== 'flex') {
     gOvl.style.display = 'flex';
@@ -4215,6 +4935,17 @@ function vpKeyHandler(e) {
     e.preventDefault(); e.stopImmediatePropagation();
     window._vpStill.quit();
     return;
+  }
+  // (dev1463) Alt+V on a question row, shown as its text or being played: its
+  // quiz page (_vpQuizFromV), the text beside the quiz
+  if (e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && e.code === 'KeyV' && _vpIsQq(window._vpCurrentRow)
+      && !(typeof _isUserMode === 'function' && _isUserMode())) {
+    const _t = e.target, _tag = _t && _t.tagName;
+    if (!(_tag === 'INPUT' || _tag === 'TEXTAREA' || (_t && _t.isContentEditable))) {
+      e.preventDefault(); e.stopImmediatePropagation();
+      if (!e.repeat) _vpQuizFromV();
+      return;
+    }
   }
 
   // (dev1308) Alt+V = the video commands panel beside the video. While it is

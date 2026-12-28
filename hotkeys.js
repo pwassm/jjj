@@ -580,6 +580,14 @@ window.HOTKEYS = [
     impl: 'core.js window-capture + vp.js _vpOpenCoFromT (dev1323)',
     desc: 'The focused row opens in V with the ControlOverlay (CO) panel beside it, on the first command of its numbered list (dev1324: the opening popup when it has one, the video at the start); with no command the panel waits on its list. Video FILE rows only.' },
 
+  { label: 'Alt+V', group: 'Table (window-capture)', scope: 'T', dev: true,
+    impl: 'core.js window-capture + vp.js _vpOpenCoFromT → _vpQuizOpen (dev1463)',
+    desc: 'On a QUESTION row (ltype q): its QUIZ PAGE, on black. Left half = the row’s text in the editor (Xe itself: it saves as always; Alt+V in the text puts in a new question). Right half = its questions as cards, redrawn as you type: the right answer green, what is said under each answer, hint and explanatory text; a question that would NOT be asked is marked red with the reason. The card of the question the cursor is in is lit; a click on a card puts the cursor on that question. Alt+T = text on / off. Alt+A = All at once: the whole quiz on one page to take (pick an answer per question, Show all hints, Check answers, time, score, Try again, Print); Esc or Alt+A comes back. Alt+G = Play one by one, as a viewer meets it, then back here. 🖨 Print = the questions with their answers (in All at once: the empty quiz, or the result after Check answers). Esc closes it, back to T. In V on a question row Alt+V opens the same page.' },
+
+  { label: '☰ All at once button (a quiz being played)', group: 'Menus', scope: 'V', dev: false, helpSection: 'Menus',
+    impl: 'vp.js _vpQqStage → _vpQuizOpen (dev1463)',
+    desc: 'A quiz (question row) being played one question at a time has a ☰ All at once button at the top right: the whole quiz on one page, with Check answers, the score, the time and Print. After the last question a card shows how many were right on the first try, with Again, All at once and Close.' },
+
   { label: 'Delete  or  Ctrl+Alt+Wheel down', group: 'Table', scope: 'T', dev: true,
     impl: 'core.js _tDeleteAction / _tDeleteWheel (dev1436); AutoHotkey passes Ctrl+Alt+Wheel through in the SLAM tab',
     desc: 'Delete the checked rows, or the focused row when none is checked; the Delete chip on the toolbar does the same. They go to deleted.json and Ctrl+Z on T brings them back. One turn of the wheel = one delete. In V opened from T: deletes the row on the screen and shows the next one (a video FILE keeps Ctrl+Alt+Wheel for its frames: use Delete there).' },

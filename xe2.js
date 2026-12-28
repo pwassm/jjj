@@ -3925,6 +3925,14 @@
     open: open,
     close: close,
     currentRow: function () { return _ext ? null : _row; },   // (dev1326) the ml.json row open now, for the row wheel (vp.js)
+    // (dev1463) the editor that is open on a row's ftext, for the quiz page beside
+    // it (vp.js _vpQuizOpen): it reads the text as it is typed and follows the
+    // cursor. It writes nothing: every save stays this file's own.
+    _live: function () {
+      if (!_api || _ext || !_row || _field !== 'ftext') return null;
+      var api = _api;
+      return { editor: api.editor, row: _row, html: function () { return api.getFtext(); } };
+    },
     _nodes: { Details: Details, DetailsSummary: DetailsSummary, Small: Small, StyledImage: StyledImage, SlideSection: SlideSection },
     _applySectionColor: applySectionColor,
     _insertSectionBreak: insertSectionBreak,

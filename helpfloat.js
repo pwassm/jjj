@@ -1645,6 +1645,13 @@ window.addEventListener('keydown', function (e) {
   }
 }, true);
 
+// (dev1463) The quiz page of a question row (vp.js _vpQuizOpen; Alt+V on a row
+// of ltype q) owns the keyboard while it is up and its text is put aside.
+// Registered here for the same reason as the listener below.
+window.addEventListener('keydown', function (e) {
+  if (typeof window._salQuizKey === 'function') window._salQuizKey(e);
+}, true);
+
 // (dev1308) The video command builder (grid.js COMMAND BUILDER; Alt+V in Xe
 // and in V) owns the keyboard while it is up. Registered here for the same
 // reason as the listener below: first in the script list, so it is asked
