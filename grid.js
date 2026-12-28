@@ -7230,7 +7230,38 @@ function gridWriteToT() {
   // countdown square … clickable / tappable on phone so that it can be reset
   // 1 - 20 seconds, holds for that person till reset"). Kept on the viewer's
   // own device; where nothing can be stored, until the page is left.
-  var ASK_SECS = 5, ASK_SECS_MAX = 20, ASK_SECS_KEY = "sal-quiz-secs", askSecsN = null;
+  // (dev1467) the key is new, so a number picked before this version is dropped
+  // and everyone starts at 5 again (Phil: "5 seconds instead of 20").
+  var ASK_SECS = 5, ASK_SECS_MAX = 20, ASK_SECS_KEY = "sal-quiz-secs2", askSecsN = null;
+  // (dev1467) SOURCE LINKS (Phil: "Make the references clickable (open up in
+  // default browser, in a new window)"). A web address in an explanatory text
+  // is shown as its site's name and opens in a window of its own; onOpen is
+  // told, so a countdown can wait while the source is read.
+  window._salSrcOpen = function (u) {
+    var w = Math.max(700, Math.round((screen.availWidth || 1200) * 0.8)), h = Math.max(500, Math.round((screen.availHeight || 800) * 0.85));
+    try { window.open(u, "_blank", "noopener,noreferrer,width=" + w + ",height=" + h); } catch (_) {}
+  };
+  window._salSrcFill = function (el, text, onOpen) {
+    var re = /https?:\/\/[^\s<>"']+/g, last = 0, m;
+    text = String(text == null ? "" : text);
+    el.textContent = "";
+    while ((m = re.exec(text))) {
+      var u = m[0].replace(/[.,;:!?)\]]+$/, ""), host = u;
+      try { host = new URL(u).hostname.replace(/^www\./, ""); } catch (_) { continue; }
+      if (m.index > last) el.appendChild(document.createTextNode(text.slice(last, m.index)));
+      var a = document.createElement("a");
+      a.href = u; a.target = "_blank"; a.rel = "noopener noreferrer"; a.title = u; a.textContent = host;
+      a.style.cssText = "color:#9cc7ff;text-decoration:underline;cursor:pointer;pointer-events:auto;";
+      a.addEventListener("click", function (e) {
+        e.preventDefault(); e.stopPropagation();
+        if (onOpen) { try { onOpen(); } catch (_) {} }
+        window._salSrcOpen(this.href);
+      });
+      el.appendChild(a);
+      last = m.index + u.length; re.lastIndex = last;
+    }
+    if (last < text.length) el.appendChild(document.createTextNode(text.slice(last)));
+  };
   // A question is up this long (ms) before Space or a tap may play the video
   // past it: one meant for the question before, that had just gone on by
   // itself, would otherwise drop every question still to come.
@@ -8907,7 +8938,7 @@ function gridWriteToT() {
         st.sq = null;
         if (mo.go) {
           f.classList.add("more");
-          if (ex) { var xd = document.createElement("div"); xd.className = "sal-pz-expl"; xd.textContent = ex; f.appendChild(xd); }
+          if (ex) { var xd = document.createElement("div"); xd.className = "sal-pz-expl"; window._salSrcFill(xd, ex, function () { st.stay = true; }); f.appendChild(xd); }   // (dev1467) a source opened: the countdown waits
           var gw = document.createElement("div"), go = document.createElement("span"), sq = document.createElement("span");
           gw.className = "sal-pz-gorow";
           go.className = "sal-pz-go"; go.setAttribute("role", "button");
@@ -8980,7 +9011,7 @@ function gridWriteToT() {
     var askTick = function () {
       var st = askSt, now = performance.now(), d = Math.min(250, Math.max(0, now - st.lt));
       st.lt = now;
-      if (S.quiet || st.pick) return false;
+      if (S.quiet || st.pick || st.stay) return false;   // (dev1467) stay: a source was opened
       st.left -= d;
       if (st.left <= 0) { askOn(); return true; }
       if (st.sq) { var w = askLeft(st); if (st.sq.textContent !== w) st.sq.textContent = w; }

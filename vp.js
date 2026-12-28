@@ -3896,6 +3896,12 @@ function _vpQzCss() {
   ].join('\n');
   document.head.appendChild(s);
 }
+// (dev1467) an explanatory text: its web addresses are links (grid.js)
+function _vpQzExpl(text) {
+  const e = _vpQzEl('div', 'sqz-expl');
+  if (window._salSrcFill) window._salSrcFill(e, text); else e.textContent = text;
+  return e;
+}
 function _vpQzEl(tag, cls, text) {
   const e = document.createElement(tag);
   if (cls) e.className = cls;
@@ -4444,7 +4450,7 @@ function _vpQzList() {
         if (T.done && sel) c.appendChild(_vpQzEl('div', 'sqz-says ' + (a.ok ? 'ok' : 'no'), a.fb || (a.ok ? OK : 'Not right')));
       });
       if (T.done && T.pick[k] == null) c.appendChild(_vpQzEl('div', 'sqz-says no', 'Not answered'));
-      if (T.done && it.expl) c.appendChild(_vpQzEl('div', 'sqz-expl', it.expl));
+      if (T.done && it.expl) c.appendChild(_vpQzExpl(it.expl));
     } else {
       // the developer's card: everything the question holds, the right answer green
       head.appendChild(_vpQzEl('b', '', Q.uid + '.' + it.id));
@@ -4471,7 +4477,7 @@ function _vpQzList() {
       // (dev1464) said in the card, not in a balloon over it
       if (_vpQzHasPic(Q, it)) c.appendChild(_vpQzEl('div', 'sqz-note', 'Double-click: ' + (it.kind === 'c' ? 'its picture (row ' + it.row + ')' : 'row ' + it.row + ', which it is about,')
         + ' opens with this question, to look at or change. Esc comes back here.'));
-      if (it.expl) c.appendChild(_vpQzEl('div', 'sqz-expl', it.expl));
+      if (it.expl) c.appendChild(_vpQzExpl(it.expl));
     }
     box.appendChild(c);
   });
@@ -4512,7 +4518,7 @@ function _vpQzPrint() {
       if (a.fb && (!take || (done && sel))) L.push('<p class="s">' + br(a.fb) + '</p>');
     });
     if (done && T.pick[k] == null) L.push('<p class="s">Not answered</p>');
-    if (it.expl && (done || !take)) L.push('<p class="e">' + br(it.expl) + '</p>');
+    if (it.expl && (done || !take)) L.push('<p class="e">' + br(it.expl).replace(/https?:\/\/[^\s<>"']+?(?=[.,;:!?)\]]*(?:\s|<|$))/g, u => '<a href="' + u + '">' + u + '</a>') + '</p>');   // (dev1467)
     L.push('</div>');
     P.push(L.join(''));
   });
