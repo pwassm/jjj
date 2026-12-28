@@ -989,7 +989,7 @@ function hpBuild() {
       '<div id="hpHead">'
     +   '<span id="hpTitle">Help</span>'
     +   '<span id="hpChips"></span>'
-    +   '<button id="hpFind" title="Search every key, gesture, button and recipe on every screen (Ctrl+K)">🔎 Search</button>'
+    +   '<button id="hpFind" title="What can I do, and how: every key, gesture, button and recipe on every screen (Ctrl+K)">🔎 Search</button>'
     +   '<button id="hpFull" title="Open the FULL reference — every screen, every key (Shift+H)">Full ref</button>'
     +   '<button id="hpClose" title="Close this panel (H or Esc)">✕</button>'
     + '</div>'
@@ -1427,6 +1427,7 @@ function cpIndex(s) {
     + '.hkitem[title],.hkitem[data-tip]');
   [].forEach.call(els, function (el) {
     if (el.closest('#' + CP_ID) || el.closest('#' + PANEL_ID) || el.disabled) return;
+    if (el.closest('#salCbPanel')) return;   // (dev1466) the ControlOverlay panel's cards: 5b below
     var isHk = el.classList.contains('hkitem');
     if (isHk ? (um || s.code !== 'T') : !el.getClientRects().length) return;
     var tip = (el.getAttribute('title') || el.getAttribute('data-tip') || '').trim();
@@ -1436,6 +1437,37 @@ function cpIndex(s) {
           codes: [isHk ? 'T ▸ Housekeeping' : s.code],
           run: function () { el.click(); } });
   });
+
+  // 5b — (dev1466) the ControlOverlay panel, while it is open beside V (grid.js
+  // COMMAND BUILDER): what can be done in it right now. Its cards, each with the
+  // key on its cap, and its directions, which are in the page whether or not
+  // the ? button shows them. Read from the panel as it stands, so the list of
+  // commands gives the list's cards and a form gives that form's.
+  var co = um ? null : $id('salCbPanel');
+  if (co) {
+    [].forEach.call(co.querySelectorAll('.sal-cb-btn,.sal-cb-chip,.sal-cb-tab'), function (el) {
+      if (!el.getClientRects().length) return;
+      var cap = el.querySelector('.sal-cb-key');
+      var key = cap ? (cap.textContent || '').trim() : '';
+      var txt = (el.textContent || '').replace(/\s+/g, ' ').trim();
+      if (key && txt.indexOf(key) === 0) txt = txt.slice(key.length).trim();
+      var row = el.parentNode, lab = null;
+      if (row && row.children && row.children[0] && row.children[0].tagName === 'LABEL') lab = row.children[0];
+      var tip = (el.getAttribute('title') || '').trim();
+      add({ kind: 'button', now: true, here: true, keep: true, codes: ['CO panel'],
+            k: key || 'click it', tags: 'controloverlay co panel overlay quiz command',
+            d: (lab ? (lab.textContent || '').trim() + ': ' : '') + txt + (tip ? '. ' + tip : ''),
+            run: function () { el.click(); } });
+    });
+    [].forEach.call(co.querySelectorAll('.sal-cb-dir'), function (el) {
+      String(el.textContent || '').replace(/([.!?])\s+(?=[A-Z(])/g, '$1\n').split('\n').forEach(function (t) {
+        t = t.replace(/^[\s.]+/, '').trim();
+        if (t.length < 12) return;
+        add({ kind: 'key', now: true, here: true, keep: true, codes: ['CO panel'], note: true,
+              k: 'directions ?', d: t, tags: 'controloverlay co panel overlay quiz command directions' });
+      });
+    });
+  }
 
   // 6 — (dev1200) extra sources. Any script may push a function onto
   // window.SAL_SEARCH_SOURCES; it is called on every open and returns rows
@@ -1462,18 +1494,56 @@ window.cpRefresh = function () {
   cpRender();
 };
 
+// (dev1466) THE BOX REVISED. Phil: "show not only what hotkeys and mouse
+// actions do, but also what actions are possible and how to do them". Every row
+// now reads WHAT first and HOW second: on the left the thing that can be done,
+// on the right the key, mouse action or button that does it. The rows stand in
+// groups, each under a heading:
+//   now   what the open ControlOverlay panel offers at this moment
+//   here  what this screen offers
+//   rec   the step-by-step recipes ("How do I …"): titles, the steps of the one picked
+//   else  the other screens          ahk  the desktop hotkeys          new  what is new
+// An empty box is a menu of what is possible here, then the recipes. A search
+// puts the group with the best hit first. Tab goes from group to group.
+var CP_GROUPS = ['now', 'here', 'rec', 'else', 'ahk', 'new'];
+var _cpCount = {};
+function cpGroupOf(it) {
+  if (it.kind === 'recipe') return 'rec';
+  if (it.now) return 'now';
+  var c0 = it.codes && it.codes[0];
+  if (c0 === 'AHK') return 'ahk';
+  if (c0 === 'New') return 'new';
+  return it.here ? 'here' : 'else';
+}
+function cpGroupTitle(g) {
+  var st = _cpState || {}, scr = HP_TITLES[st.code] || st.code || '';
+  var co = !!$id('salCbPanel');
+  if (g === 'now') return 'In the ControlOverlay panel, open now';
+  if (g === 'here') return co ? 'On ' + scr + ', beside the panel (while it is open the panel takes most keys)'
+    : 'You can do this here: ' + scr;
+  if (g === 'rec') return 'How do I … (step by step)';
+  if (g === 'else') return 'On other screens';
+  if (g === 'ahk') return 'On the desktop (AutoHotkey)';
+  return 'What is new';
+}
+// a description without its (devNNNN) stamps: the line a row shows
+function cpLead(d) {
+  return String(d == null ? '' : d).replace(/\s*\(dev\d+[a-z]?\)\s*/gi, ' ').replace(/\s+/g, ' ').trim();
+}
+
 // Every word typed must appear somewhere in the row. A hit in the key outranks
 // one early in the text, which outranks one deep in a paragraph; recipes and the
-// current screen's rows float up. An empty box lists the recipes, then this
-// screen — the two things worth browsing without a word in mind.
+// current screen's rows float up. An empty box lists what is possible here, the
+// recipes and the latest changes: the things worth browsing without a word in mind.
 function cpSearch(q) {
   var toks = String(q || '').toLowerCase().split(/\s+/).filter(Boolean);
-  var out = [];
+  var out = [], best = {};
   _cpItems.forEach(function (it, idx) {
-    var sc = 0;
+    var sc = 0, g = cpGroupOf(it);
     if (!toks.length) {
-      if (it.kind !== 'recipe' && !it.here && !it.home) return;
-      sc = it.kind === 'recipe' ? 3 : (it.home ? 2 : 1);
+      if (g === 'else' || g === 'ahk' || (g === 'new' && !it.home)) return;
+      // what belongs to this screen alone before what works on every screen
+      sc = (g === 'here' && it.codes.indexOf((_cpState || {}).code) < 0) ? 1 : 2;
     }
     for (var i = 0; i < toks.length; i++) {
       var t = toks[i], p = it.hay.indexOf(t);
@@ -1485,10 +1555,23 @@ function cpSearch(q) {
       if (it.here) sc += 3;
       if (it.run) sc += 1;
     }
-    out.push({ it: it, sc: sc, idx: idx });
+    if (best[g] === undefined || sc > best[g]) best[g] = sc;
+    out.push({ it: it, sc: sc, idx: idx, g: g });
   });
-  out.sort(function (a, b) { return b.sc - a.sc || a.idx - b.idx; });
-  return out.slice(0, 80).map(function (o) { return o.it; });
+  var order = CP_GROUPS.slice();
+  if (toks.length) order.sort(function (x, y) {
+    return (best[y] || 0) - (best[x] || 0) || CP_GROUPS.indexOf(x) - CP_GROUPS.indexOf(y);
+  });
+  var cap = toks.length ? 30 : 400, res = [];
+  _cpCount = {};
+  order.forEach(function (g) {
+    var rows = out.filter(function (o) { return o.g === g; });
+    if (!rows.length) return;
+    rows.sort(function (x, y) { return y.sc - x.sc || x.idx - y.idx; });
+    _cpCount[g] = { all: rows.length, shown: Math.min(cap, rows.length) };
+    rows.slice(0, cap).forEach(function (o) { o.it._g = g; res.push(o.it); });
+  });
+  return res;
 }
 
 function cpCss() {
@@ -1498,22 +1581,32 @@ function cpCss() {
   st.textContent = [
     '#cpPanel{position:fixed;inset:0;z-index:10000070;background:rgba(0,0,0,0.45);',
       'font-family:monospace;font-size:14px;color:#cde;}',
-    '#cpBox{position:absolute;top:9vh;left:50%;transform:translateX(-50%);',
-      'width:min(880px,94vw);background:rgba(10,10,26,0.985);border:2px solid #4af;',
+    '#cpBox{position:absolute;top:8vh;left:50%;transform:translateX(-50%);',
+      'width:min(980px,95vw);background:rgba(10,10,26,0.985);border:2px solid #4af;',
       'border-radius:8px;box-shadow:0 10px 40px rgba(0,0,0,0.9);display:flex;flex-direction:column;}',
     '#cpIn{margin:10px;padding:8px 10px;font-family:monospace;font-size:16px;color:#fff;',
       'background:#0c1020;border:1px solid #46c;border-radius:5px;outline:none;}',
     '#cpIn:focus{border-color:#8cf;}',
-    '#cpList{max-height:66vh;overflow-y:auto;border-top:1px solid #2a2a4a;}',
-    '.cp-row{display:flex;gap:0.7em;padding:5px 10px;align-items:baseline;cursor:pointer;',
+    '#cpList{max-height:68vh;overflow-y:auto;border-top:1px solid #2a2a4a;}',
+    '.cp-h{position:sticky;top:0;z-index:1;display:flex;justify-content:space-between;gap:1em;',
+      'padding:6px 10px 4px;background:#101a36;border-bottom:1px solid #2c3c66;color:#8fd3ff;',
+      'font-size:0.86em;font-weight:bold;}',
+    '.cp-h span{color:#68799c;font-weight:normal;white-space:nowrap;}',
+    '.cp-cols{display:flex;gap:0.8em;padding:1px 10px;color:#56648a;border-bottom:1px solid #15192e;}',
+    '.cp-cols b{flex:1 1 0;font-weight:normal;}.cp-cols i{flex:0 0 18.4em;font-style:normal;}',
+    '.cp-cols u{font-size:0.76em;text-decoration:none;}',
+    '.cp-row{display:flex;flex-wrap:wrap;gap:0 0.8em;padding:4px 10px;align-items:baseline;cursor:pointer;',
       'border-bottom:1px solid #15192e;}',
     '.cp-row.sel{background:#16284a;}',
-    '.cp-scr{flex:0 0 6.2em;color:#79a;font-size:0.82em;word-break:break-word;}',
-    '.cp-scr.rec{color:#7ec;}.cp-scr.btn{color:#c9f;}',
-    '.cp-k{flex:0 0 11.5em;color:#fd8;font-weight:bold;word-break:break-word;line-height:1.3;}',
-    '.cp-d{flex:1;min-width:0;line-height:1.4;color:#cde;white-space:pre-wrap;}',
-    '.cp-d ol{margin:0;padding-left:1.6em;}.cp-d li{margin:1px 0;}',
-    '.cp-run{flex:0 0 auto;color:#3d8;font-size:0.82em;white-space:nowrap;}',
+    '.cp-w{flex:0 0 5.4em;color:#79a;font-size:0.8em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}',
+    '.cp-a{flex:1 1 0;min-width:0;color:#e6eefc;line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}',
+    '.cp-row.sel .cp-a{white-space:pre-wrap;overflow:visible;}',
+    '.cp-row.rec .cp-a{color:#a5ecd0;}',
+    '.cp-how{flex:0 0 14em;color:#fd8;font-weight:bold;line-height:1.3;word-break:break-word;}',
+    '.cp-how.btn{color:#d3a8ff;}.cp-how.dim{color:#7ec;font-weight:normal;font-size:0.86em;}',
+    '.cp-run{flex:0 0 3.6em;color:#3d8;font-size:0.82em;white-space:nowrap;text-align:right;}',
+    '.cp-more{flex:0 0 100%;color:#cde;line-height:1.45;padding:3px 0 4px;}',
+    '.cp-more ol{margin:0;padding-left:1.9em;}.cp-more li{margin:2px 0;}',
     '.cp-none{padding:14px 12px;color:#667;}',
     '#cpFoot{padding:5px 10px;border-top:1px solid #2a2a4a;background:#0c1020;',
       'font-size:0.8em;color:#667;border-radius:0 0 6px 6px;}'
@@ -1525,31 +1618,75 @@ function cpRender() {
   var list = $id('cpList');
   if (!list) return;
   if (_cpSel >= _cpHits.length) _cpSel = Math.max(0, _cpHits.length - 1);
-  var h = '';
+  var h = '', last = '', shown = 0;
   _cpHits.forEach(function (it, i) {
-    var sel = (i === _cpSel), full = (i === _cpFull);
-    var body;
-    if (it.kind === 'recipe' && (sel || full)) {
-      body = '<ol>' + it.steps.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ol>';
-    } else {
-      body = esc(full ? it.d : clip(it.d, sel ? 330 : 150));
+    var sel = (i === _cpSel), full = (i === _cpFull), g = it._g || 'else';
+    if (g !== last) {
+      last = g;
+      var n = _cpCount[g] || { all: 0, shown: 0 };
+      h += '<div class="cp-h">' + esc(cpGroupTitle(g)) + '<span>'
+         + (n.shown < n.all ? n.shown + ' of ' + n.all : n.all) + '</span></div>';
+      if (g !== 'rec' && g !== 'new') {
+        h += '<div class="cp-cols">' + (g === 'else' ? '<span class="cp-w">where</span>' : '')
+           + '<b><u>what can be done</u></b><i><u>how</u></i></div>';
+      }
     }
-    h += '<div class="cp-row' + (sel ? ' sel' : '') + '" data-i="' + i + '">'
-       + '<span class="cp-scr' + (it.kind === 'recipe' ? ' rec' : (it.kind === 'button' ? ' btn' : '')) + '">'
-       + esc(it.kind === 'recipe' ? 'Recipe' : it.codes.join(' / ')) + '</span>'
-       + '<span class="cp-k">' + esc(it.k) + '</span>'
-       + '<span class="cp-d">' + body + '</span>'
-       + (it.run ? '<span class="cp-run">⏎ ' + (it.kind === 'button' ? 'click' : 'go') + '</span>' : '')
-       + '</div>';
+    shown++;
+    var what, how, howCls = '', more = '';
+    if (it.kind === 'recipe') {
+      what = '▸ ' + it.k;
+      how = it.steps.length + ' steps'; howCls = ' dim';
+      if (sel || full) more = '<div class="cp-more"><ol>' + it.steps.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ol></div>';
+    } else if (g === 'new') {
+      what = full ? it.d : clip(cpLead(it.d), sel ? 420 : 200);
+      how = String(it.k).replace(/^New in /, ''); howCls = ' dim';
+    } else {
+      what = full ? it.d : clip(cpLead(it.d), sel ? 420 : 200);
+      how = it.k;
+      if (it.kind === 'button' && !it.now) { how = 'button: ' + it.k; howCls = ' btn'; }
+      if (it.note) { how = 'its directions'; howCls = ' dim'; }
+    }
+    h += '<div class="cp-row' + (sel ? ' sel' : '') + (it.kind === 'recipe' ? ' rec' : '') + '" data-i="' + i + '">'
+       + (g === 'else' ? '<span class="cp-w" title="' + esc(it.codes.join(' / ')) + '">' + esc(it.codes.join(' / ')) + '</span>' : '')
+       + '<span class="cp-a">' + esc(what) + '</span>'
+       + '<span class="cp-how' + howCls + '">' + esc(how) + '</span>'
+       + '<span class="cp-run">' + (it.run ? '⏎ ' + (it.kind === 'button' ? 'click' : 'go') : '') + '</span>'
+       + more + '</div>';
   });
   list.innerHTML = h || '<div class="cp-none">Nothing matches. Fewer or shorter words find more.</div>';
   var foot = $id('cpFoot');
   if (foot) {
-    foot.textContent = _cpHits.length + ' of ' + _cpItems.length
-      + '  ·  ↑ ↓ choose  ·  Enter: a ⏎ row does it, any other row opens its full text  ·  Esc closes';
+    foot.textContent = shown + ' of ' + _cpItems.length
+      + '  ·  ↑ ↓ choose  ·  Tab: the next group  ·  Enter: a ⏎ row does it, any other row opens its full text  ·  Esc closes';
   }
   var cur = list.querySelector('.cp-row.sel');
   if (cur && cur.scrollIntoView) cur.scrollIntoView({ block: 'nearest' });
+  // the first row of a group: its heading comes into sight with it
+  if (cur && cur.previousElementSibling && !cur.previousElementSibling.classList.contains('cp-row') && _cpSel === 0) list.scrollTop = 0;
+}
+// Tab / Shift+Tab: the first row of the next / the previous group
+function cpJump(dir) {
+  if (!_cpHits.length) return;
+  var g = _cpHits[_cpSel] && _cpHits[_cpSel]._g, i = _cpSel;
+  if (dir > 0) {
+    while (i < _cpHits.length && _cpHits[i]._g === g) i++;
+    if (i >= _cpHits.length) i = 0;
+  } else {
+    while (i > 0 && _cpHits[i - 1]._g === g) i--;          // the first row of this group
+    if (i === _cpSel) {                                      // already there: the group before
+      i = i > 0 ? i - 1 : _cpHits.length - 1;
+      var g2 = _cpHits[i]._g;
+      while (i > 0 && _cpHits[i - 1]._g === g2) i--;
+    }
+  }
+  _cpSel = i; _cpFull = -1;
+  cpRender();
+  var list = $id('cpList'), cur = list && list.querySelector('.cp-row.sel');
+  if (cur) {                                                 // with its heading in sight
+    var hd = cur.previousElementSibling;
+    while (hd && !hd.classList.contains('cp-h')) hd = hd.previousElementSibling;
+    if (hd && hd.nextElementSibling) list.scrollTop = Math.max(0, cur.offsetTop - list.offsetTop - hd.offsetHeight - 22);
+  }
 }
 
 function cpEnter() {
@@ -1575,7 +1712,7 @@ function cpOpen() {
   p.id = CP_ID;
   p.innerHTML = '<div id="cpBox">'
     + '<input id="cpIn" type="text" autocomplete="off" spellcheck="false" '
-    +   'placeholder="Search everything — keys, gestures, buttons, recipes  (you are on '
+    +   'placeholder="What do you want to do? Type a word or two. Empty = what is possible here  (you are on '
     +   esc(HP_TITLES[_cpState.code] || _cpState.code) + ')">'
     + '<div id="cpList"></div><div id="cpFoot"></div></div>';
   document.body.appendChild(p);
@@ -1634,6 +1771,7 @@ window.addEventListener('keydown', function (e) {
   var step = 0;
   if (k === 'Escape') { e.preventDefault(); cpClose(); return; }
   if (k === 'Enter')  { e.preventDefault(); cpEnter(); return; }
+  if (k === 'Tab')    { e.preventDefault(); cpJump(e.shiftKey ? -1 : 1); return; }   // (dev1466)
   if (k === 'ArrowDown') step = 1;
   else if (k === 'ArrowUp') step = -1;
   else if (k === 'PageDown') step = 8;

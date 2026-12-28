@@ -757,7 +757,7 @@ window.HOTKEYS = [
 
   { label: 'Ctrl+K', group: 'Everywhere', scope: 'global', dev: false,
     impl: 'helpfloat.js window-capture (dev1199) → cpOpen',
-    desc: 'SEARCH EVERYTHING — one box over every key, gesture, menu and button on every screen. Type a word or two (“crop”, “watermark”, “caption”) and the matches are listed with the screen each belongs to, this screen’s first. Enter on a row marked ⏎ does it — presses the key or clicks the button; on any other row Enter opens its full text. Works while typing in an editor; Esc closes and puts the caret back. The same box is the 🔎 Search button on the H strip.' },
+    desc: 'WHAT CAN I DO, AND HOW: one box over every key, gesture, menu and button on every screen. (dev1466) Each row says what can be done on the left and how on the right (the key, the mouse action or the button). The rows stand in groups under headings: what this screen offers, the step-by-step “How do I …” list, the other screens, what is new; with the ControlOverlay panel open, its cards and its directions come first. With nothing typed it is a menu of what is possible here. Type a word or two (“crop”, “watermark”, “caption”) and the group with the best match comes first. Tab goes to the next group, ↑ ↓ choose. Enter on a row marked ⏎ does it (presses the key or clicks the button); on any other row Enter opens its full text. Works while typing in an editor; Esc closes and puts the caret back. The same box is the 🔎 Search button on the H strip.' },
 
   { label: 'Ctrl+.', group: 'Everywhere', scope: 'global', dev: true,
     impl: 'screenrec.js window-capture (dev0723) → /rec/start · getDisplayMedia',
