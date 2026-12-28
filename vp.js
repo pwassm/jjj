@@ -4541,7 +4541,7 @@ function _vpQzPrint() {
     d.open();
     d.write('<!doctype html><html><head><meta charset="utf-8"><title>' + esc(Q.title) + '</title><style>' + css + '</style></head><body>' + P.join('') + '</body></html>');
     d.close();
-    setTimeout(() => { try { fr.contentWindow.focus(); fr.contentWindow.print(); } catch (_) { if (typeof toast === 'function') toast('Printing did not start', 2200); } }, 200);
+    setTimeout(() => { try { fr.contentWindow.focus(); fr.contentWindow.print(); setTimeout(() => { try { window.focus(); } catch (_) {} }, 0);   /* (dev1468) the keyboard back to the page: left in the hidden print frame, Alt+G and every other key went nowhere */ } catch (_) { if (typeof toast === 'function') toast('Printing did not start', 2200); } }, 200);
   } catch (_) { if (typeof toast === 'function') toast('Printing did not start', 2200); }
 }
 // The keys while the page is up; asked before every other listener
