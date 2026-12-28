@@ -3828,6 +3828,18 @@ function _vpQqPlayRow(row, after) {
 // asked first by helpfloat.js. All text is put in with textContent.
 // ══════════════════════════════════════════════════════════════════════════
 let _vpQz = null;
+// (dev1470) the chip "All at once" on a question (grid.js): the whole quiz of
+// that question's row on one page, over whatever asked it
+window._salQuizAll = function (uid) {
+  let row = null;
+  try { if (typeof window._salUidRow === 'function') row = window._salUidRow(uid); } catch (_) {}
+  if (!row) {
+    let rows = null;
+    try { rows = typeof window.teMlRows === 'function' ? window.teMlRows() : (typeof data !== 'undefined' ? data : null); } catch (_) {}
+    if (Array.isArray(rows)) row = rows.find(r => r && r.UID != null && String(r.UID).toLowerCase() === String(uid).toLowerCase()) || null;
+  }
+  if (!row || !_vpQuizOpen(row, { mode: 'take' })) { if (typeof toast === 'function') toast('That quiz could not be opened', 2200); }
+};
 let _vpQzRet = null;   // (dev1464) a question's picture is up, opened from its card: { row, id, text } to come back to
 function _vpQzCss() {
   if (document.getElementById('salQzCss')) return;
@@ -4248,6 +4260,7 @@ function _vpQzDo(a) {
   else if (a === 'text') _vpQzText(!Q.textOn);
   else if (a === 'take') _vpQzMode(Q.mode === 'take' ? 'edit' : 'take');
   else if (a === 'play') _vpQzPlay();
+  else if (a === 'one') { if (Q.edit) _vpQzPlay(); else _vpQuizClose(); }   // (dev1470)
   else if (a === 'print') _vpQzPrint();
   else if (a === 'check') _vpQzCheck();
   else if (a === 'hints' && Q.take) { Q.take.all = !Q.take.all; if (Q.take.all) Q.take.usedAll = true; _vpQzDraw(); }
@@ -4387,6 +4400,10 @@ function _vpQzBar() {
     // (dev1464) on the All at once page Alt+G is Check answers
     _vpQzBtn(bb, 'play', '▶ Play', Q.mode === 'edit' ? 'Alt+G' : '', '', 'One question after the other, as a viewer meets them. It comes back here');
   }
+  // (dev1470) from the whole quiz on one page to its questions one at a time
+  // (Phil): the developer's page plays them; a viewer's page closes, and the
+  // question it was opened from is still there
+  if (Q.mode === 'take') _vpQzBtn(bb, 'one', '① One at a time', '', '', 'The questions one after the other');
   _vpQzBtn(bb, 'print', '🖨 Print', '', '', Q.mode === 'edit' ? 'The questions with their answers' : 'The quiz on paper; after Check answers, the result');
   _vpQzBtn(bb, 'close', '✕', '', 'x', Q.edit && Q.mode === 'take' ? 'Close the quiz page (Esc goes back to the text)' : 'Close (Esc)');
 }

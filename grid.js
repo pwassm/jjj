@@ -8981,7 +8981,17 @@ function gridWriteToT() {
           sq.className = "sal-pz-sq" + (st.pick ? " on" : ""); sq.setAttribute("role", "button");
           sq.setAttribute("aria-label", "Seconds before it goes on by itself: " + askSecs() + ". Change");
           sq.textContent = st.pick ? String(askSecs()) : askLeft(st);
-          gw.appendChild(go); gw.appendChild(sq); f.appendChild(gw);
+          gw.appendChild(go); gw.appendChild(sq);
+          // (dev1470) said beside the number on the first question of a series
+          // (Phil: "click number to change wait time")
+          if (!S.tipSt) S.tipSt = st;
+          if (S.tipSt === st && !st.pick) {
+            var tp = document.createElement("span");
+            tp.textContent = "click number to change wait time";
+            tp.style.cssText = "margin-left:.6em;font-size:.72em;font-weight:400;opacity:.85;align-self:center;";
+            gw.appendChild(tp);
+          }
+          f.appendChild(gw);
           if (st.pick) {
             f.classList.add("pick");
             var pk = document.createElement("div"), pr = document.createElement("div");
@@ -9025,6 +9035,17 @@ function gridWriteToT() {
           askB.appendChild(c);
           left += c.offsetWidth + 8;
         });
+        // (dev1470) …and one for the whole quiz on one page (vp.js), when the
+        // question is kept in a quiz row
+        if (st.P.ref && typeof window._salQuizAll === "function") {
+          var c2 = document.createElement("div");
+          c2.className = "sal-pz-quit sal-pz-all"; c2.setAttribute("role", "button");
+          c2.textContent = "All at once";
+          c2.style.fontSize = x.style.fontSize; c2.style.zIndex = x.style.zIndex;
+          c2.style.background = "rgba(30,64,140,.6)"; c2.style.borderColor = "rgba(191,219,254,.85)";
+          c2.style.top = x.offsetTop + "px"; c2.style.left = left + "px";
+          askB.appendChild(c2);
+        }
       };
       if (!k || !b) { x.classList.add("top"); alt(); return; }
       var inb = k.classList.contains("inbox"), kh = k.offsetHeight, kt = k.offsetTop - (!inb && k.classList.contains("hasq") ? kh / 2 : 0);
@@ -9094,6 +9115,7 @@ function gridWriteToT() {
           var st = askSt;
           if (!st || !S.hold) return;
           e.preventDefault();
+          if (e.target && e.target.closest && e.target.closest(".sal-pz-all")) { try { window._salQuizAll(st.P.ref.uid); } catch (_) {} return; }   // (dev1470) the whole quiz on one page
           var ag = e.target && e.target.closest ? e.target.closest(".sal-pz-alt") : null;   // (dev1469) the other quiz
           if (ag) { askAlt(+ag.getAttribute("data-g")); return; }
           if (e.target && e.target.closest && e.target.closest(".sal-pz-quit")) { askNone(); return; }   // (dev1357)
