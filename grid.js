@@ -7269,7 +7269,7 @@ function gridWriteToT() {
   function askSecs() {
     var n = askSecsN;
     if (n == null) { try { n = parseInt(localStorage.getItem(ASK_SECS_KEY), 10); } catch (_) {} }
-    return n >= 1 && n <= ASK_SECS_MAX ? n : ASK_SECS;
+    return n >= 0 && n <= ASK_SECS_MAX ? n : ASK_SECS;   // (dev1469) 0 = it does not go on by itself
   }
   function askSecsSet(n) {
     askSecsN = null;
@@ -7898,6 +7898,17 @@ function gridWriteToT() {
   }
   // (dev1346) forUid = the row it is asked in (picks which first line is read);
   // (dev1350) t0 = the second it is asked at there
+  // (dev1469) How hard a quiz row says it is, in its ttxt or the first line of
+  // its text: 1 easy, 2 intermediate, 3 hard; 0 = it does not say.
+  function qqLevel(uid) {
+    var r = qqRow(uid);
+    if (!r) return 0;
+    var w = (String(r.ttxt || "") + " " + String(r.ftext || "").slice(0, 600).replace(/<[^>]*>/g, " ").slice(0, 200)).toLowerCase();
+    if (/\b(intermediate|medium)\b/.test(w)) return 2;
+    if (/\b(hard|harder|hardest|advanced|difficult|expert)\b/.test(w)) return 3;
+    if (/\b(easy|easier|easiest|beginner|simple)\b/.test(w)) return 1;
+    return 0;
+  }
   function qqFind(ref, forUid, t0) {
     var r = ref ? qqRow(ref.uid) : null;
     if (!r || typeof r.ftext !== "string" || r.ftext.indexOf("[") < 0) return null;
@@ -8735,6 +8746,29 @@ function gridWriteToT() {
       var at = [], A = run.filter(function (a, i) { if (a.P.t0 !== t) return false; at.push(i); return true; });
       if (A.length > 1) nlOrder(A, function (a) { return a.P.ord; }).forEach(function (a, i) { run[at[i]] = a; });
     });
+    // (dev1469) QUESTIONS OF TWO QUIZ ROWS AT ONE SPOT (Phil: "give it both
+    // quizzes, with chip at top easier quiz or harder quiz to shift quizzes"):
+    // one quiz is asked, the first one written; each question carries a chip
+    // per other quiz, which starts that one from its first question. After the
+    // last question of the quiz in hand the video plays on.
+    var uids = [];
+    if (run.length > 1 && run.every(function (a) { return a.P.ref; })) run.forEach(function (a) { var u = String(a.P.ref.uid).toLowerCase(); if (uids.indexOf(u) < 0) uids.push(u); });
+    if (uids.length > 1) {
+      var G = uids.map(function (u) { return run.filter(function (a) { return String(a.P.ref.uid).toLowerCase() === u; }); });
+      var info = G.map(function (g, i) { return { P: g[0].P, level: qqLevel(uids[i]) }; });
+      G.forEach(function (g, gi) {
+        for (var k = 0; k + 1 < g.length; k++) { g[k].P.next = g[k + 1].P; g[k + 1].P.chained = true; }
+        if (gi > 0) g[0].P.chained = true;
+        var alts = [];
+        info.forEach(function (x, xi) {
+          if (xi === gi) return;
+          var mine = info[gi].level;
+          alts.push({ P: x.P, label: x.level && mine && x.level !== mine ? (x.level > mine ? "Harder quiz" : "Easier quiz") : "Other quiz" });
+        });
+        g.forEach(function (a) { a.P.alts = alts; });
+      });
+      return;
+    }
     for (var j = 0; j + 1 < run.length; j++) { run[j].P.next = run[j + 1].P; run[j + 1].P.chained = true; }
   }
   window.salOvMount = function (host, vid, row) {
@@ -8951,8 +8985,8 @@ function gridWriteToT() {
           if (st.pick) {
             f.classList.add("pick");
             var pk = document.createElement("div"), pr = document.createElement("div");
-            pk.className = "sal-pz-secs"; pk.textContent = "Seconds before it goes on by itself";
-            for (var n = 1; n <= ASK_SECS_MAX; n++) {
+            pk.className = "sal-pz-secs"; pk.textContent = "Seconds before it goes on by itself (0 = it waits for you)";
+            for (var n = 0; n <= ASK_SECS_MAX; n++) {   // (dev1469) from 0
               var ns = document.createElement("span");
               ns.setAttribute("role", "button"); ns.setAttribute("data-s", n);
               if (n === askSecs()) ns.className = "on";
@@ -8978,13 +9012,28 @@ function gridWriteToT() {
       x.style.fontSize = Math.max(12, Math.min(22, H * PZ_TEXT * 0.8)).toFixed(1) + "px";
       if (!st.pick) x.style.zIndex = "1";   // over a long explanatory text, not over the numbers 1-20
       askB.appendChild(x);
-      if (!k || !b) { x.classList.add("top"); return; }
+      // (dev1469) a chip per other quiz asked at this spot, to the right of it
+      var alt = function () {
+        var L = st.P.alts || [], left = x.offsetLeft + (x.classList.contains("top") ? x.offsetWidth / 2 : x.offsetWidth) + 8;
+        L.forEach(function (a, i) {
+          var c = document.createElement("div");
+          c.className = "sal-pz-quit sal-pz-alt"; c.setAttribute("role", "button"); c.setAttribute("data-g", i);
+          c.textContent = a.label;
+          c.style.fontSize = x.style.fontSize; c.style.zIndex = x.style.zIndex;
+          c.style.background = "rgba(13,110,120,.6)"; c.style.borderColor = "rgba(165,243,252,.85)";
+          c.style.top = x.offsetTop + "px"; c.style.left = left + "px";
+          askB.appendChild(c);
+          left += c.offsetWidth + 8;
+        });
+      };
+      if (!k || !b) { x.classList.add("top"); alt(); return; }
       var inb = k.classList.contains("inbox"), kh = k.offsetHeight, kt = k.offsetTop - (!inb && k.classList.contains("hasq") ? kh / 2 : 0);
       var kl = k.offsetLeft - (inb ? 0 : k.offsetWidth / 2), xh = x.offsetHeight + 6, lo = 4 - b.y, hi = host.clientHeight - b.y - 4;
       var down = Math.max(0, Math.min(lo + xh - kt, hi - kt - kh));
       if (down > 0) k.style.marginTop = down.toFixed(1) + "px";
       x.style.top = Math.max(lo, kt + down - xh).toFixed(1) + "px";
       x.style.left = Math.max(4 - b.x, kl).toFixed(1) + "px";
+      alt();
     };
     // …pressed: this question goes and the ones still to come here with it. A
     // video plays on and asks nothing more while it is open, a picture or a
@@ -9003,7 +9052,7 @@ function gridWriteToT() {
       var ex = st.done && st.fb && st.fb.ok && st.P.say && st.P.say.expl ? st.P.say.expl : "";
       return { ex: ex, go: !!(st.done && (ex || st.P.next)) };
     };
-    var askLeft = function (st) { return String(Math.max(1, Math.ceil(st.left / 1000))); };
+    var askLeft = function (st) { return st.wait ? "0" : String(Math.max(1, Math.ceil(st.left / 1000))); };   // (dev1469) wait: 0 was picked
     // One step of the countdown, with every picture of the screen. true = it
     // ran out and went on. It stands still while the numbers are up, while the
     // panel draws its own copy, and in a tab that is out of sight (a step is
@@ -9011,7 +9060,7 @@ function gridWriteToT() {
     var askTick = function () {
       var st = askSt, now = performance.now(), d = Math.min(250, Math.max(0, now - st.lt));
       st.lt = now;
-      if (S.quiet || st.pick || st.stay) return false;   // (dev1467) stay: a source was opened
+      if (S.quiet || st.pick || st.stay || st.wait) return false;   // (dev1467) stay: a source was opened
       st.left -= d;
       if (st.left <= 0) { askOn(); return true; }
       if (st.sq) { var w = askLeft(st); if (st.sq.textContent !== w) st.sq.textContent = w; }
@@ -9022,9 +9071,9 @@ function gridWriteToT() {
     var askPick = function (n) {
       var st = askSt;
       if (!st || st.left == null) return;
-      if (n >= 1 && n <= ASK_SECS_MAX) askSecsSet(n);
+      if (n != null && n >= 0 && n <= ASK_SECS_MAX) askSecsSet(n);
       st.pick = !(st.pick || n);
-      if (!st.pick) { st.left = askSecs() * 1000; st.lt = performance.now(); }
+      if (!st.pick) { st.left = askSecs() * 1000; st.wait = !st.left; st.lt = performance.now(); }
       askDraw();
     };
     var askOpen = function (P) {
@@ -9045,6 +9094,8 @@ function gridWriteToT() {
           var st = askSt;
           if (!st || !S.hold) return;
           e.preventDefault();
+          var ag = e.target && e.target.closest ? e.target.closest(".sal-pz-alt") : null;   // (dev1469) the other quiz
+          if (ag) { askAlt(+ag.getAttribute("data-g")); return; }
           if (e.target && e.target.closest && e.target.closest(".sal-pz-quit")) { askNone(); return; }   // (dev1357)
           if (st.done) {                                    // a tap once it is over: on (dev1346: to the next question here, else the video)
             var at = e.target && e.target.closest ? e.target : null, sn = at && at.closest(".sal-pz-secs span");   // (dev1356)
@@ -9119,7 +9170,7 @@ function gridWriteToT() {
         // long enough to read what was said; any key or a tap goes on at once.
         // (dev1356) With a button to go on, the viewer's own countdown does it.
         var btn = askMore(st).go;
-        if (btn) { st.left = askSecs() * 1000; st.lt = st.doneAt; }
+        if (btn) { st.left = askSecs() * 1000; st.wait = !st.left; st.lt = st.doneAt; }
         S.hold.until = btn ? Infinity
           : st.doneAt + Math.max(1800, Math.min(9000, 1200 + words.length * 60)) + (ok ? 0 : 1200);
       }
@@ -9127,6 +9178,15 @@ function gridWriteToT() {
     };
     // (dev1346) On from a question that is done: the next one at this spot,
     // or else the video plays on.
+    // (dev1469) the other quiz asked at this spot, from its first question
+    var askAlt = function (i) {
+      var st = askSt, a = st && st.P.alts ? st.P.alts[i] : null;
+      if (!a || !S.hold) return;
+      S.hold = null;
+      askSt = null;
+      if (askB) askB.textContent = "";
+      holdStart(a.P);
+    };
     var askOn = function () {
       var nx = S.hold && askSt && askSt.done ? S.hold.p.next : null;
       if (!nx) { holdEnd(true); return; }
