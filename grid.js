@@ -14962,6 +14962,22 @@ function gridWriteToT() {
       })[0];
       if (c1) cbEdit(c1);
     }
+    // (dev1464) …or straight into the line that asks one given question (vp.js
+    // _vpQzPicture: a double click on its card of the quiz page). opt.qq =
+    // "3307.2", opt.at = the second its first line names. No line of this row
+    // asks it: the list, where it is offered, and a word on why.
+    if (opt && opt.qq && !S.lock) {
+      var wantQ = String(opt.qq).toLowerCase(), cq = cbAll(S).filter(function (c) {
+        return c.ov && c.ov.ref && !c.bad && !c.noform && (c.ov.ref.uid + '.' + c.ov.ref.n).toLowerCase() === wantQ;
+      });
+      var cq1 = cq.filter(function (c) { return !c.off; })[0] || cq[0];
+      if (cq1) cbEdit(cq1);
+      else {
+        if (cbTab === 'overlay') cbTabGo('all');
+        if (opt.at != null && isFinite(opt.at) && !tgt.still && typeof tgt.seek === 'function') { try { tgt.seek(opt.at); } catch (_) {} }
+        cbToast('No line of this row asks question ' + opt.qq + ' yet. It is in this list, under "Kept for this video but not asked in it": a click there puts its line in', 6000);
+      }
+    }
     tick();
     return true;
   }

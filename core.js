@@ -526,10 +526,7 @@ window.addEventListener('keydown', function(e) {
   if (k === 'f' && e.shiftKey && typeof _vpCropHolding === 'function' && _vpCropHolding()) return;
   if (k === 'f' && e.shiftKey) {
     e.preventDefault(); e.stopPropagation();
-    rowFilter = null;
-    if (typeof window.closeFilterBar === 'function') window.closeFilterBar();
-    if (typeof render === 'function') render();
-    _tCenterFocusedRow();   // (dev1312) stay on the focused row, centred
+    _tClearFilters();   // (dev1464) one action with Esc on a filtered T
     return false;
   }
 
@@ -4229,7 +4226,70 @@ function _tRowWheel(e) {
   _tStepFocus(dir);
 }
 
-// Global keydown: ONLY Escape to deselect (editing requires double-click)
+// (dev1464) Shift+F, and Esc on a filtered T: every filter of the F box off,
+// the focused row kept and brought to the middle of the window (dev1312).
+function _tClearFilters() {
+  rowFilter = null;
+  if (typeof window.closeFilterBar === 'function') window.closeFilterBar();
+  if (typeof render === 'function') render();
+  _tCenterFocusedRow();
+}
+// (dev1464) Phil: "when T is filtered and nothing open, Escape has same
+// function as capF, remove filters, staying at active row. Escape when T
+// unfiltered and nothing open: go to newest UID." Nothing open = the bare
+// table has the keyboard: no screen, editor, box, menu or panel is over it or
+// beside it (their own Esc closes those first, and the next Esc comes here).
+// Newest = the highest UID number among the rows T shows. true = used.
+function _tBare() {
+  if (_editing || !_tScreenActive() || _tArrowsBlocked()) return false;
+  const ae = document.activeElement;
+  if (ae && (/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName) || ae.isContentEditable)) return false;
+  const shown = id => { const el = document.getElementById(id); return !!el && getComputedStyle(el).display !== 'none'; };
+  const has = (id, c) => { const el = document.getElementById(id); return !!el && el.classList.contains(c); };
+  if (shown('filterBar') || shown('browseOverlay') || shown('helpModal') || shown('rowPreview')) return false;
+  if (has('hmPanel', 'open') || has('ctxmenu', 'open') || has('viewsPanel', 'open')) return false;
+  if (document.querySelector('.tag-dd')) return false;
+  // anything else that lies over the table (a card, a window, a screen): looked
+  // for at two places, since a toast sits in the middle of the window
+  const wrap = document.getElementById('wrap');
+  if (wrap && document.elementFromPoint) {
+    const r = wrap.getBoundingClientRect();
+    const free = (fx, fy) => {
+      const over = document.elementFromPoint(r.left + r.width * fx, r.top + r.height * fy);
+      return !over || wrap.contains(over) || !!(over.closest && over.closest('#toast'));
+    };
+    if (!free(0.5, 0.5) || !free(0.35, 0.3)) return false;
+  }
+  return true;
+}
+// Asked when the key press begins (this listener runs before those of the
+// windows themselves) and again when it reaches the table: a window that
+// closes on this very Esc was open, so the table does nothing more with it.
+let _tEscSnap = null;
+window.addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  let bare = false;
+  try { bare = _tBare(); } catch (_) {}
+  _tEscSnap = { ev: e, bare: bare };
+}, true);
+function _tEscHome(e) {
+  if (e.defaultPrevented || e.repeat || e.shiftKey) return false;
+  if (!_tEscSnap || _tEscSnap.ev !== e || !_tEscSnap.bare || !_tBare()) return false;
+  if (pending) { pending = null; render(); return true; }   // a run of picked cells goes first, as before
+  if (rowFilter) { _tClearFilters(); return true; }
+  let best = -1, bestVi = -1;
+  (typeof _tVisList !== 'undefined' ? _tVisList : []).forEach(o => {
+    const row = data[o.di], n = row ? parseInt(row.UID, 10) : NaN;
+    if (n > best) { best = n; bestVi = o.vi; }
+  });
+  if (bestVi < 0) return false;
+  focus = { r: bestVi, c: focus !== null ? focus.c : 0 };
+  render();
+  _tCenterFocusedRow();
+  return true;
+}
+
+// Global keydown: Escape (dev1464: _tEscHome), the arrows, Delete (editing requires double-click)
 // Single letters G/T/E are handled by the hotkey capture above
 document.addEventListener('keydown', e => {
   // Don't intercept if typing in an input/textarea
@@ -4316,11 +4376,10 @@ document.addEventListener('keydown', e => {
     return;
   }
 
-  if (focus !== null) {
-    if (e.key === 'Escape') {
-      focus = null; pending = null; render();
-    }
-  }
+  // (dev1464) Esc on the bare table: a filtered T loses its filters (as
+  // Shift+F, the focused row kept), an unfiltered T goes to its newest row.
+  // It no longer takes the focus off the row.
+  if (e.key === 'Escape' && _tEscHome(e)) e.preventDefault();
 });
 
 // (dev1291) Ctrl+Z on T undeletes the last deleted row(s). Only while there is a
@@ -14356,7 +14415,7 @@ const T_HOTKEY_HELP = [
     ['Ctrl+D', 'Duplicate the focused row'],
     ['Alt+R', 'Re-sort by DateModified — newest rows to the top'],
     ['A  or  Ctrl+I', 'Toggle a floating preview of the focused row (Space = play/pause)'],
-    ['Esc', 'Clear focus / selection (inside a field: just unfocus it)'],
+    ['Esc', 'Nothing open: a filtered table loses its filters (as Shift+F, the row kept); an unfiltered one goes to its newest row (highest UID). Inside a field: just unfocus it'],
   ]},
   { group: 'Filter & import', keys: [
     ['F', 'Filter modal — tags ∧ text search (VidAuthor / VidTitle / link / ftext)'],

@@ -582,7 +582,7 @@ window.HOTKEYS = [
 
   { label: 'Alt+V', group: 'Table (window-capture)', scope: 'T', dev: true,
     impl: 'core.js window-capture + vp.js _vpOpenCoFromT → _vpQuizOpen (dev1463)',
-    desc: 'On a QUESTION row (ltype q): its QUIZ PAGE, on black. Left half = the row’s text in the editor (Xe itself: it saves as always; Alt+V in the text puts in a new question). Right half = its questions as cards, redrawn as you type: the right answer green, what is said under each answer, hint and explanatory text; a question that would NOT be asked is marked red with the reason. The card of the question the cursor is in is lit; a click on a card puts the cursor on that question. Alt+T = text on / off. Alt+A = All at once: the whole quiz on one page to take (pick an answer per question, Show all hints, Check answers, time, score, Try again, Print); Esc or Alt+A comes back. Alt+G = Play one by one, as a viewer meets it, then back here. 🖨 Print = the questions with their answers (in All at once: the empty quiz, or the result after Check answers). Esc closes it, back to T. In V on a question row Alt+V opens the same page.' },
+    desc: 'On a QUESTION row (ltype q): its QUIZ PAGE, on black. Left half = the row’s text in the editor (Xe itself: it saves as always; Alt+V in the text puts in a new question). Right half = its questions as cards, redrawn as you type: the right answer green, what is said under each answer, hint and explanatory text; a question that would NOT be asked is marked red with the reason. The card of the question the cursor is in is lit; a click on a card puts the cursor on that question. (dev1464) The first card stands level with the first line of the text. A double click on the card of a question whose first line names another row (a click question’s picture, c [3308] f3126) opens that row in V with the ControlOverlay panel on the line that asks the question, its zone drawn, to look at or change; Esc there comes straight back to the quiz page, the cursor on that question. Alt+T = text on / off. Alt+A = All at once: the whole quiz on one page to take (pick an answer per question, Show all hints, Check answers, time, score, Try again, Print); Esc or Alt+A comes back. (dev1464) On that page Check answers is also Alt+G, and it needs an answer to every question first: the ones still open get a red edge. Alt+G on the page with the text = Play one by one, as a viewer meets it, then back here. 🖨 Print = the questions with their answers (in All at once: the empty quiz, or the result after Check answers). Esc closes it, back to T. In V on a question row Alt+V opens the same page.' },
 
   { label: '☰ All at once button (a quiz being played)', group: 'Menus', scope: 'V', dev: false, helpSection: 'Menus',
     impl: 'vp.js _vpQqStage → _vpQuizOpen (dev1463)',
@@ -643,6 +643,10 @@ window.HOTKEYS = [
   { label: 'Shift+F', group: 'Table (window-capture)', scope: 'T', dev: true,
     impl: 'core.js window-capture',
     desc: 'Clear all filters instantly; (dev1312) the focused row stays in view, centred' },
+
+  { label: 'Esc', group: 'Table', scope: 'T', dev: true,
+    impl: 'core.js _tEscHome (dev1464)',
+    desc: 'With nothing open over or beside the table: a filtered T loses its filters, the focused row kept and centred (the same as Shift+F); an unfiltered T goes to its newest row (the highest UID number). A run of picked cells is let go first. With something open (the F box, a panel, a menu, a card, a text field) Esc closes or leaves that, as before. Esc no longer takes the focus off the row.' },
 
   { label: 'Shift+T', group: 'Table (window-capture)', scope: 'T', dev: true,
     impl: 'core.js window-capture (dev0580) + tInsertTextRowAboveCellA',

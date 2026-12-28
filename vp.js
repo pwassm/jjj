@@ -3825,6 +3825,7 @@ function _vpQqPlayRow(row, after) {
 // asked first by helpfloat.js. All text is put in with textContent.
 // ══════════════════════════════════════════════════════════════════════════
 let _vpQz = null;
+let _vpQzRet = null;   // (dev1464) a question's picture is up, opened from its card: { row, id, text } to come back to
 function _vpQzCss() {
   if (document.getElementById('salQzCss')) return;
   const s = document.createElement('style');
@@ -3868,8 +3869,12 @@ function _vpQzCss() {
     '.sqz-ans{display:flex;gap:.55em;align-items:baseline;padding:.32em .8em .32em .45em;border-radius:.45em;background:#f5f7fc;color:#10131a;border:2px solid #2563eb;overflow-wrap:anywhere;}',
     '.sqz-ans b{flex:none;min-width:1.4em;text-align:center;padding:0 .25em;border-radius:.3em;background:#2563eb;color:#fff;font-weight:700;}',
     '#salQuizPage.take:not(.checked) .sqz-ans{cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:manipulation;}',
-    '#salQuizPage.take:not(.checked) .sqz-ans:hover{background:#fff;border-color:#1d4ed8;}',
+    // (dev1464) not over the picked answer: its white letters went onto the white of the hover (Phil: "text disappears till mouse moves away")
+    '#salQuizPage.take:not(.checked) .sqz-ans:not(.sel):hover{background:#fff;border-color:#1d4ed8;}',
     '#salQuizPage .sqz-ans.sel{background:#1d4ed8;border-color:#bfdbfe;color:#fff;}',
+    '.sqz-btn.wait{opacity:.6;}',
+    '.sqz-btn small{font-size:.82em;font-weight:400;opacity:.85;margin-left:6px;}',
+    '.sqz-card.miss{border-color:#f87171;box-shadow:0 0 0 2px #f87171;}',
     '#salQuizPage .sqz-ans.ok{background:#16a34a;border-color:#bbf7d0;color:#fff;}',
     '#salQuizPage .sqz-ans.no{background:#dc2626;border-color:#fecaca;color:#fff;}',
     '.sqz-ans.sel b,.sqz-ans.ok b,.sqz-ans.no b{background:rgba(0,0,0,.3);}',
@@ -3922,10 +3927,12 @@ function _vpQzRead(html, uid) {
     (P.items || []).forEach(x => { if (x.type === 'ans') ans.push(x); else if (x.type === 'area') zones.push(x); });
     const kind = P.type || (zones.length && !ans.length ? 'c' : 'm');
     const it = { id: String(sec.id), kind: kind, q: P.q || '', hint: P.hint || '', expl: P.expl || '', ans: ans, zones: zones,
-      gs: '', at: '', ok: false, stop: [], note: [], say: [P.okW || '', P.againW || '', P.laterW || ''] };
+      gs: '', at: '', row: '', t: null, ok: false, stop: [], note: [], say: [P.okW || '', P.againW || '', P.laterW || ''] };
     const idl = it.id.toLowerCase(), h = P.form === 2 ? P.head : null;
     if (kind === 'm') { try { it.gs = String(qq.gs(P, uid) || '').toUpperCase(); } catch (_) {} }
     if (h) it.at = '[' + h.uid + ']' + (h.t != null && h.ts !== '' ? ' ' + (h.frame ? 'f' : 't') + h.ts : '');
+    // (dev1464) the row its first line names (its picture), and the second of it
+    if (h && h.uid != null) { it.row = String(h.uid); try { it.t = qq.secs(h); } catch (_) {} }
     if (seen[idl]) it.stop.push('the number [' + it.id + '] is used twice in this row, and the first one is the one asked');
     seen[idl] = 1;
     if (kind === 'm') {
@@ -3993,6 +4000,7 @@ function _vpQuizOpen(row, opt) {
   opt = opt || {};
   if (!_vpIsQq(row) || !(window._salPz && window._salPz.qq)) return false;
   if (_vpQz) _vpQuizClose();
+  _vpQzRet = null;   // (dev1464)
   _vpQzCss();
   const dev = !(typeof _isUserMode === 'function' && _isUserMode()) && !window._lockedUid;
   let inMl = false;
@@ -4007,6 +4015,7 @@ function _vpQuizOpen(row, opt) {
   // what is pressed or turned here is the page's alone
   ['pointerdown', 'mousedown', 'touchstart', 'dblclick', 'wheel', 'contextmenu'].forEach(t => el.addEventListener(t, e => e.stopPropagation(), { passive: true }));
   el.addEventListener('click', _vpQzClick);
+  el.addEventListener('dblclick', _vpQzDbl);   // (dev1464)
   document.body.appendChild(el);
   if (Q.mode === 'take') _vpQzTakeNew();
   else if (opt.text !== false) _vpQzText(true, true);
@@ -4021,6 +4030,7 @@ function _vpQzDrop() {
   _vpQz = null;
   clearInterval(Q.tick); clearTimeout(Q.upT);
   if (Q.xe && Q.xe.mo) { try { Q.xe.mo.disconnect(); } catch (_) {} }
+  if (Q.xe && Q.xe.ro) { try { Q.xe.ro.disconnect(); } catch (_) {} }
   Q.el.remove();
   const pr = document.getElementById('salQzPrint');
   if (pr) pr.remove();
@@ -4081,7 +4091,44 @@ function _vpQzXeTake(lv, ov) {
     });
     x.mo.observe(ov, { attributes: true, attributeFilter: ['style'] });
   } catch (_) {}
+  // (dev1464) the bars of either half wrap as the window is resized: the two
+  // halves are brought level again (_vpQzLevel)
+  try {
+    if (typeof ResizeObserver === 'function') {
+      x.ro = new ResizeObserver(() => { if (_vpQz === Q && Q.xe === x) _vpQzLevel(); });
+      [ov.querySelector('#xe2HeaderBar'), ov.querySelector('#xe2Toolbar'), Q.el.querySelector('.sqz-bar')].forEach(n => { if (n) x.ro.observe(n); });
+    }
+  } catch (_) {}
   return true;
+}
+// (dev1464) Phil: "In dual pane, rendered should be at same level as raw (it is
+// a little low)". The halves have bars of their own, of different heights, so
+// the first card and the first line of the text are brought level by measuring
+// where each stands with its half at the top: the cards move up as far as
+// their own gap allows, the text moves down for the rest; cards that stand
+// higher move down. Nothing is taken away to measure (a text scrolled to its
+// end would jump): what was added before is counted off.
+function _vpQzLevel() {
+  const Q = _vpQz;
+  if (!Q) return;
+  const list = Q.el.querySelector('.sqz-list'), x = Q.xe;
+  const ed = x && x.ov.isConnected ? x.ov.querySelector('#xe2Editor') : null;
+  const set = (n, v) => { if (n && n.style.paddingTop !== v) n.style.paddingTop = v; };
+  if (!list || !ed || !(Q.mode === 'edit' && Q.textOn) || Q.parked) { set(list, ''); return; }
+  const pm = ed.querySelector('.ProseMirror'), line = pm && (pm.firstElementChild || pm), card = list.querySelector('.sqz-in > *');
+  if (!line || !card) return;
+  const a = line.getBoundingClientRect(), b = card.getBoundingClientRect();
+  if (!(a.width > 0) || !(b.width > 0)) return;   // not laid out
+  const lpNow = parseFloat(getComputedStyle(list).paddingTop) || 0, epNow = parseFloat(getComputedStyle(ed).paddingTop) || 0;
+  if (Q.lp0 == null || !list.style.paddingTop) Q.lp0 = lpNow;   // the gaps as the style sheets have them
+  if (x.ep0 == null || !ed.style.paddingTop) x.ep0 = epNow;
+  const lp = Q.lp0, ep = x.ep0;
+  const d = Math.round((b.top + list.scrollTop - (lpNow - lp)) - (a.top + ed.scrollTop - (epNow - ep)));
+  if (Math.abs(d) > 400) return;
+  if (d <= 0) { set(list, d ? (lp - d) + 'px' : ''); set(ed, ''); return; }
+  const up = Math.min(d, Math.max(0, lp - 4));
+  set(list, up ? (lp - up) + 'px' : '');
+  set(ed, d > up ? (ep + d - up) + 'px' : '');
 }
 // The editor is gone. Closed (Esc, ✕, Save, Revert): the page goes too. Gone on
 // to another question row (the row wheel): the page shows that one.
@@ -4089,6 +4136,7 @@ function _vpQzXeGone(x) {
   const Q = _vpQz;
   if (!Q || Q.xe !== x) return;
   try { if (x.mo) x.mo.disconnect(); } catch (_) {}
+  try { if (x.ro) x.ro.disconnect(); } catch (_) {}   // (dev1464)
   Q.xe = null; Q.textOn = false; Q.parked = false;
   const lv = window.XE2 && typeof window.XE2._live === 'function' ? window.XE2._live() : null, ov = document.getElementById('xe2Overlay');
   if (lv && ov && _vpIsQq(lv.row) && Q.mode === 'edit') {
@@ -4158,6 +4206,18 @@ function _vpQzPlay() {
 function _vpQzCheck() {
   const Q = _vpQz, T = Q && Q.take;
   if (!T || T.done) return;
+  // (dev1464) every question answered first (Phil). Those still open get a red
+  // edge until they have an answer, and the first of them comes into sight.
+  const open = [];
+  Q.list.forEach((it, k) => { if (it.ok && it.kind === 'm' && T.pick[k] == null) open.push(k); });
+  if (open.length) {
+    T.miss = true;
+    _vpQzList();
+    if (typeof toast === 'function') toast(open.length === 1 ? 'One question has no answer yet' : open.length + ' questions have no answer yet', 2600);
+    const c = Q.el.querySelector('.sqz-card[data-k="' + open[0] + '"]');
+    if (c && c.scrollIntoView) { try { c.scrollIntoView({ block: 'center' }); } catch (_) {} }
+    return;
+  }
   T.done = true; T.t1 = Date.now();
   clearInterval(Q.tick);
   let n = 0, right = 0;
@@ -4209,6 +4269,81 @@ function _vpQzClick(e) {
   const c = t.closest('.sqz-card');
   if (c) _vpQzGoto(+c.getAttribute('data-k'));
 }
+// (dev1464) Phil: "How about doubleclick on a locate the image opens it for
+// review/change, escape comes back to the editor". A double click on the card
+// of a question whose first line names another row (c [3308] f3126: the
+// picture its zone or its box was drawn on): that row opens in V with the
+// ControlOverlay panel on the line that asks this question (grid.js cbOpenV,
+// opt.qq), where the zone is drawn and can be changed. The quiz page and its
+// editor close first: the panel writes the zone into this very row. Esc there
+// (_vpQzRetKey), or V closed in any other way (vpClose), brings the page back
+// with the cursor on that question (_vpQzBackFrom).
+function _vpQzHasPic(Q, it) {
+  return !!(Q && Q.edit && it && it.row && it.row.toLowerCase() !== Q.uid.toLowerCase());
+}
+function _vpQzDbl(e) {
+  const Q = _vpQz, t = e.target;
+  if (!Q || !Q.edit || Q.mode !== 'edit' || !t || !t.closest || t.closest('[data-a]')) return;
+  const c = t.closest('.sqz-card');
+  if (!c) return;
+  e.preventDefault();
+  _vpQzPicture(+c.getAttribute('data-k'));
+}
+function _vpQzPicture(k) {
+  const Q = _vpQz, it = Q && Q.list[k];
+  const say = (m) => { if (typeof toast === 'function') toast(m, 3600); };
+  if (!Q || !it) return;
+  if (!_vpQzHasPic(Q, it)) {
+    say(it.row ? 'This question is asked on its own: no picture belongs to it' : 'This question names no picture yet: its first line says which row, like c [3308] f3126');
+    return;
+  }
+  const lc = it.row.toLowerCase();
+  let prow = null;
+  try { prow = (typeof data !== 'undefined' && Array.isArray(data) ? data : []).find(r => r && r.UID != null && String(r.UID).toLowerCase() === lc) || null; } catch (_) {}
+  if (!prow) { say('There is no row ' + it.row); return; }
+  if (!window.salCb || typeof window.salCb.openV !== 'function') { say('The ControlOverlay panel did not load'); return; }
+  const ret = { row: Q.row, id: it.id, text: Q.textOn }, ref = Q.uid + '.' + it.id, at = it.t;
+  _vpQuizClose();   // the editor writes what was typed last
+  try { _vpCoOpenRow(prow, { qq: ref, at: at }); } catch (e) { console.warn('[quiz page]', e); }
+  const fs = document.getElementById('gridFullscreen');
+  if (fs && fs.style.display === 'flex') { _vpQzRet = ret; say('Question ' + ref + ' on row ' + it.row + '. Esc comes back to the quiz page'); return; }
+  say('Row ' + it.row + ' did not open');
+  _vpQzBackFrom(ret);
+}
+// Back on the quiz page, the cursor on the question that was looked at
+function _vpQzBackFrom(R) {
+  // something else has the screen by now (E pressed in V, a slideshow): it keeps it
+  const fs = document.getElementById('gridFullscreen');
+  if (_vpQz || (fs && fs.style.display === 'flex') || document.getElementById('video-editor-overlay') || document.getElementById('textEditorOverlay')
+      || document.getElementById('dictOverlay') || document.getElementById('slideshowOverlay')) return;
+  if (!_vpQuizOpen(R.row, { edit: true, text: R.text })) return;
+  const Q = _vpQz, want = String(R.id).toLowerCase();
+  // (the editor puts its own cursor at the start 30 ms after it opens)
+  setTimeout(() => {
+    if (_vpQz !== Q || Q.mode !== 'edit') return;
+    const k = Q.list.findIndex(it => it.id.toLowerCase() === want);
+    if (k < 0) return;
+    if (Q.textOn) { _vpQzGoto(k); return; }
+    const c = Q.el.querySelector('.sqz-card[data-k="' + k + '"]');
+    if (c && c.scrollIntoView) { try { c.scrollIntoView({ block: 'center' }); } catch (_) {} }
+  }, 120);
+}
+// Esc while that picture is up, the panel beside it: straight back to the quiz
+// page (the panel's two steps back, to its list and out, are left out). What
+// the panel has open over the picture closes first, as ever. With the panel
+// shut, V's own Esc closes V, and vpClose comes back. true = used here.
+function _vpQzRetKey(e) {
+  if (!_vpQzRet || e.key !== 'Escape' || e.ctrlKey || e.altKey || e.metaKey || e.shiftKey) return false;
+  const fs = document.getElementById('gridFullscreen'), cbx = window.salCb;
+  if (!fs || fs.style.display !== 'flex') { _vpQzRet = null; return false; }
+  if (!cbx || !cbx.isOpen() || cbx.mode() !== 'v' || cbx.sheetUp() || cbx.seeing()) return false;
+  const S = typeof cbx._state === 'function' ? cbx._state() : null;
+  if (S && (S.delPick || S.press)) return false;
+  if (document.getElementById('teSlideOverlay') || document.getElementById('textEditorOverlay') || document.getElementById('video-editor-overlay')) return false;
+  e.preventDefault(); e.stopImmediatePropagation();
+  if (!e.repeat) vpClose();
+  return true;
+}
 // Everything drawn again from the text as it stands (the editor's, while it is open)
 function _vpQzDraw() {
   const Q = _vpQz;
@@ -4219,6 +4354,7 @@ function _vpQzDraw() {
   Q.title = _vpQzTitle(Q.row, html);
   Q.el.className = Q.mode + (Q.mode === 'edit' && Q.textOn && Q.xe ? ' split' : '') + (Q.take && Q.take.done ? ' checked' : '');
   _vpQzBar(); _vpQzStrip(); _vpQzList();
+  try { _vpQzLevel(); } catch (_) {}   // (dev1464)
 }
 function _vpQzBtn(box, a, label, key, cls, tip) {
   const b = _vpQzEl('button', 'sqz-btn' + (cls ? ' ' + cls : ''), label);
@@ -4239,7 +4375,8 @@ function _vpQzBar() {
     if (Q.mode === 'edit') _vpQzBtn(bb, 'text', '✎ Text', 'Alt+T', Q.textOn ? 'on' : '', 'The row’s text beside the quiz, in the editor. In the text, Alt+V puts in a new question');
     _vpQzBtn(bb, 'take', Q.mode === 'take' ? '← Back' : '☰ All at once', 'Alt+A', Q.mode === 'take' ? 'on' : '',
       Q.mode === 'take' ? 'Back to the questions with their answers shown, and the text' : 'The whole quiz on one page, to be taken: Check answers, score, time, Print');
-    _vpQzBtn(bb, 'play', '▶ Play', 'Alt+G', '', 'One question after the other, as a viewer meets them. It comes back here');
+    // (dev1464) on the All at once page Alt+G is Check answers
+    _vpQzBtn(bb, 'play', '▶ Play', Q.mode === 'edit' ? 'Alt+G' : '', '', 'One question after the other, as a viewer meets them. It comes back here');
   }
   _vpQzBtn(bb, 'print', '🖨 Print', '', '', Q.mode === 'edit' ? 'The questions with their answers' : 'The quiz on paper; after Check answers, the result');
   _vpQzBtn(bb, 'close', '✕', '', 'x', Q.edit && Q.mode === 'take' ? 'Close the quiz page (Esc goes back to the text)' : 'Close (Esc)');
@@ -4254,7 +4391,14 @@ function _vpQzStrip() {
     s.appendChild(_vpQzEl('span', 'sqz-time', _vpQzFmt(Date.now() - T.t0)));
     s.appendChild(_vpQzEl('span', 'sqz-count', m.filter(k => T.pick[k] != null).length + ' of ' + m.length + ' answered'));
     if (m.some(k => Q.list[k].hint)) _vpQzBtn(s, 'hints', T.all ? 'Hide the hints' : 'Show all hints', '', T.all ? 'on' : '');
-    if (m.length) _vpQzBtn(s, 'check', '✓ Check answers', '', 'go');
+    if (m.length) {
+      // (dev1464) Phil: 'Green chip "Check answers", add (must answer all and alt-G)'
+      const left = m.filter(k => T.pick[k] == null).length;
+      _vpQzBtn(s, 'check', '✓ Check answers', 'Alt+G', 'go' + (left ? ' wait' : ''),
+        left ? 'Every question needs an answer first: ' + left + ' to go' : 'The score, the time and the right answers');
+      const cb = s.lastChild;
+      cb.insertBefore(_vpQzEl('small', '', '(must answer all)'), cb.querySelector('kbd'));
+    }
   } else {
     const hints = T.usedAll ? 'all hints shown' : (Object.keys(T.hint).length ? Object.keys(T.hint).length + (Object.keys(T.hint).length === 1 ? ' hint read' : ' hints read') : '');
     s.appendChild(_vpQzEl('span', 'sqz-score', 'Score: ' + T.right + ' of ' + T.n + (T.n ? ' (' + Math.round(T.right / T.n * 100) + ' %)' : '')));
@@ -4277,7 +4421,7 @@ function _vpQzList() {
   Q.list.forEach((it, k) => {
     if (take && !it.ok) return;
     if (take && it.kind !== 'm') { clicks++; return; }
-    const c = _vpQzEl('div', 'sqz-card' + (!take && !it.ok ? ' bad' : ''));
+    const c = _vpQzEl('div', 'sqz-card' + (!take && !it.ok ? ' bad' : '') + (take && T.miss && !T.done && T.pick[k] == null ? ' miss' : ''));
     c.setAttribute('data-k', k);
     const head = _vpQzEl('div', 'sqz-head');
     c.appendChild(head);
@@ -4321,6 +4465,9 @@ function _vpQzList() {
         if (sy.length) c.appendChild(_vpQzEl('div', 'sqz-says', 'Said after the click: ' + sy.join(' / ')));
         c.appendChild(_vpQzEl('div', 'sqz-note', 'Answered by a click on its picture: it is asked by Play, not on the All at once page.'));
       }
+      // (dev1464) said in the card, not in a balloon over it
+      if (_vpQzHasPic(Q, it)) c.appendChild(_vpQzEl('div', 'sqz-note', 'Double-click: ' + (it.kind === 'c' ? 'its picture (row ' + it.row + ')' : 'row ' + it.row + ', which it is about,')
+        + ' opens with this question, to look at or change. Esc comes back here.'));
       if (it.expl) c.appendChild(_vpQzEl('div', 'sqz-expl', it.expl));
     }
     box.appendChild(c);
@@ -4394,12 +4541,14 @@ function _vpQzPrint() {
 // gets a key. true = used here.
 window._salQuizKey = function (e) {
   const Q = _vpQz;
-  if (!Q) return false;
+  if (!Q) return _vpQzRetKey(e);   // (dev1464)
   if (Q.xe && !Q.xe.ov.isConnected) { _vpQzXeGone(Q.xe); if (_vpQz !== Q) return false; }
   if (Q.parked || document.getElementById('teSlideOverlay')) return false;
   if (window.salCb && typeof window.salCb.isOpen === 'function' && window.salCb.isOpen()) return false;
   const used = () => { e.preventDefault(); e.stopImmediatePropagation(); return true; };
   const xeUp = !!(Q.xe && Q.textOn && Q.mode === 'edit');
+  // (dev1464) Alt+G on the All at once page = Check answers, for any viewer (on the developer's page it stays Play)
+  if (Q.mode === 'take' && e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && e.code === 'KeyG') { if (!e.repeat) _vpQzCheck(); return used(); }
   if (Q.edit && e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey) {
     if (e.code === 'KeyA') { if (!e.repeat) _vpQzMode(Q.mode === 'take' ? 'edit' : 'take'); return used(); }
     if (e.code === 'KeyG') { if (!e.repeat) _vpQzPlay(); return used(); }
@@ -4428,6 +4577,7 @@ function _vpQuizFromV() {
   const row = window._vpCurrentRow;
   if (!_vpIsQq(row)) return;
   if (window._lockedUid || window._vpReturnTo || window._fromShareableMenu) { _vpQuizOpen(row, { mode: 'take' }); return; }
+  _vpQzRet = null;   // (dev1464) this row's page, not the one V was opened from
   vpClose();
   setTimeout(() => _vpQuizOpen(row, { edit: true }), 0);
 }
@@ -4526,6 +4676,12 @@ function _vpOpenCoFromT() {
   if (!row) { if (typeof toast === 'function') toast('Select a row first', 1500); return; }
   // (dev1463) a question row (ltype q): its quiz page, the text beside the quiz
   if (_vpIsQq(row)) { _vpQuizOpen(row, { edit: true }); return; }
+  _vpCoOpenRow(row, { first: true });
+}
+// A row in V with the ControlOverlay panel beside it. opt = what the panel
+// opens on (grid.js cbOpenV): first = the row's first command, (dev1464) qq =
+// the line that asks that question ("3307.2").
+function _vpCoOpenRow(row, opt) {
   const gOvl = document.getElementById('gridOverlay');
   if (gOvl && gOvl.style.display !== 'flex') {
     gOvl.style.display = 'flex';
@@ -4536,7 +4692,7 @@ function _vpOpenCoFromT() {
   const wait = () => {
     const st = _vpState, el = st && st.player && st.player.el, sl = window._vpStill;
     if ((sl && sl.row === row && sl.host.clientWidth > 0) || st && st.row === row && (st.isYT || st.imageMode || el)) {
-      if (window.salCb && !window.salCb.isOpen()) _vpCmdPanel({ first: true });
+      if (window.salCb && !window.salCb.isOpen()) _vpCmdPanel(opt);
       return;
     }
     if (++n < 180 && document.getElementById('gridFullscreen').style.display === 'flex') requestAnimationFrame(wait);
@@ -4915,6 +5071,9 @@ function vpClose() {
       setTimeout(() => window._showShareableMenu(), 50);
     }
   }
+  // (dev1464) V was showing the picture of a question, opened by a double click
+  // on its card of the quiz page: back to that page (_vpQzBackFrom)
+  if (_vpQzRet) { const _qr = _vpQzRet; _vpQzRet = null; setTimeout(() => _vpQzBackFrom(_qr), 0); }
   // Note: we stay on grid (don't close it)
 }
 
