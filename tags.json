@@ -11605,5 +11605,13 @@
       "Rhinoptera vespertilio"
     ],
     "common": "bat ray"
+  },
+  {
+    "id": "lesson",
+    "label": "lesson",
+    "kind": "topic",
+    "parents": [],
+    "aliases": [],
+    "facts1": "<p>Lessons on SLAM’s own tools, and the practice rows they use.</p>"
   }
 ]
