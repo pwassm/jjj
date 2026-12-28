@@ -1,7 +1,7 @@
 [
   {
     "_salMeta": true,
-    "_salPushTime": 1798473149562,
+    "_salPushTime": 1798475337497,
     "_salColWidths": {
       "VidRange": 123,
       "linkpage": 62,
@@ -621,7 +621,7 @@
       }
     },
     "_salActiveView": "lastmodtop2",
-    "_salSavedAt": 1798473149562
+    "_salSavedAt": 1798475337497
   },
   {
     "UID": "1",
@@ -81886,7 +81886,7 @@
     "MPix": "8.3",
     "Mode": "P",
     "DictSize": "697",
-    "ttxt": "",
+    "ttxt": "Brittle star size",
     "ftext": ""
   },
   {
@@ -81950,21 +81950,21 @@
     "link": "https://media.sealifeandmore.com/BrittlestarUSE%20720p%20L_20261221_123501_00.00.46.186_Tiny%20brittle%20star%20on%20green%20algae%20The%20Best__crop.mp4",
     "show": "1",
     "DateAdded": "2026-12-28 07:48:54",
-    "DateModified": "2026-12-28 07:48:54",
+    "DateModified": "2026-12-28 08:01:13",
     "tags": [
       "activity",
       "myvideo",
       "ophiuroidea"
     ],
     "Mute": "0",
-    "ftextSize": "353",
+    "ftextSize": "686",
     "FtextJunk": "0",
     "MPix": "V",
     "vidLength": "0:46",
     "Mode": "L",
     "DictSize": "697",
     "ttxt": "BrittleStarQuiz",
-    "ftext": "<p>;Brittle Star Quiz 1 (row 3587), asked 10 seconds in: frame 300 at 30 frames a second</p><p>f300.01 quiz 3587.1</p><p>f300.02 quiz 3587.2</p><p>f300.03 quiz 3587.3</p><p>f300.04 quiz 3587.4</p><p>f300.05 quiz 3587.5</p><p>f300.06 quiz 3587.6</p><p>f300.07 quiz 3587.7</p><p>f300.08 quiz 3587.8</p><p>f300.09 quiz 3587.9</p><p>f300.10 quiz 3587.10</p>"
+    "ftext": "<p>;Both brittle star quizzes, asked 10 seconds in (frame 300 at 30 frames a second). The easy one (row 3587) is asked; the chip Harder quiz changes to row 3588</p><p>f300.01 quiz 3587.1</p><p>f300.02 quiz 3587.2</p><p>f300.03 quiz 3587.3</p><p>f300.04 quiz 3587.4</p><p>f300.05 quiz 3587.5</p><p>f300.06 quiz 3587.6</p><p>f300.07 quiz 3587.7</p><p>f300.08 quiz 3587.8</p><p>f300.09 quiz 3587.9</p><p>f300.10 quiz 3587.10</p><p>f300.11 quiz 3588.1</p><p>f300.12 quiz 3588.2</p><p>f300.13 quiz 3588.3</p><p>f300.14 quiz 3588.4</p><p>f300.15 quiz 3588.5</p><p>f300.16 quiz 3588.6</p><p>f300.17 quiz 3588.7</p><p>f300.18 quiz 3588.8</p><p>f300.19 quiz 3588.9</p><p>f300.20 quiz 3588.10</p>"
   },
   {
     "UID": "3573",
