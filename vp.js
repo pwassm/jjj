@@ -3108,6 +3108,9 @@ window._salHomeUrl = _salHomeUrl;
 //               again while it shows turns at once.
 // (dev1296) A command line starting with ;  e.g.  ;[popup ...]  is switched
 //               off: it does nothing and does not show.
+// (dev1465) free     = with UIDnnnn or continue: the page turns forward without
+//               a click on this popup (a lesson's "try it" button: the pages
+//               can be read through, and read again, without opening the row).
 const _SAL_POP_OFF_RE = /^;\s*\[/;
 const _SAL_POP_RE = /^\[\s*pop[a-z]*\b([\s\S]*)\]$/i;
 function _salPopLineText(el) {
@@ -3147,7 +3150,7 @@ function _salSlidePopups(root, opts) {
     const um = /\bUID\s*(\d+)/i.exec(rest);
     const cont = /\bcontinue\b/i.test(rest);
     const isAct = !!um || cont;
-    if (isAct) nAction++;
+    if (isAct && !/\bfree\b/i.test(rest)) nAction++;   // (dev1465) free: this one does not hold the page
     const nb = _salPopNeighbour(el, isAct ? 'nextElementSibling' : 'previousElementSibling');
     const span = el.ownerDocument.createElement('span');
     span.className = 'sal-pop' + (isAct ? ' sal-pop-act' : '');
