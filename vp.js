@@ -5148,6 +5148,17 @@ function vpKeyHandler(e) {
     }
   }
 
+  // (dev1474) Alt+C on a video opened from disk into VECT: the same file in
+  // the lossless Cutter (LLC), with A, B and the playhead. v there comes back.
+  if (e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && e.code === 'KeyC' && _vectCutterPath(window._vpCurrentRow)) {
+    const _t = e.target, _tag = _t && _t.tagName;
+    if (!(_tag === 'INPUT' || _tag === 'TEXTAREA' || (_t && _t.isContentEditable))) {
+      e.preventDefault(); e.stopImmediatePropagation();
+      if (!e.repeat) _vectToCutter();
+      return;
+    }
+  }
+
   // (dev0724) A crop text box being typed into owns the keyboard: ↑ / ↓ resize
   // the text, Esc ends the entry, everything else is a character. The test is
   // e.target and NOT an "am I editing" flag on purpose — core.js's "Esc blurs
@@ -10286,6 +10297,9 @@ function _vpMountCropOverlay(host, vid, row, opts) {
       '<option value="180">⟳ 180°</option>' +
       '<option value="270">⟳ 270° cw</option>' +
     '</select>' +
+    // (dev1474) Hand this disk video to the lossless cutter; see _vectToCutter.
+    '<span id="vp-crop-tollc" title="Open this video in the lossless cutter, with A, B and the playhead (Alt+C). v there comes back." ' +
+      'style="display:none;cursor:pointer;user-select:none;padding:2px 6px;background:#062;border-radius:3px;flex:0 0 auto;">✂ cutter</span>' +
     '<label id="vp-crop-slow-lbl" style="display:flex;align-items:center;gap:3px;cursor:pointer;user-select:none;opacity:0.85;">' +
       '<input id="vp-crop-slow" type="checkbox" style="margin:0;vertical-align:middle;">Slow</label>' +
     // (dev0745) Saved text — every caption you finish typing is remembered, and
@@ -10444,6 +10458,13 @@ function _vpMountCropOverlay(host, vid, row, opts) {
   // (dev1113) A menu now, not the stills' click chip: no change / 90 / 180 /
   // 270 clockwise. The clip reopens after a turn, so the menu always starts
   // back on "no change".
+  if (!imageMode && _vectCutterPath(row)) {   // (dev1474)
+    const toLlc = bar.querySelector('#vp-crop-tollc');
+    if (toLlc) {
+      toLlc.style.display = '';
+      toLlc.addEventListener('click', () => _vectToCutter());
+    }
+  }
   if (!imageMode && _vpVideoTurnPath(row)) {
     const turnSel = bar.querySelector('#vp-crop-vturn');
     if (turnSel) {
@@ -17486,6 +17507,32 @@ async function _vpVideoTurn(delta) {
   } finally {
     _vpTurnBusy = false;
   }
+}
+
+// (dev1474) ── VECT → the lossless cutter (LLC) ──────────────────────────────
+// Alt+C, or the ✂ chip on the crop bar: this player closes and llc.js opens
+// the same disk file with A, B and the playhead. The cutter's v comes back the
+// same way. A stand-in row (an AVI) is left out: the cutter plays the file
+// itself, and Chrome cannot play that one.
+function _vectCutterPath(row) {
+  if (!row || !row._directVideoFile || row._vectStandin) return '';
+  if (!/\/localfile\?/.test(String(row.link || ''))) return '';
+  const p = String(row.comment || '');
+  return /^([A-Za-z]:[\\/]|[\\/]{2}[^\\/])/.test(p) && VECT_VIDEO_RE.test(p) ? p : '';
+}
+
+function _vectToCutter() {
+  const abs = _vectCutterPath(window._vpCurrentRow);
+  if (!abs) return;
+  if (typeof window.llcOpenLocalFile !== 'function') {
+    if (typeof toast === 'function') toast('The cutter (llc.js) is not loaded on this page', 3000);
+    return;
+  }
+  const st = _vpState, el = st && st.player && st.player.el;
+  const keep = { a: st ? st.aPoint : null, b: st ? st.bPoint : null,
+                 t: el ? (el.currentTime || 0) : 0 };
+  vpClose();
+  window.llcOpenLocalFile(abs, keep);
 }
 
 function _vectRestoreMarks(absPath, keep) {

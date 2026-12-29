@@ -198,6 +198,9 @@ function buildScreen(absPath) {
   lab.title = 'What this clip is about — it goes in the filename (c to change)';
   row.appendChild(lab);
   row.appendChild(mk('llc-save', '✂ Save cut', 'Trim — write the A→F stretch out losslessly (t)'));
+  // (dev1474) the lossless quarter turn, and the hand-off to VECT
+  row.appendChild(mk('llc-turn', '⟳', 'Quarter turn clockwise, lossless: only the turn flag inside the file changes (r · Shift+R the other way)'));
+  row.appendChild(mk('llc-vect', '→ VECT', 'Open this video in VECT with its marks (v) · Shift+V or Shift+click = the clip just saved'));
   row.appendChild(el('div', 'llc-status'));
   row.appendChild(mk('llc-qm', '?', 'Keys'));
   row.appendChild(mk('llc-close', '✕', 'Close (Esc)'));
@@ -225,6 +228,9 @@ function buildHelp() {
     r('z',       'drop both marks') +
     r('x',       'eXpand — blow the bar up onto the cut') +
     r('c',       'change the word that goes in the filename') +
+    r('r / R',   'quarter turn clockwise / the other way. Lossless: only the turn flag inside this file changes, and clips cut afterwards play the same way up') +
+    r('v',       'open this video in VECT, with A, F and the playhead (Alt+C there comes back)') +
+    r('V',       'open the clip just saved in VECT') +
     r('Esc',     'close') +
     '</table>' +
     '<div class="llc-note">Saved as <b>&lt;original&gt;_ncrop_&lt;word&gt;_&lt;start&gt;_&lt;length&gt;.mp4</b> ' +
@@ -855,6 +861,7 @@ function saveCut() {
     return verifyCut(out, expectSec).then(function (v) { return { out: out, v: v }; });
   }).then(function (r) {
     S.busy = false;
+    S.lastOut = r.out;   // (dev1474) Shift+V hands this one to VECT
     status('');
     if (btn) btn.disabled = false;
     paint();
@@ -875,6 +882,82 @@ function saveCut() {
     console.error('[llc] cut failed', e);
     toastMsg('Cut failed: ' + m.slice(0, 180), 6000);
   });
+}
+
+// ══════════════════════════════════════════════════════════════════════════
+// (dev1474) The lossless quarter turn, and the hand-off to VECT
+//
+// The turn is the one VECT already has: proxy /vect/rotate rewrites the turn
+// flag of the video track inside the file (36 bytes, no copy, file date kept).
+// It changes the ORIGINAL, and r three more times puts it back. A clip cut
+// afterwards carries the same flag, since a stream copy keeps it.
+// ══════════════════════════════════════════════════════════════════════════
+var LLC_TURN_RE = /\.(mp4|m4v|mov)$/i;
+
+function turn(delta) {
+  if (!S || S.busy) return;
+  if (!LLC_TURN_RE.test(S.src)) {
+    toastMsg('A lossless turn works on MP4, M4V and MOV files only', 3200);
+    return;
+  }
+  var src = S.src;
+  S.busy = true;
+  status('turning…');
+  fetch(LLC_PROXY + '/vect/rotate', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ p: src, turn: delta })
+  }).then(function (r) { return r.json(); }).catch(function () {
+    return { ok: false, error: 'the proxy did not answer (is "node proxy.js" running?)' };
+  }).then(function (j) {
+    if (!S || S.src !== src) return;
+    S.busy = false;
+    status('');
+    if (!j || !j.ok) {
+      toastMsg('Turn failed: ' + ((j && j.error) || 'unknown error') + '. The file is unchanged.', 5000);
+      paint();
+      return;
+    }
+    // Same path, different header bytes: a fresh URL keeps Chrome's media cache
+    // from showing the old way up. The playhead comes back once it has loaded.
+    S.resume = S.vid.currentTime || 0;
+    try { S.vid.pause(); } catch (_) {}
+    S.vid.src = fileUrl(src) + '&turn=' + Date.now();
+    toastMsg('⟳ ' + j.was + '° → ' + j.rot + '° clockwise, written into the file (lossless)', 3200);
+  });
+}
+
+// The address bar follows the tool, so Ctrl+R reopens the one on screen.
+function setUrl(kind, abs) {
+  try {
+    var u = new URL(location.href);
+    u.searchParams.delete('llc');
+    u.searchParams.delete('vect');
+    u.searchParams.set(kind, abs);
+    history.replaceState(null, '', u.toString());
+  } catch (_) {}
+}
+window._llcSetUrl = setUrl;
+
+// v = this video in VECT with A, F and the playhead. Shift+V = the clip saved
+// last in this sitting, which is the piece VECT usually works on next.
+function toVect(useLast) {
+  if (!S || S.busy) return;
+  if (useLast && !S.lastOut) {
+    toastMsg('No clip saved yet in this sitting. v opens the whole video in VECT.', 3200);
+    return;
+  }
+  if (typeof window._vectOpenVideo !== 'function' || typeof window.vectOpenLocalFile !== 'function') {
+    toastMsg('VECT is not loaded on this page', 3000);
+    return;
+  }
+  var abs = useLast ? S.lastOut : S.src;
+  var keep = useLast ? null
+    : { a: S.a, b: S.b, t: (S.vid && S.vid.currentTime) || 0, playing: false };
+  close();
+  setUrl('vect', abs);
+  if (keep) window._vectOpenVideo(abs, keep);
+  else window.vectOpenLocalFile(abs);
 }
 
 // ══════════════════════════════════════════════════════════════════════════
@@ -911,6 +994,10 @@ function onKey(e) {
   if (k === 'z' || k === 'Z')    { eat(); clearMarks(); return; }
   if (k === 'x' || k === 'X')    { eat(); toggleExpand(); return; }
   if (k === 'c' || k === 'C')    { eat(); askLabel(true); return; }
+  if (k === 'r')                 { eat(); turn(90);  return; }   // (dev1474)
+  if (k === 'R')                 { eat(); turn(-90); return; }
+  if (k === 'v')                 { eat(); toVect(false); return; }
+  if (k === 'V')                 { eat(); toVect(true);  return; }
   // `h` never reaches here — helpfloat.js claims it on WINDOW capture, which
   // fires ahead of this document-capture handler. It asks _llcHelpToggle below
   // and gets the same panel, so both keys land in the same place.
@@ -939,6 +1026,8 @@ function wire(ov) {
   byId('llc-zoom').onclick  = toggleExpand;
   byId('llc-smart').onclick = toggleSmart;
   byId('llc-save').onclick  = saveCut;
+  byId('llc-turn').onclick  = function (e) { turn(e.shiftKey ? -90 : 90); };
+  byId('llc-vect').onclick  = function (e) { toVect(!!e.shiftKey); };
   byId('llc-label').onclick = function () { askLabel(true); };
   byId('llc-qm').onclick    = toggleHelp;
   byId('llc-close').onclick = close;
@@ -1006,7 +1095,7 @@ function close() {
   S = null;
 }
 
-window.llcOpenLocalFile = function (absPath) {
+window.llcOpenLocalFile = function (absPath, keep) {
   if (!absPath) return false;
   if (!isLocalHost()) {
     toastMsg('Cutting disk files works on the local dev server only', 3000);
@@ -1033,8 +1122,17 @@ window.llcOpenLocalFile = function (absPath) {
     expand: false, winCache: null,
     busy: false,
     scrubbing: false,
-    raf: 0
+    raf: 0,
+    lastOut: '',     // (dev1474) the clip saved last in this sitting
+    resume: null     // (dev1474) where the playhead goes once the video has loaded
   };
+  // (dev1474) Coming back from VECT (Alt+C there): its marks and playhead.
+  if (keep) {
+    if (isFinite(keep.a) && keep.a != null) S.a = +keep.a;
+    if (isFinite(keep.b) && keep.b != null && (S.a == null || +keep.b > S.a)) S.b = +keep.b;
+    if (isFinite(keep.t) && keep.t != null) S.resume = +keep.t;
+    setUrl('llc', absPath);
+  }
   wire(ov);
   document.addEventListener('keydown', onKey, true);
 
@@ -1044,8 +1142,13 @@ window.llcOpenLocalFile = function (absPath) {
   };
   vid.onloadedmetadata = function () {
     S.dur = vid.duration || 0;
+    if (S.resume != null) {
+      try { vid.currentTime = Math.max(0, Math.min(S.dur - 0.001, S.resume)); } catch (_) {}
+      S.resume = null;
+    }
     paint();
     probeFps();
+    if (S.a != null && !S.kf) probeKeyframes(S.a);
   };
   vid.onplay = paintButtons;
   vid.onpause = paintButtons;
