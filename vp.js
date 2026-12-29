@@ -2582,7 +2582,7 @@ function gridOpenFullscreen(row, contained) {
           let _rdText = false;
           const _rdChrome = () => {
             _rdBar();
-            const fits = _rdText && !(row.ltype === 'w' && row.link);
+            const fits = _rdText && !((row.ltype === 'w' || row.ltype === 'wiki') && row.link);   // (dev1480) wiki as w
             _txtBtn.style.display = fits ? '' : 'none';
             if (fits && window._vpTextCardOpen) _rdCard.show();
             const card = _rdCard.el();
@@ -2712,7 +2712,7 @@ function gridOpenFullscreen(row, contained) {
                   // (dev1333) …or it is a web page's saved article (ltype w with a
                   // link, 3286): shrunk to fit, its first picture filled the
                   // window and the words were specks. It reads as a page instead.
-                  if (!(row.ltype === 'w' && row.link)) window._vpFitCtl = _salSlideFit(idoc.body, () => {
+                  if (!((row.ltype === 'w' || row.ltype === 'wiki') && row.link)) window._vpFitCtl = _salSlideFit(idoc.body, () => {
                     const cs = idoc.defaultView.getComputedStyle(idoc.body);
                     return idoc.documentElement.clientHeight
                       - (parseFloat(cs.paddingTop) || 0) - (parseFloat(cs.paddingBottom) || 0);
@@ -17268,7 +17268,7 @@ function openEditorForRow(row) {
   }
   // A row is "text" via an explicit marker (VidRange/ltype) or ftext WITHOUT a media
   // link. Requiring !link (mirrors gridShow) keeps captioned image rows out of Xe.
-  const isText = row.VidRange === 'text' || row.ltype === 'w'
+  const isText = row.VidRange === 'text' || row.ltype === 'w' || row.ltype === 'wiki'   // (dev1480) wiki as w
               || (typeof row.ftext === 'string' && row.ftext.length > 0 && !row.link);
   if (isText) {
     if (typeof gridOpenTextEditor === 'function')

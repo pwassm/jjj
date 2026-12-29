@@ -2523,7 +2523,7 @@ function _gridIsTextRow(row) {
 // untouched. Existence/size tests read row.ftext, never the translation (dev0933).
 const _GRID_LINK_TEXT_MAX = 1500;
 window._salLinkTextRow = function (row, maxChars) {
-  if (!row || row.ltype !== 'w' || !row.link) return false;
+  if (!row || (row.ltype !== 'w' && row.ltype !== 'wiki') || !row.link) return false;   // (dev1480) wiki as w
   if (typeof isVideoRow === 'function' && isVideoRow(row)) return false;
   if (/\.(jpe?g|png|gif|webp|svg|bmp|tiff?|avif)(\?|#|$)/i.test(row.link)) return false;
   const ft = String(row.ftext || '').trim();

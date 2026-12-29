@@ -7876,7 +7876,7 @@ function runMarkGrid(start, rowOrient) {
   let noTextDropped = 0;
   if (_markGridNoText) {
     const before = eligible.length;
-    eligible = eligible.filter(di => String(data[di] && data[di].ltype || '') !== 'w');
+    eligible = eligible.filter(di => !/^(w|wiki)$/.test(String(data[di] && data[di].ltype || '')));   // (dev1480) wiki as w
     noTextDropped = before - eligible.length;
   }
   // (dev0514) ORIENTATION filter from the chosen mode. 'L' → Mode=L, 'P' → Mode=P,
@@ -8215,13 +8215,46 @@ document.getElementById('clearFilterBtn').addEventListener('click', () => {
     // 'f') no longer get their own pill — the dropdown below is now the only
     // way to pick a rung, exact or "and above". Left in `vals` they would
     // have been a second, redundant control for the same thing.
-    const vals = [...counts.keys()]
-      .filter(v => !FLASH_LTYPE_RE.test(v))
+    // (dev1480) The chips stand in groups, in a fixed order, and each says in a
+    // word what its letter means (the longer line is its hover text). A value
+    // this list does not know, and 'none', go under Other. A group with no rows
+    // is not drawn; Activity always is, since it holds the flash drop-down.
+    const LT_WORD = {
+      yt: ['YouTube', 'A YouTube link'],
+      vimeo: ['', 'A Vimeo link'],
+      v: ['other video', 'A video file, or a video on another site'],
+      j: ['one frame', 'One frame kept from a video'],
+      a: ['sound', 'A sound file'],
+      i: ['picture', 'A picture file, or an Instagram post or reel'],
+      w: ['web page', 'A web page as text; the row keeps its link'],
+      wiki: ['Wikipedia card', 'A short card of a Wikipedia article: the lead section, a picture, links to the rest'],
+      '0': ['pasted text', 'Text pasted with no link'],
+      t: ['text page', 'Text with no link: slides and pages'],
+      q: ['questions', 'A question row: the questions of a quiz'],
+      p: ['presentation', 'A presentation'],
+      s: ['speech script', 'A script that text-to-speech reads'],
+      none: ['', 'No ltype: the row fits none of the kinds']
+    };
+    const LT_GROUPS = [['Video', ['yt', 'vimeo', 'v', 'j']], ['Picture', ['i']], ['Sound', ['a']],
+                       ['Text', ['w', 'wiki', '0', 't']], ['Activity', ['q', 'p', 's']]];
+    const known = new Set([].concat(...LT_GROUPS.map(g => g[1])));
+    const pill = v => {
+      const w = LT_WORD[v] || ['', ''];
+      const n = counts.get(v) + ' row' + (counts.get(v) === 1 ? '' : 's');
+      return '<button type="button" class="fb-toggle" data-ltype="' + esc(v) + '" title="' + esc((w[1] ? w[1] + ' - ' : '') + n) + '">'
+        + esc(v) + (w[0] ? ' <span style="opacity:.6;font-weight:normal;">' + esc(w[0]) + '</span>' : '') + '</button>';
+    };
+    const others = [...counts.keys()]
+      .filter(v => !FLASH_LTYPE_RE.test(v) && !known.has(v))
       .sort((a, b) => (a === 'none') - (b === 'none') || counts.get(b) - counts.get(a));
-    ltypeBar.innerHTML = '<select class="fb-toggle fb-flash-select" id="fbFlashSelect"></select>'
-      + vals.map(v =>
-        '<button type="button" class="fb-toggle" data-ltype="' + esc(v) + '" title="'
-        + counts.get(v) + ' row(s)">' + esc(v) + '</button>').join('');
+    const groupRow = (name, html) => '<span style="display:flex;flex:1 1 100%;gap:6px;align-items:flex-start;">'
+      + '<span style="flex:0 0 80px;color:#abc;font-size:14px;white-space:nowrap;padding-top:2px;">' + name + '</span>'
+      + '<span style="display:flex;flex-wrap:wrap;gap:3px 4px;flex:1;min-width:0;align-items:center;">' + html + '</span></span>';
+    const FLASH_SEL = '<select class="fb-toggle fb-flash-select" id="fbFlashSelect"></select>';
+    ltypeBar.innerHTML = LT_GROUPS.map(g => {
+      const html = g[1].filter(v => counts.has(v)).map(pill).join('') + (g[0] === 'Activity' ? FLASH_SEL : '');
+      return html ? groupRow(g[0], html) : '';
+    }).join('') + (others.length ? groupRow('Other', others.map(pill).join('')) : '');
     // (dev0891) f0..f4 offered ALWAYS, not just for rungs present in the data
     // -- f4 has no rows yet (the rung itself is still just a plan), and a
     // control that only appears once the first row reaches it is not there
