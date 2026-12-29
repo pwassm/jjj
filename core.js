@@ -2039,14 +2039,37 @@ function updateDictSizes() {
 // (dev1461) A YouTube or Vimeo row with a blank ltype gets 'yt' / 'vimeo', so T's
 // ltype chips find them all. Done here, at every save, so each way a row comes in
 // is covered. An ltype that is set (j = single frame, v, ...) is never changed.
-function fillVideoLtypes(rows) {
+// (dev1478) Every other blank one is named from the row itself as well:
+//   i  a picture (a picture file, or any Instagram address, as dev1375 has it)
+//   v  a video file          a  a sound file
+//   t  text with no link
+// A link with no file ending is read from MPix (V = video, A = sound, a number =
+// the megapixels of a picture) or from VidRange 'i'. A row that fits none of
+// these stays blank, so the chip "none" means "not known". Rows without a UID
+// (c.json's rows while the C screen is up) and the I screen's Instagram rows
+// (_salIg) are left alone: they are not ml.json rows.
+function ltypeForBlankRow(r) {
+  const l = String(r.link || '').trim();
+  if (!l) return String(r.ftext || '').trim() ? 't' : '';
+  if (/^https?:\/\/([\w-]+\.)?(youtube(-nocookie)?\.com|youtu\.be)\//i.test(l)) return 'yt';
+  if (/^https?:\/\/([\w-]+\.)?vimeo\.com\//i.test(l)) return 'vimeo';
+  if (/^https?:\/\/([\w-]+\.)?instagram\.com\//i.test(l)) return 'i';
+  if (/\.(mp3|m4a|opus|wav)(\?|#|$)/i.test(l)) return 'a';
+  if (/\.(jpe?g|png|gif|webp|svg|bmp|tiff?|avif)(\?|#|$)/i.test(l)) return 'i';
+  if (/\.(mp4|m4v|mov|webm|ogv|mkv|avi)(\?|#|$)/i.test(l)) return 'v';
+  const mp = String(r.MPix == null ? '' : r.MPix).trim();
+  if (mp === 'V') return 'v';
+  if (mp === 'A') return 'a';
+  if (String(r.VidRange == null ? '' : r.VidRange).trim() === 'i' || parseFloat(mp) > 0) return 'i';
+  return '';
+}
+window.ltypeForBlankRow = ltypeForBlankRow;
+function fillBlankLtypes(rows) {
   let n = 0;
   (rows || []).forEach(r => {
-    if (!r || r._salMeta || !r.link) return;
+    if (!r || r._salMeta || r._salIg || r.UID == null) return;
     if (r.ltype != null && String(r.ltype).trim() !== '') return;
-    const l = String(r.link);
-    const v = /^https?:\/\/([\w-]+\.)?(youtube(-nocookie)?\.com|youtu\.be)\//i.test(l) ? 'yt'
-            : /^https?:\/\/([\w-]+\.)?vimeo\.com\//i.test(l) ? 'vimeo' : '';
+    const v = ltypeForBlankRow(r);
     if (v) { r.ltype = v; n++; }
   });
   return n;
@@ -2054,7 +2077,7 @@ function fillVideoLtypes(rows) {
 function save() {
   updateFtextSizes();
   updateDictSizes();
-  fillVideoLtypes(data);
+  fillBlankLtypes(data);
   // _salIg rows live in instagram.json and are merged in at load(); strip
   // them out of every ml.json write path so the sandbox stays excisable.
   const mlRows = data.filter(r => !(r && r._salIg));
@@ -11594,7 +11617,7 @@ async function _importBareLinks(lines, opts) {
   const nytNote  = nytRows.length ? '\n   ' + nytRows.length + ' NYT video(s): resolving direct MP4 + title...' : '';
   const tibNote  = tibRows.length ? '\n   ' + tibRows.length + ' TIB AV-Portal video(s): fetching title, author, licence...' : '';
   const webNote  = webRows.length ? '\n   ' + webRows.length + ' web URL(s) — fetching text…' : '';
-  const metaNote = newRows.some(r => (!r.ltype || r.ltype === 'yt' || r.ltype === 'vimeo') && !_flickrPhotoId(r.link)) ? '\n   fetching metadata…' : '';
+  const metaNote = newRows.some(r => (!r.ltype || /^(yt|vimeo|i|v|a)$/.test(String(r.ltype))) && !_flickrPhotoId(r.link)) ? '\n   fetching metadata…' : '';
   toast(
     '✓ Added ' + added + ' bare link' + (added === 1 ? '' : 's')
     + dupNote + dupAddedNote + pasteDupNote + ytNote + flickrNote + pinNote + rdNote + nytNote + tibNote + webNote + metaNote,

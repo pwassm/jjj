@@ -1,7 +1,7 @@
 [
   {
     "_salMeta": true,
-    "_salPushTime": 1798523587334,
+    "_salPushTime": 1798524019185,
     "_salColWidths": {
       "VidRange": 123,
       "linkpage": 62,
@@ -621,7 +621,7 @@
       }
     },
     "_salActiveView": "lastmodtop2",
-    "_salSavedAt": 1798523587334
+    "_salSavedAt": 1798524019185
   },
   {
     "UID": "1",
@@ -82353,11 +82353,11 @@
     "link": "https://youtu.be/ddX0fjBVoBk",
     "show": "1",
     "DateAdded": "2026-12-29 05:29:04",
-    "DateModified": "2026-12-29 05:49:57",
+    "DateModified": "2026-12-29 05:55:41",
     "tags": [],
     "Mute": "0",
-    "ftextSize": "799",
-    "FtextJunk": "10",
+    "ftextSize": "741",
+    "FtextJunk": "0",
     "DictSize": "0",
     "ltype": "yt",
     "VidTitle": "The Scene That Defined Clint Eastwood (Full Scene) | High Plains Drifter",
@@ -82365,7 +82365,7 @@
     "Mode": "L",
     "ftext": "",
     "vidLength": "9:22",
-    "VidRange": "47 0.1",
+    "VidRange": "",
     "VidComment": ""
   },
   {
