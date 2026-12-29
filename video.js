@@ -1625,8 +1625,15 @@ function _salSingleRow(src, t, diskPath) {
 //    after 3.3–4.2 s of play; freeze before that and it stays for good. A scrub
 //    seek in the first moments of play is ignored outright (it plays on and
 //    stalls a second later on the wrong frame). Real time, not video time.
-// So: play muted from ~5 s before t with the picture invisible, and once it has
-// played SAL_FREEZE_MIN_MS and reached t, scrub to t, check it landed, reveal.
+// So: play muted from a few seconds before t with the picture invisible, and
+// once it has played SAL_FREEZE_MIN_MS and reached t, scrub to t, check it
+// landed, reveal.
+// (dev1475) Quicker to appear. The lead-in starts 4 s before t, not 5: the wait
+// used to be the 5-6 s it took to REACH t, now it is SAL_FREEZE_MIN_MS (when t
+// comes up first, the scrub goes back the fraction of a second it ran past).
+// The landing is looked for from 150 ms on, not once at 300 ms, and the fade-in
+// is 0.2 s. A video about to END inside the wait (a frame in its last moments)
+// is wound back a second and a half instead of being left to end.
 // Direct video files need none of this: a <video> with no controls, parked on
 // t, has no button to hide. Vimeo isn't handled (returns false: plays as usual).
 // The host is registered under its id as a stand-in player whose play/pause do
@@ -1667,7 +1674,7 @@ async function _mountYouTubeFreeze(hostEl, url, t, opts) {
   // Invisible while it warms up, but full size and in the page: YouTube won't
   // start a player that is hidden or rendered small (see the tile-spinner note).
   var layer = document.createElement('div');
-  layer.style.cssText = 'position:absolute;inset:0;opacity:0;transition:opacity .35s;pointer-events:none;';
+  layer.style.cssText = 'position:absolute;inset:0;opacity:0;transition:opacity .2s;pointer-events:none;';
   var div = document.createElement('div');
   div.id = 'ytf_' + cellId.replace(/[^a-zA-Z0-9_-]/g, '_');
   div.style.cssText = 'width:100%;height:100%;pointer-events:none;';
@@ -1676,14 +1683,14 @@ async function _mountYouTubeFreeze(hostEl, url, t, opts) {
 
   var _ytHost = ((typeof window.getSetting === 'function') && window.getSetting('ytPrivacy') === 'nocookie')
     ? 'https://www.youtube-nocookie.com' : 'https://www.youtube.com';
-  var done = false, timer = null, playingSince = 0, checkAt = 0, misses = 0;
+  var done = false, timer = null, playingSince = 0, checkAt = 0, checkEnd = 0, misses = 0, rewoundAt = 0;
   var deadline = Date.now() + 25000;
   var player = new YT.Player(div.id, {
     videoId: getYouTubeId(url),
     host: _ytHost,
     playerVars: {
       autoplay: 1, controls: 0, disablekb: 1, fs: 0, rel: 0, playsinline: 1,
-      start: Math.max(0, Math.floor(t) - 5),
+      start: Math.max(0, Math.floor(t) - 4),   // (dev1475) was - 5
       iv_load_policy: 3, cc_load_policy: 0,
       origin: window.location.origin || window.location.hostname || 'localhost'
     },
@@ -1716,21 +1723,37 @@ async function _mountYouTubeFreeze(hostEl, url, t, opts) {
     if (!hostEl.isConnected) { window.stopCellVideoLoop(cellId); return; }
     var st, ct;
     try { st = player.getPlayerState(); ct = player.getCurrentTime(); } catch (_) { return; }
-    if (Date.now() > deadline) { finish(); return; }   // best effort beats a black cell
+    var now = Date.now();
+    if (now > deadline) { finish(); return; }   // best effort beats a black cell
     if (checkAt) {
-      if (Date.now() < checkAt) return;
-      checkAt = 0;
+      if (now < checkAt) return;
       if (st === 2 && Math.abs(ct - t) < 0.05) { finish(); return; }
+      if (now < checkEnd) return;   // (dev1475) not landed yet: look again next tick
+      checkAt = 0;
       // Missed (still playing): let it run on and scrub again. Three strikes
       // and whatever is showing is shown.
       if (++misses >= 3) { finish(); return; }
       return;
     }
     if (st !== 1 || !playingSince) return;
-    if (Date.now() - playingSince < window.SAL_FREEZE_MIN_MS || ct < t) return;
+    if (now - playingSince < window.SAL_FREEZE_MIN_MS) {
+      // (dev1475) Too early to freeze. Don't let the video run out meanwhile:
+      // an ended player shows YouTube's wall of other videos.
+      if (now - rewoundAt > 1000) {
+        var dur = 0;
+        try { dur = player.getDuration() || 0; } catch (_) {}
+        if (dur > 0 && ct > dur - 0.35) {
+          rewoundAt = now;
+          try { player.seekTo(Math.max(0, t - 1.5), true); } catch (_) {}
+        }
+      }
+      return;
+    }
+    if (ct < t) return;
     try { player.seekTo(t, false); } catch (_) {}
-    checkAt = Date.now() + 300;
-  }, 100);
+    checkAt = now + 150;
+    checkEnd = now + 450;
+  }, 50);
 }
 
 function _mountDirectFreeze(hostEl, url, t, opts) {
