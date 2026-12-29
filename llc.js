@@ -108,6 +108,7 @@ var LLC_CSS =
   '#llc-tlrow{display:flex;align-items:center;gap:8px;height:26px;}' +
   '#llc-timeline{flex:1;height:18px;background:#113;border:1px solid #06f;border-radius:3px;' +
     'position:relative;cursor:pointer;touch-action:none;}' +
+  '#llc-focus{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:0;border-radius:2px;}' +
   '#llc-bands{position:absolute;inset:0;pointer-events:none;z-index:1;overflow:hidden;border-radius:2px;}' +
   '#llc-sel{position:absolute;top:0;bottom:0;background:rgba(0,200,90,0.32);' +
     'border-left:2px solid #0f0;border-right:2px solid #0f0;pointer-events:none;z-index:2;display:none;}' +
@@ -172,6 +173,7 @@ function buildScreen(absPath) {
 
   var tlrow = el('div', 'llc-tlrow');
   var tl = el('div', 'llc-timeline');
+  tl.appendChild(el('canvas', 'llc-focus'));   // (dev1479) the grey focus band
   tl.appendChild(el('div', 'llc-bands'));
   tl.appendChild(el('div', 'llc-sel'));
   tl.appendChild(el('div', 'llc-head'));
@@ -241,7 +243,10 @@ function buildHelp() {
     '<span style="color:#0cf">cyan line and hatching</span> are the footage that comes with ' +
     'it, and <b>q</b> moves A there. <b>e</b> instead re-encodes just that fragment so the ' +
     'clip starts on the frame you marked. The end is exact either way, and every cut is ' +
-    'measured after it is written.</div>';
+    'measured after it is written.<br>' +
+    '<span style="color:#bbb">Grey on the bar</span> = seconds where nothing in the picture is sharp ' +
+    '(read once per video, about one reading a second; the clock says "soft" there). It is a hint, ' +
+    'not a verdict: a soft animal in front of a sharp background is NOT greyed.</div>';
   return h;
 }
 
@@ -308,7 +313,8 @@ function paint() {
   if (clock) {
     var w = win();
     clock.textContent = fmtTime(t) + ' / ' + fmtTime(S.dur) +
-      (S.expand ? ('   ↔ ' + fmtTime(w.t0) + '–' + fmtTime(w.t1) + (off ? ' ⟂' : '')) : '');
+      (S.expand ? ('   ↔ ' + fmtTime(w.t0) + '–' + fmtTime(w.t1) + (off ? ' ⟂' : '')) : '') +
+      focusClock(t);
   }
   if (sel) {
     if (S.a != null && S.b != null && S.b > S.a) {
@@ -321,6 +327,7 @@ function paint() {
     }
   }
   paintMarks();
+  paintFocus();
   paintButtons();
 }
 
@@ -418,6 +425,141 @@ function paintButtons() {
 function status(t) {
   var s = document.getElementById('llc-status');
   if (s) s.textContent = t || '';
+}
+
+// ══════════════════════════════════════════════════════════════════════════
+// (dev1479) The grey focus band
+//
+// Proxy /llc/focus reads the video once (its keyframes, about one a second)
+// and gives each a number: HIGHER = SOFTER. It measures the sharpest tenth of
+// the picture, so it answers "is anything sharp here", not "is the animal
+// sharp" — a soft animal in front of a sharp wall reads as sharp. That is why
+// the band only shades and never cuts.
+//
+// The numbers are judged against the clip's OWN best (its 10th percentile):
+// nothing is shaded below 1.25× that, and the grey is full at 1.9×. Measured on
+// a 4K phone clip blurred by known amounts: a blur of 3 px gave 1.35×, 5 px
+// 1.7×, 8 px 2.1×. A clip that is soft from end to end has no sharp stretch to
+// be compared with, so it stays unshaded.
+// ══════════════════════════════════════════════════════════════════════════
+var LLC_SOFT_FROM = 1.25, LLC_SOFT_FULL = 1.9;
+var llcFocusWarned = false;
+
+// A proxy started before dev1479 does not know /llc/focus (it answers 400 like
+// any unknown address), so its feature list is asked first, once per open.
+function startFocus() {
+  if (!S) return;
+  var src = S.src;
+  fetch(LLC_PROXY + '/version', { cache: 'no-store' })
+    .then(function (r) { return r.json(); })
+    .catch(function () { return null; })
+    .then(function (j) {
+      if (!S || S.src !== src) return;
+      if (j && Array.isArray(j.features) && j.features.indexOf('llcfocus') >= 0) { askFocus(); return; }
+      if (!llcFocusWarned) {
+        llcFocusWarned = true;
+        toastMsg('The grey focus band needs the new proxy: restart "node proxy.js" (dev1479)', 4200);
+      }
+    });
+}
+
+function askFocus() {
+  if (!S) return;
+  var src = S.src;
+  fetch(LLC_PROXY + '/llc/focus?p=' + encodeURIComponent(src), { cache: 'no-store' })
+    .then(function (r) { return r.json(); })
+    .catch(function () { return { ok: false, error: 'the proxy did not answer' }; })
+    .then(function (j) {
+      if (!S || S.src !== src) return;
+      if (!j || !j.ok) {
+        S.focusPct = null;
+        console.warn('[llc] focus not read:', (j && j.error) || 'unknown error');
+        paint();
+        return;
+      }
+      setFocus(j.samples || [], j.state !== 'working');
+      if (j.state === 'working') {
+        S.focusPct = j.pct || 0;
+        S.focusTimer = setTimeout(askFocus, 700);
+      } else {
+        S.focusPct = null;
+      }
+      paint();
+    });
+}
+
+function setFocus(samples, done) {
+  var vals = [];
+  for (var i = 0; i < samples.length; i++) if (samples[i][1] > 0) vals.push(samples[i][1]);
+  vals.sort(function (a, b) { return a - b; });
+  // The clip's own best: the 10th percentile, so one freak frame is not the bar
+  // everything else is held to.
+  var best = vals.length ? vals[Math.floor((vals.length - 1) * 0.1)] : 0;
+  S.focus = { s: samples, best: best, done: !!done };
+}
+
+// 0 = sharp … 1 = soft. A reading of 0 means no edge was found at all.
+function softness(v) {
+  if (!S || !S.focus || !(S.focus.best > 0)) return 0;
+  if (!(v > 0)) return 1;
+  var r = v / S.focus.best;
+  return Math.max(0, Math.min(1, (r - LLC_SOFT_FROM) / (LLC_SOFT_FULL - LLC_SOFT_FROM)));
+}
+
+// The reading that covers time t: the last one at or before it.
+function focusAt(t) {
+  if (!S || !S.focus || !S.focus.s.length || !(S.focus.best > 0)) return null;
+  var s = S.focus.s, lo = 0, hi = s.length - 1;
+  if (t < s[0][0]) return null;
+  while (lo < hi) {
+    var mid = (lo + hi + 1) >> 1;
+    if (s[mid][0] <= t) lo = mid; else hi = mid - 1;
+  }
+  // Past the last reading while the video is still being read: not known yet.
+  if (lo === s.length - 1 && !S.focus.done && t > s[lo][0] + 2) return null;
+  return s[lo][1];
+}
+
+// Drawn on its own canvas, and only when something it depends on changed: the
+// rest of the bar repaints on every animation frame while the video plays.
+function paintFocus() {
+  var c = document.getElementById('llc-focus');
+  if (!c || !S) return;
+  var w = win();
+  var n = S.focus ? S.focus.s.length : 0;
+  var cw = c.clientWidth | 0, ch = c.clientHeight | 0;
+  var sig = [w.t0, w.t1, n, cw, ch, S.focus ? S.focus.best : 0, S.focus && S.focus.done ? 1 : 0].join('|');
+  if (sig === S.focusSig) return;
+  S.focusSig = sig;
+  if (c.width !== cw) c.width = cw;
+  if (c.height !== ch) c.height = ch;
+  var g = c.getContext('2d');
+  g.clearRect(0, 0, cw, ch);
+  if (!n || !cw || !ch) return;
+  var s = S.focus.s, span = w.t1 - w.t0;
+  if (!(span > 0)) return;
+  for (var i = 0; i < n; i++) {
+    var soft = softness(s[i][1]);
+    if (soft < 0.03) continue;
+    var t0 = s[i][0];
+    var t1 = (i + 1 < n) ? s[i + 1][0] : (S.focus.done ? Math.max(t0, S.dur || t0) : t0 + 1);
+    var x0 = Math.max(0, (t0 - w.t0) / span * cw);
+    var x1 = Math.min(cw, (t1 - w.t0) / span * cw);
+    if (x1 <= x0) continue;
+    g.fillStyle = 'rgba(165,165,165,' + (0.8 * soft).toFixed(2) + ')';
+    g.fillRect(x0, 0, Math.max(1, x1 - x0), ch);
+  }
+}
+
+// What the clock adds: the reading under the playhead, or how far the read is.
+function focusClock(t) {
+  if (!S) return '';
+  var v = focusAt(t);
+  if (v != null && softness(v) >= 0.03) {
+    return '   ◌ soft ' + (v > 0 ? (v / S.focus.best).toFixed(1) + '×' : '(no edges)');
+  }
+  if (S.focusPct != null) return '   ◌ focus ' + S.focusPct + '%';
+  return '';
 }
 
 // ══════════════════════════════════════════════════════════════════════════
@@ -1089,6 +1231,7 @@ function close() {
   if (!S) return;
   document.removeEventListener('keydown', onKey, true);
   if (S.raf) cancelAnimationFrame(S.raf);
+  if (S.focusTimer) clearTimeout(S.focusTimer);
   try { if (S.vid) { S.vid.pause(); S.vid.removeAttribute('src'); S.vid.load(); } } catch (_) {}
   var ov = document.getElementById('llc-overlay');
   if (ov && ov.parentNode) ov.parentNode.removeChild(ov);
@@ -1124,7 +1267,8 @@ window.llcOpenLocalFile = function (absPath, keep) {
     scrubbing: false,
     raf: 0,
     lastOut: '',     // (dev1474) the clip saved last in this sitting
-    resume: null     // (dev1474) where the playhead goes once the video has loaded
+    resume: null,    // (dev1474) where the playhead goes once the video has loaded
+    focus: null, focusAsked: false, focusPct: null, focusTimer: 0, focusSig: ''   // (dev1479)
   };
   // (dev1474) Coming back from VECT (Alt+C there): its marks and playhead.
   if (keep) {
@@ -1149,6 +1293,8 @@ window.llcOpenLocalFile = function (absPath, keep) {
     paint();
     probeFps();
     if (S.a != null && !S.kf) probeKeyframes(S.a);
+    // (dev1479) Once per open: a turn reloads the video, but not its sharpness.
+    if (!S.focusAsked) { S.focusAsked = true; startFocus(); }
   };
   vid.onplay = paintButtons;
   vid.onpause = paintButtons;
