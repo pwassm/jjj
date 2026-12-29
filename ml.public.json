@@ -1,7 +1,7 @@
 [
   {
     "_salMeta": true,
-    "_salPushTime": 1798518353797,
+    "_salPushTime": 1798523029746,
     "_salColWidths": {
       "VidRange": 123,
       "linkpage": 62,
@@ -98,7 +98,7 @@
     ],
     "_salHidden": [],
     "_salSort": {
-      "col": "UID",
+      "col": "DateAdded",
       "dir": "desc"
     },
     "_salGsize": 5,
@@ -621,7 +621,7 @@
       }
     },
     "_salActiveView": "lastmodtop2",
-    "_salSavedAt": 1798518353798
+    "_salSavedAt": 1798523029746
   },
   {
     "UID": "1",
@@ -82307,5 +82307,94 @@
     "ftextSize": "20147",
     "FtextJunk": "0",
     "DictSize": "0"
+  },
+  {
+    "UID": "3598",
+    "link": "https://youtu.be/Sq7W3CiaFxg",
+    "show": "1",
+    "DateAdded": "2026-12-29 05:20:17",
+    "DateModified": "2026-12-29 05:20:20",
+    "tags": [],
+    "Mute": "0",
+    "ftextSize": "1362",
+    "FtextJunk": "6",
+    "DictSize": "0",
+    "ltype": "yt",
+    "VidTitle": "VideoTours: Monterey Bay Aquarium (1988)",
+    "VidAuthor": "@archivefootage3377",
+    "Mode": "L",
+    "ftext": "",
+    "vidLength": "28:51"
+  },
+  {
+    "UID": "3599",
+    "link": "https://youtu.be/PcWnQ7fYzwI",
+    "show": "1",
+    "DateAdded": "2026-12-29 05:21:57",
+    "DateModified": "2026-12-29 05:22:01",
+    "tags": [],
+    "Mute": "0",
+    "ftextSize": "846",
+    "FtextJunk": "9",
+    "DictSize": "0",
+    "ltype": "yt",
+    "VidTitle": "I taught an octopus piano then played guitar with him",
+    "VidAuthor": "@Mattiaskrantz",
+    "Mode": "L",
+    "ftext": "",
+    "vidLength": "18:15"
+  },
+  {
+    "UID": "3600",
+    "link": "https://youtu.be/ddX0fjBVoBk",
+    "show": "1",
+    "DateAdded": "2026-12-29 05:29:04",
+    "DateModified": "2026-12-29 05:29:08",
+    "tags": [],
+    "Mute": "0",
+    "ftextSize": "799",
+    "FtextJunk": "10",
+    "DictSize": "0",
+    "ltype": "yt",
+    "VidTitle": "The Scene That Defined Clint Eastwood (Full Scene) | High Plains Drifter",
+    "VidAuthor": "@ActionRewindChannel",
+    "Mode": "L",
+    "ftext": "",
+    "vidLength": "9:22"
+  },
+  {
+    "UID": "3601",
+    "link": "https://youtu.be/CIkz-M4NP1A",
+    "show": "1",
+    "DateAdded": "2026-12-29 05:43:03",
+    "DateModified": "2026-12-29 05:43:06",
+    "tags": [],
+    "Mute": "0",
+    "ftextSize": "3411",
+    "FtextJunk": "2",
+    "DictSize": "0",
+    "ltype": "yt",
+    "VidTitle": "The Best of Clint Eastwood | Amazon MGM",
+    "VidAuthor": "@AmazonMGMStudios",
+    "Mode": "L",
+    "ftext": "",
+    "vidLength": "30:55"
+  },
+  {
+    "UID": "3602",
+    "link": "https://youtu.be/3qOOXyVSnq4",
+    "show": "1",
+    "DateAdded": "2026-12-29 05:43:46",
+    "DateModified": "2026-12-29 05:43:49",
+    "tags": [],
+    "Mute": "0",
+    "ftextSize": "945",
+    "FtextJunk": "8",
+    "DictSize": "0",
+    "ltype": "yt",
+    "ftext": "",
+    "VidAuthor": "@CultWesternMovies",
+    "vidLength": "126:32",
+    "VidTitle": "For a Few Dollars More I Sergio Leone, Clint Eastwood, Lee Van Cleef I HD"
   }
 ]
