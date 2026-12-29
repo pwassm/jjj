@@ -896,6 +896,11 @@ window.HOTKEYS = [
   { label: 'R-click a segment tab', group: 'Menus', scope: 'Ev', dev: true, helpSection: 'Menus',
     impl: 'video.js',
     desc: 'Rename / relabel that video segment' },
+
+  // (dev1477) SingleFrame had no line in Help: it is a button, not a key.
+  { label: '▣ SingleFrame button', group: 'Menus', scope: 'Ev', dev: true, helpSection: 'Menus',
+    impl: 'video.js setSingleFrame',
+    desc: 'SingleFrame: show a video row as one still frame. Stop on the frame, then click this button (under the VidRange value). The selected segment becomes that frame, with duration 0, and is saved. G, V and the slideshow then hold the video on that frame, with no play button. Start ◀ ▶ move it one frame; Duration +1 makes it a range again.' },
 ];
 
 // ── DISPATCHER ────────────────────────────────────────────────────────────────

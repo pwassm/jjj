@@ -1,7 +1,7 @@
 [
   {
     "_salMeta": true,
-    "_salPushTime": 1798523029746,
+    "_salPushTime": 1798523587334,
     "_salColWidths": {
       "VidRange": 123,
       "linkpage": 62,
@@ -98,7 +98,7 @@
     ],
     "_salHidden": [],
     "_salSort": {
-      "col": "DateAdded",
+      "col": "UID",
       "dir": "desc"
     },
     "_salGsize": 5,
@@ -621,7 +621,7 @@
       }
     },
     "_salActiveView": "lastmodtop2",
-    "_salSavedAt": 1798523029746
+    "_salSavedAt": 1798523587334
   },
   {
     "UID": "1",
@@ -82115,56 +82115,60 @@
     "link": "",
     "show": "1",
     "DateAdded": "2026-12-28 03:27:48",
-    "DateModified": "2026-12-28 03:27:48",
+    "DateModified": "2026-12-29 05:52:37",
     "ltype": 0,
     "ftext": "",
     "tags": [],
     "VidAuthor": "medscape.org",
-    "ftextSize": "59586",
+    "ftextSize": "57135",
     "FtextJunk": "0",
-    "DictSize": "0"
+    "DictSize": "0",
+    "VidRange": "text"
   },
   {
     "UID": "3584",
     "link": "",
     "show": "1",
     "DateAdded": "2026-12-28 03:43:56",
-    "DateModified": "2026-12-28 03:43:56",
+    "DateModified": "2026-12-29 05:52:48",
     "ltype": 0,
     "ftext": "",
     "tags": [],
     "VidAuthor": "medscape.org",
-    "ftextSize": "37391",
+    "ftextSize": "35065",
     "FtextJunk": "0",
-    "DictSize": "0"
+    "DictSize": "0",
+    "VidRange": "text"
   },
   {
     "UID": "3585",
     "link": "",
     "show": "1",
     "DateAdded": "2026-12-28 04:36:04",
-    "DateModified": "2026-12-28 04:36:04",
+    "DateModified": "2026-12-29 05:52:57",
     "ltype": 0,
     "ftext": "",
     "tags": [],
     "VidAuthor": "medscape.org",
-    "ftextSize": "37391",
+    "ftextSize": "35065",
     "FtextJunk": "0",
-    "DictSize": "0"
+    "DictSize": "0",
+    "VidRange": "text"
   },
   {
     "UID": "3586",
     "link": "",
     "show": "1",
     "DateAdded": "2026-12-28 05:15:14",
-    "DateModified": "2026-12-28 05:15:14",
+    "DateModified": "2026-12-29 05:53:07",
     "ltype": 0,
     "ftext": "",
     "tags": [],
     "VidAuthor": "medscape.org",
-    "ftextSize": "51721",
+    "ftextSize": "49411",
     "FtextJunk": "0",
-    "DictSize": "0"
+    "DictSize": "0",
+    "VidRange": "text"
   },
   {
     "UID": "3587",
@@ -82349,7 +82353,7 @@
     "link": "https://youtu.be/ddX0fjBVoBk",
     "show": "1",
     "DateAdded": "2026-12-29 05:29:04",
-    "DateModified": "2026-12-29 05:29:08",
+    "DateModified": "2026-12-29 05:49:57",
     "tags": [],
     "Mute": "0",
     "ftextSize": "799",
@@ -82360,7 +82364,9 @@
     "VidAuthor": "@ActionRewindChannel",
     "Mode": "L",
     "ftext": "",
-    "vidLength": "9:22"
+    "vidLength": "9:22",
+    "VidRange": "47 0.1",
+    "VidComment": ""
   },
   {
     "UID": "3601",
