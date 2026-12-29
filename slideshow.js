@@ -2326,6 +2326,35 @@ function _slideshowKey(e) {
 // Show slide `i`. With `opts.initial=true` skips the crossfade and just sets
 // the front layer's opacity to 1 once it loads. Otherwise loads into the back
 // layer and crossfades.
+// (dev1476) A frame slide (one frame of a YouTube video, sfFreeze) needs about
+// 6 s before YouTube lets it show clean, and until now that wait began when the
+// slide came up: a black screen. It now begins while the slides before it are
+// showing: the next two slides are looked at, and a frame among them starts
+// its wait out of sight (video.js salWarmFreezeSet). V takes the warm player
+// over when the slide's turn comes. Forward only, as the show runs; a slide
+// reached backwards waits as before. Runs a tick after the slide is shown, so
+// the slide on screen has taken its own warm player before the list changes.
+function _slideshowWarmAhead(st, i) {
+  if (!window.salWarmFreezeSet || !window.salSingleFrameT) return;
+  setTimeout(function() {
+    if (_slideshowState !== st || st.idx !== i) return;
+    const n = st.slides.length, want = [];
+    let j = i;
+    for (let looked = 0, tried = 0; looked < 2 && tried < n - 1; tried++) {
+      j++;
+      if (j >= n) { if (!st.settings.loop) break; j = 0; }
+      const s = st.slides[j];
+      if (!s || s.status === 'filtered' || s.status === 'error') continue;
+      looked++;
+      if (s.kind === 'video' && s.sfFreeze && s.row) {
+        const t = window.salSingleFrameT(s.row);
+        if (t != null) want.push([s.row.link, t]);
+      }
+    }
+    window.salWarmFreezeSet(want);
+  }, 0);
+}
+
 function _slideshowShow(i, opts) {
   if (!_slideshowState) return;
   // (dev0863) One place that can never be reached while a crop is open, whoever
@@ -2339,6 +2368,7 @@ function _slideshowShow(i, opts) {
   opts = opts || {};
   st.idx = i;
   const slide = st.slides[i];
+  _slideshowWarmAhead(st, i);   // (dev1476)
 
   const statusEl  = st.overlay.querySelector('#slideshowStatus');
   const counterEl = st.overlay.querySelector('#slideshowCounter');
@@ -3602,6 +3632,8 @@ function slideshowClose() {
     _slideshowState.overlay.remove();
   }
   _slideshowState = null;
+  // (dev1476) No slide is coming up any more: close the frames warming up.
+  if (window.salWarmFreezeSet) window.salWarmFreezeSet([]);
 }
 
 // ── Settings menu ───────────────────────────────────────────────────────────

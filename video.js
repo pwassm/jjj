@@ -1670,20 +1670,121 @@ async function _mountYouTubeFreeze(hostEl, url, t, opts) {
   stopCellVideoLoop(cellId);
   hostEl.innerHTML = '';
   delete hostEl.dataset.sfFrozen;
+  // (dev1476) A player already warmed up for this frame is taken over as it is;
+  // otherwise one starts here and its wait is in view, as before.
+  var c = _salWarmTake(hostEl, url, t) || _salFreezeStart(hostEl, cellId, url, t);
+  var show = function() {
+    c.layer.style.opacity = '1';
+    _salFreezeShown(hostEl, opts);
+  };
+  c.onGone = function() { window.stopCellVideoLoop(cellId); };
+  window.seeLearnVideoPlayers[cellId] = _salFrozenStandIn(t, function() { c.destroy(); });
+  if (c.done) show(); else c.onDone = show;
+}
 
+// (dev1476) ── The wait, done before the frame is looked at ─────────────────
+// YouTube's start-up phase cannot be shortened. Measured 2026-12-28: a stop
+// before about 4 s of play paints the centre play arrow, the title bar and
+// "More videos" for good, whatever the player is told; a taller, clipped player
+// hides the title bar but never the arrow. So the wait is moved instead.
+// salWarmFreezeSet([[url, t], ...]) starts the frames that are coming up in a
+// holder behind the page, full size and unseen. When mountVideoFreeze is then
+// asked for one of them it takes the warm player over (_salWarmTake):
+// Element.moveBefore moves an iframe without reloading it, so the frame shows
+// at once, or as soon as what is left of its wait is over. Each call says what
+// is wanted NOW: warm players no longer on the list are closed, and an empty
+// list closes them all. Where moveBefore is missing (Safari) nothing is warmed
+// and a frame mounts as before. The caller is the slideshow (slideshow.js
+// _slideshowWarmAhead).
+var _salWarm = [];          // { key, ctrl }, oldest first
+var _salWarmGen = 0, _salWarmSeq = 0;
+var SAL_WARM_MAX = 2;
+
+function _salFreezeKey(url, t) {
+  var id = (window.isYouTubeLink(url) && getYouTubeId(url)) || '';
+  return (id && t >= 0) ? id + '@' + Math.round(t * 1000) : '';
+}
+
+function _salWarmHolder() {
+  var h = document.getElementById('sal-sf-warm');
+  if (!h) {
+    h = document.createElement('div');
+    h.id = 'sal-sf-warm';
+    h.style.cssText = 'position:fixed;inset:0;z-index:-1;opacity:0;pointer-events:none;overflow:hidden;';
+    document.body.appendChild(h);
+  }
+  return h;
+}
+
+window.salWarmFreezeSet = function(want) {
+  if (typeof Element === 'undefined' || typeof Element.prototype.moveBefore !== 'function') return;
+  var gen = ++_salWarmGen;
+  var need = {}, order = [];
+  (want || []).forEach(function(p) {
+    var k = _salFreezeKey(p[0], p[1]);
+    if (!k) return;
+    if (!need[k]) { need[k] = { n: 0, url: p[0], t: p[1] }; order.push(k); }
+    need[k].n++;
+  });
+  if (!order.length && !_salWarm.length) return;
+  loadYouTubeApiOnce().then(function() {
+    if (gen !== _salWarmGen) return;   // a later call has taken over
+    var have = {};
+    for (var i = 0; i < _salWarm.length; i++) {
+      var w = _salWarm[i], k = w.key;
+      have[k] = (have[k] || 0) + 1;
+      if (w.ctrl.dead || have[k] > (need[k] ? need[k].n : 0)) {
+        _salWarm.splice(i--, 1);
+        have[k]--;
+        w.ctrl.destroy();
+      }
+    }
+    order.forEach(function(k) {
+      for (var m = need[k].n - (have[k] || 0); m > 0 && _salWarm.length < SAL_WARM_MAX; m--) {
+        _salWarm.push({
+          key: k,
+          ctrl: _salFreezeStart(_salWarmHolder(), 'warm' + (++_salWarmSeq), need[k].url, need[k].t)
+        });
+      }
+    });
+  });
+};
+
+// A warm player for this video and frame, moved into hostEl. Null when there is
+// none, or when it cannot be moved without a reload.
+function _salWarmTake(hostEl, url, t) {
+  if (typeof hostEl.moveBefore !== 'function' || !hostEl.isConnected) return null;
+  var key = _salFreezeKey(url, t);
+  for (var i = 0; key && i < _salWarm.length; i++) {
+    var w = _salWarm[i];
+    if (w.key !== key) continue;
+    _salWarm.splice(i--, 1);
+    if (w.ctrl.dead) continue;
+    try { hostEl.moveBefore(w.ctrl.layer, null); } catch (_) { w.ctrl.destroy(); return null; }
+    return w.ctrl;
+  }
+  return null;
+}
+
+// Starts the hidden player for frame t of a YouTube video inside parentEl and
+// runs its wait. Returns its controller: .layer (the element to show), .done
+// (the frame is on it), .onDone (called once, when it gets there), .onGone
+// (called if the layer has left the page), .destroy().
+function _salFreezeStart(parentEl, tag, url, t) {
   // Invisible while it warms up, but full size and in the page: YouTube won't
   // start a player that is hidden or rendered small (see the tile-spinner note).
   var layer = document.createElement('div');
   layer.style.cssText = 'position:absolute;inset:0;opacity:0;transition:opacity .2s;pointer-events:none;';
   var div = document.createElement('div');
-  div.id = 'ytf_' + cellId.replace(/[^a-zA-Z0-9_-]/g, '_');
+  div.id = 'ytf_' + String(tag).replace(/[^a-zA-Z0-9_-]/g, '_');
   div.style.cssText = 'width:100%;height:100%;pointer-events:none;';
   layer.appendChild(div);
-  hostEl.appendChild(layer);
+  parentEl.appendChild(layer);
 
+  var c = { layer: layer, done: false, dead: false, onDone: null, onGone: null };
   var _ytHost = ((typeof window.getSetting === 'function') && window.getSetting('ytPrivacy') === 'nocookie')
     ? 'https://www.youtube-nocookie.com' : 'https://www.youtube.com';
-  var done = false, timer = null, playingSince = 0, checkAt = 0, checkEnd = 0, misses = 0, rewoundAt = 0;
+  var timer = null, playingSince = 0, checkAt = 0, checkEnd = 0, misses = 0, rewoundAt = 0;
   var deadline = Date.now() + 25000;
   var player = new YT.Player(div.id, {
     videoId: getYouTubeId(url),
@@ -1707,20 +1808,21 @@ async function _mountYouTubeFreeze(hostEl, url, t, opts) {
     }
   });
   function finish() {
-    if (done) return;
-    done = true;
+    if (c.done) return;
+    c.done = true;
     clearInterval(timer);
-    layer.style.opacity = '1';
-    _salFreezeShown(hostEl, opts);
+    if (c.onDone) { try { c.onDone(); } catch (_) {} }
   }
-  window.seeLearnVideoPlayers[cellId] = _salFrozenStandIn(t, function() {
-    done = true;
+  c.destroy = function() {
+    c.dead = true;
+    c.done = true;
     clearInterval(timer);
     try { player.destroy(); } catch (_) {}
-  });
+    try { layer.remove(); } catch (_) {}
+  };
   timer = setInterval(function() {
-    if (done) return;
-    if (!hostEl.isConnected) { window.stopCellVideoLoop(cellId); return; }
+    if (c.done) return;
+    if (!layer.isConnected) { if (c.onGone) c.onGone(); else c.destroy(); return; }
     var st, ct;
     try { st = player.getPlayerState(); ct = player.getCurrentTime(); } catch (_) { return; }
     var now = Date.now();
@@ -1754,6 +1856,7 @@ async function _mountYouTubeFreeze(hostEl, url, t, opts) {
     checkAt = now + 150;
     checkEnd = now + 450;
   }, 50);
+  return c;
 }
 
 function _mountDirectFreeze(hostEl, url, t, opts) {
