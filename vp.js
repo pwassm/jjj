@@ -2030,9 +2030,14 @@ function gridOpenFullscreen(row, contained) {
         : { w: window.innerWidth, h: window.innerHeight };
       return v.h <= 530 || v.w <= 500;   // 530 - the 30 px bar = the frame's 500
     };
+    // (dev1488) _rdPic = a flash card's PICTURE page is up: the picture has the
+    // whole screen, so the bar is put away (the floating ‹ › ✕ stay).
+    let _rdPic = false;
+    const _rdBarDisp = topBar.style.display;
     const _rdBar = () => {
       const sm = _rdSmall();
-      const bh = sm ? 30 : 48;
+      const bh = _rdPic ? 0 : (sm ? 30 : 48);
+      topBar.style.display = _rdPic ? 'none' : _rdBarDisp;
       topBar.style.height = bh + 'px';
       topBar.style.padding = sm ? '0 8px' : '0 14px';
       iframe.style.top = bh + 'px';
@@ -2152,9 +2157,117 @@ function gridOpenFullscreen(row, contained) {
             if (Math.abs(dx) > 55 && Math.abs(dy) < Math.abs(dx) && ms < 800 && window._vpSectNav) {
               ev.preventDefault();
               _rdSwipeAt = Date.now();
-              window._vpSectNav(dx < 0 ? 1 : -1);
+              window._vpSectNav(dx < 0 ? 1 : -1, true);
             }
           }, true);
+          // (dev1488) DRAG THE PAGE. Phil: every page must "allow finger swipe or
+          // mouse swipe up to move the page down, and vice versa". A finger did
+          // not do it on the phone: held upright the site is turned on its side
+          // (#rotateWrap), and the browser's own scrolling follows the finger
+          // across the GLASS, which is across the page, not along it. (My reading
+          // of the cause, not seen on his phone.) So a drag that runs along the
+          // page moves the page here, in the page's own coordinates, for a finger
+          // and for the mouse alike:
+          //   - only a page that is longer than the screen,
+          //   - not while the page is magnified (a drag pans it then),
+          //   - not from a player's time bar, a text box, or a box that scrolls
+          //     by itself,
+          //   - a drag that moved the page is not also a swipe (_rdSwipeAt), so
+          //     the rapid swipe down never closes a page that was being scrolled,
+          //     and the click that ends a mouse drag is swallowed.
+          const _dg = { on: null, vy: 0, raf: 0, ate: 0 };
+          const _dgSe = () => idoc.scrollingElement || idoc.documentElement;
+          const _dgCan = (el) => {
+            const se = _dgSe();
+            if (se.scrollHeight <= se.clientHeight + 1) return false;
+            if (window._vpReaderMedia && window._vpReaderMedia.zoomed && window._vpReaderMedia.zoomed()) return false;
+            if (el && el.closest && el.closest('video[controls],audio,input,textarea,select')) return false;
+            for (let n = el; n && n.nodeType === 1 && n !== idoc.body; n = n.parentElement) {
+              const cs = idoc.defaultView.getComputedStyle(n);
+              if ((cs.overflowY === 'auto' || cs.overflowY === 'scroll') && n.scrollHeight > n.clientHeight + 1) return false;
+            }
+            return true;
+          };
+          const _dgStop = () => { if (_dg.raf) { idoc.defaultView.cancelAnimationFrame(_dg.raf); _dg.raf = 0; } };
+          const _dgDown = (x, y, el, kind) => {
+            _dgStop();
+            _dg.on = _dgCan(el) ? { x: x, y: y, ly: y, lt: performance.now(), moved: false, kind: kind } : null;
+            _dg.vy = 0;
+          };
+          // returns true when the move was taken as a scroll
+          const _dgMove = (x, y) => {
+            const g = _dg.on;
+            if (!g) return false;
+            if (!g.moved) {
+              const dx = x - g.x, dy = y - g.y;
+              if (Math.hypot(dx, dy) < 8) return false;
+              if (Math.abs(dy) <= Math.abs(dx)) { _dg.on = null; return false; }   // sideways: a page turn
+              g.moved = true;
+              if (g.kind === 'mouse') {
+                idoc.body.style.userSelect = 'none';
+                try { idoc.getSelection().removeAllRanges(); } catch (_) {}
+              }
+            }
+            const now = performance.now(), step = y - g.ly;
+            _dgSe().scrollTop -= step;
+            const dt = Math.max(1, now - g.lt);
+            _dg.vy = 0.7 * (step / dt) + 0.3 * _dg.vy;
+            g.ly = y; g.lt = now;
+            _rdSwipeAt = Date.now();
+            return true;
+          };
+          const _dgUp = () => {
+            const g = _dg.on; _dg.on = null;
+            if (!g || !g.moved) return false;
+            if (g.kind === 'mouse') idoc.body.style.userSelect = '';
+            _rdSwipeAt = Date.now();
+            _dg.ate = Date.now();
+            // a finger lets go of a moving page: it runs on a little
+            if (g.kind === 'touch' && performance.now() - g.lt < 80 && Math.abs(_dg.vy) > 0.25) {
+              let v = _dg.vy, t0 = performance.now();
+              const run = (t) => {
+                const dt = Math.min(40, t - t0); t0 = t;
+                const se = _dgSe(), was = se.scrollTop;
+                se.scrollTop -= v * dt;
+                v *= Math.pow(0.995, dt);
+                _dg.raf = (Math.abs(v) > 0.03 && se.scrollTop !== was) ? idoc.defaultView.requestAnimationFrame(run) : 0;
+              };
+              _dg.raf = idoc.defaultView.requestAnimationFrame(run);
+            }
+            return true;
+          };
+          idoc.addEventListener('pointerdown', function (ev) {
+            if (ev.pointerType === 'mouse' && ev.button === 0
+                && !(ev.target && ev.target.closest && ev.target.closest('a,summary,button,.te-xall,.te-cb,.sal-v2'))) {
+              _dgDown(ev.clientX, ev.clientY, ev.target, 'mouse');
+            }
+          }, true);
+          idoc.addEventListener('pointermove', function (ev) {
+            if (ev.pointerType !== 'mouse' || !_dg.on || _dg.on.kind !== 'mouse') return;
+            if (!(ev.buttons & 1)) { _dgUp(); return; }
+            if (_dgMove(ev.clientX, ev.clientY)) ev.preventDefault();
+          }, true);
+          idoc.addEventListener('pointerup', function (ev) {
+            if (ev.pointerType === 'mouse' && _dg.on && _dg.on.kind === 'mouse') _dgUp();
+          }, true);
+          idoc.addEventListener('click', function (ev) {
+            if (Date.now() - _dg.ate < 350) { ev.preventDefault(); ev.stopPropagation(); }
+          }, true);
+          idoc.addEventListener('touchstart', function (ev) {
+            if (ev.touches.length === 1) _dgDown(ev.touches[0].clientX, ev.touches[0].clientY, ev.target, 'touch');
+            else { _dgStop(); _dg.on = null; }
+          }, { capture: true, passive: true });
+          idoc.addEventListener('touchmove', function (ev) {
+            if (!_dg.on || _dg.on.kind !== 'touch' || ev.touches.length !== 1) return;
+            // The browser already has this finger for its own scrolling: leave it.
+            if (!ev.cancelable) { _dg.on = null; return; }
+            // Taken from the first move, before the direction is known: once the
+            // browser starts its own scroll the later moves cannot be stopped.
+            ev.preventDefault();
+            _dgMove(ev.touches[0].clientX, ev.touches[0].clientY);
+          }, { capture: true, passive: false });
+          idoc.addEventListener('touchend', function () { if (_dg.on && _dg.on.kind === 'touch') _dgUp(); }, { capture: true, passive: true });
+          idoc.addEventListener('touchcancel', function () { _dgStop(); _dg.on = null; }, { capture: true, passive: true });
           // (dev1336) THE SIDEWAYS SWIPE FROM TOUCH EVENTS TOO. Phil on the
           // phone: "swipe is not working". A browser that takes the finger for
           // its own scrolling ends the pointer events there (pointercancel, no
@@ -2196,7 +2309,7 @@ function gridOpenFullscreen(row, contained) {
             if (!(Math.abs(dx) > 55 && Math.abs(dy) < Math.abs(dx) && ms < 800)) return;
             if (_scrollsX(g.el)) return;
             _rdSwipeAt = Date.now();
-            window._vpSectNav(dx < 0 ? 1 : -1);
+            window._vpSectNav(dx < 0 ? 1 : -1, true);
           }, { capture: true, passive: true });
         }
       } catch (_) {}
@@ -2263,7 +2376,7 @@ function gridOpenFullscreen(row, contained) {
         // Controls that own the gesture themselves: the button (its own click
         // already toggled twice, so leave it alone), a summary (the reader is
         // opening that one block on purpose), and links.
-        if (t && t.closest && t.closest('.te-xall, summary, a')) return;
+        if (t && t.closest && t.closest('.te-xall, .sal-v2, summary, a')) return;
         const all = [...doc.querySelectorAll('details')];
         if (!all.length) return;
         ev.preventDefault();
@@ -2522,7 +2635,13 @@ function gridOpenFullscreen(row, contained) {
           // point of the glyph.
           + '.sal-xall-bar .te-xall[data-xall-toggle]{letter-spacing:normal;'
           + 'padding:5px 13px 6px;border-radius:999px;font-size:0.78em;'
-          + 'font-weight:bold;opacity:0.85;}';
+          + 'font-weight:bold;opacity:0.85;}'
+          // (dev1488) the view 2 switch: a green double circle, filled when on
+          + '.sal-v2{display:inline-block;padding:0 5px 1px;font-size:1.15em;line-height:1;'
+          + 'vertical-align:-0.06em;color:#15803d;background:#fff;border:1px solid #15803d;'
+          + 'border-radius:4px;box-shadow:0 1px 3px rgba(0,0,0,0.35);'
+          + 'cursor:pointer;user-select:none;-webkit-user-select:none;}'
+          + '.sal-v2.on{color:#fff;background:#15803d;}';
         const _aStyle = '<style>' + _ftStyles + '</style>';
         // (dev0249) Body scaffold for fragment-style ftext: cap content and
         // auto-center so desktop has reasonable side margins without forcing
@@ -2621,6 +2740,82 @@ function gridOpenFullscreen(row, contained) {
             // (dev1487) the + / − letter-size pill: a phone, on a fitted text page
             const _fz = fs.querySelector('#vpFontBtns');
             if (_fz) _fz.style.display = (fits && _rdPhone()) ? 'flex' : 'none';
+            _picBtns();   // (dev1488) the 1 2 3 view buttons of a card's picture page
+          };
+          // (dev1488) A FLASH CARD'S PICTURE PAGE. Phil: "make it actually full
+          // screen with the credit in small letters at the bottom: switch to
+          // alternate views will be allowed by a right-sided vertical row of
+          // transparent buttons, spaced 1 - 2 - 3 above the > and x in circle,
+          // no need for font adjustment chip on that screen."
+          // The card's first page is its picture and the link lines to its other
+          // pictures (grid.js _gridCardViews). Here it is the picture alone on
+          // black, as large as the screen takes, the bar put away (_rdPic), whose
+          // picture it is along the bottom, and one button per picture in the
+          // arrows' column above the ›. More buttons than fit start a second
+          // column to the left. The view chosen holds while the reader is open.
+          const _picViews = (typeof _gridCardParts === 'function' && typeof _gridCardViews === 'function'
+                             && _gridCardParts(row) && /<img\b/i.test(sects[0] || '')) ? _gridCardViews(row) : [];
+          let _picIdx = 0;
+          if (_picViews.length && typeof window._vpCardView === 'number') {
+            _picIdx = Math.max(0, Math.min(window._vpCardView, _picViews.length - 1));
+          }
+          window._vpCardView = null;
+          const _picMark = () => {
+            const box = fs.querySelector('#vpViewBtns');
+            if (!box) return;
+            [...box.children].forEach((b, i) => {
+              const on = i === _picIdx;
+              b.style.background = on ? 'rgba(31,170,60,0.55)' : 'rgba(0,0,0,0.22)';
+              b.style.borderColor = on ? '#fff' : 'rgba(255,255,255,0.45)';
+            });
+          };
+          const _picShow = (i) => {
+            if (i === _picIdx || !_picViews[i]) return;
+            const v = _picViews[i];
+            const probe = new Image();
+            probe.onload = () => {
+              if (!_rdPic) return;
+              let d = null;
+              try { d = iframe.contentDocument; } catch (_) {}
+              const im = d && d.getElementById('salPic'), cr = d && d.getElementById('salPicCr');
+              if (!im) return;
+              _picIdx = i;
+              im.src = v.url;
+              if (cr) cr.textContent = v.credit || '';
+              if (window._vpReaderMedia && window._vpReaderMedia.reset) window._vpReaderMedia.reset();
+              _picMark();
+            };
+            probe.onerror = () => { if (typeof toast === 'function') toast('View ' + (i + 1) + ' did not open', 1600); };
+            probe.src = v.url;
+          };
+          const _picBtns = () => {
+            const holder = fs.querySelector('#vpSectArrows');
+            let box = fs.querySelector('#vpViewBtns');
+            if (!holder || !_rdPic || _picViews.length < 2) { if (box) box.style.display = 'none'; return; }
+            if (!box) {
+              box = document.createElement('div');
+              box.id = 'vpViewBtns';
+              // from 6 px under the top down to 8 px above the › (46 px, centred)
+              box.style.cssText = 'position:absolute;right:10px;top:6px;height:calc(50% - 37px);'
+                + 'display:flex;flex-direction:column;flex-wrap:wrap-reverse;justify-content:flex-end;'
+                + 'align-content:flex-start;gap:7px;pointer-events:none;';
+              _picViews.forEach((v, i) => {
+                const b = document.createElement('button');
+                b.textContent = String(i + 1);
+                b.title = 'View ' + (i + 1) + (v.credit ? ': ' + v.credit : '');
+                b.style.cssText = 'width:46px;height:38px;flex:0 0 auto;border-radius:10px;'
+                  + 'border:1px solid rgba(255,255,255,0.45);background:rgba(0,0,0,0.22);'
+                  + 'color:#fff;font:bold 17px/1 system-ui,-apple-system,Segoe UI,sans-serif;'
+                  + 'text-shadow:0 0 3px #000,0 0 3px #000;padding:0;pointer-events:auto;cursor:pointer;'
+                  + 'touch-action:manipulation;user-select:none;-webkit-user-select:none;';
+                b.addEventListener('pointerdown', e => e.stopPropagation());
+                b.addEventListener('click', e => { e.stopPropagation(); _picShow(i); });
+                box.appendChild(b);
+              });
+              holder.appendChild(box);
+            }
+            box.style.display = 'flex';
+            _picMark();
           };
           const _addSectArrows = () => {
             if (fs.querySelector('#vpSectArrows')) { _rdChrome(); return; }
@@ -2685,6 +2880,7 @@ function gridOpenFullscreen(row, contained) {
           };
           const showSect = () => {
             _rdText = false;   // (dev1334) set again below when this page is text
+            _rdPic = false;    // (dev1488) set again below on a card's picture page
             _vpStillTurn(sIdx);   // (dev1354) its overlays and questions are on the first page
             const spec = (typeof window._salSectCellSpec === 'function')
               ? window._salSectCellSpec(sects[sIdx]) : null;
@@ -2713,6 +2909,24 @@ function gridOpenFullscreen(row, contained) {
               fs.style.background = 'transparent';
               iframe.style.visibility = 'hidden';
               _rdChrome();   // (dev1334)
+            } else if (sIdx === 0 && _picViews.length) {
+              // (dev1488) the card's picture, full screen (see _picViews above)
+              fs.style.background = '#000';
+              iframe.style.visibility = '';
+              _rdPic = true;
+              _rdChrome();
+              if (window._vpPopCtl) { window._vpPopCtl.destroy(); window._vpPopCtl = null; }
+              if (window._vpFitCtl) { window._vpFitCtl.destroy(); window._vpFitCtl = null; }
+              const _pv = _picViews[_picIdx] || _picViews[0];
+              loadIframe('<!DOCTYPE html><html><head><meta charset="UTF-8"><style>'
+                + 'html,body{margin:0;height:100%;background:#000;overflow:hidden;}'
+                + '#salPic{position:fixed;left:0;top:0;width:100%;height:100%;object-fit:contain;}'
+                + '#salPicCr{position:fixed;left:60px;right:60px;bottom:3px;text-align:center;'
+                + 'font:11px/1.2 system-ui,-apple-system,Segoe UI,Arial,sans-serif;'
+                + 'color:rgba(255,255,255,0.92);text-shadow:0 0 3px #000,0 0 3px #000,1px 1px 2px #000;'
+                + 'pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}'
+                + '</style></head><body><img id="salPic" src="' + escH(_pv.url) + '" alt="">'
+                + '<div id="salPicCr">' + escH(_pv.credit || '') + '</div></body></html>');
             } else {
               fs.style.background = '#000';
               iframe.style.visibility = '';
@@ -2749,12 +2963,22 @@ function gridOpenFullscreen(row, contained) {
               // drives any .te-xall, and a span WITHOUT data-xall-toggle takes
               // _salXAllToggle's fixed-action branch — exactly what the hand-
               // placed ones in ctxt have always used.
+              // (dev1488) THE GREEN DOUBLE CIRCLE, after the ▶▶. Phil: "Tapping
+              // that will change that and all the subsequent pages from current
+              // view to view2, which will be built in another round." So this
+              // round it is the switch alone: window._salReaderView2 holds for
+              // every page until it is tapped again (or the site is reloaded),
+              // the page's body gets the class sal-view2, and the chip fills in.
+              // Nothing reads that class yet. A card's text page without
+              // collapsed lines gets a bar for the chip alone.
+              const _v2 = '<span class="sal-v2' + (window._salReaderView2 ? ' on' : '')
+                + '" title="View 2">\u25CE</span>';
               const _xbar = /<details[\s>]/i.test(sects[sIdx])
                 ? '<div class="sal-xall-bar"><span class="te-xall" data-xall="open"'
                   + ' data-xall-toggle="1">' + escH(_xLbl) + '</span>'
                   + '<span class="te-xall" data-xall="open" title="Reveal every line">\u25BC\u25BC</span>'
-                  + '<span class="te-xall" data-xall="close" title="Hide every line">\u25B6\u25B6</span></div>'
-                : '';
+                  + '<span class="te-xall" data-xall="close" title="Hide every line">\u25B6\u25B6</span>' + _v2 + '</div>'
+                : (_picViews.length ? '<div class="sal-xall-bar">' + _v2 + '</div>' : '');
               if (window._vpPopCtl) { window._vpPopCtl.destroy(); window._vpPopCtl = null; }
               if (window._vpFitCtl) { window._vpFitCtl.destroy(); window._vpFitCtl = null; }   // (dev1294)
               const _pIdx = sIdx;
@@ -2763,6 +2987,18 @@ function gridOpenFullscreen(row, contained) {
                 + '<body>' + _xbar + sects[sIdx] + '</body></html>', (idoc) => {
                   // (dev1293) [popup ...] lines (_salSlidePopups above).
                   if (!idoc || !idoc.body) return;
+                  // (dev1488) the view 2 switch (the green double circle in the bar)
+                  idoc.body.classList.toggle('sal-view2', !!window._salReaderView2);
+                  idoc.addEventListener('click', (ev) => {
+                    const c = ev.target && ev.target.closest && ev.target.closest('.sal-v2');
+                    if (!c) return;
+                    ev.preventDefault(); ev.stopPropagation();
+                    window._salReaderView2 = !window._salReaderView2;
+                    c.classList.toggle('on', window._salReaderView2);
+                    idoc.body.classList.toggle('sal-view2', window._salReaderView2);
+                    if (typeof toast === 'function') toast(window._salReaderView2
+                      ? 'View 2 (not built yet: the pages look the same)' : 'View 1', 1500);
+                  });
                   try { _salDetailThumbs(idoc.body); } catch (_) {}   // (dev1297)
                   // (dev1294) the whole page in view unless it says [mayscroll]
                   // (dev1333) …or it is a web page's saved article (ltype w with a
@@ -2803,12 +3039,15 @@ function gridOpenFullscreen(row, contained) {
             }
           };
           if (sects.length > 1) {
-            window._vpSectNav = (dir) => {
+            window._vpSectNav = (dir, swipe) => {
               // (dev1293) a page with an unclicked action popup holds forward paging
               if (dir > 0 && window._vpPopCtl && window._vpPopCtl.blocks()) { _salPopBlockedToast(); return; }
               // (dev1296) [popup end ...] lines show for their stay, then the page turns
               if (dir > 0 && window._vpPopCtl && window._vpPopCtl.atEnd(() => window._vpSectNav(1))) return;
               const ni = sIdx + dir;
+              // (dev1488) a swipe right on a card's picture page goes back to the
+              // grid (it said "First page"); ‹ and ← still say so
+              if (ni < 0 && swipe && _rdPic) { vpClose(); return; }
               if (ni < 0 || ni >= sects.length) {
                 if (typeof toast === 'function') toast(dir > 0 ? 'Last page' : 'First page', 900);
                 return;

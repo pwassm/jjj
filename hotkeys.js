@@ -772,21 +772,25 @@ window.HOTKEYS = [
   // rows and drops the Shift/Ctrl/Alt/R-click rows on its own.
   { label: 'Swipe → on a cell', group: 'Gestures', scope: 'G', dev: false, helpSection: 'Gestures',
     impl: 'grid.js pointer swipe',
-    desc: 'Open that cell fullscreen — V (video) / Ie (image) / Xs (slide) / Q (quiz). (dev1487) A flash card opens in the full screen reader, on the side it is showing: its picture, or the text it was turned to.' },
+    desc: 'Open that cell fullscreen — V (video) / Ie (image) / Xs (slide) / Q (quiz). (dev1488) A flash card opens on its picture, truly full screen: whose picture it is in small letters along the bottom, and buttons 1 2 3 at the right, above the ›, for its other pictures. A swipe right on that picture goes back to the grid. Swipe up on a card opens its text instead (the page after the picture).' },
 
   { label: 'Swipe ← within a cell', group: 'Gestures', scope: 'G', dev: false, helpSection: 'Gestures',
     impl: 'grid.js pointer swipe',
     desc: 'Toggle that cell’s video play/pause — the swipe has to start and end inside the SAME cell. On the sectioned 1a lesson cell it advances a section instead.' },
 
   // (dev1485) A flash card that keeps other pictures of its animal.
-  { label: 'Tap Δ on a card', group: 'Gestures', scope: 'G', dev: false, helpSection: 'Gestures',
-    impl: 'grid.js _gridCardAltNext (dev1485, dev1487)',
-    desc: 'Another view. A flash card that keeps other pictures of the same animal has a yellow Δ chip at the top right of its picture. A tap or click on it shows the next picture (the chip then counts, Δ 2/4) and after the last one the card’s own picture again. Whose picture it is stands in small letters along the bottom of the card. The same from the cell menu, first choice “Δ Another view” (right-click, or a long press on a phone; key o), and on a desktop a right-click with Caps Lock on goes straight to the next picture with no menu. The card must be showing its picture, not its text. Nothing is saved: a grid opened again starts on the card’s own picture.' },
+  { label: 'Tap the green chip on a card', group: 'Gestures', scope: 'G', dev: false, helpSection: 'Gestures',
+    impl: 'grid.js _gridCardAltNext (dev1485, dev1487, dev1488)',
+    desc: 'Another view. A flash card that keeps other pictures of the same animal has a plain green chip at the top right of its picture. A tap or click on it shows the next picture and after the last one the card’s own picture again. Whose picture it is stands in small letters along the bottom of the card. The same from the cell menu, first choice “Another view” (right-click, or a long press on a phone; key o), and on a desktop a right-click with Caps Lock on goes straight to the next picture with no menu. The card must be showing its picture, not its text. Nothing is saved: a grid opened again starts on the card’s own picture.' },
 
   // (dev1487) The letter size of the full screen reader, on a phone.
   { label: 'Tap + / − on a text page', group: 'Gestures', scope: 'V', dev: false, helpSection: 'Gestures',
     impl: 'vp.js _rdFont + _salSlideFit (dev1487)',
     desc: 'On a phone, a text page shown full screen has + over − at its right edge, above the › arrow. + makes the letters larger, − smaller, and below the smallest size the page goes back to its automatic size. The size is kept on that phone for every text page until it is changed. A page that no longer fits scrolls; pictures keep their size.' },
+
+  { label: 'Drag a long text page', group: 'Gestures', scope: 'V', dev: false, helpSection: 'Gestures',
+    impl: 'vp.js _dg (dev1488)',
+    desc: 'A text page shown full screen that is longer than the screen moves with a finger or with the mouse held down: drag up and the page moves on, drag down and it comes back. A sideways swipe still turns the page. The green double circle after the ▶▶ at the top of a page is the switch to view 2 for that page and the ones after it (view 2 itself is not built yet).' },
 
   // (dev0703) The user-mode escape hatch, undocumented until now — and the one
   // gesture a Gu viewer cannot do without, since Gu hides the ☰ / Configs chrome.
