@@ -790,7 +790,12 @@ window.HOTKEYS = [
 
   { label: 'Drag a long text page', group: 'Gestures', scope: 'V', dev: false, helpSection: 'Gestures',
     impl: 'vp.js _dg (dev1488)',
-    desc: 'A text page shown full screen that is longer than the screen moves with a finger or with the mouse held down: drag up and the page moves on, drag down and it comes back. A sideways swipe still turns the page. The green double circle after the ▶▶ at the top of a page is the switch to view 2 for that page and the ones after it (view 2 itself is not built yet).' },
+    desc: 'A text page shown full screen that is longer than the screen moves with a finger or with the mouse held down: drag up and the page moves on, drag down and it comes back. A sideways swipe still turns the page.' },
+
+  // (dev1489) Anki mode: the green A (it was the dev1488 double circle).
+  { label: 'Tap the green A on a text page', group: 'Gestures', scope: 'V', dev: false, helpSection: 'Gestures',
+    impl: 'vp.js window.salAnki + the sectioned text branch of gridOpenFullscreen (dev1489)',
+    desc: 'Anki mode, for that page and the ones after it. Each line of the page that opens becomes a card: the hint. Tap the card for its other side, the fact. ‹ ›, a sideways swipe or ← → go to the next card, then to the next page. Under the card, the buttons 0 to 10 say how much you want to remember it (5 unless you choose; 0 = not kept), and the three answers say how well you know it; an answer goes on to the next card. Once the page is clicked in: Space or Enter turns the card, 1 2 3 are the three answers. Tap the A again to go back to the ordinary page. What is marked is kept in the browser on that device and listed under Anki on the main screen, where it can be reviewed when its day comes.' },
 
   // (dev0703) The user-mode escape hatch, undocumented until now — and the one
   // gesture a Gu viewer cannot do without, since Gu hides the ☰ / Configs chrome.

@@ -2637,7 +2637,9 @@ function gridOpenFullscreen(row, contained) {
           + 'padding:5px 13px 6px;border-radius:999px;font-size:0.78em;'
           + 'font-weight:bold;opacity:0.85;}'
           // (dev1488) the view 2 switch: a green double circle, filled when on
-          + '.sal-v2{display:inline-block;padding:0 5px 1px;font-size:1.15em;line-height:1;'
+          // (dev1489) now a green capital A = Anki mode (the class kept its name)
+          + '.sal-v2{display:inline-block;padding:1px 6px 2px;font-size:1.15em;line-height:1;'
+          + 'font-family:Arial,sans-serif;font-weight:bold;'
           + 'vertical-align:-0.06em;color:#15803d;background:#fff;border:1px solid #15803d;'
           + 'border-radius:4px;box-shadow:0 1px 3px rgba(0,0,0,0.35);'
           + 'cursor:pointer;user-select:none;-webkit-user-select:none;}'
@@ -2730,13 +2732,33 @@ function gridOpenFullscreen(row, contained) {
           // is fitted. _rdText = a text page is showing.
           // (dev1336) It no longer touches the floating ‹ › ✕ (see the bar).
           let _rdText = false;
+          // (dev1489) ANKI MODE (window.salAnki, further down this file). The
+          // green A in a page's bar switches it on for this page and every page
+          // after it (window._salReaderView2, the dev1488 switch): a page with
+          // collapsed lines then shows them one at a time as cards.
+          //   _rdAnki  = such a card page is up
+          //   _ak      = its controller (step = next / previous card)
+          //   _akEnter = the card a page opens on: its last one when the reader
+          //              pages back into it
+          //   _akDeck  = this "row" is a review opened from the menu's Anki tab
+          //              (salAnki.reviewRow): its cards come from the viewer's
+          //              list, not from the page, and there is no A to switch off
+          let _rdAnki = false, _ak = null, _akEnter = 'first';
+          const _hint0 = hintEl ? hintEl.textContent : '';
+          const _akDeck = (row && row._salAnkiDeck && window.salAnki) ? row._salAnkiDeck : null;
+          const _akPageCards = (html) => _akDeck ? _akDeck.cards
+            : ((window._salReaderView2 && window.salAnki) ? window.salAnki.cardsFrom(html, row) : []);
           const _rdChrome = () => {
             _rdBar();
             const fits = _rdText && !((row.ltype === 'w' || row.ltype === 'wiki') && row.link);   // (dev1480) wiki as w
-            _txtBtn.style.display = fits ? '' : 'none';
-            if (fits && window._vpTextCardOpen) _rdCard.show();
+            // (dev1489) the Aa card's two switches do nothing on a card page
+            _txtBtn.style.display = (fits && !_rdAnki) ? '' : 'none';
+            if (fits && !_rdAnki && window._vpTextCardOpen) _rdCard.show();
             const card = _rdCard.el();
-            if (card) card.style.display = fits ? 'flex' : 'none';
+            if (card) card.style.display = (fits && !_rdAnki) ? 'flex' : 'none';
+            // (dev1489) a row of ONE page has no ‹ › of its own: it gets a pair
+            // while its cards are up, and only then (see _addSectArrows)
+            fs.querySelectorAll('#vpSectArrows [data-ak-only]').forEach(b => { b.style.display = _rdAnki ? '' : 'none'; });
             // (dev1487) the + / − letter-size pill: a phone, on a fitted text page
             const _fz = fs.querySelector('#vpFontBtns');
             if (_fz) _fz.style.display = (fits && _rdPhone()) ? 'flex' : 'none';
@@ -2837,15 +2859,22 @@ function gridOpenFullscreen(row, contained) {
               holder.appendChild(b);
               return b;
             };
-            if (sects.length > 1) {
-              _mkBtn('‹', 'left',  '50%').addEventListener('click', e => {
+            // (dev1489) A row of one page had no ‹ › and still has none, except
+            // while its Anki cards are up: that pair is made here, marked, and
+            // shown only then by _rdChrome. The pair of a paged row is as it was.
+            {
+              const _lone = sects.length < 2;
+              const _bl = _mkBtn('‹', 'left',  '50%');
+              _bl.addEventListener('click', e => {
                 e.stopPropagation();
                 if (typeof window._vpSectNav === 'function') window._vpSectNav(-1);
               });
-              _mkBtn('›', 'right', '50%').addEventListener('click', e => {
+              const _br = _mkBtn('›', 'right', '50%');
+              _br.addEventListener('click', e => {
                 e.stopPropagation();
                 if (typeof window._vpSectNav === 'function') window._vpSectNav(1);
               });
+              if (_lone) [_bl, _br].forEach(b => { b.setAttribute('data-ak-only', '1'); b.style.display = 'none'; });
             }
             // (dev0638) Red ✕ just below the › — one thumb-reachable exit from
             // fullscreen text, on every page kind (text / media / G), shown
@@ -2881,6 +2910,11 @@ function gridOpenFullscreen(row, contained) {
           const showSect = () => {
             _rdText = false;   // (dev1334) set again below when this page is text
             _rdPic = false;    // (dev1488) set again below on a card's picture page
+            _rdAnki = false; _ak = null;   // (dev1489) set again below on a page of Anki cards
+            const _akFrom = _akEnter; _akEnter = 'first';
+            // a row of one page: the bar says what it said at the open again
+            // (the card page writes its count there)
+            if (hintEl && sects.length < 2) hintEl.textContent = _hint0;
             _vpStillTurn(sIdx);   // (dev1354) its overlays and questions are on the first page
             const spec = (typeof window._salSectCellSpec === 'function')
               ? window._salSectCellSpec(sects[sIdx]) : null;
@@ -2903,12 +2937,60 @@ function gridOpenFullscreen(row, contained) {
               gridOpenFullscreen(row);
               return;
             }
+            // (dev1489) the Anki cards of this page: none on a grid page, on a
+            // card's picture page, or while Anki mode is off
+            const _akCards = (spec === 'G' || (sIdx === 0 && _picViews.length)) ? [] : _akPageCards(sects[sIdx]);
+            // a row of one page pages only while its cards are up (see _navFn)
+            if (sects.length < 2) window._vpSectNav = _akCards.length ? _navFn : null;
             if (spec === 'G') {
               // Grid page: viewer goes transparent; the live grid shows
               // through. Top bar stays for the counter / swipe-back.
               fs.style.background = 'transparent';
               iframe.style.visibility = 'hidden';
               _rdChrome();   // (dev1334)
+            } else if (_akCards.length) {
+              // (dev1489) ANKI CARDS: the page's collapsed lines one at a time,
+              // each a card (salAnki.mount). The reader's own ‹ ›, swipes and
+              // arrow keys go from card to card (_navFn asks _ak first), then on
+              // to the next page. The page is not shrunk to fit: a long story
+              // makes it longer and the drag moves it.
+              fs.style.background = '#000';
+              iframe.style.visibility = '';
+              _rdText = true;
+              _rdAnki = true;
+              _rdChrome();
+              if (window._vpPopCtl) { window._vpPopCtl.destroy(); window._vpPopCtl = null; }
+              if (window._vpFitCtl) { window._vpFitCtl.destroy(); window._vpFitCtl = null; }
+              loadIframe('<!DOCTYPE html><html><head><meta charset="UTF-8">'
+                + '<style>' + _bodyCss + _ftStyles + _smallCss + window.salAnki.css() + '</style></head>'
+                + '<body></body></html>', (idoc) => {
+                  if (!idoc || !idoc.body) return;
+                  // An error in this hook is swallowed by loadIframe and would
+                  // leave a blank page: a card page that cannot be built says
+                  // so, and the ordinary page comes back.
+                  try {
+                    _ak = window.salAnki.mount(idoc, {
+                      cards: _akCards, start: _akFrom, review: !!_akDeck,
+                      onShow: (i, n) => {
+                        if (!hintEl) return;
+                        const _Tp = (typeof window.T === 'function') ? window.T : (x => x);
+                        hintEl.textContent = (_akDeck ? 'Anki review' : 'Anki')
+                          + (i < 0 ? '' : ' ' + (i + 1) + '/' + n)
+                          + (sects.length > 1 ? ' · ' + _Tp('Page') + ' ' + (sIdx + 1) + '/' + sects.length : '');
+                      },
+                      next: () => { if (typeof window._vpSectNav === 'function') window._vpSectNav(1); },
+                      off: _akToggle,
+                      close: () => vpClose()
+                    });
+                    window._vpFitCtl = _ak.fit;   // what the + and − of a phone work on
+                  } catch (e) {
+                    console.warn('[anki] card page', e);
+                    _ak = null;
+                    if (typeof toast === 'function') toast('The cards could not be shown', 2200);
+                    if (_akDeck) vpClose();
+                    else { window._salReaderView2 = false; showSect(); }
+                  }
+                });
             } else if (sIdx === 0 && _picViews.length) {
               // (dev1488) the card's picture, full screen (see _picViews above)
               fs.style.background = '#000';
@@ -2971,14 +3053,20 @@ function gridOpenFullscreen(row, contained) {
               // the page's body gets the class sal-view2, and the chip fills in.
               // Nothing reads that class yet. A card's text page without
               // collapsed lines gets a bar for the chip alone.
+              // (dev1489) The chip is a green capital A now, and view 2 is ANKI
+              // MODE (Phil: "A stands for Anki mode"). On, a page with collapsed
+              // lines shows them as cards (the branch above), so this branch
+              // then has a page with none: it still gets the A, filled, so the
+              // mode can be switched off from any text page.
               const _v2 = '<span class="sal-v2' + (window._salReaderView2 ? ' on' : '')
-                + '" title="View 2">\u25CE</span>';
+                + '" title="' + (window._salReaderView2 ? 'Anki mode is on. Tap to switch it off'
+                                                        : 'Anki mode: each line of the page as a card') + '">A</span>';
               const _xbar = /<details[\s>]/i.test(sects[sIdx])
                 ? '<div class="sal-xall-bar"><span class="te-xall" data-xall="open"'
                   + ' data-xall-toggle="1">' + escH(_xLbl) + '</span>'
                   + '<span class="te-xall" data-xall="open" title="Reveal every line">\u25BC\u25BC</span>'
                   + '<span class="te-xall" data-xall="close" title="Hide every line">\u25B6\u25B6</span>' + _v2 + '</div>'
-                : (_picViews.length ? '<div class="sal-xall-bar">' + _v2 + '</div>' : '');
+                : ((_picViews.length || window._salReaderView2) ? '<div class="sal-xall-bar">' + _v2 + '</div>' : '');
               if (window._vpPopCtl) { window._vpPopCtl.destroy(); window._vpPopCtl = null; }
               if (window._vpFitCtl) { window._vpFitCtl.destroy(); window._vpFitCtl = null; }   // (dev1294)
               const _pIdx = sIdx;
@@ -2988,16 +3076,14 @@ function gridOpenFullscreen(row, contained) {
                   // (dev1293) [popup ...] lines (_salSlidePopups above).
                   if (!idoc || !idoc.body) return;
                   // (dev1488) the view 2 switch (the green double circle in the bar)
+                  // (dev1489) the green A: Anki mode on or off, and the page is
+                  // drawn again in the other view (_akToggle)
                   idoc.body.classList.toggle('sal-view2', !!window._salReaderView2);
                   idoc.addEventListener('click', (ev) => {
                     const c = ev.target && ev.target.closest && ev.target.closest('.sal-v2');
                     if (!c) return;
                     ev.preventDefault(); ev.stopPropagation();
-                    window._salReaderView2 = !window._salReaderView2;
-                    c.classList.toggle('on', window._salReaderView2);
-                    idoc.body.classList.toggle('sal-view2', window._salReaderView2);
-                    if (typeof toast === 'function') toast(window._salReaderView2
-                      ? 'View 2 (not built yet: the pages look the same)' : 'View 1', 1500);
+                    _akToggle();
                   });
                   try { _salDetailThumbs(idoc.body); } catch (_) {}   // (dev1297)
                   // (dev1294) the whole page in view unless it says [mayscroll]
@@ -3038,30 +3124,51 @@ function gridOpenFullscreen(row, contained) {
                 + ' · ' + _Tp('Esc / swipe ← on this bar to return'));
             }
           };
-          if (sects.length > 1) {
-            window._vpSectNav = (dir, swipe) => {
-              // (dev1293) a page with an unclicked action popup holds forward paging
-              if (dir > 0 && window._vpPopCtl && window._vpPopCtl.blocks()) { _salPopBlockedToast(); return; }
-              // (dev1296) [popup end ...] lines show for their stay, then the page turns
-              if (dir > 0 && window._vpPopCtl && window._vpPopCtl.atEnd(() => window._vpSectNav(1))) return;
-              const ni = sIdx + dir;
-              // (dev1488) a swipe right on a card's picture page goes back to the
-              // grid (it said "First page"); ‹ and ← still say so
-              if (ni < 0 && swipe && _rdPic) { vpClose(); return; }
-              if (ni < 0 || ni >= sects.length) {
-                if (typeof toast === 'function') toast(dir > 0 ? 'Last page' : 'First page', 900);
-                return;
-              }
-              sIdx = ni;
-              // (dev0643) Remember where the reader is so returning to the grid
-              // resumes on the same section (see grid.js _salSectIdxByUid).
-              if (row && row.UID != null) {
-                window._salSectIdxByUid = window._salSectIdxByUid || {};
-                window._salSectIdxByUid[row.UID] = sIdx;
-              }
-              showSect();
-            };
-          }
+          // (dev1489) The pager has a name (_navFn) so that a row of ONE page can
+          // have it too while its Anki cards are up (showSect sets and clears
+          // window._vpSectNav for such a row). A paged row has it always, as before.
+          const _navFn = (dir, swipe) => {
+            // (dev1489) Anki cards: the next / previous card of this page first.
+            // false = it was the last (or first) card, so the page turns.
+            if (_ak && _ak.step(dir)) return;
+            // (dev1293) a page with an unclicked action popup holds forward paging
+            if (dir > 0 && window._vpPopCtl && window._vpPopCtl.blocks()) { _salPopBlockedToast(); return; }
+            // (dev1296) [popup end ...] lines show for their stay, then the page turns
+            if (dir > 0 && window._vpPopCtl && window._vpPopCtl.atEnd(() => window._vpSectNav(1))) return;
+            const ni = sIdx + dir;
+            // (dev1488) a swipe right on a card's picture page goes back to the
+            // grid (it said "First page"); ‹ and ← still say so
+            if (ni < 0 && swipe && _rdPic) { vpClose(); return; }
+            if (ni < 0 || ni >= sects.length) {
+              if (typeof toast === 'function') toast(dir > 0 ? 'Last page' : 'First page', 900);
+              return;
+            }
+            sIdx = ni;
+            _akEnter = dir < 0 ? 'last' : 'first';   // (dev1489) paged back = the page's last card
+            // (dev0643) Remember where the reader is so returning to the grid
+            // resumes on the same section (see grid.js _salSectIdxByUid).
+            if (row && row.UID != null) {
+              window._salSectIdxByUid = window._salSectIdxByUid || {};
+              window._salSectIdxByUid[row.UID] = sIdx;
+            }
+            showSect();
+          };
+          if (sects.length > 1) window._vpSectNav = _navFn;
+          // (dev1489) THE GREEN A: Anki mode on or off, for this page and every
+          // page after it until it is tapped again (or the site is reloaded).
+          // The page is drawn again in the other view.
+          const _akToggle = () => {
+            window._salReaderView2 = !window._salReaderView2;
+            if (typeof toast === 'function') {
+              const none = window._salReaderView2 && window.salAnki
+                && !window.salAnki.cardsFrom(sects[sIdx] || '', row).length;
+              toast(!window._salReaderView2 ? 'Anki mode off'
+                : (none ? 'Anki mode is on. This page has no collapsed lines to make cards of'
+                        : 'Anki mode: one card for each line. Tap the card to turn it'), none ? 2600 : 1900);
+            }
+            _akEnter = 'first';
+            showSect();
+          };
           showSect();
           _addSectArrows();   // (dev0637/38) ‹ › when multi-page; red ✕ always
         }
@@ -3828,6 +3935,560 @@ function _salSlideFit(root, availFn, onFit) {
   };
 }
 window._salSlideFit = _salSlideFit;
+// (dev1489) ANKI MODE. Phil: the green A on a reader page "stands for Anki
+// mode": "each summary of collapsible will be one side of anki card, the hint,
+// the other side the (more specific or to be memorized fact or story)". Under
+// the card there is room for two things: buttons 0 to 10 for how much the
+// viewer wants to keep the fact (he chose buttons over a slider, which a swipe
+// would fight; the middle is the default), and under them the three answers.
+// An answer or a swipe goes on to the next card.
+//
+// window.salAnki is the whole of it apart from the reader's own page code
+// (gridOpenFullscreen, the sectioned text branch) and the menu's Anki tab
+// (boot.js):
+//   cardsFrom(html, row)   the cards of one reader page
+//   css()                  the card page's CSS, for the reader's frame
+//   mount(doc, opts)       the card page itself, built in that frame
+//   reviewRow(mode)        a made-up row the reader opens as a review: 'due' / 'all'
+//   renderTab(host, api)   the list under Anki on the main screen
+//
+// WHERE IT IS KEPT: this browser's own storage on this device (localStorage
+// 'sal-anki'), for anyone, with no sign-in. Nothing is sent anywhere. Not a
+// cookie: 4 KB is too small, and a cookie travels with every request. Keeping
+// the list for a signed-in viewer on the site's server is NOT built.
+//
+// WHEN A CARD COMES BACK. Whole days. Each answer sets the card's gap:
+//   I didn't know this          1 day
+//   I know this some            3 days, then half as long again each time
+//   I already know this well    7 days, then two and a half times as long
+// (never over a year). How much it is wanted stretches or shrinks the gap:
+// 5 = as it is, 10 = half (twice as often), 1 = 1.4 times, 0 = never (the card
+// stays on the list, marked as not kept). A card that has only its wanted
+// number comes back the next day. A second answer on the same day does not
+// lengthen the gap, and a card not known today comes back tomorrow whatever is
+// answered later that day.
+// ?ankiday=N in the address looks N days ahead (for trying it out).
+(function () {
+  const KEY = 'sal-anki';
+  const DAY = 86400000;
+  let memOnly = false, mem = null, told = false, shift = 0;
+  try {
+    const n = parseInt(new URLSearchParams(location.search).get('ankiday'), 10);
+    if (isFinite(n)) shift = n;
+  } catch (_) {}
+  const today = () => {
+    const d = new Date();
+    return Math.floor((d.getTime() - d.getTimezoneOffset() * 60000) / DAY) + shift;
+  };
+  const esc = (s) => String(s == null ? '' : s).replace(/[<>&"]/g,
+    c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
+  const say = (m, ms) => { if (typeof window.toast === 'function') window.toast(m, ms || 1500); };
+  // a div that loads nothing while it is parsed (core.js _salInertDiv)
+  const inert = () => (typeof window._salInertDiv === 'function') ? window._salInertDiv()
+    : document.implementation.createHTMLDocument('').createElement('div');
+  const hash = (s) => {
+    let h = 2166136261;
+    for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return (h >>> 0).toString(36);
+  };
+
+  // ── the store ───────────────────────────────────────────────────────────
+  // { v: 1, cards: { '<UID>:<hash of the hint>': {
+  //     u UID, t the row's title, s the page's heading, f hint (HTML), b fact (HTML),
+  //     w wanted 0-10, g last answer (2 well, 1 some, 0 not), n answers so far,
+  //     iv gap in days, la day of the last answer (or of the first mark),
+  //     z day it was last not known, add when it was first marked (ms) } } }
+  // A browser that refuses storage (private mode, blocked) keeps the list in
+  // memory until the page is closed, and the viewer is told so.
+  const load = () => {
+    if (memOnly) return mem || (mem = { v: 1, cards: {} });
+    let o = null;
+    try { o = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (_) {}
+    if (!o || typeof o !== 'object' || !o.cards || typeof o.cards !== 'object' || Array.isArray(o.cards)) {
+      o = { v: 1, cards: {} };
+    }
+    return o;
+  };
+  const save = (o) => {
+    if (!memOnly) {
+      try { localStorage.setItem(KEY, JSON.stringify(o)); return; } catch (_) { memOnly = true; }
+    }
+    mem = o;
+  };
+  const get = (key) => load().cards[key] || null;
+  // What is kept is shown again later, outside the page it came from: nothing
+  // that runs or frames another page goes into the store or comes out of it.
+  const cleanHtml = (html) => {
+    const d = inert();
+    d.innerHTML = String(html || '');
+    d.querySelectorAll('script,style,iframe,object,embed,link,meta,base,form,.te-cut,.sal-dthumbs')
+      .forEach(n => n.remove());
+    d.querySelectorAll('*').forEach(n => {
+      [...n.attributes].forEach(a => {
+        const nm = a.name.toLowerCase();
+        if (nm.indexOf('on') === 0
+            || ((nm === 'href' || nm === 'src' || nm === 'xlink:href')
+                && /^\s*(javascript:|data:text\/html)/i.test(a.value))) n.removeAttribute(a.name);
+      });
+    });
+    return d.innerHTML;
+  };
+  const mult = (w) => 1.5 - 0.1 * Math.max(1, Math.min(10, w));
+  const dueDay = (c) => !(c.w > 0) ? Infinity
+    : (c.la || 0) + Math.max(1, Math.round((c.iv || 1) * mult(c.w)));
+  const dueLabel = (dd) => {
+    if (dd === Infinity) return 'not kept for review';
+    const n = dd - today();
+    if (n <= 0) return 'today';
+    if (n === 1) return 'tomorrow';
+    if (n < 14) return 'in ' + n + ' days';
+    const d = new Date();
+    d.setDate(d.getDate() + n);
+    try { return d.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: n > 300 ? 'numeric' : undefined }); }
+    catch (_) { return d.toDateString(); }
+  };
+  // the record of a card, made when it is not there yet
+  const rec = (o, card) => {
+    let c = o.cards[card.key];
+    if (!c) c = o.cards[card.key] = { w: 5, n: 0, iv: 1, la: today(), add: Date.now() };
+    if (!card.kept) {   // seen on its page: what the card says is brought up to date
+      c.u = card.u; c.t = card.t; c.s = card.s;
+      c.f = cleanHtml(card.f); c.b = cleanHtml(card.b);
+    }
+    return c;
+  };
+  const setWant = (card, w) => {
+    const o = load(), c = rec(o, card);
+    c.w = Math.max(0, Math.min(10, Math.round(w)));
+    save(o);
+    return c;
+  };
+  const setWantKey = (key, w) => {
+    const o = load(), c = o.cards[key];
+    if (!c) return;
+    c.w = Math.max(0, Math.min(10, Math.round(w)));
+    save(o);
+  };
+  const answer = (card, g) => {
+    const o = load(), c = rec(o, card), t = today();
+    const prev = c.n ? (c.iv || 1) : 0;
+    const sameDay = c.n > 0 && c.la === t;
+    let iv;
+    if (g === 0) { iv = 1; c.z = t; }
+    else if (c.z === t) iv = 1;
+    else if (sameDay) iv = Math.max(prev, g === 1 ? 3 : 7);
+    else iv = g === 1 ? Math.max(3, Math.round(prev * 1.5)) : Math.max(7, Math.round(prev * 2.5));
+    c.iv = Math.min(365, iv);
+    c.g = g; c.n = (c.n || 0) + 1; c.la = t;
+    save(o);
+    return c;
+  };
+  const remove = (key) => { const o = load(); delete o.cards[key]; save(o); };
+  const clear = () => { save({ v: 1, cards: {} }); };
+  const all = () => {
+    const o = load();
+    return Object.keys(o.cards).map(k => Object.assign({ key: k }, o.cards[k], { due: dueDay(o.cards[k]) }));
+  };
+  // kept = on the list with a wanted number above 0; due = of those, to review today
+  const counts = () => {
+    const t = today();
+    let kept = 0, due = 0, off = 0, next = null;
+    all().forEach(c => {
+      if (!(c.w > 0)) { off++; return; }
+      kept++;
+      if (c.due <= t) due++;
+      else if (next == null || c.due < next) next = c.due;
+    });
+    return { kept: kept, due: due, off: off, next: next };
+  };
+  const toldOnce = () => {
+    if (told) return;
+    told = true;
+    say(memOnly ? 'This browser does not let the site keep it: your list lasts until this page is closed'
+                : 'Kept on this device. Your list is under Anki on the main screen', 3400);
+  };
+
+  // ── the cards of one reader page ────────────────────────────────────────
+  // One card for each collapsed line that is not inside another one: its
+  // summary is the hint, what it hides is the other side. Left out: hidden
+  // review notes (te-cut), a line with nothing under it, and the list of sources.
+  const SKIP = /^(sources?|references?|credits?|fuentes?|referencias?)$/i;
+  function cardsFrom(html, row) {
+    const host = inert();
+    host.innerHTML = String(html || '');
+    host.querySelectorAll('.te-cut').forEach(n => n.remove());
+    const uid = (row && row.UID != null && row.UID !== '') ? String(row.UID) : 'x';
+    const title = String((row && row.VidTitle) || '').replace(/\s+/g, ' ').trim();
+    const hd = [...host.querySelectorAll('h1,h2,h3,h4,h5,h6')].find(h => !h.closest('details'));
+    const sect = hd ? hd.textContent.replace(/\s+/g, ' ').trim() : '';
+    const out = [], seen = {};
+    [...host.querySelectorAll('details')].forEach(d => {
+      if (d.parentElement && d.parentElement.closest('details')) return;
+      const sum = [...d.children].find(c => c.tagName === 'SUMMARY');
+      const st = sum ? sum.textContent.replace(/\s+/g, ' ').trim() : '';
+      if (!st || SKIP.test(st)) return;
+      const body = d.cloneNode(true);
+      const bs = [...body.children].find(c => c.tagName === 'SUMMARY');
+      if (bs) bs.remove();
+      if (!body.textContent.trim() && !body.querySelector('img,video,audio,iframe,table')) return;
+      let key = uid + ':' + hash(st.toLowerCase());
+      if (seen[key]) key += '~' + (++seen[key]); else seen[key] = 1;
+      out.push({ key: key, u: uid, t: title, s: sect, f: sum.innerHTML, b: body.innerHTML });
+    });
+    return out;
+  }
+
+  // ── the card page ───────────────────────────────────────────────────────
+  // Sizes are in em, so the reader's own letter size (the + and − a phone has)
+  // moves the whole page. 62 px at the sides keeps it clear of the floating
+  // ‹ › ✕. A short card fills the screen with the buttons at the foot, where
+  // they stay from card to card; a long one makes the page longer, and the
+  // reader's drag moves it.
+  function css() {
+    return 'body.ak-body{max-width:none;margin:0;padding:10px 62px;min-height:100vh;'
+      + 'box-sizing:border-box;display:flex;flex-direction:column;background:#fff;color:#111;}'
+      + '.ak{display:flex;flex-direction:column;gap:0.55em;width:100%;max-width:46em;margin:auto;'
+      + 'min-height:min(calc(100vh - 20px), 26em);}'
+      + '.ak-top{display:flex;align-items:center;gap:0.6em;font-size:0.8em;color:#475569;}'
+      + '.ak-rev{flex:none;font-weight:bold;color:#15803d;}'
+      + '.ak-ctx{flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}'
+      + '.ak-n{flex:none;font-weight:bold;}'
+      + '.ak-card{flex:1 1 auto;display:flex;flex-direction:column;justify-content:center;'
+      + 'border:1px solid #c5d3e6;border-radius:12px;background:#f5f8fc;padding:0.7em 1em;'
+      + 'cursor:pointer;min-height:4.2em;overflow-wrap:anywhere;min-width:0;}'
+      + '.ak-front{font-size:1.3em;font-weight:bold;color:#1d4ed8;text-align:center;line-height:1.3;}'
+      + '.ak-turn{text-align:center;font-size:0.8em;color:#64748b;margin-top:0.7em;}'
+      + '.ak-back{display:none;border-top:1px solid #c5d3e6;margin-top:0.6em;padding-top:0.5em;}'
+      + '.ak-open .ak-back{display:block;}.ak-open .ak-turn{display:none;}'
+      + '.ak-back p{margin:0.3em 0;}'
+      + '.ak-back h1,.ak-back h2,.ak-back h3,.ak-back h4,.ak-back h5,.ak-back h6{font-size:1em;margin:0 0 0.3em;color:#334155;}'
+      + '.ak-back img,.ak-back video{max-width:100%;max-height:50vh;height:auto;}'
+      + '.ak-want{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:0.3em 0.7em;}'
+      + '.ak-lab{font-size:0.8em;color:#475569;}'
+      + '.ak-dots{display:flex;flex-wrap:wrap;gap:0.3em;justify-content:center;}'
+      + '.ak-dots button{width:2.1em;height:2.1em;min-width:30px;min-height:30px;border-radius:50%;'
+      + 'border:1.5px solid #64748b;background:#fff;color:#1e293b;font:bold 0.85em/1 Arial,sans-serif;'
+      + 'padding:0;cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none;}'
+      + '.ak-dots button.on{background:#15803d;border-color:#15803d;color:#fff;}'
+      + '.ak-ans{display:flex;gap:0.5em;justify-content:center;flex-wrap:wrap;}'
+      + '.ak-ans button{flex:1 1 9em;max-width:16em;padding:0.6em 0.5em;border-radius:10px;border:0;'
+      + 'color:#fff;font:bold 0.9em/1.15 Arial,sans-serif;cursor:pointer;touch-action:manipulation;'
+      + 'user-select:none;-webkit-user-select:none;}'
+      + '.ak-ans button[data-g="2"]{background:#15803d;}'
+      + '.ak-ans button[data-g="1"]{background:#b45309;}'
+      + '.ak-ans button[data-g="0"]{background:#b91c1c;}'
+      + '.ak-ans button.was{box-shadow:0 0 0 3px #fff,0 0 0 6px #0f172a;}'
+      + '.ak-note{text-align:center;font-size:0.75em;color:#64748b;min-height:1.2em;}'
+      + '.ak-done{display:none;flex:1 1 auto;flex-direction:column;align-items:center;justify-content:center;'
+      + 'gap:0.6em;text-align:center;}'
+      + '.ak-done-h{font-size:1.5em;font-weight:bold;color:#15803d;}'
+      + '.ak-close{margin-top:0.6em;padding:0.6em 1.4em;border-radius:10px;border:0;background:#1d4ed8;'
+      + 'color:#fff;font:bold 1em/1.15 Arial,sans-serif;cursor:pointer;touch-action:manipulation;}'
+      + '.ak-fin .ak-card,.ak-fin .ak-want,.ak-fin .ak-ans,.ak-fin .ak-note,.ak-fin .ak-ctx,.ak-fin .ak-n{display:none;}'
+      + '.ak-fin .ak-done{display:flex;}'
+      + '@media (max-height:500px){body.ak-body{padding:6px 62px;}.ak{gap:0.35em;min-height:calc(100vh - 12px);}'
+      + '.ak-card{padding:0.45em 0.8em;}.ak-turn{margin-top:0.4em;}}';
+  }
+  // opts: cards, start ('last' = open on the last card), review (a review, not
+  // a page), onShow(i, n) (i = -1 on the closing panel), next() = go on after
+  // an answer, off() = the A was tapped, close() = Back to the list.
+  // Returns { step(dir), fit }: step is true when it took the move itself
+  // (another card of this page); false = the reader turns the page.
+  function mount(doc, opts) {
+    const cards = (opts.cards || []).slice();
+    const review = !!opts.review;
+    const body = doc.body, win = doc.defaultView;
+    body.classList.add('ak-body');
+    // never a sideways scroll: a page that scrolls sideways is one the
+    // reader's swipe does not turn (its _scrollsX), as _salSlideFit notes
+    try { doc.documentElement.style.overflowX = 'hidden'; } catch (_) {}
+    const root = doc.createElement('div');
+    root.className = 'ak';
+    let dots = '';
+    for (let w = 0; w <= 10; w++) dots += '<button type="button" data-w="' + w + '">' + w + '</button>';
+    root.innerHTML =
+        '<div class="ak-top">'
+      +   (review ? '<span class="ak-rev">Anki review</span>'
+                  : '<span class="sal-v2 on" title="Anki mode is on. Tap to go back to the page">A</span>')
+      +   '<span class="ak-ctx"></span><span class="ak-n"></span></div>'
+      + '<div class="ak-card"><div class="ak-front"></div>'
+      +   '<div class="ak-turn">tap the card for the other side</div>'
+      +   '<div class="ak-back"></div></div>'
+      + '<div class="ak-want"><span class="ak-lab" title="0 = not at all: it is not kept for review.'
+      +   ' 10 = very much: it comes back twice as often.">Want to remember:</span>'
+      +   '<span class="ak-dots">' + dots + '</span></div>'
+      + '<div class="ak-ans">'
+      +   '<button type="button" data-g="2">I already know this well</button>'
+      +   '<button type="button" data-g="1">I know this some</button>'
+      +   '<button type="button" data-g="0">I didn\'t know this</button></div>'
+      + '<div class="ak-note"></div>'
+      + '<div class="ak-done"></div>';
+    body.appendChild(root);
+    const q = (s) => root.querySelector(s);
+    let i = 0, busy = false, done = false;
+    const tally = [0, 0, 0];
+    const paint = () => {
+      const card = cards[i], c = get(card.key);
+      const w = c ? c.w : 5;
+      root.querySelectorAll('.ak-dots button').forEach(b => b.classList.toggle('on', +b.dataset.w === w));
+      root.querySelectorAll('.ak-ans button').forEach(b =>
+        b.classList.toggle('was', !!c && c.n > 0 && +b.dataset.g === c.g));
+      q('.ak-note').textContent = !c ? 'Not on your review list yet'
+        : (!(c.w > 0) ? '0 = not kept for review'
+                      : 'On your review list · next review ' + dueLabel(dueDay(c)));
+    };
+    const show = (k) => {
+      i = Math.max(0, Math.min(k, cards.length - 1));
+      const card = cards[i];
+      q('.ak-ctx').textContent = [card.t, card.s].filter(Boolean).join(' · ');
+      q('.ak-n').textContent = (i + 1) + ' / ' + cards.length;
+      q('.ak-front').innerHTML = card.f;
+      q('.ak-back').innerHTML = card.b;
+      q('.ak-card').classList.remove('ak-open');
+      paint();
+      try { (doc.scrollingElement || doc.documentElement).scrollTop = 0; } catch (_) {}
+      if (typeof opts.onShow === 'function') opts.onShow(i, cards.length);
+    };
+    const flip = () => { if (!done) q('.ak-card').classList.toggle('ak-open'); };
+    const finish = () => {
+      done = true;
+      const n = tally[0] + tally[1] + tally[2], cn = counts();
+      q('.ak-done').innerHTML = '<div class="ak-done-h">Review finished</div>'
+        + '<div>' + (n ? n + ' answered: ' + tally[2] + ' known well, ' + tally[1] + ' known some, '
+                         + tally[0] + ' not known'
+                       : 'No card was answered, so nothing changed') + '</div>'
+        + '<div>' + (cn.due ? cn.due + ' still to review today'
+                            : (cn.next != null ? 'Next review: ' + esc(dueLabel(cn.next)) : '')) + '</div>'
+        + '<button type="button" class="ak-close">Back to the list</button>';
+      root.classList.add('ak-fin');
+      if (typeof opts.onShow === 'function') opts.onShow(-1, cards.length);
+    };
+    const step = (dir) => {
+      if (done) {
+        if (dir < 0) { done = false; root.classList.remove('ak-fin'); show(cards.length - 1); }
+        return true;
+      }
+      const nj = i + dir;
+      if (nj >= 0 && nj < cards.length) { show(nj); return true; }
+      if (!review) return false;
+      if (dir > 0) finish(); else say('First card', 900);
+      return true;
+    };
+    const doAnswer = (g) => {
+      if (busy || done) return;
+      const card = cards[i];
+      answer(card, g);
+      tally[g]++;
+      // a review brings a card that was not known round again, twice at most
+      if (review && g === 0 && (card._again = (card._again || 0) + 1) <= 2) cards.push(card);
+      paint();
+      toldOnce();
+      busy = true;
+      win.setTimeout(() => { busy = false; if (typeof opts.next === 'function') opts.next(); }, 220);
+    };
+    // A mouse swipe ends in a click where it was let go, on the card the swipe
+    // has just brought up: a click that travelled is not a tap on the card.
+    let dn = null;
+    root.addEventListener('pointerdown', (ev) => { dn = { x: ev.clientX, y: ev.clientY }; }, true);
+    root.addEventListener('click', (ev) => {
+      const t = ev.target;
+      if (!t || !t.closest) return;
+      let b;
+      if (t.closest('.sal-v2')) {
+        ev.preventDefault(); ev.stopPropagation();
+        if (typeof opts.off === 'function') opts.off();
+        return;
+      }
+      if ((b = t.closest('.ak-dots button'))) {
+        ev.stopPropagation();
+        if (!done) { setWant(cards[i], +b.dataset.w); paint(); toldOnce(); }
+        return;
+      }
+      if ((b = t.closest('.ak-ans button'))) { ev.stopPropagation(); doAnswer(+b.dataset.g); return; }
+      if (t.closest('.ak-close')) { ev.stopPropagation(); if (typeof opts.close === 'function') opts.close(); return; }
+      if (t.closest('.ak-card') && !t.closest('a,summary,button,video,audio,input,textarea,select')) {
+        if (dn && Math.hypot(ev.clientX - dn.x, ev.clientY - dn.y) > 10) return;
+        flip();
+      }
+    });
+    // Keys, once the page has been clicked in: Space or Enter turns the card,
+    // 1 2 3 are the three answers from left to right. (← → are the reader's.)
+    doc.addEventListener('keydown', (ev) => {
+      if (ev.defaultPrevented || ev.ctrlKey || ev.altKey || ev.metaKey) return;
+      const tg = ev.target && ev.target.tagName;
+      if (tg === 'INPUT' || tg === 'TEXTAREA' || tg === 'SELECT') return;
+      if (ev.key === ' ' || ev.key === 'Enter') { ev.preventDefault(); flip(); }
+      else if (ev.key === '1' || ev.key === '2' || ev.key === '3') { ev.preventDefault(); doAnswer(3 - (+ev.key)); }
+    });
+    // What the reader's + and − work on (as _salSlideFit's controller): the
+    // letters are never smaller than the size kept on the device.
+    const fit = {
+      refit: () => {
+        body.style.fontSize = '';
+        const o = (typeof _salReaderOpts === 'function') ? _salReaderOpts() : { px: 0 };
+        const base = parseFloat(win.getComputedStyle(body).fontSize) || 16;
+        if (o.px > base) body.style.fontSize = o.px + 'px';
+      },
+      info: () => {
+        const se = doc.scrollingElement || doc.documentElement;
+        return { s: 1, px: Math.round(parseFloat(win.getComputedStyle(body).fontSize) || 16),
+                 cols: false, scrolls: se.scrollHeight > se.clientHeight + 8 };
+      },
+      destroy: () => {}
+    };
+    fit.refit();
+    show(opts.start === 'last' ? cards.length - 1 : 0);
+    return { step: step, fit: fit };
+  }
+
+  // ── a review, as a row the reader can open ──────────────────────────────
+  // mode 'due' = the cards to review today; 'all' = every card kept, whatever
+  // its day. Soonest first, then the most wanted. null = there is none.
+  function reviewRow(mode) {
+    const t = today();
+    const list = all().filter(c => c.w > 0 && c.f && (mode === 'all' || c.due <= t))
+      .sort((a, b) => (a.due - b.due) || (b.w - a.w) || ((a.add || 0) - (b.add || 0)));
+    if (!list.length) return null;
+    return {
+      ltype: 'anki', VidTitle: 'Anki review', ftext: '<p>Anki review</p>', _userLink: true,
+      _salAnkiDeck: { mode: mode, cards: list.map(c => ({
+        key: c.key, u: c.u, t: c.t, s: c.s, f: cleanHtml(c.f), b: cleanHtml(c.b), kept: true })) }
+    };
+  }
+
+  // ── the list under Anki on the main screen ──────────────────────────────
+  // host = the element it fills (again on every call); api.open(row) opens a
+  // review row in the reader and comes back to this tab.
+  const TAB_CSS = '.akt{color:#eef4fa;font-size:15px;line-height:1.45;}'
+    + '.akt-h{font-size:20px;font-weight:600;margin:6px 0 4px;}'
+    + '.akt-sum{color:#cfe0f0;margin:0 0 12px;}'
+    + '.akt-btns{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 12px;}'
+    + '.akt-btns .sm-chbtn{font-size:15px;padding:11px 18px;}'
+    + '.akt-btns .akt-due{background:#2e8b3d;border-color:#4caf50;font-weight:600;}'
+    + '.akt-btns .sm-chbtn[disabled]{opacity:0.45;cursor:default;}'
+    + '.akt-keep{font-size:13px;color:#b9c9da;margin:0 0 16px;}'
+    + '.akt-grp{font-weight:600;color:#bfe3ff;margin:16px 0 4px;}'
+    + '.akt-it{border-top:1px solid rgba(255,255,255,0.14);}'
+    + '.akt-it>summary{display:flex;align-items:center;gap:10px;padding:8px 2px;cursor:pointer;list-style:none;}'
+    + '.akt-it>summary::-webkit-details-marker{display:none;}'
+    + '.akt-w{flex:none;width:28px;height:28px;border-radius:50%;background:#2e8b3d;color:#fff;'
+    + 'font:bold 13px/28px Arial,sans-serif;text-align:center;}'
+    + '.akt-w.off{background:rgba(255,255,255,0.16);color:#cfe0f0;}'
+    + '.akt-f{flex:1 1 auto;min-width:0;}'
+    + '.akt-d{flex:none;font-size:13px;color:#b9c9da;white-space:nowrap;}'
+    + '.akt-d.now{color:#ffd66b;font-weight:600;}'
+    + '.akt-b{margin:0 0 8px 38px;color:#dbe7f3;}'
+    + '.akt-b p{margin:3px 0;}'
+    + '.akt-b h1,.akt-b h2,.akt-b h3,.akt-b h4,.akt-b h5,.akt-b h6{font-size:1em;margin:0 0 3px;color:#cfe0f0;}'
+    + '.akt-b img,.akt-b video{max-width:100%;height:auto;}'
+    + '.akt-ctl{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 12px 38px;font-size:13px;color:#b9c9da;}'
+    + '.akt-ctl button{width:30px;height:30px;border-radius:50%;border:1px solid rgba(255,255,255,0.4);'
+    + 'background:transparent;color:#eef4fa;font:bold 12px/1 Arial,sans-serif;padding:0;cursor:pointer;}'
+    + '.akt-ctl button.on{background:#2e8b3d;border-color:#4caf50;}'
+    + '.akt-ctl button.akt-rm{width:auto;border-radius:7px;padding:0 12px;margin-left:10px;border-color:#e8413f;color:#ffb3b1;}'
+    + '.akt-how{margin:22px 0 10px;color:#cfe0f0;}'
+    + '.akt-how summary{cursor:pointer;font-weight:600;}'
+    + '.akt-how p{margin:6px 0;}'
+    + '.akt-foot{margin:14px 0 30px;}'
+    + '.akt-foot .akt-clear{border-color:#e8413f;color:#ffb3b1;}';
+  const HOW = '<p>Open the text of a flash card (swipe up on the card), or any page with lines that open.'
+    + ' Tap the green <b>A</b> at the top of the page. Each line of the page is now a card:'
+    + ' the hint on one side, the fact on the other. Tap the card to turn it.</p>'
+    + '<p>Under the card, the buttons <b>0 to 10</b> say how much you want to remember it'
+    + ' (5 unless you choose; 0 = do not keep it). Then say how well you know it.'
+    + ' An answer, or a swipe, goes on to the next card.</p>'
+    + '<p>What you mark is listed here. A fact comes back the next day if you did not know it,'
+    + ' after 3 days if you knew it some, after 7 if you knew it well, and later each time you'
+    + ' know it again. A high number brings it back more often.</p>';
+  function renderTab(host, api) {
+    if (!host) return;
+    const doc = host.ownerDocument;
+    if (!doc.getElementById('aktCss')) {
+      const st = doc.createElement('style');
+      st.id = 'aktCss';
+      st.textContent = TAB_CSS;
+      (doc.head || doc.documentElement).appendChild(st);
+    }
+    const open = {};
+    host.querySelectorAll('.akt-it[open]').forEach(d => { open[d.dataset.k] = 1; });
+    const t = today(), cn = counts();
+    const list = all().filter(c => c.f)
+      .sort((a, b) => String(a.t || '').localeCompare(String(b.t || '')) || (a.due - b.due) || ((a.add || 0) - (b.add || 0)));
+    let h = '<div class="akt"><div class="akt-h">Anki: what you want to remember</div>';
+    if (!list.length) {
+      h += '<div class="akt-sum">Nothing on your review list yet.</div>' + HOW
+        + '<div class="akt-keep">' + (memOnly ? 'This browser does not let the site keep a list.'
+            : 'The list is kept in this browser, on this device. No sign-in is needed.') + '</div></div>';
+      host.innerHTML = h;
+      return;
+    }
+    h += '<div class="akt-sum"><b>' + cn.kept + '</b> ' + (cn.kept === 1 ? 'fact' : 'facts') + ' kept'
+      + ' · <b>' + cn.due + '</b> to review today'
+      + (!cn.due && cn.next != null ? ' · next review ' + esc(dueLabel(cn.next)) : '')
+      + (cn.off ? ' · ' + cn.off + ' not kept (0)' : '') + '</div>'
+      + '<div class="akt-btns">'
+      +   '<button type="button" class="sm-chbtn akt-due"' + (cn.due ? '' : ' disabled') + '>▶ Review today\'s '
+      +     cn.due + '</button>'
+      +   '<button type="button" class="sm-chbtn akt-all"' + (cn.kept ? '' : ' disabled') + '>Review all '
+      +     cn.kept + ' now</button>'
+      + '</div>'
+      + '<div class="akt-keep">' + (memOnly
+          ? 'This browser does not let the site keep it: the list lasts until this page is closed.'
+          : 'Kept in this browser, on this device only. It is not on your other devices, and clearing'
+            + ' the browser\'s site data removes it.') + '</div>';
+    let grp = null;
+    list.forEach(c => {
+      const g = c.t || 'Other pages';
+      if (g !== grp) { grp = g; h += '<div class="akt-grp">' + esc(g) + '</div>'; }
+      const kept = c.w > 0, now = kept && c.due <= t;
+      let dots = '';
+      for (let w = 0; w <= 10; w++) {
+        dots += '<button type="button" data-w="' + w + '"' + (w === c.w ? ' class="on"' : '') + '>' + w + '</button>';
+      }
+      h += '<details class="akt-it" data-k="' + esc(c.key) + '"' + (open[c.key] ? ' open' : '') + '>'
+        + '<summary><span class="akt-w' + (kept ? '' : ' off') + '" title="How much you want to remember it">'
+        +   c.w + '</span>'
+        + '<span class="akt-f">' + cleanHtml(c.f) + '</span>'
+        + '<span class="akt-d' + (now ? ' now' : '') + '">' + esc(kept ? dueLabel(c.due) : 'not kept') + '</span></summary>'
+        + '<div class="akt-b">' + cleanHtml(c.b) + '</div>'
+        + '<div class="akt-ctl"><span>Want to remember:</span>' + dots
+        +   '<button type="button" class="akt-rm">Remove</button></div>'
+        + '</details>';
+    });
+    h += '<details class="akt-how"><summary>How this works</summary>' + HOW + '</details>'
+      + '<div class="akt-foot"><button type="button" class="sm-chbtn akt-clear">Forget the whole list</button></div>'
+      + '</div>';
+    host.innerHTML = h;
+    if (host._aktWired) return;
+    host._aktWired = true;
+    host.addEventListener('click', (ev) => {
+      const tg = ev.target;
+      if (!tg || !tg.closest) return;
+      const it = tg.closest('.akt-it');
+      let b;
+      if ((b = tg.closest('.akt-due,.akt-all'))) {
+        if (b.disabled) return;
+        const row = reviewRow(b.classList.contains('akt-due') ? 'due' : 'all');
+        if (row && api && typeof api.open === 'function') api.open(row);
+        return;
+      }
+      if (it && (b = tg.closest('.akt-ctl button[data-w]'))) { setWantKey(it.dataset.k, +b.dataset.w); renderTab(host, api); return; }
+      if (it && tg.closest('.akt-rm')) { remove(it.dataset.k); renderTab(host, api); return; }
+      if ((b = tg.closest('.akt-clear'))) {
+        // the second tap does it: the button itself says what will go
+        if (b.dataset.armed) { clear(); renderTab(host, api); return; }
+        b.dataset.armed = '1';
+        b.textContent = 'Tap again to forget all ' + all().length + ' facts';
+        setTimeout(() => { if (b.isConnected) { delete b.dataset.armed; b.textContent = 'Forget the whole list'; } }, 4000);
+      }
+    });
+  }
+
+  window.salAnki = {
+    cardsFrom: cardsFrom, css: css, mount: mount, reviewRow: reviewRow, renderTab: renderTab,
+    counts: counts, all: all, today: today
+  };
+})();
 // (dev1294) V is showing a row a popup line opened (from the V reader:
 // _vpReturnTo; from Xs: _vpEndClose). Its video plays once, and the end closes
 // V, which goes back to the slide instead of looping.

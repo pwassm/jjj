@@ -1742,7 +1742,10 @@ async function _showShareableMenu() {
     fun:    { def: 'Fun' },
     search: { def: 'Search',        off: !SM_FEAT_SEARCH },
     saved:  { def: 'SavedSearches', off: !SM_FEAT_SEARCH },
-    loops:  { def: 'Saved Loops' }
+    loops:  { def: 'Saved Loops' },
+    // (dev1489) the viewer's own review list (vp.js window.salAnki): what they
+    // marked on the Anki cards of the reader, and the button that reviews it
+    anki:   { def: 'Anki' }
   };
   // (dev1042) WIDE PAGES, by tab Label (lower case). Under the new look such a
   // page runs the whole width of the window like Welcome, with the title and
@@ -1825,6 +1828,21 @@ async function _showShareableMenu() {
       });
     } else if (!_smTabs.some(t => t.kind === 'intro')) {
       _smTabs.unshift({ kind: 'intro', spec: TAB_KINDS.intro, label: _smEsc(_T(TAB_KINDS.intro.def)), top: '', bottom: '' });
+    }
+    // (dev1489) THE ANKI TAB. Phil: "another tab maybe labled 'Anki' on R of
+    // main screen". It is a behaviour, so it is an entry in TAB_KINDS, and like
+    // every tab it is the author's to place, name or retire in C: a row with
+    // ctype t and Kind anki. Until C has such a row the tab is added here, last
+    // in the bar (ahead of Contact, which closes the list). A row with Kind
+    // anki and no positive `active` retires it: the bar then has none.
+    if (window.salAnki && !_smTabs.some(t => t.kind === 'anki')
+        && !cRows.some(r => r && !r._salMeta && String(r.ctype || '').trim().toLowerCase() === 't'
+                            && String(r.Kind || '').trim().toLowerCase() === 'anki')) {
+      const _ak = { kind: 'anki', spec: TAB_KINDS.anki, key: 'anki', name: 'Anki',
+                    label: _smEsc(_T(TAB_KINDS.anki.def)), top: '', bottom: '' };
+      const _last = _smTabs[_smTabs.length - 1];
+      if (_last && _last.kind === 'signin') _smTabs.splice(_smTabs.length - 1, 0, _ak);
+      else _smTabs.push(_ak);
     }
   }
   // data-pg is a POSITION now, assigned here, and it lives only in memory —
@@ -1976,6 +1994,9 @@ async function _showShareableMenu() {
             : '')
           + '<div id="smLoopsBody"></div>'
         + '</div>';
+      // (dev1489) Filled by _smAnkiDraw (vp.js salAnki.renderTab) on every
+      // arrival at the tab, so it is up to date after a review.
+      case 'anki':   return '<div class="sm-chmax"><div id="smAnkiBody" style="padding:8px 22px 0;"></div></div>';
       default:       return '';
     }
   };
@@ -2130,6 +2151,16 @@ async function _showShareableMenu() {
       });
     }, { passive: true });
   };
+  // (dev1489) THE ANKI TAB's body: the viewer's review list, drawn by vp.js
+  // salAnki.renderTab. Its two review buttons hand a made-up row to
+  // _smOpenAnki (below, beside _smOpenUserRow), which opens it in the reader
+  // and comes back to this tab.
+  const _smAnkiDraw = () => {
+    const host = ov.querySelector('#smAnkiBody');
+    if (!host || !window.salAnki) return;
+    try { window.salAnki.renderTab(host, { open: row => _smOpenAnki(row) }); }
+    catch (e) { console.warn('[anki] tab', e); }
+  };
   const _smShow = n => {
     // (dev0739) A page change means the box our keyboard was typing into is
     // gone — take it with us rather than leaving it floating over the new page.
@@ -2163,6 +2194,8 @@ async function _showShareableMenu() {
     // (dev0787) Re-fit the day's picture on arrival at Welcome: it measures 0
     // while the page is display:none, so a fit taken on another tab is junk.
     if (n === _pgOf('intro') && window._smDayFitNow) requestAnimationFrame(window._smDayFitNow);
+    // (dev1489) the Anki tab lists what is in the viewer's store NOW
+    if (n && n === _pgOf('anki')) _smAnkiDraw();
     // (dev0739) Let the floating back arrow re-evaluate now rather than on its
     // next 300ms poll — leaving Welcome should light it immediately.
     if (window._salBackArrowSync) window._salBackArrowSync();
@@ -3309,6 +3342,35 @@ async function _showShareableMenu() {
           window._vpForcedGridFromT = false;
         }
         if (typeof toast === 'function') toast('That link could not be opened', 2400);
+        if (typeof window._showShareableMenu === 'function') setTimeout(() => window._showShareableMenu(), 50);
+      }, 200);
+    }, 60);
+  };
+
+  // (dev1489) Open an Anki review: a made-up row (vp.js salAnki.reviewRow) that
+  // the reader shows as cards. The same staging as _smOpenUserRow, so closing
+  // the review comes back to the Anki tab; the row has no link, which is why it
+  // does not go through that function.
+  const _smOpenAnki = row => {
+    if (!row || typeof gridOpenFullscreen !== 'function') return;
+    window._smReturnPage = window._smCurPage;
+    ov.remove();
+    window._fromShareableMenu = true;
+    const gOvl = document.getElementById('gridOverlay');
+    if (gOvl) { gOvl.style.display = 'flex'; window._vpForcedGridFromT = true; }
+    setTimeout(() => {
+      gridOpenFullscreen(row);
+      // the safety net of _smOpenUserRow: never a blank forced backdrop
+      setTimeout(() => {
+        const fsEl = document.getElementById('gridFullscreen');
+        if (fsEl && fsEl.style.display === 'flex') return;
+        window._fromShareableMenu = false;
+        if (window._vpForcedGridFromT) {
+          const g = document.getElementById('gridOverlay');
+          if (g) g.style.display = 'none';
+          window._vpForcedGridFromT = false;
+        }
+        if (typeof toast === 'function') toast('The review could not be opened', 2400);
         if (typeof window._showShareableMenu === 'function') setTimeout(() => window._showShareableMenu(), 50);
       }, 200);
     }, 60);
