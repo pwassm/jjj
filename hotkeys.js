@@ -772,16 +772,21 @@ window.HOTKEYS = [
   // rows and drops the Shift/Ctrl/Alt/R-click rows on its own.
   { label: 'Swipe → on a cell', group: 'Gestures', scope: 'G', dev: false, helpSection: 'Gestures',
     impl: 'grid.js pointer swipe',
-    desc: 'Open that cell fullscreen — V (video) / Ie (image) / Xs (slide) / Q (quiz)' },
+    desc: 'Open that cell fullscreen — V (video) / Ie (image) / Xs (slide) / Q (quiz). (dev1487) A flash card opens in the full screen reader, on the side it is showing: its picture, or the text it was turned to.' },
 
   { label: 'Swipe ← within a cell', group: 'Gestures', scope: 'G', dev: false, helpSection: 'Gestures',
     impl: 'grid.js pointer swipe',
     desc: 'Toggle that cell’s video play/pause — the swipe has to start and end inside the SAME cell. On the sectioned 1a lesson cell it advances a section instead.' },
 
   // (dev1485) A flash card that keeps other pictures of its animal.
-  { label: 'Tap “another view” on a card', group: 'Gestures', scope: 'G', dev: false, helpSection: 'Gestures',
-    impl: 'grid.js _gridCardAltNext (dev1485)',
-    desc: 'A flash card that keeps other pictures of the same animal has a small “another view” chip at the top right of its picture. A tap or click on the chip shows the next picture (the chip then counts, view 2/4) and after the last one the card’s own picture again; whose picture it is shows for a moment above the grid. The same from the cell menu, first choice “Another view” (right-click, or a long press on a phone; key o), and on a desktop a right-click with Caps Lock on goes straight to the next picture with no menu. The card must be showing its picture, not its text. Nothing is saved: a grid opened again starts on the card’s own picture.' },
+  { label: 'Tap Δ on a card', group: 'Gestures', scope: 'G', dev: false, helpSection: 'Gestures',
+    impl: 'grid.js _gridCardAltNext (dev1485, dev1487)',
+    desc: 'Another view. A flash card that keeps other pictures of the same animal has a yellow Δ chip at the top right of its picture. A tap or click on it shows the next picture (the chip then counts, Δ 2/4) and after the last one the card’s own picture again. Whose picture it is stands in small letters along the bottom of the card. The same from the cell menu, first choice “Δ Another view” (right-click, or a long press on a phone; key o), and on a desktop a right-click with Caps Lock on goes straight to the next picture with no menu. The card must be showing its picture, not its text. Nothing is saved: a grid opened again starts on the card’s own picture.' },
+
+  // (dev1487) The letter size of the full screen reader, on a phone.
+  { label: 'Tap + / − on a text page', group: 'Gestures', scope: 'V', dev: false, helpSection: 'Gestures',
+    impl: 'vp.js _rdFont + _salSlideFit (dev1487)',
+    desc: 'On a phone, a text page shown full screen has + over − at its right edge, above the › arrow. + makes the letters larger, − smaller, and below the smallest size the page goes back to its automatic size. The size is kept on that phone for every text page until it is changed. A page that no longer fits scrolls; pictures keep their size.' },
 
   // (dev0703) The user-mode escape hatch, undocumented until now — and the one
   // gesture a Gu viewer cannot do without, since Gu hides the ☰ / Configs chrome.

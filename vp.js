@@ -2050,6 +2050,37 @@ function gridOpenFullscreen(row, contained) {
     // (dev1336) The card itself is _salTextCard below, shared with the Xs preview.
     const _rdCard = _salTextCard(content, () => topBar.offsetHeight + 6, () => window._vpFitCtl);
     _txtBtn.addEventListener('click', e => { e.stopPropagation(); _rdCard.toggle(); });
+    // (dev1487) LETTER SIZE ON A PHONE: + over − at the right of a text page (the
+    // pill is built with the floating arrows, below). + takes the next size above
+    // the letters now showing, − the next one down, and below the smallest the
+    // page goes back to its automatic size. The size is kept on the device
+    // (_salReaderPxSet) and holds for every text page until it is changed.
+    const _RD_SIZES = [12, 14, 16, 18, 20, 23, 26, 30];
+    const _rdPhone = () => _rdSmall() || (typeof _isMobileDevice === 'function' && _isMobileDevice());
+    const _rdFont = (dir) => {
+      const ctl = window._vpFitCtl;
+      const shown = () => { const i = (ctl && ctl.info) ? ctl.info() : null; return i ? i.px : 0; };
+      const set = (px) => { _salReaderPxSet(px); if (ctl && ctl.refit) ctl.refit(); };
+      const say = (m) => { if (typeof toast === 'function') toast(m, 1100); };
+      let px = _salReaderOpts().px;
+      const was = shown();
+      if (dir > 0) {
+        const cur = Math.max(px, was);
+        const next = _RD_SIZES.find(z => z > cur);
+        if (!next) { say('Largest letters'); return; }
+        set(next);
+      } else {
+        if (!px) { say('Letters are at their automatic size'); return; }
+        // down until this page shows a change, or the size is automatic again
+        do {
+          px = _RD_SIZES.slice().reverse().find(z => z < px) || 0;
+          set(px);
+        } while (px && was && shown() === was);
+      }
+      _rdCard.sync();
+      const now = _salReaderOpts().px;
+      say(now ? 'Letters ' + (shown() || now) + ' px' : 'Letters: automatic size');
+    };
     // (dev0350) The srcdoc HTML grabs keyboard focus, so a top-level Esc never
     // reaches vpKeyHandler and Xs (the slide an X-cell swipe opens from G) felt
     // stuck. Forward Esc from inside the same-origin iframe to vpClose so Escape
@@ -2587,6 +2618,9 @@ function gridOpenFullscreen(row, contained) {
             if (fits && window._vpTextCardOpen) _rdCard.show();
             const card = _rdCard.el();
             if (card) card.style.display = fits ? 'flex' : 'none';
+            // (dev1487) the + / − letter-size pill: a phone, on a fitted text page
+            const _fz = fs.querySelector('#vpFontBtns');
+            if (_fz) _fz.style.display = (fits && _rdPhone()) ? 'flex' : 'none';
           };
           const _addSectArrows = () => {
             if (fs.querySelector('#vpSectArrows')) { _rdChrome(); return; }
@@ -2624,6 +2658,28 @@ function gridOpenFullscreen(row, contained) {
             _mkBtn('✕', 'right', 'calc(50% + 58px)',
               'background:rgba(60,0,0,0.65);border-color:#f44;color:#f88;font-size:20px;')
               .addEventListener('click', e => { e.stopPropagation(); vpCloseX(); });   // (dev1254)
+            // (dev1487) LETTER SIZE: + over −, one pill above the ›, in the same
+            // column. An addition to this holder (so it goes when the arrows go);
+            // the ‹ › ✕ themselves are not moved or restyled. Shown by _rdChrome.
+            const _fz = document.createElement('div');
+            _fz.id = 'vpFontBtns';
+            _fz.style.cssText = 'position:absolute;right:10px;top:calc(50% - 77px);'
+              + 'transform:translateY(-50%);pointer-events:auto;display:none;flex-direction:column;'
+              + 'width:46px;border-radius:12px;overflow:hidden;'
+              + 'border:1px solid rgba(255,255,255,0.35);background:rgba(0,0,0,0.45);';
+            _fz.addEventListener('pointerdown', e => e.stopPropagation());
+            [['+', 1, 'Larger letters'], ['−', -1, 'Smaller letters']].forEach((d, i) => {
+              const b = document.createElement('button');
+              b.textContent = d[0];
+              b.title = d[2];
+              b.style.cssText = 'width:46px;height:45px;border:0;background:transparent;color:#fff;'
+                + 'font-size:26px;line-height:1;cursor:pointer;touch-action:manipulation;'
+                + 'user-select:none;-webkit-user-select:none;padding:0;'
+                + (i ? 'border-top:1px solid rgba(255,255,255,0.35);' : '');
+              b.addEventListener('click', e => { e.stopPropagation(); _rdFont(d[1]); });
+              _fz.appendChild(b);
+            });
+            holder.appendChild(_fz);
             fs.appendChild(holder);
             _rdChrome();   // (dev1334)
           };
@@ -3290,7 +3346,8 @@ const _SAL_FIT_MIN_PX = 13;
 function _salReaderOpts() {
   let o = null;
   try { o = JSON.parse(localStorage.getItem('sal-reader-opts') || 'null'); } catch (_) {}
-  return { cols: !!(o && o.cols), scroll: !!(o && o.scroll) };
+  return { cols: !!(o && o.cols), scroll: !!(o && o.scroll),
+           px: (o && +o.px > 0) ? Math.min(40, Math.max(8, Math.round(+o.px))) : 0 };   // (dev1487)
 }
 function _salReaderOptSet(key, on) {
   const o = _salReaderOpts();
@@ -3300,6 +3357,18 @@ function _salReaderOptSet(key, on) {
 }
 window._salReaderOpts = _salReaderOpts;
 window._salReaderOptSet = _salReaderOptSet;
+// (dev1487) px = THE READER'S OWN LETTER SIZE, 0 = none. Set by the + / − a phone
+// has at the right of a text page (the V reader). Kept on the device with the two
+// switches. With it, letters are never smaller than px: a page that would be
+// shrunk further is set at px and scrolls, and a page whose own letters are
+// smaller is set larger (the page's font size, so pictures keep their size).
+function _salReaderPxSet(px) {
+  const o = _salReaderOpts();
+  o.px = px > 0 ? Math.round(px) : 0;
+  try { localStorage.setItem('sal-reader-opts', JSON.stringify(o)); } catch (_) {}
+  return o;
+}
+window._salReaderPxSet = _salReaderPxSet;
 // (dev1336) THE TEXT CARD, one for the V reader and the Xs preview (Aa in each
 // one's top bar opens it). host = the element it is put in: it sits at the top
 // right of it, topFn() px down. getCtl() = the fit controller of the page that
@@ -3389,6 +3458,7 @@ function _salSlideFit(root, availFn, onFit) {
   });
   if (may) return { destroy: () => {}, refit: () => {}, info: () => null };
   _salFitCss(doc);
+  const fs0 = root.style.fontSize;   // (dev1487) the page's own inline size, put back before each fit
   // box = what the page takes up on screen. While the page is laid out wider it
   // clips sideways: the wider layout sticks out of it until the shrink brings it
   // back, and must never give the page a sideways scroll. (Not clipped at other
@@ -3430,10 +3500,16 @@ function _salSlideFit(root, availFn, onFit) {
     box.style.overflowX = '';
     if (isBody) doc.documentElement.style.overflowX = '';
     wrap.classList.remove('sal-cols');
+    // (dev1487) The reader's own letter size (see _salReaderPxSet). Read and
+    // applied BEFORE the page is measured: a larger font changes its height.
+    root.style.fontSize = fs0;
+    let base = parseFloat(win.getComputedStyle(root).fontSize) || 16;
+    if (o.px > base) { root.style.fontSize = o.px + 'px'; base = o.px; }
+    // keep = the size letters are never made smaller than (0 = no such size)
+    const keep = o.px || (o.scroll ? _SAL_FIT_MIN_PX : 0);
     const w0 = wrap.offsetWidth;
     const h0 = wrap.offsetHeight;
-    const base = parseFloat(win.getComputedStyle(root).fontSize) || 16;
-    const floor = o.scroll ? Math.min(1, Math.max(0.3, _SAL_FIT_MIN_PX / base)) : 0.3;
+    const floor = keep ? Math.min(1, Math.max(0.3, keep / base)) : 0.3;
     // Laid out wider by 1/x, then shrunk by x. In % of the room it has, so a
     // scrollbar coming or going cannot leave it too wide; -1 px so rounding
     // never pokes out of the side.
@@ -3457,7 +3533,7 @@ function _salSlideFit(root, availFn, onFit) {
       }
       if (sNew > 0 && sNew >= sOld) return { s: sNew, wide: true, fits: true };
       if (sOld > 0) return { s: sOld, wide: false, fits: true };
-      return { s: floor, wide: o.scroll, fits: false };   // not at the smallest size either: it scrolls
+      return { s: floor, wide: !!keep, fits: false };   // not at the smallest size either: it scrolls
     };
     let cols = false, p = null;
     if (o.cols && a > 0 && w0 >= 560 && h0 > a * 0.6
@@ -3467,7 +3543,7 @@ function _salSlideFit(root, availFn, onFit) {
       p = plan(wrap.offsetHeight);
       // (dev1336) A page that scrolls is read straight down, so it stays one
       // column: two columns only where the page then shows whole.
-      if (p.fits || !o.scroll) cols = true;
+      if (p.fits || !keep) cols = true;
       else { wrap.classList.remove('sal-cols'); st.width = ''; p = null; }
     }
     if (!p) p = plan(h0);
@@ -3508,6 +3584,7 @@ function _salSlideFit(root, availFn, onFit) {
       win.removeEventListener('resize', later);
       if (isBody) doc.removeEventListener('scroll', moreSync);
       if (raf) win.cancelAnimationFrame(raf);
+      root.style.fontSize = fs0;   // (dev1487)
     }
   };
 }

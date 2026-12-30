@@ -2614,7 +2614,8 @@ function _gridCardBadge() {
 // They are links and not <img>, so nothing is fetched until somebody asks, and
 // makeCardSplit (which takes the FIRST <img> as the front) never sees them.
 // Three ways to ask, and all three end in _gridCardAltNext:
-//   the chip            top-right of the front: "another view", then "view 2/4"
+//   the chip            top-right of the front: a delta on yellow, then "Δ 2/4"
+//                       (dev1487; it read "another view" in dev1485)
 //   the cell menu       "Another view", first in the list (right-click; a long
 //                       press on a phone) in the viewer menu and the dev menu
 //   Caps Lock ON + right-click   straight to the next picture, no menu
@@ -2661,13 +2662,35 @@ function _gridCardAltChip(row) {
   const touch = (typeof _isMobileDevice === 'function') ? _isMobileDevice() : false;
   const c = document.createElement('div');
   c.className = 'grid-card-alt';
-  c.textContent = 'another view';
+  c.textContent = 'Δ';            // (dev1487) a delta on plain yellow
   c.style.cssText = 'position:absolute;top:3px;right:4px;'
-    + 'font:bold ' + (touch ? 12 : 10) + 'px/1 system-ui,-apple-system,Segoe UI,sans-serif;'
-    + 'color:#0b0d13;background:rgba(255,214,120,0.92);border-radius:9px;'
-    + 'padding:' + (touch ? '5px 8px 6px' : '3px 6px 4px') + ';white-space:nowrap;'
-    + 'pointer-events:none;box-shadow:0 1px 3px rgba(0,0,0,0.55);';
+    + 'font:bold ' + (touch ? 17 : 14) + 'px/1 system-ui,-apple-system,Segoe UI,sans-serif;'
+    + 'color:#1a1400;background:#ffd400;border-radius:9px;'
+    + 'padding:' + (touch ? '5px 10px 6px' : '3px 8px 4px') + ';white-space:nowrap;'
+    + 'pointer-events:none;box-shadow:0 1px 3px rgba(0,0,0,0.6);';
   return c;
+}
+
+// (dev1487) WHOSE PICTURE IT IS, a small line that stays along the bottom of the
+// card's picture (it was a toast, gone after two seconds). The card's own
+// picture has one too, so a card with a single picture still says whose it is.
+// Inside .grid-interactor like the badge and the chip, so the turned card covers
+// it. It stops short of the F badge, and sits above the info line where a row
+// has one. _gridCardAltNext rewrites it when the picture changes.
+function _gridCardCreditEl(row) {
+  const views = _gridCardViews(row);
+  if (!views.length || !views.some(v => v.credit)) return null;
+  const touch = (typeof _isMobileDevice === 'function') ? _isMobileDevice() : false;
+  const d = document.createElement('div');
+  d.className = 'grid-card-credit';
+  d.textContent = views[0].credit || '';
+  d.style.cssText = 'position:absolute;left:5px;right:24px;bottom:' + ((row.n1 || row.t1) ? 17 : 3) + 'px;'
+    + 'font:' + (touch ? 10 : 9) + 'px/1.2 system-ui,-apple-system,Segoe UI,sans-serif;'
+    + 'color:rgba(255,255,255,0.94);pointer-events:none;'
+    + 'text-shadow:0 0 3px #000,0 0 3px #000,1px 1px 2px #000;'
+    + 'overflow:hidden;text-overflow:ellipsis;white-space:nowrap;';
+  if (!views[0].credit) d.style.display = 'none';
+  return d;
 }
 
 // Did this tap land on the chip? Only on the FRONT: once the card is turned the
@@ -2704,10 +2727,10 @@ function _gridCardAltNext(cell) {
   const next  = ((cell._salAltTried == null ? shown : cell._salAltTried | 0) + 1) % n;
   const v     = views[next];
   const chip  = cell.querySelector('.grid-card-alt');
-  const label = i => 'view ' + (i + 1) + '/' + n;
+  const label = i => 'Δ ' + (i + 1) + '/' + n;
   const stamp = cell._salAltBusy = Date.now() + 12000;
   cell._salAltTried = next;
-  if (chip) chip.textContent = '…';
+  if (chip) chip.textContent = 'Δ …';
   const probe = new Image();
   const done = ok => {
     if (cell._salAltBusy !== stamp) return;              // a later ask took over
@@ -2718,9 +2741,11 @@ function _gridCardAltNext(cell) {
       // The new picture has its own shape: frame it again once it is in.
       img.addEventListener('load', () => { try { _gridApplyZoomToCell(cell); } catch (_) {} }, { once: true });
       img.src = v.url;
-      _gridToast(label(next) + (v.credit ? ' · ' + v.credit : ''), 2200);
+      // (dev1487) whose picture it is now: on the card's credit line, not a toast
+      const cr = cell.querySelector('.grid-card-credit');
+      if (cr) { cr.textContent = v.credit || ''; cr.style.display = v.credit ? '' : 'none'; }
     } else {
-      _gridToast(label(next) + ' did not open', 1800);
+      _gridToast('Another view ' + (next + 1) + '/' + n + ' did not open', 1800);
     }
     if (chip) chip.textContent = label(ok ? next : shown);
   };
@@ -4475,6 +4500,9 @@ function gridShow() {
       // (dev1485) …and the "another view" chip, on a card that keeps other pictures.
       const _altChip = cardParts ? _gridCardAltChip(row) : null;
       if (_altChip) interactor.appendChild(_altChip);
+      // (dev1487) …and whose picture it is, a small line along the bottom.
+      const _credit = cardParts ? _gridCardCreditEl(row) : null;
+      if (_credit) interactor.appendChild(_credit);
       
       gridWireInteractor(interactor, cell, cellStr);
       cell.appendChild(interactor);
@@ -4515,9 +4543,9 @@ function gridShow() {
   if (container.querySelector('.grid-embed-wrap')) hint += ' · q=new embed (⇧Q=all)';
   // (dev0860) …and the flash cards only on a grid that is holding some. Both
   // modes: a viewer meeting an F badge for the first time needs this most.
-  if (container.querySelector('.grid-card-badge')) hint += ' · F=card: tap turns it, swipe→ = the original';
+  if (container.querySelector('.grid-card-badge')) hint += ' · F=card: tap turns it, swipe→ = full screen';
   // (dev1485) …and the other pictures only when a card on this grid keeps some.
-  if (container.querySelector('.grid-card-alt')) hint += ' · another view: its chip, or the cell menu';
+  if (container.querySelector('.grid-card-alt')) hint += ' · Δ = another view (also in the cell menu)';
   // (dev0671) One batched duration lookup for every IG cell on the grid, so the
   // auto-prime timer knows how long each clip runs. Fire-and-forget: the answer
   // only has to be in the cache before a cell's play ENDS, and nothing here
@@ -4896,6 +4924,8 @@ function gridUpdateCell(cellStr, row) {
   // (dev1485) …and the "another view" chip (mirror of gridShow).
   const _altChip = cardParts ? _gridCardAltChip(row) : null;
   if (_altChip) newInteractor.appendChild(_altChip);
+  const _credit = cardParts ? _gridCardCreditEl(row) : null;   // (dev1487) mirror of gridShow
+  if (_credit) newInteractor.appendChild(_credit);
   
   // Re-wire pointer interactions
   gridWireInteractor(newInteractor, cellEl, cellStr);
@@ -5154,7 +5184,19 @@ function gridWireInteractor(interactor, cell, cellStr) {
         // forward swipe — the tap already gives the display copy. Fullscreen is
         // not the useful thing to do with a card: the slide it would open is the
         // picture AND both texts, i.e. the answer.
-        if (_gridCardSwipeFace(cell)) return;
+        // (dev1487) That was so while the reader showed a card whole. It pages a
+        // card now, face by face, and on a phone the faces are far easier to read
+        // there. So a forward swipe OPENS THE CARD FULL SCREEN, on the face it is
+        // showing (its picture, or the text it was turned to), in both modes: a
+        // card never goes to the editor on a swipe. A swipe and a tap cannot be
+        // taken for each other: a tap is under 15 px, a swipe over 40. Stepping
+        // through the faces inside the cell (_gridCardSwipeFace) is on no gesture
+        // any more.
+        if (_gridCardParts(cell._rowData)) {
+          window._vpSectStart = _gridCardSectionIdx(cell);
+          gridOpenFullscreen(cell._rowData);
+          return;
+        }
         if (!userMode && _gridIsTextRow(cell._rowData)) _runDoubleTapAction(cell, cellStr);
         else {
           // (dev0617) Sectioned 1a text cell → fullscreen viewer opens on the
@@ -5348,8 +5390,12 @@ function gridWireInteractor(interactor, cell, cellStr) {
       if (cell._rowData) {
         _lastGridRow = cell._rowData;
         _gridCardFrontOthers(cell);        // (dev0888) one card face-up at a time
-        // (dev0860) Card → the original text. Touch mirror of the pointer path.
-        if (_gridCardSwipeFace(cell)) return;
+        // (dev1487) Card → full screen, on the face it shows. Touch mirror of the pointer path.
+        if (_gridCardParts(cell._rowData)) {
+          window._vpSectStart = _gridCardSectionIdx(cell);
+          gridOpenFullscreen(cell._rowData);
+          return;
+        }
         if (!userMode && _gridIsTextRow(cell._rowData)) _runDoubleTapAction(cell, cellStr);
         else {
           // (dev0617) mirror of the pointer path — open on the cell's current section
@@ -5641,7 +5687,7 @@ function gridShowUserContextMenu(x, y, cellStr, row) {
   const _altCell = document.querySelector('#gridOverlay [data-cell="' + cellStr + '"]');
   const hasAlt = !!(row && _altCell && _gridCardViews(row).length > 1 && _gridCardFaceIdx(_altCell) < 0);
   const doAlt = () => { gridHideContextMenu(); _gridCardAltNext(_altCell); };
-  if (hasAlt) _gridContextMenu.appendChild(mkItem('An<u>o</u>ther view', doAlt));
+  if (hasAlt) _gridContextMenu.appendChild(mkItem('Δ An<u>o</u>ther view', doAlt));
   if (row) _gridContextMenu.appendChild(mkItem('<u>V</u>iew full window', doView));
   _gridContextMenu.appendChild(mkItem('<u>S</u>lideshow', doSlideshow));
   if (row) _gridContextMenu.appendChild(mkItem('<u>G</u>o author site', doAuthor));
@@ -5692,7 +5738,7 @@ function gridShowContextMenu(x, y, cellStr, row) {
   let altBtn = null;
   if (row && _altCell && _gridCardViews(row).length > 1 && _gridCardFaceIdx(_altCell) < 0) {
     altBtn = document.createElement('div');
-    altBtn.innerHTML = 'An<u>o</u>ther view';
+    altBtn.innerHTML = 'Δ An<u>o</u>ther view';
     altBtn.style.cssText = 'padding:8px 16px; color:#fd8; cursor:pointer; font-size:13px;';
     altBtn.onmouseenter = () => altBtn.style.background = '#2a2a4e';
     altBtn.onmouseleave = () => altBtn.style.background = '';
