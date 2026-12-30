@@ -1642,7 +1642,7 @@
     "label": "2id skeleton shrimp",
     "kind": "topic",
     "parents": [
-      "caprella"
+      "caprellidae"
     ],
     "aliases": [],
     "common": ""
@@ -4901,7 +4901,8 @@
       "caprellidae"
     ],
     "aliases": [],
-    "rank": "genus"
+    "rank": "genus",
+    "authority": "Lamarck, 1801"
   },
   {
     "id": "uncertain-species",
@@ -11613,5 +11614,104 @@
     "parents": [],
     "aliases": [],
     "facts1": "<p>Lessons on SLAM’s own tools, and the practice rows they use.</p>"
+  },
+  {
+    "id": "hippocampus-abdominalis",
+    "label": "Hippocampus abdominalis",
+    "kind": "taxon",
+    "parents": [
+      "hippocampus"
+    ],
+    "aliases": [],
+    "rank": "species",
+    "common": "pot-bellied seahorse",
+    "authority": "Lesson, 1827",
+    "formerly": [
+      "Hippocampus agnesae",
+      "Hippocampus bleekeri",
+      "Hippocampus graciliformis"
+    ]
+  },
+  {
+    "id": "hippocampus-satomiae",
+    "label": "Hippocampus satomiae",
+    "kind": "taxon",
+    "parents": [
+      "hippocampus"
+    ],
+    "aliases": [],
+    "rank": "species",
+    "common": "Satomi's pygmy sea horse",
+    "authority": "Lourie & Kuiter, 2008"
+  },
+  {
+    "id": "gracilaria-gracilis",
+    "label": "Gracilaria gracilis",
+    "kind": "taxon",
+    "parents": [
+      "gracilaria"
+    ],
+    "aliases": [],
+    "rank": "species",
+    "authority": "(Stackhouse) Steentoft, L.M.Irvine & Farnham, 1995",
+    "common": "false agardhiela",
+    "formerly": [
+      "Flagellaria gracilis",
+      "Fucus albidus",
+      "Fucus gracilis",
+      "Fucus gulaman",
+      "Fucus procerrimus",
+      "Sphaerococcus capillaris"
+    ]
+  },
+  {
+    "id": "rhodophyta",
+    "label": "Rhodophyta",
+    "kind": "taxon",
+    "parents": [
+      "plantae"
+    ],
+    "aliases": [],
+    "rank": "phylum"
+  },
+  {
+    "id": "florideophyceae",
+    "label": "Florideophyceae",
+    "kind": "taxon",
+    "parents": [
+      "rhodophyta"
+    ],
+    "aliases": [],
+    "rank": "class"
+  },
+  {
+    "id": "gracilariales",
+    "label": "Gracilariales",
+    "kind": "taxon",
+    "parents": [
+      "florideophyceae"
+    ],
+    "aliases": [],
+    "rank": "order"
+  },
+  {
+    "id": "gracilariaceae",
+    "label": "Gracilariaceae",
+    "kind": "taxon",
+    "parents": [
+      "gracilariales"
+    ],
+    "aliases": [],
+    "rank": "family"
+  },
+  {
+    "id": "gracilaria",
+    "label": "Gracilaria",
+    "kind": "taxon",
+    "parents": [
+      "gracilariaceae"
+    ],
+    "aliases": [],
+    "rank": "genus"
   }
 ]

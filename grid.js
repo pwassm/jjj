@@ -2607,6 +2607,130 @@ function _gridCardBadge() {
   return b;
 }
 
+// ── (dev1485) ANOTHER VIEW ──────────────────────────────────────────────────
+// A card may keep other pictures of the same animal as plain LINK LINES under
+// its picture, in the first section:
+//   <p><a href="https://…/large.jpg">Another view 2: © name, licence</a></p>
+// They are links and not <img>, so nothing is fetched until somebody asks, and
+// makeCardSplit (which takes the FIRST <img> as the front) never sees them.
+// Three ways to ask, and all three end in _gridCardAltNext:
+//   the chip            top-right of the front: "another view", then "view 2/4"
+//   the cell menu       "Another view", first in the list (right-click; a long
+//                       press on a phone) in the viewer menu and the dev menu
+//   Caps Lock ON + right-click   straight to the next picture, no menu
+// The picture chosen belongs to the cell as it stands: a rebuilt cell starts on
+// the card's own picture again, and nothing is saved.
+//
+// Read from row.ftext, not the translated text: this is a scan for picture
+// links, and a translation must never change which pictures a card has.
+function _gridCardViews(row) {
+  const parts = _gridCardParts(row);
+  if (!parts) return [];
+  const raw  = String(row.ftext || '');
+  const cut  = raw.search(/<hr\b/i);
+  const head = cut < 0 ? raw : raw.slice(0, cut);
+  const unesc = s => String(s).replace(/&quot;/g, '"').replace(/&#39;/g, "'")
+    .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+  const text = s => unesc(String(s).replace(/<[^>]*>/g, '')).replace(/\s+/g, ' ').trim();
+  // Whose picture the card's own one is: the "Picture: © name, licence, …" line
+  // of its Sources face. The first two parts are all a toast has room for.
+  const own = /<a\b[^>]*>\s*Picture:\s*([^<]*)<\/a>/i.exec(raw);
+  const views = [{ url: parts.imgUrl,
+                   credit: own ? text(own[1]).split(',').slice(0, 2).join(',').trim() : '' }];
+  const re = /<a\b[^>]*\bhref\s*=\s*["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi;
+  let m;
+  while ((m = re.exec(head))) {
+    const url = unesc(m[1]).trim(), label = text(m[2]);
+    const named = /^another view\b/i.test(label);
+    if (!/^https?:\/\//i.test(url)) continue;
+    // A link that does not say "Another view" counts only when it IS a picture.
+    if (!named && !/\.(jpe?g|png|gif|webp|avif)(\?.*)?$/i.test(url)) continue;
+    if (views.some(v => v.url === url)) continue;
+    views.push({ url: url,
+                 credit: named ? label.replace(/^another view\s*\d*\s*:?\s*/i, '') : label });
+  }
+  return views;
+}
+
+// The chip. Inside .grid-interactor for the reasons the F badge is, and
+// pointer-events:none like everything else in there: a tap is recognised by
+// WHERE it landed (_gridCardAltHit), so the pointer path and the touch fallback
+// of gridWireInteractor both see it without a second set of listeners.
+function _gridCardAltChip(row) {
+  if (_gridCardViews(row).length < 2) return null;
+  const touch = (typeof _isMobileDevice === 'function') ? _isMobileDevice() : false;
+  const c = document.createElement('div');
+  c.className = 'grid-card-alt';
+  c.textContent = 'another view';
+  c.style.cssText = 'position:absolute;top:3px;right:4px;'
+    + 'font:bold ' + (touch ? 12 : 10) + 'px/1 system-ui,-apple-system,Segoe UI,sans-serif;'
+    + 'color:#0b0d13;background:rgba(255,214,120,0.92);border-radius:9px;'
+    + 'padding:' + (touch ? '5px 8px 6px' : '3px 6px 4px') + ';white-space:nowrap;'
+    + 'pointer-events:none;box-shadow:0 1px 3px rgba(0,0,0,0.55);';
+  return c;
+}
+
+// Did this tap land on the chip? Only on the FRONT: once the card is turned the
+// chip is under the text panel, and a tap there has to turn the card back.
+// Raw client coordinates against a client rect, so a rotated phone needs no map.
+function _gridCardAltHit(cell, clientX, clientY) {
+  if (!cell || clientX == null || clientY == null) return false;
+  const chip = cell.querySelector('.grid-card-alt');
+  if (!chip || _gridCardFaceIdx(cell) >= 0) return false;
+  const r = chip.getBoundingClientRect();
+  if (!r.width || !r.height) return false;
+  const pad = 8;                       // a fingertip is wider than a 10px chip
+  return clientX >= r.left - pad && clientX <= r.right + pad
+      && clientY >= r.top - pad  && clientY <= r.bottom + pad;
+}
+
+// Show the card's next picture; after the last one, its own again. Returns TRUE
+// when the card has other pictures and is on its front, i.e. when the gesture
+// was taken. The picture is loaded out of sight first, so the cell never goes
+// blank and one that will not open leaves the card as it was (the next ask
+// steps over it).
+function _gridCardAltNext(cell) {
+  if (!cell || !cell._rowData) return false;
+  const views = _gridCardViews(cell._rowData);
+  if (views.length < 2) return false;
+  if (_gridCardFaceIdx(cell) >= 0) return false;         // turned over: no picture to change
+  const img = cell.querySelector('img.grid-zoom-img');
+  if (!img) return false;
+  // One at a time. The time limit is what frees the cell if a picture neither
+  // arrives nor fails.
+  if (cell._salAltBusy && Date.now() < cell._salAltBusy) return true;
+  const n     = views.length;
+  const shown = Math.min(n - 1, Math.max(0, cell._salAltShown | 0));
+  const next  = ((cell._salAltTried == null ? shown : cell._salAltTried | 0) + 1) % n;
+  const v     = views[next];
+  const chip  = cell.querySelector('.grid-card-alt');
+  const label = i => 'view ' + (i + 1) + '/' + n;
+  const stamp = cell._salAltBusy = Date.now() + 12000;
+  cell._salAltTried = next;
+  if (chip) chip.textContent = '…';
+  const probe = new Image();
+  const done = ok => {
+    if (cell._salAltBusy !== stamp) return;              // a later ask took over
+    cell._salAltBusy = 0;
+    if (!cell.isConnected || !img.isConnected) return;   // the cell was rebuilt meanwhile
+    if (ok) {
+      cell._salAltShown = next;
+      // The new picture has its own shape: frame it again once it is in.
+      img.addEventListener('load', () => { try { _gridApplyZoomToCell(cell); } catch (_) {} }, { once: true });
+      img.src = v.url;
+      _gridToast(label(next) + (v.credit ? ' · ' + v.credit : ''), 2200);
+    } else {
+      _gridToast(label(next) + ' did not open', 1800);
+    }
+    if (chip) chip.textContent = label(ok ? next : shown);
+  };
+  probe.onload  = () => done(true);
+  probe.onerror = () => done(false);
+  setTimeout(() => done(false), 12000);
+  probe.src = v.url;
+  return true;
+}
+
 // ── The back of the card ────────────────────────────────────────────────────
 // SHRINK TO FIT, NEVER GROW TO FILL — the dev0843 rule the tag chips already
 // follow. The type starts at a size that reads on THIS cell and comes down only
@@ -4348,6 +4472,9 @@ function gridShow() {
 
       // (dev0860) The F badge — a flash card, in both modes.
       if (cardParts) interactor.appendChild(_gridCardBadge());
+      // (dev1485) …and the "another view" chip, on a card that keeps other pictures.
+      const _altChip = cardParts ? _gridCardAltChip(row) : null;
+      if (_altChip) interactor.appendChild(_altChip);
       
       gridWireInteractor(interactor, cell, cellStr);
       cell.appendChild(interactor);
@@ -4389,6 +4516,8 @@ function gridShow() {
   // (dev0860) …and the flash cards only on a grid that is holding some. Both
   // modes: a viewer meeting an F badge for the first time needs this most.
   if (container.querySelector('.grid-card-badge')) hint += ' · F=card: tap turns it, swipe→ = the original';
+  // (dev1485) …and the other pictures only when a card on this grid keeps some.
+  if (container.querySelector('.grid-card-alt')) hint += ' · another view: its chip, or the cell menu';
   // (dev0671) One batched duration lookup for every IG cell on the grid, so the
   // auto-prime timer knows how long each clip runs. Fire-and-forget: the answer
   // only has to be in the cache before a cell's play ENDS, and nothing here
@@ -4764,6 +4893,9 @@ function gridUpdateCell(cellStr, row) {
 
   // (dev0860) The F badge — a flash card, in both modes.
   if (cardParts) newInteractor.appendChild(_gridCardBadge());
+  // (dev1485) …and the "another view" chip (mirror of gridShow).
+  const _altChip = cardParts ? _gridCardAltChip(row) : null;
+  if (_altChip) newInteractor.appendChild(_altChip);
   
   // Re-wire pointer interactions
   gridWireInteractor(newInteractor, cellEl, cellStr);
@@ -5089,6 +5221,13 @@ function gridWireInteractor(interactor, cell, cellStr) {
       // and the next one turns it back. The double-tap clock is reset so
       // tap-tap reads as turn-and-turn-back instead of opening Xe on the second
       // one; Ctrl+click is still the way into the editor.
+      // (dev1485) Two things come first. The RIGHT button belongs to the menu
+      // (the contextmenu listener below): it used to turn the card as well,
+      // under the menu it was opening, which left "Another view" with no
+      // picture to change. And a tap on the "another view" chip changes the
+      // picture and does not turn the card.
+      if (e.button === 2 && _gridCardParts(cell._rowData)) { _lastShortTapT = 0; return; }
+      if (_gridCardAltHit(cell, e.clientX, e.clientY)) { _gridCardAltNext(cell); _lastShortTapT = 0; return; }
       if (_gridCardTurn(cell, 0)) { _lastShortTapT = 0; return; }
 
       // (dev0604 IG · dev0606 TikTok) Embed cell + plain left-click: arm it so
@@ -5261,6 +5400,8 @@ function gridWireInteractor(interactor, cell, cellStr) {
       if (cell._rowData) _lastGridRow = cell._rowData;
       _gridCardFrontOthers(cell);          // (dev0888) one card face-up at a time
       // (dev0860) Card → turn it over. Touch mirror of the pointer path.
+      // (dev1485) …and of the chip: a tap on "another view" changes the picture.
+      if (_gridCardAltHit(cell, endX, endY)) { _gridCardAltNext(cell); _lastShortTapT = 0; return; }
       if (_gridCardTurn(cell, 0)) { _lastShortTapT = 0; return; }
       // (dev0588) Summary tap on the sectioned 1a text slide — touch mirror of
       // the pointer path above.
@@ -5306,6 +5447,14 @@ function gridWireInteractor(interactor, cell, cellStr) {
     // wrap's frame — map the press point out of the physical frame to match, or
     // a portrait phone opens the menu nowhere near the finger.
     const _mp = window.rotateXY ? window.rotateXY(e) : { x: e.clientX, y: e.clientY };
+
+    // (dev1485) Caps Lock ON + right-click on a card that keeps other pictures
+    // = the next picture, no menu. Caps Lock is read as a state and not as a
+    // held key: a browser is told whether it is on, which is all this needs,
+    // and Shift, Ctrl and Alt + right-click each mean something here already.
+    // False on a card that is turned over or has one picture, and then the
+    // menu opens as before.
+    if (e.getModifierState && e.getModifierState('CapsLock') && !e.ctrlKey && _gridCardAltNext(cell)) return;
 
     // (zip0141) In user mode (Gu): no cut/paste/edit menu. Ctrl+right-click
     // still opens View directly. (dev0419) Plain right-click / long-press pops a
@@ -5487,6 +5636,12 @@ function gridShowUserContextMenu(x, y, cellStr, row) {
     if (c && _gridEmbedReload(c)) _gridToast('↻ new embed — click ▶ in the middle to play', 1800);
   };
 
+  // (dev1485) Another view: the card's next picture. First in the list, and only
+  // on a card that keeps other pictures and is showing its front.
+  const _altCell = document.querySelector('#gridOverlay [data-cell="' + cellStr + '"]');
+  const hasAlt = !!(row && _altCell && _gridCardViews(row).length > 1 && _gridCardFaceIdx(_altCell) < 0);
+  const doAlt = () => { gridHideContextMenu(); _gridCardAltNext(_altCell); };
+  if (hasAlt) _gridContextMenu.appendChild(mkItem('An<u>o</u>ther view', doAlt));
   if (row) _gridContextMenu.appendChild(mkItem('<u>V</u>iew full window', doView));
   _gridContextMenu.appendChild(mkItem('<u>S</u>lideshow', doSlideshow));
   if (row) _gridContextMenu.appendChild(mkItem('<u>G</u>o author site', doAuthor));
@@ -5509,6 +5664,7 @@ function gridShowUserContextMenu(x, y, cellStr, row) {
     else if (e.key === 's' || e.key === 'S')     { e.preventDefault(); doSlideshow(); }
     else if (isEmbedRow && /^[nN]$/.test(e.key))   { e.preventDefault(); doNewEmbed(); }
     else if (hasCtext && /^[cC]$/.test(e.key))     { e.preventDefault(); doCtext(); }
+    else if (hasAlt && /^[oO]$/.test(e.key))       { e.preventDefault(); doAlt(); }   // (dev1485)
     else if (e.key === 'Escape')                 { gridHideContextMenu(); }
   };
   document.addEventListener('keydown', handleKey, true);
@@ -5530,6 +5686,20 @@ function gridShowContextMenu(x, y, cellStr, row) {
     padding:4px 0; min-width:160px; box-shadow:0 4px 12px rgba(0,0,0,0.5);
   `;
   
+  // (dev1485) Another view: the card's next picture. Same item, same letter
+  // and same place (first) as in the viewer menu; a is Add row here, hence o.
+  const _altCell = document.querySelector('#gridOverlay [data-cell="' + cellStr + '"]');
+  let altBtn = null;
+  if (row && _altCell && _gridCardViews(row).length > 1 && _gridCardFaceIdx(_altCell) < 0) {
+    altBtn = document.createElement('div');
+    altBtn.innerHTML = 'An<u>o</u>ther view';
+    altBtn.style.cssText = 'padding:8px 16px; color:#fd8; cursor:pointer; font-size:13px;';
+    altBtn.onmouseenter = () => altBtn.style.background = '#2a2a4e';
+    altBtn.onmouseleave = () => altBtn.style.background = '';
+    altBtn.onclick = () => { gridHideContextMenu(); _gridCardAltNext(_altCell); };
+    _gridContextMenu.appendChild(altBtn);
+  }
+
   // Text slide option
   const textBtn = document.createElement('div');
   textBtn.innerHTML = '<u>T</u>ext slide';
@@ -5709,6 +5879,12 @@ function gridShowContextMenu(x, y, cellStr, row) {
     if (ctextBtn && (e.key === 'c' || e.key === 'C')) {
       e.preventDefault();
       ctextBtn.onclick();
+      return;
+    }
+    if (altBtn && (e.key === 'o' || e.key === 'O')) {   // (dev1485)
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      altBtn.onclick();
       return;
     }
     if (e.key === 'a' || e.key === 'A') {
