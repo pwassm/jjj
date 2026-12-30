@@ -1266,7 +1266,38 @@ async function cSaveToFile() {
   try { localStorage.setItem(_C_LS_KEY, JSON.stringify(payload)); } catch(_) {}
   const ok = await writeFileToDisk('c.json', payload);
   if (ok) setFsaStatus('📂 ' + (_fsaDir?_fsaDir.name:'') + ' — c.json saved ' + new Date().toTimeString().slice(0,8));
+  if (ok) _cRefreshPublicSoon();   // (dev1486) which rows publish their text has just changed
   return ok;
+}
+
+// (dev1486) THE PUBLIC ROW FILE FOLLOWS c.json TOO. Which rows publish their
+// text is decided by c.json (core.js _mlFtextRoute: a text row or a flash card
+// publishes when it sits on a grid), but ml.public.json was rewritten only after
+// a write of ml.json. So a card put on a new grid stayed without its text on the
+// site until some unrelated row was changed on T, and nothing said so.
+// Now a saved c.json rewrites the public file a moment later, once for a run of
+// saves.
+// The rows are read from ml.json ON DISK, never from this tab: on the C screen
+// the global `data` holds c.json's rows, and a tab that is out of date must not
+// publish its old copy. writePublicMl keeps every one of its own refusals (too
+// few rows, a session that loaded the public file, an unreadable c.json), and
+// on the live site there is no folder to write to, so nothing runs there.
+let _cPubTmr = 0;
+function _cRefreshPublicSoon() {
+  if (typeof window.writePublicMl !== 'function' || typeof _getDir !== 'function') return;
+  clearTimeout(_cPubTmr);
+  _cPubTmr = setTimeout(async () => {
+    try {
+      const dir = await _getDir();
+      if (!dir) return;
+      const fh = await dir.getFileHandle('ml.json', { create: false });
+      const rows = JSON.parse(await (await fh.getFile()).text());
+      if (!Array.isArray(rows) || !rows[0] || !rows[0]._salMeta) return;
+      await window.writePublicMl(rows);
+    } catch (e) {
+      console.warn('ml.public.json not refreshed after the c.json save: ' + (e && e.message ? e.message : e));
+    }
+  }, 1500);
 }
 
 // (zip0251) Load c.json into _cData/_cMeta from the same source openCScreen
