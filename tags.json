@@ -11713,5 +11713,76 @@
     ],
     "aliases": [],
     "rank": "genus"
+  },
+  {
+    "id": "ascarosepion-tullbergi",
+    "label": "Ascarosepion tullbergi",
+    "kind": "taxon",
+    "parents": [
+      "ascarosepion"
+    ],
+    "aliases": [],
+    "rank": "species",
+    "authority": "(Appellöf, 1886)",
+    "common": "paintpot cuttlefish",
+    "formerly": [
+      "Metasepia tullbergi",
+      "Sepia tullbergi"
+    ]
+  },
+  {
+    "id": "odontodactylus-latirostris",
+    "label": "Odontodactylus latirostris",
+    "kind": "taxon",
+    "parents": [
+      "odontodactylus"
+    ],
+    "aliases": [
+      "Odontodactylus latirostri"
+    ],
+    "rank": "species",
+    "common": "pink-eared mantis shrimp",
+    "authority": "Borradaile, 1907"
+  },
+  {
+    "id": "ascarosepion-apama",
+    "label": "Ascarosepion apama",
+    "kind": "taxon",
+    "parents": [
+      "ascarosepion"
+    ],
+    "aliases": [],
+    "rank": "species",
+    "authority": "(J. E. Gray, 1849)",
+    "common": "Australian giant cuttlefish",
+    "formerly": [
+      "Amplisepia parysatis",
+      "Sepia apama",
+      "Sepia palmata"
+    ]
+  },
+  {
+    "id": "qq",
+    "label": "Qq",
+    "kind": "topic",
+    "parents": [],
+    "aliases": []
+  },
+  {
+    "id": "ascarosepion-mestus",
+    "label": "Ascarosepion mestus",
+    "kind": "taxon",
+    "parents": [
+      "ascarosepion"
+    ],
+    "aliases": [],
+    "rank": "species",
+    "authority": "(J. E. Gray, 1849)",
+    "common": "reaper cuttlefish",
+    "formerly": [
+      "Ascarosepion verreauxi",
+      "Solitosepia liliana",
+      "Sepia mestus"
+    ]
   }
 ]

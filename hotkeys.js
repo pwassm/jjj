@@ -920,6 +920,11 @@ window.HOTKEYS = [
   { label: '▣ SingleFrame button', group: 'Menus', scope: 'Ev', dev: true, helpSection: 'Menus',
     impl: 'video.js setSingleFrame',
     desc: 'SingleFrame: show a video row as one still frame. Stop on the frame, then click this button (under the VidRange value). The selected segment becomes that frame, with duration 0, and is saved. G, V and the slideshow then hold the video on that frame, with no play button. Start ◀ ▶ move it one frame; Duration +1 makes it a range again.' },
+
+  // (dev1490) The frame on screen as a picture row. A line for Help only: the key is handled where the work is done.
+  { label: 'Ctrl+Alt+S', group: 'Viewer', scope: 'V', dev: true,
+    impl: 'local',
+    desc: 'On 8080 only: the frame on screen becomes a picture row (ltype j). Stop on the frame, or press it while the video plays. From then on that frame shows as the picture, at once, in G, V and the slideshow. Shift added makes the picture again. The ▣ SingleFrame button in the video editor does the same for its frame.' },
 ];
 
 // ── DISPATCHER ────────────────────────────────────────────────────────────────

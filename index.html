@@ -1206,6 +1206,13 @@ window._salTurnGate = function (v, turnS, go) {
       <button type="button" class="fb-toggle" data-dl="A" title="DL = A">AHK</button>
       <button type="button" class="fb-toggle" data-dl="*" title="DL = 1 or A">Both</button>
     </span></div>
+  <!-- (dev1492) lic column: the licence the source gives for the row's media -->
+  <div class="fb-row"><label>Licence</label>
+    <span id="fbLicBar" class="fb-pills">
+      <button type="button" class="fb-toggle" data-lic="CC BY" title="lic = CC BY: Creative Commons Attribution, as marked by the uploader">CC BY</button>
+      <button type="button" class="fb-toggle" data-lic="YT" title="lic = YT: the standard YouTube licence">YT standard</button>
+      <button type="button" class="fb-toggle" data-lic="-" title="Rows with no licence noted">none</button>
+    </span></div>
 
   <div class="fb-sec">LTYPE</div>
   <!-- (dev0585) ltype pills injected by core.js from the values present in the data -->
@@ -1470,7 +1477,7 @@ window._salTurnGate = function (v, turnS, go) {
        • the ?v= cache-buster on every script tag below
        • the bottom-right ver-badge text (boot.js refreshes it on load) -->
 <script>
-  window.HELP_VERSION_STR = 'dev1489';
+  window.HELP_VERSION_STR = 'dev1493';
   (function() {
     var v = window.HELP_VERSION_STR.replace(/^(dev|user)/, '');
     // (dev0702) helpfloat.js MUST stay first: it registers the window-capture
