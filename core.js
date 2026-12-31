@@ -1283,7 +1283,7 @@ function _mlIsPrivate(row) {
 // (dev1457) The DL column is not named in the public copy's table settings either.
 function _mlPublicMeta(m) {
   const c = Object.assign({}, m);
-  const HOME = ['DL', 'lic'];   // (dev1493) lic stays home too
+  const HOME = ['DL', 'lic', 'autoq'];   // (dev1493) lic stays home too; (dev1494) autoq too
   if (Array.isArray(c._salColOrder)) c._salColOrder = c._salColOrder.filter(k => !HOME.includes(k));
   for (const k of ['_salColWidths', '_salHidden']) {
     if (Array.isArray(c[k])) c[k] = c[k].filter(x => !HOME.includes(x));
@@ -1299,7 +1299,8 @@ function _mlPublicRows(rows, gridUids, plusUids) {
     // (dev1245) Ig (a photographer's Instagram name) is local-only: never published.
     // (dev1457) DL: a local-only column too.
     // (dev1493) lic: a local-only column too.
-    if (r.Ig !== undefined || r.DL !== undefined || r.lic !== undefined) { r = Object.assign({}, r); delete r.Ig; delete r.DL; delete r.lic; }
+    // (dev1494) autoq (why a row carries the tag auto_q): a local-only column too.
+    if (r.Ig !== undefined || r.DL !== undefined || r.lic !== undefined || r.autoq !== undefined) { r = Object.assign({}, r); delete r.Ig; delete r.DL; delete r.lic; delete r.autoq; }
     if (typeof r.ftext !== 'string' || !r.ftext) return r;
     if (_mlFtextRoute(r, gridUids, plusUids)) return r;
     const c = Object.assign({}, r);
@@ -6301,6 +6302,10 @@ document.querySelectorAll('.hkitem').forEach(el => {
       // (dev1273) spaced vidLength backfill; lives in d_yt.js (local dev only)
       if (typeof window.ytFillLengths === 'function') window.ytFillLengths();
       else toast('Fill YT Length needs the local dev tools (d_yt.js)', 3000);
+    } else if (act === 'tagwords') {
+      // (dev1494) animal tags from a row's own words, with D's full look-up; lives in d_yt.js (local dev only)
+      if (typeof window.autoTagRows === 'function') window.autoTagRows();
+      else toast('Tag from words needs the local dev tools (d_yt.js)', 3000);
     } else if (act === 'fillytorient') {
       housekeepingFillYTOrient();
     } else if (act === 'igltype') {
