@@ -1,7 +1,7 @@
 [
   {
     "_salMeta": true,
-    "_salPushTime": 1798695860736,
+    "_salPushTime": 1798731281900,
     "_salColWidths": {
       "VidRange": 123,
       "linkpage": 62,
@@ -98,7 +98,7 @@
     ],
     "_salHidden": [],
     "_salSort": {
-      "col": "UID",
+      "col": "DateAdded",
       "dir": "desc"
     },
     "_salGsize": 4,
@@ -621,7 +621,7 @@
       }
     },
     "_salActiveView": "lastmodtop2",
-    "_salSavedAt": 1798695860736
+    "_salSavedAt": 1798731281900
   },
   {
     "UID": "1",
@@ -84427,21 +84427,21 @@
     "link": "https://youtu.be/1GsfDI8wgGw",
     "show": "1",
     "DateAdded": "2026-12-31 01:28:37",
-    "DateModified": "2026-12-31 01:28:37",
+    "DateModified": "2026-12-31 14:10:53",
     "tags": [
       "amphiprion",
       "autoq"
     ],
     "Mute": "0",
-    "ftextSize": "2101",
-    "FtextJunk": "4",
+    "ftextSize": "1660",
+    "FtextJunk": "0",
     "DictSize": "538",
     "ltype": "yt",
     "VidTitle": "小丑魚產卵！超萌大眼睛 | Rare Clownfish Spawning in Taiwan",
     "VidAuthor": "@leodv999",
     "Mode": "L",
     "ftext": "",
-    "vidLength": "3:09",
+    "vidLength": "3:10",
     "VidDate": "2025-12-18",
     "BA": "1"
   },
@@ -84835,18 +84835,18 @@
     "link": "https://youtu.be/IjjjWCtIrc0",
     "show": "1",
     "DateAdded": "2026-12-31 01:28:37",
-    "DateModified": "2026-12-31 01:28:37",
+    "DateModified": "2026-12-31 13:59:31",
     "tags": [],
     "Mute": "0",
-    "ftextSize": "1110",
-    "FtextJunk": "7",
+    "ftextSize": "865",
+    "FtextJunk": "0",
     "DictSize": "0",
     "ltype": "yt",
     "VidTitle": "Olympus TG-6 EP.29 Underwater Muck Diving Anilao | 管蟲+小丑魚+海葵",
     "VidAuthor": "@leodv999",
     "Mode": "L",
     "ftext": "",
-    "vidLength": "1:58",
+    "vidLength": "1:59",
     "VidDate": "2022-07-14",
     "BA": "1"
   },
@@ -84855,13 +84855,13 @@
     "link": "https://youtu.be/qp8q12C9ow4",
     "show": "1",
     "DateAdded": "2026-12-31 01:28:37",
-    "DateModified": "2026-12-31 01:28:37",
+    "DateModified": "2026-12-31 13:59:55",
     "tags": [
       "anthozoa"
     ],
     "Mute": "0",
-    "ftextSize": "1245",
-    "FtextJunk": "6",
+    "ftextSize": "751",
+    "FtextJunk": "0",
     "DictSize": "2215",
     "ltype": "yt",
     "VidTitle": "Olympus TG6 EP.30 Cherry Blossom Coral | 水中廣角/櫻花珊瑚",
@@ -84877,13 +84877,13 @@
     "link": "https://youtu.be/8wCY4bRmtqU",
     "show": "1",
     "DateAdded": "2026-12-31 01:28:37",
-    "DateModified": "2026-12-31 01:28:37",
+    "DateModified": "2026-12-31 14:00:13",
     "tags": [
       "pygoplites-diacanthus"
     ],
     "Mute": "0",
-    "ftextSize": "1225",
-    "FtextJunk": "6",
+    "ftextSize": "732",
+    "FtextJunk": "0",
     "DictSize": "2716",
     "ltype": "yt",
     "VidTitle": "Olympus TG-6 Regal Angelfish EP.27 | 皇帝神仙魚",
@@ -84899,13 +84899,13 @@
     "link": "https://youtu.be/xPL4Z5-CGMY",
     "show": "1",
     "DateAdded": "2026-12-31 01:28:37",
-    "DateModified": "2026-12-31 01:28:37",
+    "DateModified": "2026-12-31 14:00:32",
     "tags": [
       "nudibranchs"
     ],
     "Mute": "0",
-    "ftextSize": "1266",
-    "FtextJunk": "6",
+    "ftextSize": "936",
+    "FtextJunk": "0",
     "DictSize": "890",
     "ltype": "yt",
     "VidTitle": "Olympus TG-6 Underwater Macro EP.24 Nudibranch/黑美葉 海蛞蝓",
@@ -84921,15 +84921,15 @@
     "link": "https://youtu.be/PZfi8y3jpWo",
     "show": "1",
     "DateAdded": "2026-12-31 01:28:37",
-    "DateModified": "2026-12-31 01:28:37",
+    "DateModified": "2026-12-31 14:00:49",
     "tags": [
       "annelida",
       "anthozoa",
       "autoq"
     ],
     "Mute": "0",
-    "ftextSize": "653",
-    "FtextJunk": "12",
+    "ftextSize": "507",
+    "FtextJunk": "0",
     "DictSize": "3804",
     "ltype": "yt",
     "VidTitle": "Tube Worms/Tube Anemone 4K 管蟲 /Sony A7SIII Underwater Macro World Taiwan",
@@ -85028,7 +85028,7 @@
     "VidAuthor": "@leodv999",
     "Mode": "L",
     "ftext": "",
-    "vidLength": "2:33",
+    "vidLength": "2:34",
     "VidDate": "2019-06-23",
     "BA": "1"
   },
@@ -85037,11 +85037,11 @@
     "link": "https://youtu.be/CYrE_Y8n7Sc",
     "show": "1",
     "DateAdded": "2026-12-31 01:28:37",
-    "DateModified": "2026-12-31 01:28:37",
+    "DateModified": "2026-12-31 14:03:24",
     "tags": [],
     "Mute": "0",
-    "ftextSize": "1254",
-    "FtextJunk": "6",
+    "ftextSize": "1100",
+    "FtextJunk": "0",
     "DictSize": "0",
     "ltype": "yt",
     "VidTitle": "Color Of The Sea 4K Sony RX100IV Underwater Luminance 多色光海中影片",
@@ -85118,5 +85118,91 @@
     "ltype": "v",
     "MPix": "V",
     "ftext": ""
+  },
+  {
+    "UID": "3708",
+    "link": "https://youtu.be/aEulz8JM2vU",
+    "show": "1",
+    "DateAdded": "2026-12-31 14:07:57",
+    "DateModified": "2026-12-31 14:08:46",
+    "tags": [],
+    "Mute": "0",
+    "ftextSize": "1881",
+    "FtextJunk": "0",
+    "DictSize": "0",
+    "ltype": "yt",
+    "VidTitle": "Blackwater Diving 4K Stunning Underwater Video Anilao | 絢麗的黑水攝影深海影片",
+    "VidAuthor": "@leodv999",
+    "Mode": "L",
+    "ftext": "",
+    "vidLength": "5:39"
+  },
+  {
+    "UID": "3709",
+    "link": "",
+    "show": "1",
+    "DateAdded": "2026-12-31 14:13:15",
+    "DateModified": "2026-12-31 15:33:18",
+    "ltype": 0,
+    "ftext": "",
+    "tags": [
+      "google"
+    ],
+    "VidAuthor": "Google AI",
+    "VidTitle": "amphiprion anemonefish clownfish, what's the difference",
+    "ftextSize": "25435",
+    "FtextJunk": "2",
+    "DictSize": "0",
+    "VidRange": "text"
+  },
+  {
+    "UID": "3710",
+    "link": "",
+    "show": "1",
+    "DateAdded": "2026-12-31 15:07:54",
+    "DateModified": "2026-12-31 15:07:54",
+    "ltype": 0,
+    "ftext": "",
+    "tags": [
+      "google"
+    ],
+    "VidAuthor": "Google AI",
+    "VidTitle": "one clownfish that is not amphiprion?",
+    "ftextSize": "5730",
+    "FtextJunk": "3",
+    "DictSize": "0"
+  },
+  {
+    "UID": "3711",
+    "link": "",
+    "show": "1",
+    "DateAdded": "2026-12-31 15:14:17",
+    "DateModified": "2026-12-31 15:21:36",
+    "ltype": 0,
+    "ftext": "",
+    "tags": [
+      "perplexity"
+    ],
+    "VidAuthor": "perplexity.localhost",
+    "ftextSize": "4520",
+    "FtextJunk": "2",
+    "DictSize": "0"
+  },
+  {
+    "UID": "3712",
+    "link": "",
+    "show": "1",
+    "DateAdded": "2026-12-31 15:33:23",
+    "DateModified": "2026-12-31 15:33:23",
+    "ltype": 0,
+    "ftext": "",
+    "tags": [
+      "google"
+    ],
+    "VidAuthor": "Google AI",
+    "VidTitle": "amphiprion anemonefish clownfish, what's the difference",
+    "ftextSize": "10883",
+    "FtextJunk": "1",
+    "DictSize": "0"
   }
 ]

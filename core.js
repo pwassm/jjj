@@ -9577,53 +9577,28 @@ async function _wantLinksInner() {
   // links, bold — no inline-style/class/framework junk). Fall back to plain
   // text with every line break preserved.
   if (!_looksLikeAnyUrl(lines[0])) {
-    let ftext = '';
-    let prep = null;   // (dev1390) set when the clipboard held formatted text
+    let html = '';   // the formatted copy, when the clipboard holds one
     try {
       if (navigator.clipboard && navigator.clipboard.read) {
         const items = await navigator.clipboard.read();
         for (const item of items) {
           if (item.types.includes('text/html')) {
-            const blob = await item.getType('text/html');
-            // (dev1390) A Google AI answer: its numbered source links (google.com/goto)
-            // are turned into the real pages first, then it is cleaned like any paste.
-            prep = await _salGooglePrep(await blob.text());
-            ftext = _sanitizePastedHtml(prep.html, { google: prep.google });
+            html = await (await item.getType('text/html')).text();
             break;
           }
         }
       }
     } catch (e) { /* fall through to plain text */ }
-    if (!ftext) ftext = _textToLineHtml(txt);
-    const now = isoNow();
-    // (dev1390) Say where the text was copied from: VidAuthor on T (Google AI,
-    // Perplexity, or the site's name) and a small last line in the text.
-    const src = await _salPasteSource(prep);
-    // (dev1455) No yellow highlight in a paste from Google, also when the answer
-    // carried none of Google's links and is known only by where it was copied from.
-    if (/^Google/.test(src.name || '')) ftext = ftext.replace(/<\/?mark\b[^>]*>/gi, '');
-    // (dev1433) A paste from a site that a local dev file knows how to turn into a
-    // finished row is handed to that file first; it answers ok when the row is made.
-    // Without the file, or with any other answer, the paste is added as before.
-    if (src.url && typeof window._salPasteSiteHook === 'function') {
-      let site = null;
-      try { site = await window._salPasteSiteHook(src, prep); } catch (e) { site = null; }
-      if (site && site.ok) return;
+    // (dev1501) The very same copy already became a row by itself: do not make a second.
+    const auto = window._salLastAutoRow;
+    if (auto && auto.key === txt.replace(/\s+/g, '') && data.some(r => r && String(r.UID) === auto.uid)) {
+      toast('Already added: UID ' + auto.uid, 2500);
+      return;
     }
-    if (src.name) ftext += _salPasteSourceLine(src, now);
-    const row = { UID: nextUID(), link: '', show: '1', DateAdded: now, DateModified: now, ltype: 0, ftext, tags: [] };
-    if (src.name) row.VidAuthor = src.name;
-    if (src.title) row.VidTitle = src.title;
-    // (dev1392) A paste from Google also gets the tag Phil gives such rows by hand,
-    // 'google', when the dictionary has it. (dev1394) Perplexity the same way; both
-    // tags sit under "AI search" in D.
-    const srcTag = /^Google/.test(src.name) ? 'google' : src.name === 'Perplexity' ? 'perplexity' : '';
-    if (srcTag && window.tagsLib && typeof window.tagsLib.has === 'function' && window.tagsLib.has(srcTag)) row.tags.push(srcTag);
-    data.push(row);
-    save();
-    if (typeof buildSort === 'function') { sortCol = 'DateAdded'; sortDir = 'desc'; buildSort(); }
-    if (typeof render === 'function') render();
-    toast('✓ New ftext row (ltype=0) · ' + ftext.length.toLocaleString() + ' chars' + _salPasteNote(src, prep) + (row.tags.length ? ' \u00b7 tag ' + row.tags.join(', ') : ''), 3500);
+    const made = await _salAddPastedText(html, txt);
+    if (made && made.row) {
+      toast('✓ New ftext row (ltype=0) · ' + made.row.ftext.length.toLocaleString() + ' chars' + made.note, 3500);
+    }
     return;
   }
 
@@ -9637,6 +9612,49 @@ async function _wantLinksInner() {
     + '  • Plain article text (no URL on line 1)\n\n'
     + 'Got:\n  ' + preview
   );
+}
+
+// (dev1501) Copied text -> one new text row: W's Rule 3 as a function of its own, so
+// a local dev file can add a row exactly the way W does. html = the formatted copy ('' =
+// none), txt = the plain one. given = { url, title } when the caller already knows where
+// the text was copied from. Returns { row, note }, or null when a site's own importer
+// (dev1433) made the row instead.
+async function _salAddPastedText(html, txt, given) {
+  let ftext = '';
+  // (dev1390) A Google AI answer: its numbered source links (google.com/goto)
+  // are turned into the real pages first, then it is cleaned like any paste.
+  const prep = html ? await _salGooglePrep(html) : null;
+  // (dev1390) Say where the text was copied from: VidAuthor on T (Google AI,
+  // Perplexity, or the site's name) and a small last line in the text.
+  const src = await _salPasteSource(prep, given);
+  if (prep) ftext = _sanitizePastedHtml(prep.html, { google: prep.google || src.name === 'Google AI', title: src.title });
+  if (!ftext) ftext = _textToLineHtml(txt);
+  const now = isoNow();
+  // (dev1455) No yellow highlight in a paste from Google, also when the answer
+  // carried none of Google's links and is known only by where it was copied from.
+  if (/^Google/.test(src.name || '')) ftext = ftext.replace(/<\/?mark\b[^>]*>/gi, '');
+  // (dev1433) A paste from a site that a local dev file knows how to turn into a
+  // finished row is handed to that file first; it answers ok when the row is made.
+  // Without the file, or with any other answer, the paste is added as before.
+  if (src.url && typeof window._salPasteSiteHook === 'function') {
+    let site = null;
+    try { site = await window._salPasteSiteHook(src, prep); } catch (e) { site = null; }
+    if (site && site.ok) return null;
+  }
+  if (src.name) ftext += _salPasteSourceLine(src, now);
+  const row = { UID: nextUID(), link: '', show: '1', DateAdded: now, DateModified: now, ltype: 0, ftext, tags: [] };
+  if (src.name) row.VidAuthor = src.name;
+  if (src.title) row.VidTitle = src.title;
+  // (dev1392) A paste from Google also gets the tag Phil gives such rows by hand,
+  // 'google', when the dictionary has it. (dev1394) Perplexity the same way; both
+  // tags sit under "AI search" in D.
+  const srcTag = /^Google/.test(src.name) ? 'google' : src.name === 'Perplexity' ? 'perplexity' : '';
+  if (srcTag && window.tagsLib && typeof window.tagsLib.has === 'function' && window.tagsLib.has(srcTag)) row.tags.push(srcTag);
+  data.push(row);
+  save();
+  if (typeof buildSort === 'function') { sortCol = 'DateAdded'; sortDir = 'desc'; buildSort(); }
+  if (typeof render === 'function') render();
+  return { row, note: _salPasteNote(src, prep) + (row.tags.length ? ' \u00b7 tag ' + row.tags.join(', ') : '') };
 }
 
 // Append duplicate-link records to duplicateTries.txt in the project folder,
@@ -10690,6 +10708,12 @@ function _teStripSlots(html) {
   return body.innerHTML;
 }
 
+const _SAL_PASTE_KEEP = new Set(['H1','H2','H3','H4','H5','H6','P','UL','OL','LI','A',
+  'STRONG','B','EM','I','U','BR','IMG','BLOCKQUOTE','DIV','SMALL','SUP','SUB','MARK','S',
+  'DETAILS','SUMMARY',
+  // (dev1182) Tables stay tables (Perplexity answers); the xe2 schema has them.
+  'TABLE','THEAD','TBODY','TFOOT','TR','TH','TD']);
+
 function _sanitizePastedHtml(html, opts) {
   if (!html) return '';
   let doc;
@@ -10705,13 +10729,10 @@ function _sanitizePastedHtml(html, opts) {
   while (tw.nextNode()) comments.push(tw.currentNode);
   comments.forEach(c => c.remove());
 
-  _salGoogleAiTidy(body, !!(opts && opts.google));   // (dev1390)
+  const isGoogle = _salGoogleAiTidy(body, !!(opts && opts.google));   // (dev1390)
+  if (isGoogle) _salSplitGluedBoxes(doc, body);                       // (dev1501)
 
-  const KEEP = new Set(['H1','H2','H3','H4','H5','H6','P','UL','OL','LI','A',
-    'STRONG','B','EM','I','U','BR','IMG','BLOCKQUOTE','DIV','SMALL','SUP','SUB','MARK','S',
-    'DETAILS','SUMMARY',
-    // (dev1182) Tables stay tables (Perplexity answers); the xe2 schema has them.
-    'TABLE','THEAD','TBODY','TFOOT','TR','TH','TD']);
+  const KEEP = _SAL_PASTE_KEEP;
 
   // Depth-first: unwrap disallowed tags (keep their children); strip attrs on
   // kept tags. Static list because we mutate the tree as we go.
@@ -10738,6 +10759,7 @@ function _sanitizePastedHtml(html, opts) {
     }
   }
 
+  if (isGoogle) _salGoogleHints(doc, body, (opts && opts.title) || '');   // (dev1501)
   _salNumberBracketCites(doc, body);
 
   // Drop now-empty wrappers (no text, no media). Repeat until stable so
@@ -10791,6 +10813,79 @@ function _salGoogleAiTidy(body, force) {
   return true;
 }
 
+// (dev1501) A Google AI answer closes with two or three suggestions. On the page they
+// are buttons side by side with nothing between them, so once the cleaner has unwrapped
+// the buttons their words ran together: "... Pacific vs. AtlanticHow phyllosoma larvae"
+// (UID 3390, 3709, 3710). This runs BEFORE the unwrapping, while the buttons are still
+// there: a run of such boxes whose words would touch gets a line break between them.
+function _salSplitGluedBoxes(doc, body) {
+  const BLOCKS = 'p,div,ul,ol,li,table,h1,h2,h3,h4,h5,h6,blockquote,details';
+  for (const par of [body].concat(Array.from(body.querySelectorAll('*')))) {
+    const kids = Array.from(par.childNodes).filter(n => (n.textContent || '').trim());
+    if (kids.length < 2 || kids.length > 8) continue;
+    if (!kids.every(n => n.nodeType === 1 && !_SAL_PASTE_KEEP.has(n.tagName)
+      && n.textContent.trim().length >= 10 && !n.querySelector(BLOCKS))) continue;
+    for (let i = 1; i < kids.length; i++) {
+      if (/\s$/.test(kids[i - 1].textContent) || /^\s/.test(kids[i].textContent)) continue;
+      if (!/^["'\u201c\u2018(]?[\p{L}\p{N}]/u.test(kids[i].textContent)) continue;
+      par.insertBefore(doc.createElement('br'), kids[i]);
+    }
+  }
+}
+
+// (dev1501) The same suggestions once the answer is clean: each on its own line, and
+// each a link that asks Google's AI Mode that question. On Google's page a suggestion
+// has no address (nothing to right-click) and picking one takes the others away; from
+// the row all of them can be opened. Only the closing lines count: a last sentence such
+// as "Would you like to explore:" and the few short lines after it.
+function _salGoogleHints(doc, body, title) {
+  const BLOCKS = 'p,div,ul,ol,li,table,h1,h2,h3,h4,h5,h6,blockquote,details,tr,td,th';
+  const txt = n => (n.textContent || '').replace(/\s+/g, ' ').trim();
+  const leaves = Array.from(body.querySelectorAll('p,div,li,h1,h2,h3,h4,h5,h6,td,th'))
+    .filter(el => txt(el) && !Array.from(el.querySelectorAll(BLOCKS)).some(txt));
+  let at = -1;
+  for (let i = leaves.length - 1; i >= 0 && i >= leaves.length - 7; i--) {
+    const t = txt(leaves[i]);
+    if (/[:?]$/.test(t) && /\b(?:would you like|let me know|tell me|if you|i can|do you want|interested|should i|shall i)\b/i.test(t)) { at = i; break; }
+  }
+  if (at < 0 || at === leaves.length - 1) return 0;
+  const tail = leaves.slice(at + 1);
+  if (tail.some(el => /^T[DH]$/.test(el.tagName)) || tail.reduce((n, el) => n + txt(el).length, 0) > 1500) return 0;
+  let made = 0;
+  for (const el of tail) {
+    // Cut the line at each break, and where a bold word starts right against the
+    // word before it.
+    const parts = [[]];
+    for (const n of Array.from(el.childNodes)) {
+      if (n.nodeType === 1 && n.tagName === 'BR') { parts.push([]); continue; }
+      const before = parts[parts.length - 1].map(x => x.textContent).join('');
+      if (n.nodeType === 1 && /^(?:STRONG|B)$/.test(n.tagName) && /[\p{L}\p{N})\]."'?!\u201d\u2019]$/u.test(before)
+          && /^["'\u201c\u2018]?[\p{Lu}\p{N}]/u.test(n.textContent)) parts.push([]);
+      parts[parts.length - 1].push(n);
+    }
+    const lines = parts.filter(p => p.some(txt));
+    for (const p of lines) {
+      const line = doc.createElement(el.tagName);
+      const words = p.map(x => x.textContent).join('').replace(/\s+/g, ' ').trim();
+      let into = line;
+      if (words.length >= 10 && !/^AI (?:responses|can|may)\b/i.test(words)
+          && !p.some(n => n.nodeType === 1 && (n.tagName === 'A' || n.querySelector('a')))) {
+        into = doc.createElement('a');
+        const q = (words + (title ? ' (about: ' + title + ')' : '')).slice(0, 400);
+        into.setAttribute('href', 'https://www.google.com/search?udm=50&q=' + encodeURIComponent(q));
+        into.setAttribute('target', '_blank');
+        into.setAttribute('rel', 'noopener');
+        line.appendChild(into);
+        made++;
+      }
+      p.forEach(n => into.appendChild(n));
+      el.parentNode.insertBefore(line, el);
+    }
+    el.remove();
+  }
+  return made;
+}
+
 // Is this link one end of a bracketed run of cites? dir -1 looks left for "[", +1
 // looks right for "]". Across a comma it steps on only from one bare number to the next.
 function _salCiteEdge(a, dir) {
@@ -10838,7 +10933,7 @@ async function _salGooglePrep(html) {
   out.links = tokens.length;
   if (!tokens.length || typeof _salIsLocalHost !== 'function' || !_salIsLocalHost()) return out;
   const map = new Map();
-  await Promise.all(tokens.map(async (g) => {
+  const ask = async (g) => {
     try {
       const ac = new AbortController();
       const tm = setTimeout(() => ac.abort(), 12000);
@@ -10848,7 +10943,15 @@ async function _salGooglePrep(html) {
       const j = await r.json();
       if (j && j.ok && /^https?:\/\//i.test(j.url || '')) map.set(g, String(j.url));
     } catch (e) {}
-  }));
+  };
+  await Promise.all(tokens.map(ask));
+  // (dev1501) Those that did not answer are asked once more, a moment later (UID 3709
+  // kept Google's own links; the same links answered an hour afterwards).
+  const left = tokens.filter(g => !map.has(g));
+  if (left.length) {
+    await new Promise(r => setTimeout(r, 1500));
+    await Promise.all(left.map(ask));
+  }
   out.found = map.size;
   if (map.size) {
     go.forEach(a => { const u = map.get(a.getAttribute('href')); if (u) a.setAttribute('href', u); });
@@ -10861,11 +10964,11 @@ async function _salGooglePrep(html) {
 // copy; the local proxy reads it (GET /clip/source, that one address only). Without
 // the proxy, Google's own marks in the paste still say "Google AI".
 // name -> VidAuthor, title -> VidTitle (the question asked, when it is known).
-async function _salPasteSource(prep) {
+async function _salPasteSource(prep, given) {
   const out = { name: '', url: '', title: '' };
   if (!prep) return out;   // plain text: nothing came with it
-  let url = '';
-  if (typeof _salIsLocalHost === 'function' && _salIsLocalHost()) {
+  let url = String((given && given.url) || '');
+  if (!url && typeof _salIsLocalHost === 'function' && _salIsLocalHost()) {
     try {
       const ac = new AbortController();
       const tm = setTimeout(() => ac.abort(), 7000);
@@ -10878,6 +10981,9 @@ async function _salPasteSource(prep) {
     } catch (e) {}
   }
   let u = null, host = '';
+  // (dev1501) The Perplexity desktop app calls its own pages http://perplexity.localhost/...,
+  // an address that opens nowhere else (UID 3711): the same thread on the web.
+  url = url.replace(/^https?:\/\/perplexity\.localhost(?::\d+)?(?=\/|$)/i, 'https://www.perplexity.ai');
   if (url) { try { u = new URL(url); host = u.hostname.replace(/^www\./i, '').toLowerCase(); } catch (e) { u = null; } }
   // A copy made on this site itself is not a source.
   if (u && (u.hostname === window.location.hostname || /^(localhost|127\.0\.0\.1)$/.test(u.hostname))) { u = null; host = ''; }
@@ -10902,6 +11008,7 @@ async function _salPasteSource(prep) {
     out.name = 'Google AI';
     out.title = prep.title || '';
   }
+  if (!out.title && given && given.title) out.title = String(given.title);   // (dev1501)
   return out;
 }
 
