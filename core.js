@@ -9739,41 +9739,71 @@ async function _salLookUpGoto(tokens) {
   return map;
 }
 
-// Put found pages in place of Google's links in a finished text, its References lines too.
+// Put found pages in place of Google's links in a finished text, its References lines
+// too. The text editor turns the "google.com" of such a line into a link of its own, so
+// that form (three links in a row) is one of the two looked for.
 function _salSwapGoto(ftext, map) {
   const esc = s => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+  const un = s => String(s).replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&amp;/g, '&');
   let out = String(ftext || '');
-  for (const [g, u] of map) {
-    const label = esc(_salRefLabel(u));
-    for (const form of new Set([g, esc(g)])) {
-      if (!out.includes(form)) continue;
-      out = out.split(form).join(esc(u));
-    }
-    out = out.split('href="' + esc(u) + '"').map((part, i) => i ? part.replace(/^([^>]*>\d+\. )google\.[a-z.]{2,8} \(source link, not looked up\)/, (m, a) => a + label) : part).join('href="' + esc(u) + '"');
-  }
-  return out;
+  for (const [g, u] of map) for (const form of new Set([g, esc(g)])) out = out.split(form).join(esc(u));
+  const known = new Set(Array.from(map.values()).map(esc));
+  return out
+    .replace(/<a ([^>]*?)href="([^"]+)"([^>]*)>(\d+\. )<\/a><a [^>]*href="https?:\/\/google\.com\/?"[^>]*>google\.com<\/a><a [^>]*href="([^"]+)"[^>]*> \(source link, not looked up\)<\/a>/g,
+      (m, a, h, c, n, h2) => h === h2 && known.has(h) ? '<a ' + a + 'href="' + h + '"' + c + '>' + n + esc(_salRefLabel(un(h))) + '</a>' : m)
+    .replace(/(<a [^>]*?href="([^"]+)"[^>]*>\d+\. )(?:google\.[a-z.]{2,8} \()?source link, not looked up\)?(?=<\/a>)/g,
+      (m, a, h) => known.has(h) ? a + esc(_salRefLabel(un(h))) : m);
 }
 
-// A link that did not answer at the paste is asked for once more a minute later; all of
-// the ones that failed so far did answer afterwards. Nothing happens when the row is
-// gone or the text editor is open.
+// (dev1503) At the paste Google often answers a source link with a page of its own and no
+// address; from about a minute on the same link leads where it should (UID 3714: 2 of 12
+// at the paste, the other 10 a minute later). So a row with such links is looked at again
+// 1, 3 and 8 minutes after the paste. While the text editor is open its answer waits (a
+// row changed underneath would be overwritten when the editor closes) and goes in after.
+const _SAL_LATE_MIN = [1, 2, 5];
 function _salLateLinksSoon(uid, prep) {
-  if (!prep || !(prep.links > prep.found) || typeof _salIsLocalHost !== 'function' || !_salIsLocalHost()) return;
+  if (!prep || !(prep.links > prep.found)) return;
+  _salLateLinks(uid, 0);
+}
+function _salLateLinks(uid, n, firstMs) {
+  if (typeof _salIsLocalHost !== 'function' || !_salIsLocalHost()) return;
+  const row = () => data.find(r => r && String(r.UID) === String(uid));
+  const open = () => window._cMode || document.getElementById('textEditorOverlay');
   setTimeout(async () => {
-    const row = () => data.find(r => r && String(r.UID) === String(uid));
-    const tokens = Array.from(new Set((String((row() || {}).ftext || '').match(/https:\/\/www\.google\.[a-z.]{2,8}\/goto\?url=[\w%-]+/g) || [])));
+    const tokens = Array.from(new Set(String((row() || {}).ftext || '').match(/https:\/\/www\.google\.[a-z.]{2,8}\/goto\?url=[\w%-]+/g) || []));
     if (!tokens.length) return;
     const map = await _salLookUpGoto(tokens);
-    const r = row();
-    if (!r || !map.size || window._cMode || document.getElementById('textEditorOverlay')) return;
-    const next = _salSwapGoto(r.ftext, map);
-    if (next === r.ftext) return;
-    r.ftext = next;
-    save();
-    if (typeof render === 'function') render();
-    toast('UID ' + uid + ': ' + map.size + ' more source link' + (map.size === 1 ? '' : 's') + ' looked up', 2500);
-  }, 60000);
+    if (map.size < tokens.length && n + 1 < _SAL_LATE_MIN.length) _salLateLinks(uid, n + 1);
+    if (!map.size) return;
+    const words = map.size + ' source link' + (map.size === 1 ? '' : 's');
+    let waited = 0;
+    const put = () => {
+      if (open()) {
+        if (!waited) toast('UID ' + uid + ': ' + words + ' found; they go in when the editor is closed', 3000);
+        if (++waited < 1200) setTimeout(put, 3000);   // an hour, then the next load of the page does it
+        return;
+      }
+      const r = row();
+      if (!r) return;
+      const next = _salSwapGoto(r.ftext, map);
+      if (next === r.ftext) return;
+      r.ftext = next;
+      save();
+      if (typeof render === 'function') render();
+      toast('UID ' + uid + ': ' + words + ' looked up', 2500);
+    };
+    put();
+  }, firstMs || _SAL_LATE_MIN[n] * 60000);
 }
+// Once after the page has loaded: rows whose later look was cut off (the tab was reloaded
+// or closed in between). Only the tab in front, and only where ml.json can be written.
+setTimeout(() => {
+  if (typeof _salIsLocalHost !== 'function' || !_salIsLocalHost() || document.visibilityState !== 'visible') return;
+  if (/[?&]vect=/.test(location.search) || !Array.isArray(data)) return;
+  if (typeof _mlLoadedFile !== 'undefined' && typeof ML_PUBLIC !== 'undefined' && _mlLoadedFile === ML_PUBLIC) return;
+  data.filter(r => r && r.VidAuthor === 'Google AI' && /google\.[a-z.]{2,8}\/goto\?url=/.test(r.ftext || '')).slice(-10)
+    .forEach((r, i) => _salLateLinks(r.UID, _SAL_LATE_MIN.length, 1000 + i * 4000));
+}, 15000);
 
 // Append duplicate-link records to duplicateTries.txt in the project folder,
 // then focus T on the first duplicate's existing row (scrolled to top).
@@ -11206,7 +11236,7 @@ function _salNumberBracketCites(doc, body) {
 function _salRefLabel(href) {
   let label = String(href).replace(/^https?:\/\/(www\.)?/i, '').replace(/\/$/, '');
   // (dev1390) A Google source link the proxy could not look up keeps its address.
-  if (/^google\.[a-z.]{2,8}\/goto\?/i.test(label)) label = 'google.com (source link, not looked up)';
+  if (/^google\.[a-z.]{2,8}\/goto\?/i.test(label)) label = 'source link, not looked up';
   try { label = decodeURI(label); } catch (e) {}
   if (label.length > 90) label = label.slice(0, 87) + '...';
   return label;
