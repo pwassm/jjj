@@ -5673,7 +5673,8 @@ function gridShowUserContextMenu(x, y, cellStr, row) {
   const doView = () => { if (row) { _lastGridRow = row; gridOpenFullscreen(row); } gridHideContextMenu(); };
   const doSteps = () => { if (window._gridPlayStepsRoute) window._gridPlayStepsRoute(cellStr, row); gridHideContextMenu(); };
   // (dev0738) Same resolution desktop `g` does — recorded linkpage, else the
-  // link when it is itself a page, else a reverse-image search. Takes the row
+  // link when it is itself a page, else (dev1506) the page worked out from the
+  // picture's address, else a reverse-image search. Takes the row
   // explicitly because there is no hovered cell behind a long-press.
   const doAuthor = () => {
     gridHideContextMenu();

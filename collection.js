@@ -1771,25 +1771,15 @@ window._gridOpenRowSource = function(row) {
     if (typeof _gridToast === 'function') _gridToast('No row on this cell', 1400);
     return;
   }
-  var lp = row.linkpage;
-  if (lp && lp !== 'noLinkpageYet') { window.open(lp, '_blank', 'noopener'); return; }
+  // (dev1506) The same look-up as Alt+G on T (_salSourceOf below), without its box: the
+  // pictures whose page can be worked out from their address open that page, and a
+  // linkpage that is only a name ("Bing"), or a picture address without the usual
+  // ending, goes to the picture search instead of opening the wrong thing.
+  var s = window._salSourceOf(row);
+  if (s.url) { window.open(s.url, '_blank', 'noopener'); return; }
 
-  var link = row.link || '';
-  if (!link) {
-    if (typeof _gridToast === 'function') _gridToast('No link on this cell', 1400);
-    return;
-  }
-
-  var path = link.split(/[?#]/)[0];
-  var isImg = _RAW_IMG_RE.test(path);
-  var isVid = _RAW_VID_RE.test(path);
-  // Not a raw media file → the link is a real page (video watch page, article,
-  // IG post, …). Opening it goes to the source, so just open it.
-  if (!isImg && !isVid) { window.open(link, '_blank', 'noopener'); return; }
-
-  if (isImg) {
-    window.open('https://lens.google.com/uploadbyurl?url=' + encodeURIComponent(link),
-                '_blank', 'noopener');
+  if (s.lens) {
+    window.open(s.lens, '_blank', 'noopener');
     if (typeof _gridToast === 'function') {
       _gridToast('No source page recorded — searching Google for this image', 2000);
     }
@@ -1797,11 +1787,14 @@ window._gridOpenRowSource = function(row) {
   }
   // Direct video, either mode: nothing useful to reverse-search — a raw MP4 has
   // no image for Google to match on.
-  if (typeof _gridToast === 'function') _gridToast('No source page recorded (direct video)', 1600);
+  if (typeof _gridToast === 'function') {
+    _gridToast(s.media === 'video' ? 'No source page recorded (direct video)'
+      : (row.link ? 'No source page recorded' : 'No link on this cell'), 1600);
+  }
 };
 
 // (dev1505) Where the picture or video of a row comes from: Alt+G on T
-// (core.js _tGoSource). url = the page to open; without one, the rest says why:
+// (core.js _tGoSource) and, since dev1506, g on the grid. url = the page to open; without one, the rest says why:
 //   media  'picture' | 'video' | '' (the row has neither)
 //   lens   the Google Lens search for a picture
 //   said   what the row does say, when linkpage holds a name and not an address
