@@ -1,7 +1,7 @@
 [
   {
     "_salMeta": true,
-    "_salPushTime": 1798731281900,
+    "_salPushTime": 1798731808871,
     "_salColWidths": {
       "VidRange": 123,
       "linkpage": 62,
@@ -621,7 +621,7 @@
       }
     },
     "_salActiveView": "lastmodtop2",
-    "_salSavedAt": 1798731281900
+    "_salSavedAt": 1798731808871
   },
   {
     "UID": "1",
@@ -85142,7 +85142,7 @@
     "link": "",
     "show": "1",
     "DateAdded": "2026-12-31 14:13:15",
-    "DateModified": "2026-12-31 15:33:18",
+    "DateModified": "2026-12-31 15:36:14",
     "ltype": 0,
     "ftext": "",
     "tags": [
@@ -85150,7 +85150,7 @@
     ],
     "VidAuthor": "Google AI",
     "VidTitle": "amphiprion anemonefish clownfish, what's the difference",
-    "ftextSize": "25435",
+    "ftextSize": "27011",
     "FtextJunk": "2",
     "DictSize": "0",
     "VidRange": "text"
@@ -85177,14 +85177,14 @@
     "link": "",
     "show": "1",
     "DateAdded": "2026-12-31 15:14:17",
-    "DateModified": "2026-12-31 15:21:36",
+    "DateModified": "2026-12-31 15:36:14",
     "ltype": 0,
     "ftext": "",
     "tags": [
       "perplexity"
     ],
-    "VidAuthor": "perplexity.localhost",
-    "ftextSize": "4520",
+    "VidAuthor": "Perplexity",
+    "ftextSize": "4508",
     "FtextJunk": "2",
     "DictSize": "0"
   },
@@ -85204,5 +85204,21 @@
     "ftextSize": "10883",
     "FtextJunk": "1",
     "DictSize": "0"
+  },
+  {
+    "UID": "3713",
+    "link": "https://etyfish.org/name-of-the-week2026/",
+    "show": "1",
+    "DateAdded": "2026-12-31 15:40:46",
+    "DateModified": "2026-12-31 15:43:28",
+    "tags": [
+      "etyfishorg",
+      "todo"
+    ],
+    "ltype": "w",
+    "ftextSize": "197918",
+    "FtextJunk": "0",
+    "DictSize": "0",
+    "ftext": ""
   }
 ]

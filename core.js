@@ -9597,7 +9597,9 @@ async function _wantLinksInner() {
     }
     const made = await _salAddPastedText(html, txt);
     if (made && made.row) {
-      toast('✓ New ftext row (ltype=0) · ' + made.row.ftext.length.toLocaleString() + ' chars' + made.note, 3500);
+      toast(made.already ? 'Already in UID ' + made.row.UID
+        : made.joined ? '✓ Same conversation: added under UID ' + made.row.UID + made.note
+        : '✓ New ftext row (ltype=0) · ' + made.row.ftext.length.toLocaleString() + ' chars' + made.note, 3500);
     }
     return;
   }
@@ -9618,7 +9620,9 @@ async function _wantLinksInner() {
 // a local dev file can add a row exactly the way W does. html = the formatted copy ('' =
 // none), txt = the plain one. given = { url, title } when the caller already knows where
 // the text was copied from. Returns { row, note }, or null when a site's own importer
-// (dev1433) made the row instead.
+// (dev1433) made the row instead. (dev1502) A further answer of the same AI conversation
+// goes under the first one, in the same row, after a line: { row, note, joined: true };
+// an answer that row already holds changes nothing: { row, note, already: true }.
 async function _salAddPastedText(html, txt, given) {
   let ftext = '';
   // (dev1390) A Google AI answer: its numbered source links (google.com/goto)
@@ -9641,6 +9645,19 @@ async function _salAddPastedText(html, txt, given) {
     try { site = await window._salPasteSiteHook(src, prep); } catch (e) { site = null; }
     if (site && site.ok) return null;
   }
+  const first = _salTalkRow(src, now);   // (dev1502)
+  if (first) {
+    const bare = h => String(h).replace(/<[^>]+>/g, '').replace(/&nbsp;|\s+/g, '');
+    const say = bare(ftext.replace(/<h4>References<\/h4>[\s\S]*$/, ''));
+    if (say.length > 60 && bare(first.ftext).includes(say)) return { row: first, note: '', already: true };
+    // Blank lines and a rule left at the end give way to the one new rule.
+    first.ftext = String(first.ftext).replace(/(?:\s|<hr\b[^>]*>|<(p|div)>(?:\s|<br>)*<\/\1>)+$/i, '') + '<hr>' + ftext;
+    first.DateModified = now;
+    save();
+    if (typeof render === 'function') render();
+    _salLateLinksSoon(first.UID, prep);
+    return { row: first, note: _salPasteNote(src, prep), joined: true };
+  }
   if (src.name) ftext += _salPasteSourceLine(src, now);
   const row = { UID: nextUID(), link: '', show: '1', DateAdded: now, DateModified: now, ltype: 0, ftext, tags: [] };
   if (src.name) row.VidAuthor = src.name;
@@ -9654,7 +9671,108 @@ async function _salAddPastedText(html, txt, given) {
   save();
   if (typeof buildSort === 'function') { sortCol = 'DateAdded'; sortDir = 'desc'; buildSort(); }
   if (typeof render === 'function') render();
+  _salLateLinksSoon(row.UID, prep);
   return { row, note: _salPasteNote(src, prep) + (row.tags.length ? ' \u00b7 tag ' + row.tags.join(', ') : '') };
+}
+
+// (dev1502) Which AI conversation an address belongs to, '' = none. A Perplexity thread
+// has its own address. Google AI Mode keeps the FIRST question in the address all through
+// a conversation (UID 3709 and 3712), so that question is the key.
+function _salTalkKey(url) {
+  let u;
+  try { u = new URL(String(url || '')); } catch (e) { return ''; }
+  const host = u.hostname.replace(/^www\./i, '').toLowerCase();
+  if (host === 'perplexity.ai') {
+    const m = /^\/search\/([^\/]+)/.exec(u.pathname);
+    return m ? 'p:' + m[1].toLowerCase() : '';
+  }
+  if (/^google\.[a-z.]{2,8}$/.test(host)) {
+    const q = (u.searchParams.get('q') || '').replace(/\s+/g, ' ').trim().toLowerCase();
+    return q ? 'g:' + q : '';
+  }
+  return '';
+}
+
+// The first row made from the same conversation, found by its "Pasted from" line. For
+// Google only within a day: the same question asked again later is a new conversation.
+function _salTalkRow(src, now) {
+  if (!src || !/^(?:Google AI|Perplexity)$/.test(src.name || '')) return null;
+  const key = _salTalkKey(src.url);
+  if (!key) return null;
+  const at = s => Date.parse(String(s || '').replace(' ', 'T') + 'Z');
+  for (const r of data) {
+    if (!r || !r.ftext || r.link || r.VidAuthor !== src.name) continue;
+    if (key[0] === 'g' && !(at(now) - at(r.DateAdded) < 24 * 3600 * 1000)) continue;
+    for (const m of String(r.ftext).matchAll(/Pasted from[\s\S]{0,60}?<a\b[^>]*?\bhref="([^"]+)"/g)) {
+      if (_salTalkKey(m[1].replace(/&amp;/g, '&')) === key) return r;
+    }
+  }
+  return null;
+}
+
+// (dev1502) Google's numbered source links -> the pages they lead to: Map(link -> page).
+// One request to the local proxy for the lot (POST /resolve); an older proxy is asked
+// link by link.
+async function _salLookUpGoto(tokens) {
+  const map = new Map();
+  const put = (g, u) => { if (/^https?:\/\//i.test(u || '')) map.set(g, String(u)); };
+  const ac = new AbortController();
+  const tm = setTimeout(() => ac.abort(), 30000);
+  try {
+    const r = await fetch('http://127.0.0.1:8081/resolve', { method: 'POST', credentials: 'omit', signal: ac.signal,
+      headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ urls: tokens }) });
+    const j = r.ok ? await r.json() : null;
+    if (j && j.ok && Array.isArray(j.found)) { tokens.forEach((g, i) => put(g, j.found[i])); return map; }
+  } catch (e) {
+  } finally { clearTimeout(tm); }
+  for (const g of tokens) {
+    try {
+      const a1 = new AbortController();
+      const t1 = setTimeout(() => a1.abort(), 6000);
+      const r = await fetch('http://127.0.0.1:8081/resolve?url=' + encodeURIComponent(g), { credentials: 'omit', signal: a1.signal });
+      clearTimeout(t1);
+      const j = r.ok ? await r.json() : null;
+      if (!j) break;               // no such road: do not ask for every link
+      if (j.ok) put(g, j.url);
+    } catch (e) { break; }
+  }
+  return map;
+}
+
+// Put found pages in place of Google's links in a finished text, its References lines too.
+function _salSwapGoto(ftext, map) {
+  const esc = s => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+  let out = String(ftext || '');
+  for (const [g, u] of map) {
+    const label = esc(_salRefLabel(u));
+    for (const form of new Set([g, esc(g)])) {
+      if (!out.includes(form)) continue;
+      out = out.split(form).join(esc(u));
+    }
+    out = out.split('href="' + esc(u) + '"').map((part, i) => i ? part.replace(/^([^>]*>\d+\. )google\.[a-z.]{2,8} \(source link, not looked up\)/, (m, a) => a + label) : part).join('href="' + esc(u) + '"');
+  }
+  return out;
+}
+
+// A link that did not answer at the paste is asked for once more a minute later; all of
+// the ones that failed so far did answer afterwards. Nothing happens when the row is
+// gone or the text editor is open.
+function _salLateLinksSoon(uid, prep) {
+  if (!prep || !(prep.links > prep.found) || typeof _salIsLocalHost !== 'function' || !_salIsLocalHost()) return;
+  setTimeout(async () => {
+    const row = () => data.find(r => r && String(r.UID) === String(uid));
+    const tokens = Array.from(new Set((String((row() || {}).ftext || '').match(/https:\/\/www\.google\.[a-z.]{2,8}\/goto\?url=[\w%-]+/g) || [])));
+    if (!tokens.length) return;
+    const map = await _salLookUpGoto(tokens);
+    const r = row();
+    if (!r || !map.size || window._cMode || document.getElementById('textEditorOverlay')) return;
+    const next = _salSwapGoto(r.ftext, map);
+    if (next === r.ftext) return;
+    r.ftext = next;
+    save();
+    if (typeof render === 'function') render();
+    toast('UID ' + uid + ': ' + map.size + ' more source link' + (map.size === 1 ? '' : 's') + ' looked up', 2500);
+  }, 60000);
 }
 
 // Append duplicate-link records to duplicateTries.txt in the project folder,
@@ -10932,26 +11050,7 @@ async function _salGooglePrep(html) {
   const tokens = Array.from(new Set(go.map(a => a.getAttribute('href'))));
   out.links = tokens.length;
   if (!tokens.length || typeof _salIsLocalHost !== 'function' || !_salIsLocalHost()) return out;
-  const map = new Map();
-  const ask = async (g) => {
-    try {
-      const ac = new AbortController();
-      const tm = setTimeout(() => ac.abort(), 12000);
-      const r = await fetch('http://127.0.0.1:8081/resolve?url=' + encodeURIComponent(g), { credentials: 'omit', signal: ac.signal });
-      clearTimeout(tm);
-      if (!r.ok) return;
-      const j = await r.json();
-      if (j && j.ok && /^https?:\/\//i.test(j.url || '')) map.set(g, String(j.url));
-    } catch (e) {}
-  };
-  await Promise.all(tokens.map(ask));
-  // (dev1501) Those that did not answer are asked once more, a moment later (UID 3709
-  // kept Google's own links; the same links answered an hour afterwards).
-  const left = tokens.filter(g => !map.has(g));
-  if (left.length) {
-    await new Promise(r => setTimeout(r, 1500));
-    await Promise.all(left.map(ask));
-  }
+  const map = await _salLookUpGoto(tokens);   // (dev1502)
   out.found = map.size;
   if (map.size) {
     go.forEach(a => { const u = map.get(a.getAttribute('href')); if (u) a.setAttribute('href', u); });
@@ -11091,11 +11190,7 @@ function _salNumberBracketCites(doc, body) {
   head.textContent = 'References';
   body.appendChild(head);
   for (const [href, n] of num) {
-    let label = href.replace(/^https?:\/\/(www\.)?/i, '').replace(/\/$/, '');
-    // (dev1390) A Google source link the proxy could not look up keeps its address.
-    if (/^google\.[a-z.]{2,8}\/goto\?/i.test(label)) label = 'google.com (source link, not looked up)';
-    try { label = decodeURI(label); } catch (e) {}
-    if (label.length > 90) label = label.slice(0, 87) + '...';
+    const label = _salRefLabel(href);
     const p = doc.createElement('p');
     const a = doc.createElement('a');
     a.setAttribute('href', href);
@@ -11105,6 +11200,16 @@ function _salNumberBracketCites(doc, body) {
     p.appendChild(a);
     body.appendChild(p);
   }
+}
+
+// The words of a References line: the address without its https://www.
+function _salRefLabel(href) {
+  let label = String(href).replace(/^https?:\/\/(www\.)?/i, '').replace(/\/$/, '');
+  // (dev1390) A Google source link the proxy could not look up keeps its address.
+  if (/^google\.[a-z.]{2,8}\/goto\?/i.test(label)) label = 'google.com (source link, not looked up)';
+  try { label = decodeURI(label); } catch (e) {}
+  if (label.length > 90) label = label.slice(0, 87) + '...';
+  return label;
 }
 
 // (dev1168) AI-written text often carries formatting tags AS TEXT — "(<em>Polybius
