@@ -1049,7 +1049,10 @@ window._salTurnGate = function (v, turnS, go) {
        .click(). -->
   <div id="housekeepingWrap" style="position:relative;display:inline-flex;flex-shrink:0;">
     <button class="tbtn" id="housekeepingBtn" style="border-color:#bcf;color:#bcf;background:rgba(40,40,90,0.4);" title="Housekeeping: bulk-fix utilities for the table">🧹 Housekeeping ▾</button>
-    <div id="housekeepingMenu" style="display:none;position:absolute;top:100%;left:0;z-index:9999;background:#1a1420;border:1px solid #bcf;border-radius:6px;box-shadow:0 4px 16px rgba(0,0,0,0.8);min-width:260px;font-family:monospace;overflow:hidden;margin-top:3px;">
+    <!-- (dev1495) 780px wide (was 260), so each line fits on one row and the
+         whole list shows without scrolling. housekeepingMenuOpen() in core.js
+         keeps it inside the window. -->
+    <div id="housekeepingMenu" style="display:none;position:absolute;top:100%;left:0;z-index:9999;background:#1a1420;border:1px solid #bcf;border-radius:6px;box-shadow:0 4px 16px rgba(0,0,0,0.8);width:780px;max-width:calc(100vw - 16px);box-sizing:border-box;font-family:monospace;overflow-x:hidden;overflow-y:auto;margin-top:3px;">
       <div class="hkitem" data-act="fillps" style="padding:8px 14px;color:#ccc;cursor:pointer;border-bottom:1px solid #333;">⬍⬌ Fill Mode — orientation (L/P/S)</div>
       <div class="hkitem" data-act="fillmpix" style="padding:8px 14px;color:#ccc;cursor:pointer;border-bottom:1px solid #333;">📐 Fill Mpix — image megapixels</div>
       <div class="hkitem" data-act="fixvrange" style="padding:8px 14px;color:#ccc;cursor:pointer;border-bottom:1px solid #333;">Fix vRange — sort segments</div>
@@ -1478,7 +1481,7 @@ window._salTurnGate = function (v, turnS, go) {
        • the ?v= cache-buster on every script tag below
        • the bottom-right ver-badge text (boot.js refreshes it on load) -->
 <script>
-  window.HELP_VERSION_STR = 'dev1494';
+  window.HELP_VERSION_STR = 'dev1495';
   (function() {
     var v = window.HELP_VERSION_STR.replace(/^(dev|user)/, '');
     // (dev0702) helpfloat.js MUST stay first: it registers the window-capture

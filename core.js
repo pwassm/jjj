@@ -6259,6 +6259,20 @@ function housekeepingMenuOpen() {
       : 'Need Source — none, all rows have one';
   }
   menu.style.display = (menu.style.display === 'none' ? 'block' : 'none');
+  // (dev1495) The menu is three times as wide (index.html), so each line fits on
+  // one row. Keep it inside the window: slide it left when it would pass the
+  // right edge, and close up the rows when the window is too low for the list.
+  if (menu.style.display !== 'none') {
+    const items = menu.querySelectorAll('.hkitem');
+    const setPad = p => items.forEach(el => { el.style.paddingTop = el.style.paddingBottom = p + 'px'; });
+    menu.style.left = '0px'; menu.style.maxHeight = ''; setPad(8);
+    const r = menu.getBoundingClientRect();
+    const over = r.right - (window.innerWidth - 8);
+    if (over > 0) menu.style.left = -Math.max(0, Math.min(over, r.left - 8)) + 'px';
+    const room = window.innerHeight - r.top - 8;
+    for (let p = 7; p >= 2 && menu.getBoundingClientRect().height > room; p--) setPad(p);
+    menu.style.maxHeight = Math.max(120, room) + 'px';
+  }
 }
 function housekeepingMenuClose() {
   const menu = document.getElementById('housekeepingMenu');
