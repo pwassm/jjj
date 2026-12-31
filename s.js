@@ -711,6 +711,8 @@
           window.mountInstagramEmbed(host, link);
         else if (window.isTibLink && window.isTibLink(link) && window.mountTibEmbed)
           window.mountTibEmbed(host, link);   // (dev1192)
+        else if (window.is3dLink && window.is3dLink(link) && window.mount3dEmbed)
+          window.mount3dEmbed(host, link);    // (dev1504)
       }, 60);
       return;
     }

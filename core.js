@@ -876,7 +876,8 @@ function isVideoRow(row) {
   // (dev1192) A TIB AV-Portal media page plays in the portal's own player iframe
   // (video.js mountTibEmbed); its HLS stream is signed and expires, so no file link.
   const isTib = link && window.isTibLink && window.isTibLink(link);
-  if (isYT || isVimeo || isIG || isTT || isPin || isTib) return true;
+  const is3d = link && window.is3dLink && window.is3dLink(link);   // (dev1504) a 3D model in its player frame
+  if (isYT || isVimeo || isIG || isTT || isPin || isTib || is3d) return true;
   // Direct video file (extension) OR extensionless provider stream (Macaulay
   // Library /mp4/ asset) — window.isDirectVideoLink owns both; keep the inline
   // extension test as a fallback in case video.js hasn't defined it yet.
@@ -3031,6 +3032,8 @@ function _rpvFillHost(host, row) {
         window.mountPinterestEmbed(host, row.link);   // (dev0693) HLS-only / unresolved pin
       } else if (window.isTibLink && window.isTibLink(row.link) && window.mountTibEmbed) {
         window.mountTibEmbed(host, row.link);         // (dev1192) TIB AV-Portal player
+      } else if (window.is3dLink && window.is3dLink(row.link) && window.mount3dEmbed) {
+        window.mount3dEmbed(host, row.link);          // (dev1504) 3D model
       }
     }, 60);
   } else if (row.link && !isImgLink && hasFtextImgs) {
@@ -4893,6 +4896,21 @@ function showCtx(x, y, target) {
               () => tibRefreshRows(_tibSet));
         addCS(menu);
       }
+      // (dev1504) 3D models: fill info, or turn a model's still picture into the model.
+      // A local helper adds its own items when it is loaded.
+      if (!(typeof _isUserMode === 'function' && _isUserMode()) && data[di]) {
+        const _m3 = r => !!(r && window.is3dLink && window.is3dLink(r.link));
+        if (_m3(data[di])) {
+          const _m3Chk = [...checkedRows].filter(i => _m3(data[i]));
+          const _m3Set = _m3Chk.includes(di) && _m3Chk.length > 1 ? _m3Chk : [di];
+          if (typeof window._salRowMenu3d === 'function') window._salRowMenu3d(menu, _m3Set);
+          addCI(menu, '3D model: fill info' + (_m3Set.length > 1 ? ' — ' + _m3Set.length + ' checked rows' : ' for this row'),
+                () => _fetch3dForNewRows(_m3Set.map(i => data[i])));
+          addCS(menu);
+        } else if (window.get3dThumbId && window.get3dThumbId(data[di].link)) {
+          addCI(menu, '3D model: show it instead of this picture', () => m3dUseModel(di)); addCS(menu);
+        }
+      }
       // (dev1252) Flickr: fill this row (or the checked Flickr rows) again from Flickr:
       // best-size link, empty title / author / date, and the facts (tags, album, place,
       // licence) under the ftext divider when the ftext is empty or still the plain
@@ -6647,7 +6665,7 @@ const WM_MY_TAG = 'myvideo';
 function _wmIsMine(key, linkpage) {
   const lp = String(linkpage || '').trim();
   if (lp && lp !== 'noLinkpageYet') return false;
-  if (/^flashimages\//i.test(String(key || ''))) return false;
+  if (/^(flashimages|models3d)\//i.test(String(key || ''))) return false;   // (dev1504) models3d = other people's 3D models
   return true;
 }
 
@@ -9283,6 +9301,7 @@ function _looksLikeMediaUrl(s) {
   if (/youtu\.be|youtube\.com|vimeo\.com/i.test(t)) return true;
   if (window.isMacaulayVideoLink && window.isMacaulayVideoLink(t)) return true;
   if (window.isTibLink && window.isTibLink(t)) return true;   // (dev1192) av.tib.eu/media/<id>
+  if ((window.is3dLink && window.is3dLink(t)) || (window.isSketchfabShort && window.isSketchfabShort(t))) return true;   // (dev1504)
   // (dev0693) A pin URL has no extension but always points at media — without this
   // a clipboard of pure pin links failed Rule 1's "all-links, no text" test.
   if (window.isPinterestLink && window.isPinterestLink(t)) return true;
@@ -9317,6 +9336,8 @@ function _classifyUrl(s) {
   // (dev1192) TIB AV-Portal media / player page or its 10.5446 DOI: a video page with
   // no extension, which would otherwise import as an ltype='w' article.
   if (window.isTibLink && window.isTibLink(t)) return 'video';
+  // (dev1504) A 3D model's page: shown in a player frame, never read as an article.
+  if ((window.is3dLink && window.is3dLink(t)) || (window.isSketchfabShort && window.isSketchfabShort(t))) return 'video';
   // (dev0693) A pin can be either photo or video and only /pinterest/resolve knows
   // which, so this is the placeholder answer, not the verdict: 'video' matches what
   // isVideoRow says about an unresolved pin, and the resolver rewrites the row to
@@ -9355,6 +9376,7 @@ function _normalizeLink(link) {
   // (dev1192) TIB AV-Portal: media page, player page and DOI all name one video by
   // one number; store the media page so every spelling dedups to one row.
   if (window.getTibId && window.tibMediaUrl && window.getTibId(link)) return window.tibMediaUrl(link);
+  if (window.isSketchfabLink && window.isSketchfabLink(link)) return window.sketchfabPageUrl(link);   // (dev1504)
   if (/youtu\.be|youtube\.com/i.test(link)) {
     const ytId = _extractYTVideoId(link)
       || (window.getYouTubeId && window.getYouTubeId(link));
@@ -11651,6 +11673,7 @@ async function _importBareLinks(lines, opts) {
   // already-imported pin would sail past the dup check and add a second row.
   const pinIdToDi = new Map();
   const tibIdToDi = new Map();   // (dev1192) TIB AV-Portal id, from link or linkpage
+  const m3dIdToDi = new Map();   // (dev1504) 3D model id, from a Sketchfab link or an own copy
   data.forEach((r, di) => {
     if (r && r.link) {
       linkToDi.set(String(r.link).trim(), di);
@@ -11665,6 +11688,8 @@ async function _importBareLinks(lines, opts) {
       if (ppid) pinIdToDi.set(ppid, di);
       const tbid = window.getTibId && (window.getTibId(r.link) || window.getTibId(r.linkpage));
       if (tbid) tibIdToDi.set(tbid, di);
+      const mdid = window.get3dId && window.get3dId(r.link);
+      if (mdid) m3dIdToDi.set(mdid, di);
     }
   });
 
@@ -11743,6 +11768,13 @@ async function _importBareLinks(lines, opts) {
       if (opts.ba) row.BA = '1';
       return row;
     }
+    // (dev1504) 3D model -> a row its player frame shows. _fetch3dForNewRows (below)
+    // fills title / author / date / licence / description from Sketchfab's open API.
+    if ((window.is3dLink && window.is3dLink(link)) || (window.isSketchfabShort && window.isSketchfabShort(link))) {
+      row.ltype = 'v';
+      row.Mute = '0';
+      return row;
+    }
     const cls = _classifyUrl(link);
     if (cls === 'video') {
       row.Mute = '0';
@@ -11797,7 +11829,9 @@ async function _importBareLinks(lines, opts) {
     const ppid = window.getPinterestId ? window.getPinterestId(link) : null;
     const ipid = _inatPhotoId(link);
     const tbid = window.getTibId ? window.getTibId(link) : null;   // (dev1192)
-    const dupDi = (tbid && tibIdToDi.has(tbid)) ? tibIdToDi.get(tbid)
+    const mdid = window.get3dId ? window.get3dId(link) : null;     // (dev1504)
+    const dupDi = (mdid && m3dIdToDi.has(mdid)) ? m3dIdToDi.get(mdid)
+                : (tbid && tibIdToDi.has(tbid)) ? tibIdToDi.get(tbid)
                 : (ipid && inatIdToDi.has(ipid)) ? inatIdToDi.get(ipid)
                 : linkToDi.has(link) ? linkToDi.get(link)
                 : (yid && ytIdToDi.has(yid) ? ytIdToDi.get(yid)
@@ -11822,6 +11856,7 @@ async function _importBareLinks(lines, opts) {
     if (ipid) inatIdToDi.set(ipid, data.length - 1);
     if (ppid) pinIdToDi.set(ppid, data.length - 1);
     if (tbid) tibIdToDi.set(tbid, data.length - 1);
+    if (mdid) m3dIdToDi.set(mdid, data.length - 1);
     added++;
   }
 
@@ -11901,6 +11936,9 @@ async function _importBareLinks(lines, opts) {
   // (dev1192) TIB AV-Portal rows: TIB's open API fills the lot (no proxy needed).
   const tibRows = newRows.filter(r => r && r.link && window.isTibLink && window.isTibLink(r.link));
   if (tibRows.length) _fetchTibForNewRows(tibRows);
+  // (dev1504) 3D models: Sketchfab's open API, straight from the browser.
+  const m3dRows = newRows.filter(r => r && r.link && ((window.is3dLink && window.is3dLink(r.link)) || (window.isSketchfabShort && window.isSketchfabShort(r.link))));
+  if (m3dRows.length) _fetch3dForNewRows(m3dRows);
   // (dev0425) Route yt-dlp-supported providers (IG/YouTube/Vimeo/TikTok) through
   // the proxy yt-dlp bridge for caption (ftext) + @author; the rest still use the
   // r.jina.ai reader path. (Instagram now login-walls jina, so yt-dlp owns it.)
@@ -11925,11 +11963,12 @@ async function _importBareLinks(lines, opts) {
   const rdNote   = redditRows.length ? '\n   ' + redditRows.length + ' Reddit post(s): resolving direct MP4 + metadata...' : '';
   const nytNote  = nytRows.length ? '\n   ' + nytRows.length + ' NYT video(s): resolving direct MP4 + title...' : '';
   const tibNote  = tibRows.length ? '\n   ' + tibRows.length + ' TIB AV-Portal video(s): fetching title, author, licence...' : '';
+  const m3dNote  = m3dRows.length ? '\n   ' + m3dRows.length + ' 3D model(s): fetching title, author, licence...' : '';
   const webNote  = webRows.length ? '\n   ' + webRows.length + ' web URL(s) — fetching text…' : '';
   const metaNote = newRows.some(r => (!r.ltype || /^(yt|vimeo|i|v|a)$/.test(String(r.ltype))) && !_flickrPhotoId(r.link)) ? '\n   fetching metadata…' : '';
   toast(
     '✓ Added ' + added + ' bare link' + (added === 1 ? '' : 's')
-    + dupNote + dupAddedNote + pasteDupNote + ytNote + flickrNote + pinNote + rdNote + nytNote + tibNote + webNote + metaNote,
+    + dupNote + dupAddedNote + pasteDupNote + ytNote + flickrNote + pinNote + rdNote + nytNote + tibNote + m3dNote + webNote + metaNote,
     3500
   );
   return { added: added, newRows: newRows, webText: webText };
@@ -12122,6 +12161,59 @@ async function _importTibList(url) {
   if (ids.length > 1 && !confirm('TIB AV-Portal ' + name + ': ' + ids.length + ' video' + (ids.length === 1 ? '' : 's') + capNote
       + '.\n\nAdd them to ml.json (BA=1)? Videos already there are offered to you as duplicates.')) return;
   return _importBareLinks(ids.map(id => 'https://av.tib.eu/media/' + id), { ba: true });
+}
+
+// (dev1504) -- 3D models: fill a row from Sketchfab's open API ------------------------
+// api.sketchfab.com/v3/models/<id> answers any origin and needs no key. EMPTY fields
+// only, except link / ltype. attribution = author, licence, source: V shows it on the
+// button under the model, because CC BY asks for the credit wherever the model is.
+function _m3dApply(row, j) {
+  let ch = false;
+  const set = (k, v) => { v = String(v || '').trim(); if (v && !String(row[k] == null ? '' : row[k]).trim()) { row[k] = v; ch = true; } };
+  if (window.isSketchfabLink(row.link) && window.isSketchfabLink(j.viewerUrl) && row.link !== j.viewerUrl) { row.link = j.viewerUrl; ch = true; }
+  if (row.ltype !== 'v') { row.ltype = 'v'; ch = true; }
+  if (!row.Mute) { row.Mute = '0'; ch = true; }
+  const author = String((j.user && (j.user.displayName || j.user.username)) || '').trim();
+  set('VidTitle', j.name);
+  set('VidAuthor', author);
+  set('VidDate', String(j.publishedAt || '').slice(0, 10));
+  set('attribution', [author, String((j.license && j.license.label) || '').trim(), 'Sketchfab'].filter(Boolean).join(', '));
+  // The description is Markdown: keep the words, drop the marks.
+  const words = String(j.description || '').replace(/!\[[^\]]*\]\([^)]*\)/g, '').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
+    .replace(/(\*\*|__|\*)(\S(?:.*?\S)?)\1/g, '$2').trim();
+  if (words) set('ftext', words.split(/\n\s*\n/).map(p => '<p>' + p.trim().replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n/g, '<br>') + '</p>').join(''));
+  set((typeof getModeCol === 'function') ? getModeCol() : 'Mode', 'L');
+  if (ch) row.DateModified = isoNow();
+  return ch;
+}
+async function _fetch3dForNewRows(rows) {
+  let done = 0; const failed = [];
+  for (const row of rows || []) {
+    try {
+      if (window.isSketchfabShort(row.link)) {      // no id in a short link; a local helper follows it
+        const full = window._m3dLongLink ? await window._m3dLongLink(row.link) : '';
+        if (!window.isSketchfabLink(full)) throw new Error('short link not followed, paste the page address: ' + row.link);
+        row.link = window.sketchfabPageUrl(full);
+        done++;
+      }
+      const r = await fetchWithTimeout('https://api.sketchfab.com/v3/models/' + window.get3dId(row.link), 20000);
+      if (!r) throw new Error('no answer from Sketchfab');
+      if (!r.ok) throw new Error(r.status === 404 ? 'no such model' : 'Sketchfab HTTP ' + r.status);
+      if (_m3dApply(row, await r.json())) done++;
+    } catch (e) { failed.push(e.message); }
+  }
+  if (done) _tibSaveSoon();
+  if (failed.length) toast('\u26a0 3D model: ' + failed.slice(0, 3).join('; '), 7000);
+}
+// T's row menu: a row holding a model's still PICTURE becomes the model itself.
+function m3dUseModel(di) {
+  const row = data[di], id = row && window.get3dThumbId(row.link);
+  if (!id) return;
+  row.link = 'https://sketchfab.com/models/' + id;
+  row.VidRange = ''; row.MPix = '';
+  _fetch3dForNewRows([row]);
+  row.ltype = 'v'; row.DateModified = isoNow();
+  save(); render();
 }
 
 async function _fetchFlickrForNewRows(rows) {

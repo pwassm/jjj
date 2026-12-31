@@ -524,7 +524,8 @@ function _gridIsEmbedCell(cellEl) {
   return !!((window.isInstagramLink && window.isInstagramLink(row.link))
     || (window.isTikTokLink && window.isTikTokLink(row.link))
     || (window.isPinterestLink && window.isPinterestLink(row.link))   // (dev0693)
-    || (window.isTibLink && window.isTibLink(row.link)));             // (dev1192)
+    || (window.isTibLink && window.isTibLink(row.link))               // (dev1192)
+    || (window.is3dLink && window.is3dLink(row.link)));               // (dev1504)
 }
 
 function _gridEmbedDisarm() {
@@ -572,9 +573,10 @@ function _gridEmbedArm(cellEl) {
   const isTT  = !!(window.isTikTokLink && window.isTikTokLink(link));
   const isPin = !!(window.isPinterestLink && window.isPinterestLink(link));   // (dev0693)
   const isTib = !!(window.isTibLink && window.isTibLink(link));               // (dev1192)
+  const is3d  = !!(window.is3dLink && window.is3dLink(link));                 // (dev1504)
   const badge = document.createElement('div');
   badge.className = 'grid-embed-armed';
-  badge.textContent = '▶ play';
+  badge.textContent = is3d ? '3D' : '▶ play';
   badge.style.cssText = 'position:absolute;left:4px;top:4px;z-index:101;pointer-events:none;'
     + 'font:bold 9px monospace;color:#fff;padding:2px 5px;border-radius:3px;'
     + 'background:' + (isTT
@@ -583,6 +585,8 @@ function _gridEmbedArm(cellEl) {
         ? 'linear-gradient(135deg,#e60023 0%,#bd081c 100%)'
         : isTib
         ? 'linear-gradient(135deg,#a2195b 0%,#5a0f33 100%)'
+        : is3d
+        ? 'linear-gradient(135deg,#1caad9 0%,#0b4a63 100%)'
         : 'linear-gradient(135deg,#833ab4 0%,#fd1d1d 50%,#fcb045 100%)') + ';'
     + 'text-shadow:0 1px 2px rgba(0,0,0,0.4);';
   cellEl.appendChild(badge);
@@ -709,6 +713,7 @@ function _gridEmbedReload(cellEl) {
 function _gridEmbedPrimeLater(cellEl, waitMs) {
   clearTimeout(cellEl._primeTmr);
   const link = (cellEl._rowData && cellEl._rowData.link) || '';
+  if (window.is3dLink && window.is3dLink(link)) return;   // (dev1504) a model has no end: keep it as turned
   const dwell = (typeof window.igClipDwellMs === 'function') ? window.igClipDwellMs(link) : 41200;
   const wait = (typeof waitMs === 'number') ? waitMs : dwell;
   cellEl._primeTmr = setTimeout(() => {
@@ -3284,6 +3289,10 @@ function _gridMountVideo(vidHost, row, segs, muted) {
     // (dev1192) TIB AV-Portal player — cross-origin like TikTok, same arming tag.
     window.mountTibEmbed(vidHost, row.link);
     vidHost.classList.add('grid-embed-wrap');
+  } else if (window.is3dLink && window.is3dLink(row.link) && window.mount3dEmbed) {
+    // (dev1504) 3D model: a click arms the cell, the next click starts the model.
+    window.mount3dEmbed(vidHost, row.link);
+    vidHost.classList.add('grid-embed-wrap');
   }
 }
 
@@ -5681,7 +5690,8 @@ function gridShowUserContextMenu(x, y, cellStr, row) {
     && ((window.isInstagramLink && window.isInstagramLink(row.link))
      || (window.isTikTokLink && window.isTikTokLink(row.link))
      || (window.isPinterestLink && window.isPinterestLink(row.link))   // (dev0693)
-     || (window.isTibLink && window.isTibLink(row.link))));            // (dev1192)
+     || (window.isTibLink && window.isTibLink(row.link))               // (dev1192)
+     || (window.is3dLink && window.is3dLink(row.link))));              // (dev1504)
   const doNewEmbed = () => {
     gridHideContextMenu();
     const c = document.querySelector('#gridOverlay [data-cell="' + cellStr + '"]');
@@ -5856,7 +5866,8 @@ function gridShowContextMenu(x, y, cellStr, row) {
     && ((window.isInstagramLink && window.isInstagramLink(row.link))
      || (window.isTikTokLink && window.isTikTokLink(row.link))
      || (window.isPinterestLink && window.isPinterestLink(row.link))   // (dev0693)
-     || (window.isTibLink && window.isTibLink(row.link))));            // (dev1192)
+     || (window.isTibLink && window.isTibLink(row.link))               // (dev1192)
+     || (window.is3dLink && window.is3dLink(row.link))));              // (dev1504)
   let newEmbedBtn = null;
   if (isEmbedRow) {
     newEmbedBtn = document.createElement('div');
@@ -12745,6 +12756,7 @@ function gridWriteToT() {
     else if (/vimeo\.com/i.test(link)) w = 'Vimeo video';
     else if (window.isInstagramLink && window.isInstagramLink(link)) w = 'Instagram video';
     else if (window.isTikTokLink && window.isTikTokLink(link)) w = 'TikTok video';
+    else if (window.is3dLink && window.is3dLink(link)) w = '3D model';   // (dev1504)
     return w + (r.vidLength ? ' ' + r.vidLength : '');
   }
   function recDesc(r) {

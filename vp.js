@@ -1913,6 +1913,8 @@ function gridOpenFullscreen(row, contained) {
         vpMountPinterest(host, row.link);
       } else if (window.isTibLink && window.isTibLink(row.link)) {
         vpMountTib(host, row.link);   // (dev1192) TIB AV-Portal player
+      } else if (window.is3dLink && window.is3dLink(row.link)) {
+        vpMount3d(host, row.link, row);   // (dev1504) 3D model
       }
     }, 50);
     
@@ -18083,6 +18085,53 @@ function vpMountTib(host, link) {
 
   if (typeof _vpState === 'object' && _vpState) {
     _vpState.player = { isTib: true,
+      pauseVideo: function(){}, playVideo: function(){},
+      destroy: function(){ try { iframe.src = 'about:blank'; } catch(e) {} } };
+    _vpState.isYT = false;
+  }
+}
+
+// (dev1504) 3D model mount: Sketchfab's player, or this site's viewer for an own copy
+// (video.js is3dLink). It fills the picture area, since a model has no shape of its
+// own. The 44px swipe lane sits BESIDE the frame instead of on it: both players keep
+// buttons in that corner. The dead seek bar becomes the credit, a link to the source.
+function vpMount3d(host, link, row) {
+  host.innerHTML = '';
+  var iframe = window.make3dFrame ? window.make3dFrame(link, true) : null;
+  if (!iframe) return;
+  var wrap = document.createElement('div');
+  wrap.style.cssText = 'position:absolute;inset:0;background:#1b1d20;touch-action:none;';
+  var box = document.createElement('div');
+  box.style.cssText = 'position:absolute;left:0;top:0;bottom:0;right:44px;overflow:hidden;';
+  box.appendChild(iframe);
+  wrap.appendChild(box);
+  host.appendChild(wrap);
+  _vpWireEmbedGestures(wrap, wrap, 'vp-3d-swipe-strip');
+
+  var toolbar = document.getElementById('vp-toolbar');
+  if (toolbar && toolbar.firstElementChild) {
+    var tlRow = toolbar.firstElementChild;
+    tlRow.style.display = 'none';
+    var openBtn = document.createElement('button');
+    openBtn.id = 'vp-3d-open';
+    var credit = String((row && row.attribution) || (row && row.VidAuthor) || '').trim();
+    openBtn.textContent = '↗ ' + (credit ? '3D model: ' + credit : 'Open on Sketchfab');
+    openBtn.title = 'Open the model\'s page on Sketchfab';
+    openBtn.style.cssText = 'display:block;width:100%;height:24px;margin:0 0 4px 0;padding:0 8px;'
+      + 'background:linear-gradient(135deg,#1caad9 0%,#0b4a63 100%);'
+      + 'color:#fff;border:0;border-radius:4px;font-family:monospace;font-weight:bold;'
+      + 'font-size:12px;letter-spacing:0.04em;cursor:pointer;'
+      + 'white-space:nowrap;overflow:hidden;text-overflow:ellipsis;'
+      + 'text-shadow:0 1px 2px rgba(0,0,0,0.6);';
+    openBtn.addEventListener('click', function(e) {
+      e.stopPropagation();
+      window.open(window.sketchfabPageUrl(link), '_blank', 'noopener');
+    });
+    toolbar.insertBefore(openBtn, tlRow);
+  }
+
+  if (typeof _vpState === 'object' && _vpState) {
+    _vpState.player = { is3d: true,
       pauseVideo: function(){}, playVideo: function(){},
       destroy: function(){ try { iframe.src = 'about:blank'; } catch(e) {} } };
     _vpState.isYT = false;

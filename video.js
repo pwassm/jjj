@@ -507,6 +507,92 @@ window.mountTibEmbed = function(hostEl, url) {
   };
 };
 
+// ── 3D models (dev1504) ───────────────────────────────────────────────────
+// Two kinds of link show a model the visitor can turn, zoom and move:
+//   sketchfab.com/3d-models/<name>-<id>, /models/<id>[/embed]   Sketchfab's own player
+//   media.sealifeandmore.com/models3d/<name>-<id>.glb           this site's own copy
+// The id is Sketchfab's 32 hex digits in both, so an own copy still knows its
+// source page (credit, duplicates). Both are view-only frames like TikTok / TIB: no
+// seek, so E, segments and steps do not apply. The picture address
+// media.sketchfab.com/models/<id>/thumbnails/… is a PICTURE, not a model link.
+// Checked 2026-12-31: /models/<id>/embed sends no X-Frame-Options and no CSP.
+// The own copies play in models3d/view.html, on the same host as the files: that
+// host sends no Access-Control-Allow-Origin, so a page here could not read them.
+var _M3D_ORIGIN  = 'https://media.sealifeandmore.com';
+var _SKFB_RE     = /^(?:https?:)?\/\/(?:www\.)?sketchfab\.com\/(?:3d-models|models)\/(?:[^\/?#]*-)?([0-9a-f]{32})(?:[\/?#]|$)/i;
+var _M3D_OWN_RE  = /^https:\/\/media\.sealifeandmore\.com\/models3d\/([a-z0-9-]*?([0-9a-f]{32}))\.glb(?:[?#]|$)/i;
+var _SKFB_THUMB_RE = /^https?:\/\/media\.sketchfab\.com\/models\/([0-9a-f]{32})\//i;
+window.isSketchfabLink = function(url) { return _SKFB_RE.test(String(url || '').trim()); };
+window.isOwn3dLink     = function(url) { return _M3D_OWN_RE.test(String(url || '').trim()); };
+window.is3dLink        = function(url) { return window.isSketchfabLink(url) || window.isOwn3dLink(url); };
+// skfb.ly/<code> is Sketchfab's short link. It carries no id; the import looks it up.
+window.isSketchfabShort = function(url) { return /^https?:\/\/skfb\.ly\/[A-Za-z0-9]+\/?$/i.test(String(url || '').trim()); };
+window.get3dId = function(url) {
+  var s = String(url || '').trim(), m = s.match(_SKFB_RE);
+  if (m) return m[1].toLowerCase();
+  m = s.match(_M3D_OWN_RE);
+  return m ? m[2].toLowerCase() : null;
+};
+window.get3dThumbId = function(url) {
+  var m = String(url || '').trim().match(_SKFB_THUMB_RE);
+  return m ? m[1].toLowerCase() : null;
+};
+// The model's page on Sketchfab: the credit link, and what a pasted link is stored as.
+window.sketchfabPageUrl = function(url) {
+  var id = window.get3dId(url);
+  if (!id) return '';
+  var m = String(url || '').match(/sketchfab\.com\/3d-models\/([^\/?#]+)/i);
+  return m ? 'https://sketchfab.com/3d-models/' + m[1] : 'https://sketchfab.com/models/' + id;
+};
+// auto: start at once (V, one model on screen). A grid cell waits for a click, since
+// nine models starting together is more than a phone can draw.
+window.model3dEmbedUrl = function(url, auto) {
+  var s = String(url || '').trim(), m = s.match(_M3D_OWN_RE);
+  if (m) return _M3D_ORIGIN + '/models3d/view.html?m=' + m[1] + (auto ? '&auto=1' : '');
+  m = s.match(_SKFB_RE);
+  return m ? 'https://sketchfab.com/models/' + m[1].toLowerCase() + '/embed?dnt=1&ui_theme=dark' + (auto ? '&autostart=1' : '') : '';
+};
+window.make3dFrame = function(url, auto) {
+  var src = window.model3dEmbedUrl(url, auto);
+  if (!src) return null;
+  var iframe = document.createElement('iframe');
+  iframe.src = src;
+  iframe.title = '3D model';
+  iframe.setAttribute('frameborder', '0');
+  iframe.setAttribute('scrolling', 'no');
+  iframe.setAttribute('allow', 'autoplay; fullscreen; xr-spatial-tracking');
+  iframe.setAttribute('allowfullscreen', '');
+  iframe.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;border:0;background:#1b1d20;';
+  return iframe;
+};
+window.mount3dEmbed = function(hostEl, url) {
+  if (!hostEl) return;
+  var cellId = hostEl.id;
+  if (window.stopCellVideoLoop) window.stopCellVideoLoop(cellId);
+  hostEl.innerHTML = '';
+  var iframe = window.make3dFrame(url, false);
+  if (!iframe) return;
+  hostEl.appendChild(iframe);
+  window.seeLearnVideoPlayers[cellId] = {
+    is3d:       true,
+    destroy:    function() { try { iframe.src = 'about:blank'; iframe.remove(); } catch(e) {} },
+    pauseVideo: function() {},
+    playVideo:  function() {}
+  };
+};
+// Turning an own-copy model puts the keyboard inside its frame. The viewer page sends
+// Esc and plain letters back, so Esc still closes V and T still opens the table.
+window.addEventListener('message', function(e) {
+  if (e.origin !== _M3D_ORIGIN) return;
+  var k = e.data && e.data.sal3dKey;
+  if (typeof k !== 'string' || !/^(?:Escape|[a-z])$/.test(k)) return;
+  var f = document.activeElement;
+  if (!f || f.tagName !== 'IFRAME' || f.contentWindow !== e.source) return;
+  try { f.blur(); window.focus(); } catch (_) {}
+  document.body.dispatchEvent(new KeyboardEvent('keydown',
+    { key: k, code: k === 'Escape' ? 'Escape' : 'Key' + k.toUpperCase(), bubbles: true, cancelable: true }));
+});
+
 // ── Pinterest (official widget iframe, view-only — the FALLBACK path) ──────
 // (dev0693) Unlike IG/TikTok, a Pinterest pin is normally NOT embedded at all:
 // the W import runs it through proxy /pinterest/resolve, which hands back the
