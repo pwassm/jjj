@@ -5870,7 +5870,7 @@
     "label": "Pomacentridae",
     "kind": "taxon",
     "parents": [
-      "perciformes"
+      "ovalentaria-incertae-sedis"
     ],
     "aliases": [],
     "rank": "family",
@@ -11784,5 +11784,517 @@
       "Solitosepia liliana",
       "Sepia mestus"
     ]
+  },
+  {
+    "id": "thor-amboinensis",
+    "label": "Thor amboinensis",
+    "kind": "taxon",
+    "parents": [
+      "thor"
+    ],
+    "aliases": [],
+    "rank": "species",
+    "authority": "(De Man, 1888)",
+    "formerly": [
+      "Hippolyte amboinensis",
+      "Thor discosomatis"
+    ]
+  },
+  {
+    "id": "thoridae",
+    "label": "Thoridae",
+    "kind": "taxon",
+    "parents": [
+      "decapoda"
+    ],
+    "aliases": [],
+    "rank": "family"
+  },
+  {
+    "id": "thor",
+    "label": "Thor",
+    "kind": "taxon",
+    "parents": [
+      "thoridae"
+    ],
+    "aliases": [],
+    "rank": "genus"
+  },
+  {
+    "id": "lebbeus-mundus",
+    "label": "Lebbeus mundus",
+    "kind": "taxon",
+    "parents": [
+      "lebbeus"
+    ],
+    "aliases": [],
+    "rank": "species",
+    "authority": "Jensen, 2006"
+  },
+  {
+    "id": "lebbeus",
+    "label": "Lebbeus",
+    "kind": "taxon",
+    "parents": [
+      "thoridae"
+    ],
+    "aliases": [],
+    "rank": "genus"
+  },
+  {
+    "id": "rhynchocinetes-durbanensis",
+    "label": "Rhynchocinetes durbanensis",
+    "kind": "taxon",
+    "parents": [
+      "rhynchocinetes"
+    ],
+    "aliases": [],
+    "rank": "species",
+    "authority": "Gordon, 1936"
+  },
+  {
+    "id": "rhynchocinetidae",
+    "label": "Rhynchocinetidae",
+    "kind": "taxon",
+    "parents": [
+      "decapoda"
+    ],
+    "aliases": [],
+    "rank": "family"
+  },
+  {
+    "id": "rhynchocinetes",
+    "label": "Rhynchocinetes",
+    "kind": "taxon",
+    "parents": [
+      "rhynchocinetidae"
+    ],
+    "aliases": [],
+    "rank": "genus"
+  },
+  {
+    "id": "autoq",
+    "label": "Auto_q",
+    "kind": "topic",
+    "parents": [
+      "other"
+    ],
+    "aliases": []
+  },
+  {
+    "id": "amphiprion",
+    "label": "Amphiprion",
+    "kind": "taxon",
+    "parents": [
+      "pomacentridae"
+    ],
+    "aliases": [],
+    "rank": "genus",
+    "authority": "Bloch & Schneider, 1801",
+    "common": "anemonefishes",
+    "formerly": [
+      "Actinicola",
+      "Paramphiprion",
+      "Phalerebus",
+      "Premnas",
+      "Prochilus"
+    ]
+  },
+  {
+    "id": "ovalentaria-incertae-sedis",
+    "label": "Ovalentaria incertae sedis",
+    "kind": "taxon",
+    "parents": [
+      "teleostei"
+    ],
+    "aliases": [],
+    "rank": "order"
+  },
+  {
+    "id": "blennius",
+    "label": "Blennius",
+    "kind": "taxon",
+    "parents": [
+      "blenniidae"
+    ],
+    "aliases": [],
+    "rank": "genus",
+    "authority": "Linnaeus, 1758",
+    "formerly": [
+      "Adonis",
+      "Bennius"
+    ]
+  },
+  {
+    "id": "dactylopus-dactylopus",
+    "label": "Dactylopus dactylopus",
+    "kind": "taxon",
+    "parents": [
+      "dactylopus"
+    ],
+    "aliases": [],
+    "rank": "species",
+    "authority": "(Valenciennes, 1837)",
+    "formerly": [
+      "Callionymus dactylopus"
+    ]
+  },
+  {
+    "id": "callionymiformes",
+    "label": "Callionymiformes",
+    "kind": "taxon",
+    "parents": [
+      "teleostei"
+    ],
+    "aliases": [],
+    "rank": "order"
+  },
+  {
+    "id": "callionymidae",
+    "label": "Callionymidae",
+    "kind": "taxon",
+    "parents": [
+      "callionymiformes"
+    ],
+    "aliases": [],
+    "rank": "family"
+  },
+  {
+    "id": "dactylopus",
+    "label": "Dactylopus",
+    "kind": "taxon",
+    "parents": [
+      "callionymidae"
+    ],
+    "aliases": [],
+    "rank": "genus"
+  },
+  {
+    "id": "lysiosquilloides-mapia",
+    "label": "Lysiosquilloides mapia",
+    "kind": "taxon",
+    "parents": [
+      "lysiosquilloides"
+    ],
+    "aliases": [],
+    "rank": "species",
+    "authority": "Erdmann & Boyer, 2003"
+  },
+  {
+    "id": "lysiosquillidae",
+    "label": "Lysiosquillidae",
+    "kind": "taxon",
+    "parents": [
+      "stomatopoda"
+    ],
+    "aliases": [],
+    "rank": "family"
+  },
+  {
+    "id": "lysiosquilloides",
+    "label": "Lysiosquilloides",
+    "kind": "taxon",
+    "parents": [
+      "lysiosquillidae"
+    ],
+    "aliases": [],
+    "rank": "genus"
+  },
+  {
+    "id": "pterapogon-kauderni",
+    "label": "Pterapogon kauderni",
+    "kind": "taxon",
+    "parents": [
+      "pterapogon"
+    ],
+    "aliases": [],
+    "rank": "species",
+    "authority": "Koumans, 1933"
+  },
+  {
+    "id": "apogoniformes",
+    "label": "Apogoniformes",
+    "kind": "taxon",
+    "parents": [
+      "teleostei"
+    ],
+    "aliases": [],
+    "rank": "order"
+  },
+  {
+    "id": "apogonidae",
+    "label": "Apogonidae",
+    "kind": "taxon",
+    "parents": [
+      "apogoniformes"
+    ],
+    "aliases": [],
+    "rank": "family"
+  },
+  {
+    "id": "pterapogon",
+    "label": "Pterapogon",
+    "kind": "taxon",
+    "parents": [
+      "apogonidae"
+    ],
+    "aliases": [],
+    "rank": "genus"
+  },
+  {
+    "id": "amphioctopus-marginatus",
+    "label": "Amphioctopus marginatus",
+    "kind": "taxon",
+    "parents": [
+      "amphioctopus"
+    ],
+    "aliases": [],
+    "rank": "species",
+    "authority": "(Taki, 1964)",
+    "formerly": [
+      "Octopus marginatus",
+      "Octopus striolatus"
+    ]
+  },
+  {
+    "id": "amphioctopus",
+    "label": "Amphioctopus",
+    "kind": "taxon",
+    "parents": [
+      "octopodidae"
+    ],
+    "aliases": [],
+    "rank": "genus"
+  },
+  {
+    "id": "acanthaster-planci",
+    "label": "Acanthaster planci",
+    "kind": "taxon",
+    "parents": [
+      "acanthaster"
+    ],
+    "aliases": [],
+    "rank": "species",
+    "authority": "(Linnaeus, 1758)",
+    "common": "long-spined crown-of-thorns",
+    "formerly": [
+      "Acanthaster echinites",
+      "Acanthaster echinus",
+      "Acanthaster ellisi",
+      "Acanthaster pseudoplanci",
+      "Acanthaster solaris",
+      "Asterias echinites",
+      "Asterias echinus",
+      "Asterias planci",
+      "Asterias solaris",
+      "Echinaster ellisi",
+      "Echinaster solaris",
+      "Echinities solaris",
+      "Stellonia echinites"
+    ]
+  },
+  {
+    "id": "acanthasteridae",
+    "label": "Acanthasteridae",
+    "kind": "taxon",
+    "parents": [
+      "valvatida"
+    ],
+    "aliases": [],
+    "rank": "family"
+  },
+  {
+    "id": "acanthaster",
+    "label": "Acanthaster",
+    "kind": "taxon",
+    "parents": [
+      "acanthasteridae"
+    ],
+    "aliases": [],
+    "rank": "genus"
+  },
+  {
+    "id": "holocentridae",
+    "label": "Holocentridae",
+    "kind": "taxon",
+    "parents": [
+      "holocentriformes"
+    ],
+    "aliases": [],
+    "rank": "family",
+    "authority": "Bonaparte, 1833",
+    "common": "squirrelfishes and Soldierfishes"
+  },
+  {
+    "id": "holocentriformes",
+    "label": "Holocentriformes",
+    "kind": "taxon",
+    "parents": [
+      "teleostei"
+    ],
+    "aliases": [],
+    "rank": "order"
+  },
+  {
+    "id": "glaucus-atlanticus",
+    "label": "Glaucus atlanticus",
+    "kind": "taxon",
+    "parents": [
+      "glaucus"
+    ],
+    "aliases": [],
+    "rank": "species",
+    "authority": "Forster, 1777",
+    "formerly": [
+      "Doris radiata",
+      "Glaucus distichoicus",
+      "Glaucus flagellum",
+      "Glaucus hexapterigius",
+      "Glaucus lineatus",
+      "Glaucus longicirrhus",
+      "Glaucus radiatus"
+    ]
+  },
+  {
+    "id": "glaucidae",
+    "label": "Glaucidae",
+    "kind": "taxon",
+    "parents": [
+      "nudibranchs"
+    ],
+    "aliases": [],
+    "rank": "family"
+  },
+  {
+    "id": "glaucus",
+    "label": "Glaucus",
+    "kind": "taxon",
+    "parents": [
+      "glaucidae"
+    ],
+    "aliases": [],
+    "rank": "genus"
+  },
+  {
+    "id": "zenopontonia-rex",
+    "label": "Zenopontonia rex",
+    "kind": "taxon",
+    "parents": [
+      "zenopontonia"
+    ],
+    "aliases": [],
+    "rank": "species",
+    "formerly": [
+      "Periclimenes imperator",
+      "Periclimenes rex"
+    ],
+    "authority": "(Kemp, 1922)"
+  },
+  {
+    "id": "zenopontonia",
+    "label": "Zenopontonia",
+    "kind": "taxon",
+    "parents": [
+      "palaemonidae"
+    ],
+    "aliases": [],
+    "rank": "genus"
+  },
+  {
+    "id": "testudines",
+    "label": "Testudines",
+    "kind": "taxon",
+    "parents": [
+      "chordata"
+    ],
+    "aliases": [],
+    "rank": "order",
+    "authority": "Linnaeus, 1758",
+    "common": "turtles and Tortoises"
+  },
+  {
+    "id": "pygoplites-diacanthus",
+    "label": "Pygoplites diacanthus",
+    "kind": "taxon",
+    "parents": [
+      "pygoplites"
+    ],
+    "aliases": [],
+    "rank": "species",
+    "authority": "(Boddaert, 1772)",
+    "formerly": [
+      "Chaetodon diacanthus",
+      "Holacanthus diacanthus",
+      "Pygoplites boddaerti",
+      "Pygoplites dux"
+    ]
+  },
+  {
+    "id": "chaetodontiformes",
+    "label": "Chaetodontiformes",
+    "kind": "taxon",
+    "parents": [
+      "teleostei"
+    ],
+    "aliases": [],
+    "rank": "order"
+  },
+  {
+    "id": "pomacanthidae",
+    "label": "Pomacanthidae",
+    "kind": "taxon",
+    "parents": [
+      "chaetodontiformes"
+    ],
+    "aliases": [],
+    "rank": "family"
+  },
+  {
+    "id": "pygoplites",
+    "label": "Pygoplites",
+    "kind": "taxon",
+    "parents": [
+      "pomacanthidae"
+    ],
+    "aliases": [],
+    "rank": "genus"
+  },
+  {
+    "id": "pseudorhombus",
+    "label": "Pseudorhombus",
+    "kind": "taxon",
+    "parents": [
+      "paralichthyidae"
+    ],
+    "aliases": [],
+    "rank": "genus",
+    "authority": "Bleeker, 1862",
+    "formerly": [
+      "Neorhombus",
+      "Pseudorhambus",
+      "Pseudothombus",
+      "Spinirhombus",
+      "Teratorhombus"
+    ]
+  },
+  {
+    "id": "pleuronectiformes",
+    "label": "Pleuronectiformes",
+    "kind": "taxon",
+    "parents": [
+      "teleostei"
+    ],
+    "aliases": [],
+    "rank": "order"
+  },
+  {
+    "id": "paralichthyidae",
+    "label": "Paralichthyidae",
+    "kind": "taxon",
+    "parents": [
+      "pleuronectiformes"
+    ],
+    "aliases": [],
+    "rank": "family"
   }
 ]
