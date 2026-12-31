@@ -572,6 +572,10 @@ window.HOTKEYS = [
     impl: 'core.js window-capture (dev0352)',
     desc: 'Re-sort by DateModified — newest rows to the top' },
 
+  { label: 'Alt+G', group: 'Table (window-capture)', scope: 'T', dev: true,
+    impl: 'core.js window-capture + _tGoSource, collection.js _salSourceOf (dev1505)',
+    desc: 'Go to the source page of the focused row’s picture or video: its linkpage, else the link itself when that is a page (YouTube, Vimeo, Instagram, Sketchfab, an article), else the page worked out from a Flickr, Wikimedia or iNaturalist picture address. None known: a box says so and offers Google Lens for a picture (L, Enter or Alt+G again) and the links in the row’s text (1 to 4). Esc or any other key closes it.' },
+
   { label: 'Alt+N', group: 'Table (window-capture)', scope: 'T', dev: true,
     impl: 'core.js window-capture + tNewRowXe (dev1307)',
     desc: 'New row: an empty row with a new UID, opened in Xe to write its ftext. Also the ➕ New row card on the T toolbar (dev1311) and the top choice of the MakeCard window (N there).' },

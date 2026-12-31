@@ -1800,6 +1800,58 @@ window._gridOpenRowSource = function(row) {
   if (typeof _gridToast === 'function') _gridToast('No source page recorded (direct video)', 1600);
 };
 
+// (dev1505) Where the picture or video of a row comes from: Alt+G on T
+// (core.js _tGoSource). url = the page to open; without one, the rest says why:
+//   media  'picture' | 'video' | '' (the row has neither)
+//   lens   the Google Lens search for a picture
+//   said   what the row does say, when linkpage holds a name and not an address
+//   links  pages linked in the row's text. They may be about the animal and not the
+//          source, so they are offered, never opened by themselves.
+window._salSourceOf = function(row) {
+  var out = { url: '', media: '', lens: '', said: '', links: [] };
+  if (!row) return out;
+  var web = /^https?:\/\//i;
+  var link = String(row.link || '').trim();
+  var lp = String(row.linkpage || '').trim();
+  if (web.test(lp)) { out.url = lp; return out; }
+  if (lp && lp !== 'noLinkpageYet') out.said = lp;
+
+  // A 3D model, our own copy of one, or a still picture of one: its Sketchfab page
+  if (typeof window.is3dLink === 'function' && window.is3dLink(link)) { out.url = window.sketchfabPageUrl(link); return out; }
+  var still = (typeof window.get3dThumbId === 'function') && window.get3dThumbId(link);
+  if (still) { out.url = 'https://sketchfab.com/models/' + still; return out; }
+
+  var path = link.split(/[?#]/)[0];
+  var isVid = _RAW_VID_RE.test(path);
+  // A picture address can carry its ending after the ? or # (washingtonpost, eurekalert);
+  // a wiki File: page ends in .jpg and is a page all the same.
+  var isImg = !/\/wiki\/(File|Image):/i.test(path) && (_RAW_IMG_RE.test(path)
+    || (row.ltype === 'i' && /\.(jpe?g|png|gif|webp|avif|bmp|svg)(?![a-z0-9])/i.test(link.slice(path.length))));
+  if (web.test(link) && !isImg && !isVid) { out.url = link; return out; }
+
+  // Three picture sites whose file address holds the number or name of its page
+  var m = link.match(/staticflickr\.com\/(?:\d+\/)+(\d+)_/i);
+  if (m) { out.url = 'https://www.flickr.com/photo.gne?id=' + m[1]; return out; }
+  m = link.match(/upload\.wikimedia\.org\/wikipedia\/([a-z-]+)\/(?:thumb\/)?[0-9a-f]\/[0-9a-f]{2}\/([^\/?#]+)/i);
+  if (m) {
+    out.url = 'https://' + (m[1] === 'commons' ? 'commons.wikimedia' : m[1] + '.wikipedia') + '.org/wiki/File:' + m[2];
+    return out;
+  }
+  m = link.match(/inaturalist[^\/]*\/photos\/(\d+)\//i);
+  if (m) { out.url = 'https://www.inaturalist.org/photos/' + m[1]; return out; }
+
+  out.media = isImg ? 'picture' : (isVid ? 'video' : '');
+  if (isImg) out.lens = 'https://lens.google.com/uploadbyurl?url=' + encodeURIComponent(link);
+  if (/^[\w-]+(\.[\w-]+)+$/.test(out.said)) out.links.push('https://' + out.said);
+  (String(row.ftext || '').match(/https?:\/\/[^\s"'<>)]+/gi) || []).forEach(function(u) {
+    u = u.replace(/&amp;/gi, '&').replace(/[.,;:]+$/, '');
+    var p = u.split(/[?#]/)[0];
+    if (u === link || _RAW_IMG_RE.test(p) || _RAW_VID_RE.test(p)) return;
+    if (out.links.length < 4 && out.links.indexOf(u) < 0) out.links.push(u);
+  });
+  return out;
+};
+
 // (dev0548) Companion to `g` (the reverse-image search): once you've found the
 // source page in the Lens tab and COPIED its URL, press Ctrl+V over the SAME
 // cell to record it as that row's linkpage — replacing the "noLinkpageYet"

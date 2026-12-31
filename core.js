@@ -194,6 +194,7 @@ function _resortByModified() {
 window.addEventListener('keydown', function(e) {
   // (dev1394) T's row menu is open: its letters pick an entry, nothing else hears them.
   if (_ctxMenuKey(e)) { e.preventDefault(); e.stopImmediatePropagation(); return; }
+  if (_srcBoxKey(e)) { e.preventDefault(); e.stopImmediatePropagation(); return; }   // (dev1505)
   // Skip if in an input field or contenteditable
   const tag = document.activeElement?.tagName;
   // If focus is inside an iframe, activeElement is the iframe itself (tag=IFRAME)
@@ -261,6 +262,14 @@ window.addEventListener('keydown', function(e) {
         && (e.key === 'n' || e.key === 'N' || e.code === 'KeyN')) {
       e.preventDefault(); e.stopPropagation();
       tNewRowXe();
+      return false;
+    }
+    // (dev1505) Alt+G = the source page of the focused row's picture or video; none
+    // known: a box that offers Google Lens (_tGoSource)
+    if (e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && e.code === 'KeyG'
+        && !['isStScreenOpen', 'isOScreenOpen', 'isXScreenOpen'].some(n => typeof window[n] === 'function' && window[n]())) {
+      e.preventDefault(); e.stopPropagation();
+      if (!e.repeat) _tGoSource();
       return false;
     }
     // (dev1323) Alt+V = the focused row in V with the ControlOverlay panel
@@ -3790,6 +3799,85 @@ function _tOpenLinkpage(url) {
     body: JSON.stringify({ url }) })
     .then(r => r.json().catch(() => ({})).then(j => { if (!r.ok || !j.ok) throw new Error(j.error || ('HTTP ' + r.status)); }))
     .catch(() => { here(); toast('Firefox not reachable (restart the proxy?) - opened here', 2200); });
+}
+
+// (dev1505) Alt+G on T: the source page of the focused row's picture or video
+// (collection.js _salSourceOf). None known: a small box says so and offers Google Lens
+// for a picture, and the pages linked in the row's text. The box holds nothing up: Esc,
+// a click elsewhere or any other key closes it, and that key still does its own work.
+let _srcBox = null;   // { el, acts: [{ key, url }] }
+function _srcBoxClose() {
+  if (!_srcBox) return;
+  _srcBox.el.remove();
+  _srcBox = null;
+  document.removeEventListener('pointerdown', _srcBoxAway, true);
+}
+function _srcBoxAway(e) { if (_srcBox && !_srcBox.el.contains(e.target)) _srcBoxClose(); }
+function _srcBoxGo(url) { _srcBoxClose(); _tOpenSource(url); }
+function _srcBoxKey(e) {
+  if (!_srcBox) return false;
+  if (['Alt', 'Shift', 'Control', 'Meta', 'AltGraph'].includes(e.key)) return false;
+  const plain = !e.ctrlKey && !e.metaKey && !e.shiftKey;
+  if (e.key === 'Escape') { _srcBoxClose(); return true; }
+  if (plain && e.repeat && e.code === 'KeyG') return true;   // Alt+G still held down
+  const first = _srcBox.acts[0];
+  if (plain && first && ((e.key === 'Enter' && !e.altKey) || (e.altKey && e.code === 'KeyG'))) { _srcBoxGo(first.url); return true; }
+  const hit = plain && !e.altKey && _srcBox.acts.find(a => a.key === e.key.toUpperCase());
+  if (hit) { _srcBoxGo(hit.url); return true; }
+  _srcBoxClose();
+  return false;
+}
+function _tOpenSource(url) {
+  let u = url;
+  try { u = new URL(url).href; } catch (_) {}
+  _tOpenLinkpage(u);
+}
+function _tGoSource() {
+  const di = (typeof focus !== 'undefined' && focus !== null) ? vr(focus.r) : -1;
+  const row = (di >= 0 && di < data.length) ? data[di] : null;
+  if (!row) { toast('Select a row first', 1500); return; }
+  const s = window._salSourceOf(row);
+  if (s.url) { _tOpenSource(s.url); return; }
+
+  _srcBoxClose();
+  const mk = (tag, css, text) => { const n = document.createElement(tag); n.style.cssText = css; if (text) n.textContent = text; return n; };
+  const el = mk('div', 'position:fixed;left:50%;top:32%;transform:translateX(-50%);z-index:999999;box-sizing:border-box;'
+    + 'width:min(520px,92vw);padding:16px 18px;background:#14142a;border:1px solid #4af;border-radius:8px;'
+    + 'box-shadow:0 8px 30px rgba(0,0,0,.6);color:#eee;font:15px/1.45 system-ui,sans-serif;');
+  el.id = 'srcBox';
+  el.setAttribute('role', 'dialog');
+  el.appendChild(mk('div', 'font-size:17px;font-weight:600;color:#ffd37a;',
+    s.media ? 'No source page for this ' + s.media : 'No source page: this row has no picture or video'));
+  let host = '';
+  try { host = new URL(row.link).hostname; } catch (_) {}
+  const about = ['UID ' + row.UID, row.VidTitle, host ? 'file on ' + host : '', s.said ? 'the row only says: ' + s.said : ''];
+  el.appendChild(mk('div', 'margin:4px 0 12px;color:#aab;font-size:13px;overflow-wrap:anywhere;', about.filter(Boolean).join(' \u00b7 ')));
+
+  const acts = [];
+  const button = (key, label, url, strong) => {
+    acts.push({ key, url });
+    const b = mk('button', 'display:block;width:100%;margin:6px 0 0;padding:8px 10px;text-align:left;cursor:pointer;border-radius:6px;'
+      + 'font:inherit;overflow-wrap:anywhere;border:1px solid ' + (strong ? '#4af' : '#445') + ';background:' + (strong ? '#1d3a5f' : '#1d1d36') + ';color:#eee;');
+    b.appendChild(mk('b', 'color:#8cf;margin-right:8px;', key));
+    b.appendChild(document.createTextNode(label));
+    b.title = url;
+    b.onclick = () => _srcBoxGo(url);
+    el.appendChild(b);
+  };
+  if (s.lens) button('L', '\ud83d\udd0d Look for this picture with Google Lens', s.lens, true);
+  if (s.media === 'video') el.appendChild(mk('div', 'color:#aab;font-size:13px;', 'Google Lens reads pictures only, so it cannot look for this video.'));
+  if (s.links.length) {
+    el.appendChild(mk('div', 'margin-top:12px;color:#aab;font-size:13px;', 'Links on this row. They may be the source, or only about the animal:'));
+    s.links.forEach((u, i) => {
+      const short = u.replace(/^https?:\/\/(www\.)?/i, '').replace(/\/$/, '');
+      button(String(i + 1), short.length > 90 ? short.slice(0, 88) + '\u2026' : short, u, false);
+    });
+  }
+  el.appendChild(mk('div', 'margin-top:12px;color:#889;font-size:12px;',
+    (acts.length ? 'Enter or Alt+G again = the first one. ' : '') + 'Esc = close.'));
+  document.body.appendChild(el);
+  _srcBox = { el, acts };
+  document.addEventListener('pointerdown', _srcBoxAway, true);
 }
 
 function onCell(e, vi, ci) {
@@ -14837,6 +14925,7 @@ const T_HOTKEY_HELP = [
     ['Shift+click', 'Select a range down one column, then type to bulk-set'],
     ['Delete  or  Ctrl+Alt+Wheel down', 'Delete the checked rows, or the focused row if none is checked → archived to deleted.json (also the ✕ Delete chip; Ctrl+Z undoes)'],
     ['Ctrl+D', 'Duplicate the focused row'],
+    ['Alt+G', 'Go to the source page of the focused row\u2019s picture or video; none known: a box says so and offers Google Lens'],
     ['Alt+R', 'Re-sort by DateModified — newest rows to the top'],
     ['A  or  Ctrl+I', 'Toggle a floating preview of the focused row (Space = play/pause)'],
     ['Esc', 'Nothing open: a filtered table loses its filters (as Shift+F, the row kept); an unfiltered one goes to its newest row (highest UID). Inside a field: just unfocus it'],
