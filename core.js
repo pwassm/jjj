@@ -11690,6 +11690,7 @@ function _flickrPhotoId(url) {
   const s = String(url);
   let m = s.match(/flickr\.com\/photos\/[^/]+\/(\d+)/i);  if (m) return m[1];
   m = s.match(/staticflickr\.com\/\d+\/(\d+)_/i);          if (m) return m[1];
+  m = s.match(/staticflickr\.com\/video\/(\d+)\//i);      if (m) return m[1];   // (dev1508) a video's file address
   m = s.match(/flickr\.com\/photo\.gne\?id=(\d+)/i);       if (m) return m[1];
   return null;
 }
@@ -11805,7 +11806,8 @@ async function _importBareLinks(lines, opts) {
     // MPix/Mode. Checked before _classifyUrl so a flickr.com/photos/… page URL
     // isn't mis-classified as a web article (ltype='w').
     if (_flickrPhotoId(link)) {
-      row.VidRange = 'i';
+      if (_FLICKR_VIDEO_RE.test(link)) { row.ltype = 'v'; row.Mute = '0'; }   // (dev1508)
+      else row.VidRange = 'i';
       return row;
     }
     // (dev1181) iNaturalist photo (page or image URL) � image row; linkpage is the
@@ -12313,6 +12315,27 @@ function _flickrHaltNote(why, done, left) {
     + 'Afterwards: "Flickr: fill info" in the T row menu.';
 }
 
+// (dev1508) The media part of a resolver answer (link, MPix, and what kind of row it is), one rule for the three
+// fillers below. A Flickr video's file address stops working within hours, so a video row gets the lasting play
+// address. A row that holds a picture file stays a picture, also when it is the still of a video; a video row never
+// gets a picture as its link (an older proxy answers with the still: then link and MPix are left alone).
+const _FLICKR_VIDEO_RE = /staticflickr\.com\/video\/|flickr\.com\/photos\/[^/]+\/\d+\/play\//i;
+function _flickrSetMedia(row, j) {
+  const isPic = /\.(jpe?g|png|gif|webp)(\?|#|$)/i.test(String(row.link || ''));
+  if (j.media === 'video' && !isPic) {
+    if (j.link) row.link = j.link;
+    row.MPix = 'V';
+    if (row.VidRange === 'i') delete row.VidRange;
+    if (!row.ltype || row.ltype === 'i') row.ltype = 'v';
+    if (row.Mute === undefined) row.Mute = '0';
+    return;
+  }
+  if (_FLICKR_VIDEO_RE.test(String(row.link || ''))) return;
+  const link = j.media === 'video' ? j.stillLink : j.link, mp = j.media === 'video' ? j.stillMPix : j.MPix;
+  if (link) row.link = link;      // upgrade to the best size
+  if (mp)   row.MPix = mp;
+}
+
 async function _fetchFlickrForNewRows(rows) {
   let done = 0, failed = 0, halt = '';
   for (const row of rows) {
@@ -12323,15 +12346,14 @@ async function _fetchFlickrForNewRows(rows) {
       const j = await resp.json();
       if (j && j.halt) { halt = j.error || 'refused'; break; }   // (dev1507)
       if (!j || !j.ok) { failed++; continue; }
-      if (j.link)                       row.link = j.link;      // upgrade → best-res
+      _flickrSetMedia(row, j);   // (dev1508) link, MPix, picture or video
       if (j.linkpage)                   row.linkpage = j.linkpage;
       if (j.VidTitle && !row.VidTitle)  row.VidTitle = j.VidTitle;
       if (j.VidAuthor)                  row.VidAuthor = j.VidAuthor;
       if (j.VidDate)                    row.VidDate = j.VidDate;
       _flickrSetFtext(row, j);   // (dev1252) description + the facts under the divider (dev1247: was row.comment)
-      if (j.MPix)                       row.MPix = j.MPix;
       if (j.Mode)                       row.Mode = j.Mode;
-      row.VidRange = 'i';
+      if (row.ltype !== 'v') row.VidRange = 'i';
       row.DateModified = isoNow();
       done++;
     } catch (e) { failed++; }
@@ -12365,13 +12387,12 @@ async function _flickrHousekeeping() {
       if (j && j.halt) { halt = j.error || 'refused'; break; }   // (dev1507)
       if (!j || !j.ok) { failed++; }
       else {
-        if (j.link)                        row.link = j.link;
+        _flickrSetMedia(row, j);   // (dev1508)
         if (j.linkpage && !row.linkpage)   row.linkpage = j.linkpage;
         if (j.VidTitle && !row.VidTitle)   row.VidTitle = j.VidTitle;
         if (j.VidAuthor && !row.VidAuthor) row.VidAuthor = j.VidAuthor;
         if (j.VidDate && !row.VidDate)     row.VidDate = j.VidDate;
         _flickrSetFtext(row, j);   // (dev1252) description + the facts under the divider (dev1247: was row.comment)
-        if (j.MPix)                        row.MPix = j.MPix;
         if (j.Mode && !row.Mode)           row.Mode = j.Mode;
         row.DateModified = isoNow();
         done++;
@@ -12401,13 +12422,12 @@ async function flickrRefreshRows(dis) {
       if (j && j.halt) { halt = j.error || 'refused'; break; }   // (dev1507)
       if (!j || !j.ok) { failed++; continue; }
       if (!Array.isArray(j.facts)) old++;
-      if (j.link)                        row.link = j.link;
+      _flickrSetMedia(row, j);   // (dev1508)
       if (j.linkpage && !row.linkpage)   row.linkpage = j.linkpage;
       if (j.VidTitle && !row.VidTitle)   row.VidTitle = j.VidTitle;
       if (j.VidAuthor && !row.VidAuthor) row.VidAuthor = j.VidAuthor;
       if (j.VidDate && !row.VidDate)     row.VidDate = j.VidDate;
       if (_flickrSetFtext(row, j)) texts++;
-      if (j.MPix)                        row.MPix = j.MPix;
       if (j.Mode && !row.Mode)           row.Mode = j.Mode;
       row.DateModified = isoNow();
       done++;
