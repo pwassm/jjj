@@ -12304,14 +12304,24 @@ function m3dUseModel(di) {
   save(); render();
 }
 
+// (dev1507) The resolver can refuse a whole run (halt, with the reason in error): stop at the first row and
+// show the reason, instead of counting every row as failed.
+function _flickrHaltNote(why, done, left) {
+  return 'Flickr was not asked: ' + why + '.\n'
+    + (done ? done + ' row' + (done === 1 ? '' : 's') + ' filled before that, ' : '')
+    + left + ' row' + (left === 1 ? '' : 's') + ' not filled in.\n'
+    + 'Afterwards: "Flickr: fill info" in the T row menu.';
+}
+
 async function _fetchFlickrForNewRows(rows) {
-  let done = 0, failed = 0;
+  let done = 0, failed = 0, halt = '';
   for (const row of rows) {
     const src = (row.linkpage && _flickrPhotoId(row.linkpage)) ? row.linkpage : row.link;
     try {
       const resp = await fetch(_YTDLP_PROXY + '/flickr/resolve?url=' + encodeURIComponent(src));
       if (!resp.ok) { failed++; continue; }
       const j = await resp.json();
+      if (j && j.halt) { halt = j.error || 'refused'; break; }   // (dev1507)
       if (!j || !j.ok) { failed++; continue; }
       if (j.link)                       row.link = j.link;      // upgrade → best-res
       if (j.linkpage)                   row.linkpage = j.linkpage;
@@ -12327,6 +12337,7 @@ async function _fetchFlickrForNewRows(rows) {
     } catch (e) { failed++; }
   }
   if (done) { save(); if (typeof render === 'function') render(); }
+  if (halt) { toast(_flickrHaltNote(halt, done, rows.length - done - failed), 10000); return; }
   toast('✓ Flickr: ' + done + ' resolved'
     + (failed ? ', ' + failed + ' failed (is the proxy running?)' : ''), 3200);
 }
@@ -12345,12 +12356,13 @@ async function _flickrHousekeeping() {
     + '• backfill EMPTY VidAuthor / VidDate / VidTitle / Mode\n'
     + '• ftext (empty, or still the plain description): description + tags / album / place / licence under the divider\n\n'
     + 'Your existing non-empty fields and any custom linkpage are preserved.\n\nProceed?')) return;
-  let done = 0, failed = 0, i = 0;
+  let done = 0, failed = 0, i = 0, halt = '';
   for (const row of rows) {
     const src = (row.linkpage && _flickrPhotoId(row.linkpage)) ? row.linkpage : row.link;
     try {
       const resp = await fetch(_YTDLP_PROXY + '/flickr/resolve?url=' + encodeURIComponent(src));
       const j = resp.ok ? await resp.json() : null;
+      if (j && j.halt) { halt = j.error || 'refused'; break; }   // (dev1507)
       if (!j || !j.ok) { failed++; }
       else {
         if (j.link)                        row.link = j.link;
@@ -12368,6 +12380,7 @@ async function _flickrHousekeeping() {
     if ((++i % 15) === 0) { save(); toast('Flickr housekeeping… ' + i + '/' + rows.length, 1200); }
   }
   save(); if (typeof render === 'function') render();
+  if (halt) { toast(_flickrHaltNote(halt, done, rows.length - done - failed), 10000); return; }
   toast('✓ Flickr housekeeping done: ' + done + ' updated, ' + failed + ' failed', 4500);
 }
 window.flickrHousekeeping = _flickrHousekeeping;
@@ -12379,12 +12392,13 @@ async function flickrRefreshRows(dis) {
   const rows = (dis || []).map(i => data[i]).filter(r => r && (_flickrPhotoId(r.link) || _flickrPhotoId(r.linkpage)));
   if (!rows.length) return;
   toast('Flickr: filling ' + rows.length + ' row' + (rows.length === 1 ? '' : 's') + '...', 3000);
-  let done = 0, failed = 0, texts = 0, old = 0;
+  let done = 0, failed = 0, texts = 0, old = 0, halt = '';
   for (const row of rows) {
     const src = (row.linkpage && _flickrPhotoId(row.linkpage)) ? row.linkpage : row.link;
     try {
       const resp = await fetch(_YTDLP_PROXY + '/flickr/resolve?url=' + encodeURIComponent(src));
       const j = resp.ok ? await resp.json() : null;
+      if (j && j.halt) { halt = j.error || 'refused'; break; }   // (dev1507)
       if (!j || !j.ok) { failed++; continue; }
       if (!Array.isArray(j.facts)) old++;
       if (j.link)                        row.link = j.link;
@@ -12400,6 +12414,7 @@ async function flickrRefreshRows(dis) {
     } catch (e) { failed++; }
   }
   if (done) { save(); if (typeof render === 'function') render(); }
+  if (halt) { toast(_flickrHaltNote(halt, done, rows.length - done - failed), 10000); return; }
   toast('Flickr: ' + done + ' row' + (done === 1 ? '' : 's') + ' filled, ftext written on ' + texts
     + (done - texts > 0 ? ' (' + (done - texts) + ' left as they were: edited, or nothing to add)' : '')
     + (failed ? '\n' + failed + ' failed (is the proxy running?)' : '')
