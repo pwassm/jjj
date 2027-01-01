@@ -1748,7 +1748,10 @@ async function _showShareableMenu() {
     // (dev1519) Phil: "instead of Anki, Make tab 'SRS pairs'. anki is just one
     // SRS." The kind is srs (vp.js window.salSrs); a C row that says anki is
     // read as srs (_kindOf).
-    srs:    { def: 'SRS pairs' }
+    // (dev1521) Phil: "Change SRS (unfriendly term) to MyDeck, in heading on
+    // home screen and as label." The tab reads MyDeck; its Kind is still srs
+    // (mydeck is read as srs too).
+    srs:    { def: 'MyDeck' }
   };
   // (dev1042) WIDE PAGES, by tab Label (lower case). Under the new look such a
   // page runs the whole width of the window like Welcome, with the title and
@@ -1766,7 +1769,7 @@ async function _showShareableMenu() {
   // a new tab row typed into C shows up as a writable page rather than as nothing.
   const _kindOf = row => {
     let k = String(row.Kind || '').trim().toLowerCase();
-    if (k === 'anki') k = 'srs';   // (dev1519) the tab's first name
+    if (k === 'anki' || k === 'mydeck') k = 'srs';   // (dev1519) the tab's first name; (dev1521) and the name it reads now
     return TAB_KINDS[k] ? k : 'prose';
   };
   // One tab per behaviour: a second `grids` row — or the retired "Add your own"
@@ -1840,10 +1843,11 @@ async function _showShareableMenu() {
     // in the bar (ahead of Contact, which closes the list). A row with Kind
     // srs and no positive `active` retires it: the bar then has none.
     // (dev1519) THE SRS PAIRS TAB now (Kind srs; anki is still read).
+    // (dev1521) It reads MyDeck.
     if (window.salSrs && !_smTabs.some(t => t.kind === 'srs')
         && !cRows.some(r => r && !r._salMeta && String(r.ctype || '').trim().toLowerCase() === 't'
-                            && /^(srs|anki)$/.test(String(r.Kind || '').trim().toLowerCase()))) {
-      const _ak = { kind: 'srs', spec: TAB_KINDS.srs, key: 'srs pairs', name: 'SRS pairs',
+                            && /^(srs|anki|mydeck)$/.test(String(r.Kind || '').trim().toLowerCase()))) {
+      const _ak = { kind: 'srs', spec: TAB_KINDS.srs, key: 'mydeck', name: 'MyDeck',
                     label: _smEsc(_T(TAB_KINDS.srs.def)), top: '', bottom: '' };
       const _last = _smTabs[_smTabs.length - 1];
       if (_last && _last.kind === 'signin') _smTabs.splice(_smTabs.length - 1, 0, _ak);
@@ -2156,9 +2160,9 @@ async function _showShareableMenu() {
       });
     }, { passive: true });
   };
-  // (dev1489, dev1519) THE SRS PAIRS TAB's body: the pairs the viewer ticked
-  // "Add to my SRS" on, drawn by vp.js salSrs.renderTab ("No SRS pairs yet."
-  // until there is one). Its review buttons hand a made-up row to _smOpenSrs
+  // (dev1489, dev1519) THE SRS PAIRS TAB's body (dev1521: it reads MyDeck): the
+  // cards the viewer ticked "Add to MyDeck" on, drawn by vp.js
+  // salSrs.renderTab ("No cards in MyDeck yet." until there is one). Its review buttons hand a made-up row to _smOpenSrs
   // (below, beside _smOpenUserRow), which opens it in the reader and comes
   // back to this tab.
   const _smSrsDraw = () => {
@@ -3353,9 +3357,9 @@ async function _showShareableMenu() {
     }, 60);
   };
 
-  // (dev1489) Open an SRS review: a made-up row (vp.js salSrs.reviewRow) that
-  // the reader shows as cards. The same staging as _smOpenUserRow, so closing
-  // the review comes back to the SRS pairs tab; the row has no link, which is
+  // (dev1489) Open a review of MyDeck: a made-up row (vp.js salSrs.reviewRow)
+  // that the reader shows as cards. The same staging as _smOpenUserRow, so
+  // closing the review comes back to the MyDeck tab; the row has no link, which is
   // why it does not go through that function.
   const _smOpenSrs = row => {
     if (!row || typeof gridOpenFullscreen !== 'function') return;

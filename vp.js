@@ -460,6 +460,29 @@ function _vpFramePan(cw, ch, bw, bh, coi, S) {
 window._vpFramePan = _vpFramePan;
 
 function gridOpenFullscreen(row, contained) {
+  // (dev1521) A QUESTION ROW OPENS AS FLASHCARDS (Phil: "Make quizzes
+  // flashcards that show like flashcards, with the same box to add to MyDeck").
+  // Where it used to be played (opened from a grid cell, a link or the menu,
+  // or by any viewer) the reader now gets a made-up row whose cards are the
+  // quiz's questions (vp.js salSrs.quizRow), unless the viewer chose the quiz
+  // with answers to choose (the green F; salSrs.quizFmt 'p'), or it has no
+  // question that can be a card. A quiz that is PLAYED on purpose (Ctrl+V,
+  // the quiz page, Again: window._vpQqPlay) is played as before, and opened
+  // from T by the developer it still shows as its text. window._vpQuizCards =
+  // the F on a played quiz asks for the cards of this row, wherever it is.
+  {
+    const _qcAsk = window._vpQuizCards === row;
+    window._vpQuizCards = null;
+    if (row && !row._salSrsDeck && window.salSrs && _vpIsQq(row) && window._vpQqPlay !== row) {
+      const _qcFromT = !!window._vpForcedGridFromT && !window._fromShareableMenu;
+      if (_qcAsk || ((!_qcFromT || (typeof _isUserMode === 'function' && _isUserMode()))
+                     && window.salSrs.quizFmt() !== 'p')) {
+        let _qcRow = null;
+        try { _qcRow = window.salSrs.quizRow(row); } catch (e) { console.warn('[srs] quiz cards', e); }
+        if (_qcRow) row = _qcRow;
+      }
+    }
+  }
   // (dev0709) V gets the speakers to itself. The grid is still mounted behind
   // this overlay, and a cross-origin IG embed on it keeps playing (and talking)
   // there is no way to mute — grid.js stops them the only way the wall allows,
@@ -579,6 +602,8 @@ function gridOpenFullscreen(row, contained) {
     const _go = _vpQqList(row);
     if (_go.n) { _go.back = ''; _qqPlay = _go; }
   }
+  // (dev1521) (It gets here only when the viewer chose the quiz with answers
+  // to choose, or no question of it can be a card: see the top of this function.)
 
   if (_qqPlay) {
     _vpQqStage(row, _qqPlay, content);
@@ -2118,6 +2143,13 @@ function gridOpenFullscreen(row, contained) {
       try {
         var idoc = iframe.contentDocument;
         if (idoc) idoc.addEventListener('keydown', function (ev) {
+          // (dev1521) The Edit screen of a MyDeck card is up: every key is the
+          // text's own (the arrows move the cursor, Space is a space). Esc
+          // leaves the Edit screen, not the reader.
+          if (typeof window._vpSrsEditing === 'function' && window._vpSrsEditing()) {
+            if (ev.key === 'Escape' && typeof window._vpSrsKey === 'function') { ev.preventDefault(); window._vpSrsKey('esc'); }
+            return;
+          }
           // (dev1357) a question row shown as its text: Ctrl+V plays it
           if (ev.code === 'KeyV' && ev.ctrlKey && !ev.altKey && !ev.metaKey && !ev.shiftKey && _vpIsQq(window._vpCurrentRow)) {
             ev.preventDefault();
@@ -2152,14 +2184,17 @@ function gridOpenFullscreen(row, contained) {
           // and (a) to go to previous card and e) to l(E)ave small flashcards
           // and return to main flashcard display"). The page says which of
           // the four it takes: the ordinary page takes S alone.
+          // (dev1521) In a review of MyDeck the letters are A S D F = Again,
+          // Hard, Good, Easy, R = Remove, E = Edit, so D and R are passed on
+          // too. What a key does is the page's to say (salSrs mount, key).
           if (!ev.ctrlKey && !ev.altKey && !ev.metaKey && !ev.shiftKey && typeof window._vpSrsKey === 'function') {
             const _sk = String(ev.key || '').toLowerCase();
-            if (_sk === 's' || _sk === 'f' || _sk === 'a' || _sk === 'e') {
+            if (_sk === 's' || _sk === 'f' || _sk === 'a' || _sk === 'e' || _sk === 'd' || _sk === 'r') {
               const _st = ev.target, _sn = _st && _st.tagName;
               if (!(_sn === 'INPUT' || _sn === 'TEXTAREA' || _sn === 'SELECT' || (_st && _st.isContentEditable))) {
                 // a held S or E acts once; a held F or A runs through the cards
                 if (ev.repeat && (_sk === 's' || _sk === 'e')) { ev.preventDefault(); return; }
-                if (window._vpSrsKey(_sk)) { ev.preventDefault(); return; }
+                if (window._vpSrsKey(_sk, ev.repeat)) { ev.preventDefault(); return; }
               }
             }
           }
@@ -2191,6 +2226,8 @@ function gridOpenFullscreen(row, contained) {
             var dx = ev.clientX - _ss.x, dy = ev.clientY - _ss.y, ms = Date.now() - _ss.t;
             _ss = null;
             if (Date.now() - _rdSwipeAt < 400) return;   // (dev1336) the touch path took it
+            // (dev1521) the Edit screen of a MyDeck card: a drag there marks text, it is no swipe
+            if (typeof window._vpSrsEditing === 'function' && window._vpSrsEditing()) return;
             if (dy > 60 && Math.abs(dx) < Math.abs(dy) && ms < 400) {
               ev.preventDefault();
               _rdSwipeAt = Date.now();
@@ -2222,6 +2259,7 @@ function gridOpenFullscreen(row, contained) {
           const _dgSe = () => idoc.scrollingElement || idoc.documentElement;
           const _dgCan = (el) => {
             const se = _dgSe();
+            if (typeof window._vpSrsEditing === 'function' && window._vpSrsEditing()) return false;   // (dev1521) a drag marks text there
             if (se.scrollHeight <= se.clientHeight + 1) return false;
             if (window._vpReaderMedia && window._vpReaderMedia.zoomed && window._vpReaderMedia.zoomed()) return false;
             if (el && el.closest && el.closest('video[controls],audio,input,textarea,select')) return false;
@@ -2346,6 +2384,7 @@ function gridOpenFullscreen(row, contained) {
             if (!g || !c || ev.touches.length) return;
             if (Date.now() - _rdSwipeAt < 400 || !window._vpSectNav) return;
             if (window._vpReaderMedia && window._vpReaderMedia.zoomed && window._vpReaderMedia.zoomed()) return;
+            if (typeof window._vpSrsEditing === 'function' && window._vpSrsEditing()) return;   // (dev1521)
             // a drag along a player's own time bar, or in a text box, is not a page turn
             if (g.el && g.el.closest && g.el.closest('video[controls],audio,input,textarea,select')) return;
             const dx = c.clientX - g.x, dy = c.clientY - g.y, ms = Date.now() - g.t;
@@ -2800,11 +2839,15 @@ function gridOpenFullscreen(row, contained) {
           //   - both formats have the check box "Add to my SRS", and S ticks
           //     it (window._vpSrsKey: the card that is up, or on the ordinary
           //     page the line the mouse is over or that was last clicked).
-          //   _akDeck = a review opened from the menu's SRS pairs tab
+          //   _akDeck = a review opened from the menu's MyDeck tab
           //             (salSrs.reviewRow)
+          // (dev1521) …or the cards of a quiz (salSrs.quizRow, mode 'quiz':
+          // _akQuiz): cards with the check box, as a page's, and no page
+          // behind them. Their F goes to the quiz as it is played.
           let _rdAnki = false, _ak = null, _akEnter = 'first';
           const _hint0 = hintEl ? hintEl.textContent : '';
           const _akDeck = (row && row._salSrsDeck && window.salSrs) ? row._salSrsDeck : null;
+          const _akQuiz = !!(_akDeck && _akDeck.mode === 'quiz' && _akDeck.quiz);
           const _srsCardRow = typeof _gridCardParts === 'function' && !!_gridCardParts(row);
           const _srsCardsOn = () => {
             if (!window.salSrs) return false;
@@ -2977,6 +3020,7 @@ function gridOpenFullscreen(row, contained) {
             _rdPic = false;    // (dev1488) set again below on a card's picture page
             _rdAnki = false; _ak = null;   // (dev1489) set again below on a page of cards
             window._vpSrsKey = null;       // (dev1519) the S key: set again below by a page that has pairs
+            window._vpSrsEditing = null;   // (dev1521) the Edit screen of a MyDeck review: set again below
             const _akFrom = _akEnter; _akEnter = 'first';
             // a row of one page: the bar says what it said at the open again
             // (the card page writes its count there)
@@ -3036,40 +3080,49 @@ function gridOpenFullscreen(row, contained) {
                   // so, and the ordinary page comes back.
                   try {
                     _ak = window.salSrs.mount(idoc, {
-                      cards: _akCards, start: _akFrom, review: !!_akDeck,
+                      cards: _akCards, start: _akFrom, review: !!_akDeck && !_akQuiz,
+                      // (dev1521) a quiz's cards: the check box, no other rating
+                      // system, no page after the last card
+                      plain: _akQuiz, single: !!_akDeck,
+                      fTitle: _akQuiz ? 'Flashcards are on. Tap for the quiz with answers to choose' : '',
                       onShow: (i, n) => {
                         if (!hintEl) return;
                         const _Tp = (typeof window.T === 'function') ? window.T : (x => x);
-                        hintEl.textContent = (_akDeck ? 'SRS review' : 'Card')
+                        hintEl.textContent = (_akQuiz ? 'Quiz card' : (_akDeck ? 'MyDeck review' : 'Card'))
                           + (i < 0 ? '' : ' ' + (i + 1) + '/' + n)
                           + (sects.length > 1 ? ' · ' + _Tp('Page') + ' ' + (sIdx + 1) + '/' + sects.length : '');
                       },
                       next: () => { if (typeof window._vpSectNav === 'function') window._vpSectNav(1); },
-                      off: _akToggle,
-                      close: () => vpClose()
+                      off: _akQuiz ? _akQuizOff : _akToggle,
+                      close: () => vpClose(),
+                      nav: (dir) => { if (typeof window._vpSectNav === 'function') window._vpSectNav(dir); },
+                      leave: () => vpClose()
                     });
                     window._vpFitCtl = _ak.fit;   // what the + and − of a phone work on
                     // (dev1519) S = the check box of the card that is up
                     // (dev1520) F = the following card and A = the card before
                     // (the reader's own pager, as › ‹ and → ←: after a page's
                     // last card the next page), E = leave the cards: the reader
-                    // closes, back to the flash card on its grid, and from a
-                    // review back to the SRS pairs tab. true = the key is taken.
+                    // closes, back to the flash card on its grid.
+                    // (dev1521) What a key does is the card page's to say
+                    // (salSrs mount, key): in a review of MyDeck A S D F are
+                    // Again, Hard, Good, Easy, R = Remove, E = Edit; Space
+                    // turns the card. true = the key is taken. _vpSrsEditing =
+                    // the Edit screen is up (the keys and drags are the text's).
                     const _akNow = _ak;
-                    window._vpSrsKey = (k) => {
-                      if (_ak !== _akNow || !iframe.isConnected) return false;
-                      if (k === 'f' || k === 'a') {
-                        if (typeof window._vpSectNav === 'function') window._vpSectNav(k === 'f' ? 1 : -1);
-                        return true;
-                      }
-                      if (k === 'e') { vpClose(); return true; }
-                      return (k === 's' || k == null) ? _akNow.key() : false;
-                    };
+                    window._vpSrsKey = (k, rep) => (_ak === _akNow && iframe.isConnected) ? _akNow.key(k, rep) : false;
+                    window._vpSrsEditing = () => _ak === _akNow && iframe.isConnected && _akNow.editing();
+                    if (_akQuiz && _akDeck.left && !_akDeck._told && typeof toast === 'function') {
+                      _akDeck._told = true;
+                      toast(_akDeck.left + (_akDeck.left > 1 ? ' questions are' : ' question is')
+                        + ' not among the cards: answered on a picture. Tap F for the quiz as it is played', 3600);
+                    }
                   } catch (e) {
                     console.warn('[srs] card page', e);
                     _ak = null;
                     if (typeof toast === 'function') toast('The cards could not be shown', 2200);
-                    if (_akDeck) vpClose();
+                    if (_akQuiz) _akQuizPlay();   // the quiz as it is played, for this visit
+                    else if (_akDeck) vpClose();
                     else { window.salSrs.setFmt('p', true); showSect(); }   // the page, for this visit
                   }
                 });
@@ -3273,6 +3326,22 @@ function gridOpenFullscreen(row, contained) {
             }
             _akEnter = 'first';
             showSect();
+          };
+          // (dev1521) THE F OF A QUIZ'S CARDS: the quiz as it is played, its
+          // answers to choose, from now on (kept on the device; the F on the
+          // played quiz comes back to the cards). Played on purpose
+          // (_vpQqOpen), so it is the played quiz wherever this was opened from.
+          const _akQuizPlay = () => {
+            const q = _akDeck.quiz, g = _vpQqList(q);
+            if (!g.n) { vpClose(); return; }
+            _desigCleanup();
+            g.back = '';
+            _vpQqOpen(q, g);
+          };
+          const _akQuizOff = () => {
+            window.salSrs.setQuizFmt('p');
+            if (typeof toast === 'function') toast('The quiz with answers to choose. Tap F for flashcards', 2200);
+            _akQuizPlay();
           };
           showSect();
           _addSectArrows();   // (dev0637/38) ‹ › when multi-page; red ✕ always
@@ -4081,6 +4150,30 @@ window._salSlideFit = _salSlideFit;
 // holds 4 KB and travels to the server with every request. Keeping the pairs
 // for a signed-in viewer on the site's server is NOT built (his "not now").
 // ?srsday=N in the address looks N days ahead (for trying the days out).
+//
+// (dev1521) MYDECK. Phil, 2027-01-01: "Change SRS (unfriendly term) to MyDeck,
+// in heading on home screen and as label. Make quizzes flashcards that show
+// like flashcards, with the same box to add to MyDeck and s hotkey to add to
+// MyDeck (from answer). a s d f hotkeys for review choices again-easy. On
+// MyDeck review, two chips on the right, Remove and Edit, hotkeys r and e.
+// Edit screen in addition to save chip has Submit chip, eventually logged on
+// user will be able to submit changed card to Dev -- currently have that
+// greyed out." So:
+//   - What the viewer reads says MyDeck: the tab, its heading, the check box
+//     "Add to MyDeck", the review. What is in MyDeck is called a card. The
+//     code names (salSrs, 'sal-srs', Kind srs, _ak…) stay as they were.
+//   - A QUESTION ROW (ltype q) opens as flashcards (quizCards, quizRow): the
+//     question on one side, the right answer and what is said about it on
+//     the other, the check box at the right, S ticks it on either side. The
+//     green F goes to the quiz as it was played (answers to choose) and back;
+//     that choice is kept on the device by itself (quizFmt), apart from the
+//     one for pages.
+//   - A REVIEW: A S D F = Again, Hard, Good, Easy (1 to 4 still do). At the
+//     right of the card two chips: Remove (R) and Edit (E). Edit changes the
+//     two sides of the viewer's own copy; Save keeps it on the device, Submit
+//     is greyed out until a signed-in viewer can send a card to the developer.
+//   mount's key(k) says what a key does on the page that is up; the reader
+//   (window._vpSrsKey) only passes the keys on.
 (function () {
   const KEY = 'sal-srs', OLD_KEY = 'sal-anki';
   const DAY = 86400000;
@@ -4168,9 +4261,13 @@ window._salSlideFit = _salSlideFit;
 
   // ── the store ───────────────────────────────────────────────────────────
   // { v: 1, fmt: 'c' | 'p' (the format the viewer chose, when they chose one),
-  //   pairs: { '<UID>:<hash of the heading>': {       ticked "Add to my SRS"
+  //   qfmt: 'p' (dev1521: a quiz opens as it is played, not as flashcards),
+  //   pairs: { '<UID>:<hash of the heading>': {       ticked "Add to MyDeck"
+  //     (a card of a quiz: '<UID>:q<hash of the question>')
   //     u UID, t the row's title (its deck), s the page's heading,
   //     f the heading (HTML), b the hidden side (HTML), add when ticked (ms),
+  //     ed 1 = the viewer changed its words (Edit in a review): the page it
+  //     came from no longer brings them up to date,
   //     off 1 = unticked again after reviews (its days are kept for a new tick),
   //     d, st  FSRS difficulty and stability (none = new, never reviewed),
   //     la day of the last review, iv the gap it was given, due the day it
@@ -4228,6 +4325,15 @@ window._salSlideFit = _salSlideFit;
     if (fmtMem) o.fmt = fmtMem; else delete o.fmt;
     save(o);
   };
+  // (dev1521) how a quiz opens: '' = as flashcards, 'p' = as it is played
+  // (answers to choose). Kept apart from fmt: the choice for pages is not the
+  // choice for quizzes.
+  const quizFmt = () => (load().qfmt === 'p' ? 'p' : '');
+  const setQuizFmt = (v) => {
+    const o = load();
+    if (v === 'p') o.qfmt = 'p'; else delete o.qfmt;
+    save(o);
+  };
   // What is kept is shown again later, outside the page it came from: nothing
   // that runs or frames another page goes into the store or comes out of it.
   const cleanHtml = (html) => {
@@ -4266,8 +4372,10 @@ window._salSlideFit = _salSlideFit;
   // the pair of a key, when it is ticked
   const pairOf = (key) => { const p = load().pairs[key]; return (p && !p.off) ? p : null; };
   const has = (key) => !!pairOf(key);
-  // TICK: the pair is an SRS pair from now on, ready for its first review. A
-  // pair that was unticked after reviews gets its days back.
+  // TICK: the pair is a card of MyDeck from now on, ready for its first
+  // review. A pair that was unticked after reviews gets its days back.
+  // (dev1521) Ticked on its page again, it says what the page says: words the
+  // viewer had changed (ed) are not kept over a fresh tick.
   const pick = (card) => {
     const o = load();
     let p = o.pairs[card.key];
@@ -4277,7 +4385,37 @@ window._salSlideFit = _salSlideFit;
     if (!card.kept) {
       p.u = card.u; p.t = card.t; p.s = card.s;
       p.f = cleanHtml(card.f); p.b = cleanHtml(card.b);
+      delete p.ed;
     }
+    save(o);
+    return p;
+  };
+  // (dev1521) PUT BACK a card that Remove took off during a review: with its
+  // days when it had any, else as the new card it was, with the words the
+  // review showed (the viewer's own, when they had changed them).
+  const putBack = (card) => {
+    const o = load();
+    let p = o.pairs[card.key];
+    if (!p) {
+      p = o.pairs[card.key] = { add: Date.now(), n: 0, due: today(), u: card.u, t: card.t, s: card.s,
+                                f: cleanHtml(card.f), b: cleanHtml(card.b) };
+      if (card.ed) p.ed = 1;
+    }
+    delete p.off;
+    if (!(p.due >= 0)) p.due = today();
+    save(o);
+    return p;
+  };
+  // (dev1521) EDIT: the viewer's own words for the two sides of a card of
+  // MyDeck. Kept with the card on this device; the row it came from is not
+  // touched. null = no such card, or an empty front.
+  const editPair = (key, f, b) => {
+    const o = load(), p = o.pairs[key];
+    const nf = cleanHtml(f), nb = cleanHtml(b);
+    const d = inert();
+    d.innerHTML = nf;
+    if (!p || (!d.textContent.trim() && !d.querySelector('img,video,audio'))) return null;
+    p.f = nf; p.b = nb; p.ed = 1;
     save(o);
     return p;
   };
@@ -4295,7 +4433,7 @@ window._salSlideFit = _salSlideFit;
     let ch = false;
     cards.forEach(c => {
       const p = o.pairs[c.key];
-      if (!p || c.kept) return;
+      if (!p || c.kept || p.ed) return;   // (dev1521) ed = the viewer's own words stay
       const f = cleanHtml(c.f), b = cleanHtml(c.b);
       if (p.f !== f || p.b !== b || p.t !== c.t || p.s !== c.s) {
         p.u = c.u; p.t = c.t; p.s = c.s; p.f = f; p.b = b;
@@ -4353,8 +4491,8 @@ window._salSlideFit = _salSlideFit;
   const toldOnce = () => {
     if (told) return false;
     told = true;
-    say(memOnly ? 'This browser does not let the site keep it: your SRS pairs last until this page is closed'
-                : 'Added. Your SRS pairs are kept on this device and listed under SRS pairs on the main screen', 3600);
+    say(memOnly ? 'This browser does not let the site keep it: MyDeck lasts until this page is closed'
+                : 'Added. MyDeck is kept on this device: it is the MyDeck tab on the main screen', 3600);
     return true;
   };
 
@@ -4405,8 +4543,73 @@ window._salSlideFit = _salSlideFit;
     return list.map((it, i) => ({ key: keys[i], u: uid, t: title, s: sect, f: it.f, b: it.b }));
   }
 
+  // ── (dev1521) the cards of a quiz ───────────────────────────────────────
+  // A question row (ltype q) as flashcards, one for each multiple choice
+  // question that has a right answer, in the order they stand (read with the
+  // site's own reader, grid.js _salPz.qq):
+  //   front = the question; under it, closed until the viewer opens them, the
+  //           hint and the answers to choose from (a question such as "Which
+  //           of these …" cannot be answered without them);
+  //   back  = the right answer, what is said for it, the explanatory text.
+  // A question about one picture (S) has that picture on its front.
+  // LEFT OUT, and counted in `left`: a question answered by a click on a
+  // picture, and one about a frame of a video (its picture cannot be put on a
+  // card). They are met when the quiz is played.
+  // → { cards, left }
+  const quizName = (row) => {
+    try { if (typeof _vpQzTitle === 'function') return _vpQzTitle(row, row.ftext); } catch (_) {}
+    return String((row && (row.VidTitle || row.n1 || row.ttxt)) || '').trim() || 'Quiz';
+  };
+  function quizCards(row) {
+    const out = { cards: [], left: 0 };
+    const qq = window._salPz && window._salPz.qq;
+    if (!qq || !row || row.UID == null || typeof row.ftext !== 'string') return out;
+    const uid = String(row.UID), name = quizName(row), seen = {};
+    const nl = (s) => esc(String(s || '').trim()).replace(/\n/g, '<br>');
+    let pics = {}, secs = [];
+    try { secs = qq.sections(row.ftext) || []; } catch (_) {}
+    try { pics = (qq.play(row) || {}).pics || {}; } catch (_) {}
+    secs.forEach(sec => {
+      let P = null;
+      try { P = qq.parse(sec.lines, uid); } catch (_) {}
+      if (!P || !P.right) return;   // no right answer yet: it is not asked anywhere either
+      const q = String(P.q || '').trim();
+      const ans = (P.items || []).filter(it => it.type === 'ans'), right = ans.filter(it => it.ok);
+      if (!q || !right.length) { out.left++; return; }
+      const pic = pics[(uid + '.' + sec.id).toLowerCase()] || null;
+      let own = false;
+      try { own = qq.gs(P, uid) === 's'; } catch (_) {}
+      if (own && !(pic && pic.kind === 'image')) { out.left++; return; }
+      let f = (own ? '<img class="ak-qpic" src="' + esc(pic.link) + '" alt="">' : '')
+        + '<div class="ak-q">' + nl(q) + '</div>';
+      if (P.hint) f += '<details class="ak-more"><summary>Hint</summary><div>' + nl(P.hint) + '</div></details>';
+      if (ans.length > 1) {
+        f += '<details class="ak-more"><summary>Answers to choose from</summary><ol type="A">'
+          + ans.map(a => '<li>' + esc(a.text) + '</li>').join('') + '</ol></details>';
+      }
+      let b = right.map(a => '<p class="ak-ra"><b>' + esc(a.text) + '</b></p>'
+        + (a.fb ? '<p>' + nl(a.fb) + '</p>' : '')).join('');
+      if (P.expl) b += String(P.expl).split(/\n\s*\n/).map(x => '<p>' + nl(x) + '</p>').join('');
+      let key = uid + ':q' + hash(q.toLowerCase());
+      if (seen[key]) key += '~' + (++seen[key]); else seen[key] = 1;
+      out.cards.push({ key: key, u: uid, t: name, s: 'Question ' + sec.id, f: f, b: b });
+    });
+    return out;
+  }
+  // The quiz as a row the reader opens as cards (as reviewRow below). null =
+  // it has no question that can be a card.
+  function quizRow(row) {
+    const qc = quizCards(row);
+    if (!qc.cards.length) return null;
+    const name = qc.cards[0].t;
+    return {
+      ltype: 'srs', VidTitle: name, ftext: '<p>' + esc(name) + '</p>', _userLink: true,
+      _salSrsDeck: { mode: 'quiz', cards: qc.cards, left: qc.left, quiz: row }
+    };
+  }
+
   // ── the check boxes of the ordinary page ────────────────────────────────
-  // Each line of the page that is a pair gets a check box "Add to my SRS" at
+  // Each line of the page that is a pair gets a check box "Add to MyDeck" at
   // the right of its heading. It shows while the line is open (Phil: "along R
   // side of expanded pairs"); a ticked one shows on a closed line as well, so
   // the viewer sees what is chosen. A tap on it ticks or unticks and does not
@@ -4440,8 +4643,8 @@ window._salSlideFit = _salSlideFit;
       b.className = 'sal-pick';
       b.setAttribute('role', 'checkbox');
       b.setAttribute('data-k', cards[i].key);
-      b.title = 'Add this pair to my SRS pairs (key S with the mouse on the line)';
-      b.innerHTML = '<span class="sal-pick-b"></span><span>Add to my SRS</span>';
+      b.title = 'Add this pair to MyDeck (key S with the mouse on the line)';
+      b.innerHTML = '<span class="sal-pick-b"></span><span>Add to MyDeck</span>';
       // first in the line: a box floated right then sits on the heading's first line
       it.sum.insertBefore(b, it.sum.firstChild);
       boxes.push(b);
@@ -4469,8 +4672,8 @@ window._salSlideFit = _salSlideFit;
     const toggle = (det) => {
       const i = dets.indexOf(det);
       if (i < 0) return;
-      if (has(cards[i].key)) { unpick(cards[i].key); say('Taken off your SRS pairs', 1100); }
-      else { pick(cards[i]); if (!toldOnce()) say('Added to your SRS pairs', 1100); }
+      if (has(cards[i].key)) { unpick(cards[i].key); say('Taken off MyDeck', 1100); }
+      else { pick(cards[i]); if (!toldOnce()) say('Added to MyDeck', 1100); }
       paint();
     };
     doc.addEventListener('click', (ev) => {
@@ -4568,25 +4771,71 @@ window._salSlideFit = _salSlideFit;
       + '.ak-fin .ak-row,.ak-fin .ak-want,.ak-fin .ak-ans,.ak-fin .ak-ans4,.ak-fin .ak-show,.ak-fin .ak-note,'
       + '.ak-fin .ak-ctx,.ak-fin .ak-n{display:none;}'
       + '.ak-fin .ak-done{display:flex;}'
+      // (dev1521) a quiz's card: the question, its picture, and what opens under it
+      + '.ak-qpic{display:block;max-width:100%;max-height:34vh;height:auto;margin:0 auto 0.5em;border-radius:8px;}'
+      + '.ak-more{margin-top:0.6em;font-size:0.7em;font-weight:normal;color:#334155;text-align:left;line-height:1.4;}'
+      + '.ak-more>summary{color:#1d4ed8;}'
+      + '.ak-more ol{margin:0.3em 0 0;padding-left:1.9em;}'
+      + '.ak-ra{font-size:1.1em;color:#166534;}'
+      // (dev1521) a review: the chips Remove and Edit at the right of the card
+      + '.ak-side{flex:none;width:6.4em;display:flex;flex-direction:column;justify-content:center;gap:0.5em;}'
+      + '.ak-chip{position:relative;padding:0.75em 0.3em;border-radius:10px;border:1px solid #64748b;background:#fff;'
+      + 'color:#1e293b;font:bold 0.78em/1.2 Arial,sans-serif;text-align:center;cursor:pointer;'
+      + 'touch-action:manipulation;user-select:none;-webkit-user-select:none;}'
+      + '.ak-chip.ak-rm{border-color:#b91c1c;color:#b91c1c;}'
+      + '.ak-chip.ak-rm.back{border-color:#15803d;color:#166534;background:#ecfdf3;}'
+      + '.ak-chip.off{opacity:0.42;cursor:default;}'
+      // the key of a button, in its corner; not on a screen that is only touched
+      + '.ak-ans4 button{position:relative;}'
+      + '.ak-k{position:absolute;left:0.3em;top:0.25em;font:bold 0.7em/1 Arial,sans-serif;opacity:0.8;'
+      + 'border:1px solid currentColor;border-radius:3px;padding:0.12em 0.3em;}'
+      + '@media (hover:none){.ak-k{display:none;}}'
+      // a card that Remove took out, seen again in the same review
+      + '.ak-gone .ak-card{opacity:0.45;}'
+      + '.ak-gone .ak-ans4,.ak-gone .ak-show,.ak-gone .ak-edb{visibility:hidden;}'
+      // the Edit screen
+      + '.ak-edit{display:none;flex:1 1 auto;flex-direction:column;gap:0.35em;min-width:0;}'
+      + '.ak-editing .ak-edit{display:flex;}'
+      + '.ak-editing .ak-row,.ak-editing .ak-show,.ak-editing .ak-ans4,.ak-editing .ak-note{display:none;}'
+      + '.ak-ed-h{font-weight:bold;color:#15803d;}'
+      + '.ak-ed-l{font-size:0.8em;font-weight:bold;color:#475569;margin-top:0.25em;}'
+      + '.ak-ed-box{border:2px solid #1d4ed8;border-radius:10px;background:#fff;color:#111;padding:0.5em 0.8em;'
+      + 'min-height:2.6em;overflow-wrap:anywhere;outline:none;cursor:text;user-select:text;-webkit-user-select:text;}'
+      + '.ak-ed-box:focus{box-shadow:0 0 0 3px #bfdbfe;}'
+      + '.ak-ed-box p{margin:0.3em 0;}'
+      + '.ak-ed-box img,.ak-ed-box video{max-width:100%;max-height:30vh;height:auto;}'
+      + '.ak-ed-b{min-height:5em;}'
+      + '.ak-ed-btns{display:flex;flex-wrap:wrap;gap:0.5em;margin-top:0.5em;}'
+      + '.ak-ed-btns .ak-chip{flex:1 1 6em;max-width:12em;font-size:0.9em;}'
+      + '.ak-chip.ak-ed-save{background:#15803d;border-color:#15803d;color:#fff;}'
+      + '.ak-ed-note{font-size:0.75em;color:#64748b;}'
       + '@media (max-height:500px){body.ak-body{padding:6px 62px;}.ak{gap:0.35em;min-height:calc(100vh - 12px);}'
       + '.ak-card{padding:0.45em 0.8em;}.ak-turn{margin-top:0.4em;}.ak-row{min-height:3.4em;}}';
   }
   const GRADES = ['Again', 'Hard', 'Good', 'Easy'];
+  const GRADE_KEYS = ['A', 'S', 'D', 'F'];   // (dev1521) Phil: "a s d f hotkeys for review choices again-easy"
   // opts: cards, start ('last' = open on the last card), review (a review of
-  // SRS pairs, not a page), onShow(i, n) (i = -1 on the closing panel), next()
+  // MyDeck, not a page), onShow(i, n) (i = -1 on the closing panel), next()
   // = go on after an answer, off() = the F was tapped, close() = Back to the
-  // list. Returns { step(dir), fit, key() }: step is true when it took the
-  // move itself (another card of this page), false = the reader turns the
-  // page; key = the S key (tick or untick the card that is up).
-  // A PAGE'S CARDS: the card, the check box "Add to my SRS" at its right, and
+  // list. (dev1521) Also: plain (no other rating system under the card: a
+  // quiz's cards), single (the cards are all there is: after the last one no
+  // page is turned), fTitle (what the F says when the mouse is on it),
+  // nav(dir) = the reader's pager, leave() = the reader closes.
+  // Returns { step(dir), fit, key(k, rep), editing() }: step is true when it
+  // took the move itself (another card of this page), false = the reader
+  // turns the page; key = a key of the cards (true = taken), see key below;
+  // editing = the Edit screen of a review is up.
+  // A PAGE'S CARDS: the card, the check box "Add to MyDeck" at its right, and
   // under it the other rating system (0 to 10, the three answers).
-  // A REVIEW: the heading alone; the card is turned (a tap, or Show the other
-  // side), then one of Again / Hard / Good / Easy, each with the gap FSRS
-  // would give. A pair answered Again comes round once more in the same
-  // review, twice at most.
+  // A REVIEW: the heading alone; the card is turned (a tap, Space, or Show the
+  // other side), then one of Again / Hard / Good / Easy, each with the gap
+  // FSRS would give. A card answered Again comes round once more in the same
+  // review, twice at most. (dev1521) At the right of the card the chips
+  // Remove and Edit.
   function mount(doc, opts) {
     const cards = (opts.cards || []).slice();
     const review = !!opts.review;
+    const plain = review || !!opts.plain;
     const body = doc.body, win = doc.defaultView;
     body.classList.add('ak-body');
     // never a sideways scroll: a page that scrolls sideways is one the
@@ -4595,27 +4844,56 @@ window._salSlideFit = _salSlideFit;
     const root = doc.createElement('div');
     root.className = 'ak' + (review ? ' ak-rv' : '');
     let h = '<div class="ak-top">'
-      + (review ? '<span class="ak-rev">SRS review</span>'
-                : '<span class="sal-v2 on" title="Flashcard format is on. Tap for the ordinary page">F</span>')
+      + (review ? '<span class="ak-rev">MyDeck review</span>'
+                : '<span class="sal-v2 on" title="'
+                  + esc(opts.fTitle || 'Flashcard format is on. Tap for the ordinary page') + '">F</span>')
       + '<span class="ak-ctx"></span><span class="ak-n"></span></div>'
       + '<div class="ak-row"><div class="ak-card"><div class="ak-front"></div>'
       +   '<div class="ak-turn">tap the card for the other side</div>'
       +   '<div class="ak-back"></div></div>'
-      + (review ? '' : '<button type="button" class="ak-pk" role="checkbox" aria-checked="false"'
-          + ' title="Add this pair to my SRS pairs (key S)"><span class="ak-box"></span>'
-          + '<span>Add to my SRS</span></button>')
+      // (dev1521) a review: Remove and Edit where a page's card has its check box
+      + (review
+          ? '<div class="ak-side">'
+            + '<button type="button" class="ak-chip ak-rm"><span class="ak-k">R</span>'
+            +   '<span class="ak-rm-t">Remove</span></button>'
+            + '<button type="button" class="ak-chip ak-edb" title="Change the words of this card (key E)">'
+            +   '<span class="ak-k">E</span>Edit</button></div>'
+          : '<button type="button" class="ak-pk" role="checkbox" aria-checked="false"'
+            + ' title="Add this card to MyDeck (key S)"><span class="ak-box"></span>'
+            + '<span>Add to MyDeck</span></button>')
       + '</div>';
     if (review) {
       h += '<div class="ak-show"><button type="button">Show the other side</button></div><div class="ak-ans4">';
       GRADES.forEach((nm, k) => {
-        h += '<button type="button" data-g="' + (k + 1) + '"><b>' + nm + '</b><i></i></button>';
+        h += '<button type="button" data-g="' + (k + 1) + '" title="' + nm + ' (key ' + GRADE_KEYS[k] + ')">'
+          + '<span class="ak-k">' + GRADE_KEYS[k] + '</span><b>' + nm + '</b><i></i></button>';
       });
       h += '</div>';
-    } else {
+      // (dev1521) THE EDIT SCREEN of the card that is up: its two sides as
+      // text that can be changed, then Save, Submit (greyed out: Phil,
+      // "eventually logged on user will be able to submit changed card to Dev
+      // -- currently have that greyed out") and Cancel.
+      h += '<div class="ak-edit">'
+        + '<div class="ak-ed-h">Edit this card</div>'
+        + '<div class="ak-ed-l">Front</div>'
+        + '<div class="ak-ed-box ak-ed-f" contenteditable="true" spellcheck="true"></div>'
+        + '<div class="ak-ed-l">Back</div>'
+        + '<div class="ak-ed-box ak-ed-b" contenteditable="true" spellcheck="true"></div>'
+        + '<div class="ak-ed-btns">'
+        +   '<button type="button" class="ak-chip ak-ed-save" title="Keep these words for this card (Ctrl+S)">Save</button>'
+        +   '<button type="button" class="ak-chip ak-ed-sub off" aria-disabled="true"'
+        +     ' title="Not working yet. Later, a signed-in viewer will be able to send a changed card to the developer">Submit</button>'
+        +   '<button type="button" class="ak-chip ak-ed-x" title="Leave the card as it was (Esc)">Cancel</button>'
+        + '</div>'
+        + '<div class="ak-ed-note">Save keeps your words for this card in MyDeck, on this device.'
+        +   ' Submit is not working yet: later, a signed-in viewer will be able to send a changed card'
+        +   ' to the developer.</div>'
+        + '</div>';
+    } else if (!plain) {
       let dots = '';
       for (let w = 0; w <= 10; w++) dots += '<button type="button" data-w="' + w + '">' + w + '</button>';
       h += '<div class="ak-want"><span class="ak-lab" title="How much you want to remember it. It is kept'
-        + ' with the card; only the check box adds a pair to your SRS pairs.">Want to remember:</span>'
+        + ' with the card; only the check box adds the card to MyDeck.">Want to remember:</span>'
         + '<span class="ak-dots">' + dots + '</span></div>'
         + '<div class="ak-ans">'
         +   '<button type="button" data-g="2">I already know this well</button>'
@@ -4626,18 +4904,26 @@ window._salSlideFit = _salSlideFit;
     root.innerHTML = h;
     body.appendChild(root);
     const q = (s) => root.querySelector(s);
-    let i = 0, busy = false, done = false, turned = false;
+    let i = 0, busy = false, done = false, turned = false, editing = false, lastKey = 0, lastSay = 0;
     const tally = [0, 0, 0, 0, 0];
     if (!review) touch(cards);
     const paint = () => {
       const card = cards[i], p = pairOf(card.key);
       if (review) {
+        // (dev1521) a card Remove took out stays in this review, dimmed, so
+        // that going back to it can put it back
+        const gone = !!card._gone;
+        root.classList.toggle('ak-gone', gone);
+        q('.ak-rm-t').textContent = gone ? 'Put back' : 'Remove';
+        q('.ak-rm').classList.toggle('back', gone);
+        q('.ak-rm').title = gone ? 'Put this card back into MyDeck (key R)' : 'Take this card out of MyDeck (key R)';
         const iv = preview(card.key);
         root.querySelectorAll('.ak-ans4 button').forEach(b => {
           b.querySelector('i').textContent = gapLabel(iv[+b.dataset.g - 1]);
         });
-        q('.ak-note').textContent = (p && p.n)
-          ? 'Reviewed ' + p.n + (p.n === 1 ? ' time' : ' times') + ' so far' : 'A new pair: its first review';
+        q('.ak-note').textContent = gone ? 'Taken out of MyDeck. Put back (R) brings it back'
+          : (((p && p.n) ? 'Reviewed ' + p.n + (p.n === 1 ? ' time' : ' times') + ' so far' : 'A new card: its first review')
+             + ((p && p.ed) ? ' · with your own words' : ''));
         return;
       }
       const m = markOf(card.key), w = m ? m.w : 5;
@@ -4647,8 +4933,8 @@ window._salSlideFit = _salSlideFit;
       const pk = q('.ak-pk');
       pk.classList.toggle('on', !!p);
       pk.setAttribute('aria-checked', p ? 'true' : 'false');
-      q('.ak-note').textContent = !p ? 'Not in your SRS pairs'
-        : 'In your SRS pairs · ' + (p.n ? 'next review ' + dueLabel(p.due) : 'ready for its first review');
+      q('.ak-note').textContent = !p ? 'Not in MyDeck'
+        : 'In MyDeck · ' + (p.n ? 'next review ' + dueLabel(p.due) : 'ready for its first review');
     };
     const show = (k) => {
       i = Math.max(0, Math.min(k, cards.length - 1));
@@ -4666,7 +4952,7 @@ window._salSlideFit = _salSlideFit;
     };
     // once a review card has been turned its answers stay, whichever side is up
     const flip = () => {
-      if (done) return;
+      if (done || editing) return;
       if (q('.ak-card').classList.toggle('ak-open')) { turned = true; root.classList.add('ak-turned'); }
     };
     const finish = () => {
@@ -4675,23 +4961,26 @@ window._salSlideFit = _salSlideFit;
       q('.ak-done').innerHTML = '<div class="ak-done-h">Review finished</div>'
         + '<div>' + (n ? n + (n === 1 ? ' answer: ' : ' answers: ')
                          + GRADES.map((nm, k) => tally[k + 1] + ' ' + nm.toLowerCase()).join(', ')
-                       : 'No pair was answered, so nothing changed') + '</div>'
+                       : 'No card was answered, so no day changed') + '</div>'
         + '<div>' + (cn.due ? cn.due + ' still to review today'
                             : (cn.next != null ? 'Next review: ' + esc(dueLabel(cn.next)) : '')) + '</div>'
         + '<button type="button" class="ak-close">Back to the list</button>';
+      root.classList.remove('ak-gone');
       root.classList.add('ak-fin');
       if (typeof opts.onShow === 'function') opts.onShow(-1, cards.length);
     };
     const step = (dir) => {
+      if (editing) return true;   // (dev1521) the Edit screen is up: no card is turned under it
       if (done) {
         if (dir < 0) { done = false; root.classList.remove('ak-fin'); show(cards.length - 1); }
         return true;
       }
       const nj = i + dir;
       if (nj >= 0 && nj < cards.length) { show(nj); return true; }
-      if (!review) return false;
-      if (dir > 0) finish(); else say('First card', 900);
-      return true;
+      if (review) { if (dir > 0) finish(); else say('First card', 900); return true; }
+      // (dev1521) a quiz's cards are all there is: no page to turn after them
+      if (opts.single) { say(dir > 0 ? 'Last card' : 'First card', 900); return true; }
+      return false;
     };
     const goOn = () => {
       busy = true;
@@ -4699,15 +4988,16 @@ window._salSlideFit = _salSlideFit;
     };
     // the other rating system: one of the three answers, then the next card
     const doAnswer = (g) => {
-      if (review || busy || done) return;
+      if (plain || busy || done) return;
       setMark(cards[i].key, 'g', g);
       paint();
       goOn();
     };
     // a review: one of the four FSRS answers, once the card has been turned
     const doRate = (g) => {
-      if (!review || busy || done || !turned) return;
+      if (!review || busy || done || editing || !turned) return;
       const card = cards[i];
+      if (card._gone) return;
       if (!rate(card.key, g)) return;
       tally[g]++;
       if (g === 1 && (card._again = (card._again || 0) + 1) <= 2) cards.push(card);
@@ -4716,10 +5006,63 @@ window._salSlideFit = _salSlideFit;
     const pickToggle = () => {
       if (review || done) return false;
       const card = cards[i];
-      if (has(card.key)) { unpick(card.key); say('Taken off your SRS pairs', 1100); }
-      else { pick(card); if (!toldOnce()) say('Added to your SRS pairs', 1100); }
+      if (has(card.key)) { unpick(card.key); say('Taken off MyDeck', 1100); }
+      else { pick(card); if (!toldOnce()) say('Added to MyDeck', 1100); }
       paint();
       return true;
+    };
+    // (dev1521) REMOVE (a review): the card is out of MyDeck at once and the
+    // review goes on. No question is asked first: going back to the card (‹,
+    // ←, a swipe) shows it dimmed with Put back, which undoes it.
+    const removeToggle = () => {
+      if (!review || done || busy || editing) return;
+      const card = cards[i];
+      if (card._gone) {
+        putBack(card);
+        card._gone = false;
+        say('Back in MyDeck', 1200);
+        paint();
+        return;
+      }
+      unpick(card.key);
+      card._gone = true;
+      say('Taken out of MyDeck. Go back to the card to put it back', 2600);
+      paint();
+      goOn();
+    };
+    // (dev1521) EDIT (a review): the two sides of the card as text. Save
+    // keeps the viewer's words with the card in MyDeck (editPair); the row
+    // the card came from is not touched.
+    const editOpen = () => {
+      if (!review || done || busy || editing) return;
+      const card = cards[i];
+      if (card._gone) { say('This card was taken out of MyDeck: put it back first (R)', 2000); return; }
+      editing = true;
+      q('.ak-ed-f').innerHTML = card.f;
+      q('.ak-ed-b').innerHTML = card.b;
+      root.classList.add('ak-editing');
+      try { (doc.scrollingElement || doc.documentElement).scrollTop = 0; } catch (_) {}
+      try { q('.ak-ed-f').focus(); } catch (_) {}
+    };
+    const editClose = () => {
+      if (!editing) return;
+      editing = false;
+      root.classList.remove('ak-editing');
+      try { if (doc.activeElement && doc.activeElement.blur) doc.activeElement.blur(); } catch (_) {}
+      q('.ak-ed-f').innerHTML = '';
+      q('.ak-ed-b').innerHTML = '';
+    };
+    const editSave = () => {
+      if (!editing) return;
+      const card = cards[i];
+      const p = editPair(card.key, q('.ak-ed-f').innerHTML, q('.ak-ed-b').innerHTML);
+      if (!p) { say('The front of a card cannot be empty', 1800); return; }
+      card.f = p.f; card.b = p.b; card.ed = 1;   // (a card that comes round again is the same one)
+      editClose();
+      q('.ak-front').innerHTML = card.f;
+      q('.ak-back').innerHTML = card.b;
+      paint();
+      say('Saved. Your words are kept with this card on this device', 2000);
     };
     // A mouse swipe ends in a click where it was let go, on the card the swipe
     // has just brought up: a click that travelled is not a tap on the card.
@@ -4729,12 +5072,21 @@ window._salSlideFit = _salSlideFit;
       const t = ev.target;
       if (!t || !t.closest) return;
       let b;
+      // (dev1521) the Edit screen: its three chips; nothing else is a button while it is up
+      if (editing) {
+        if (t.closest('.ak-ed-save')) { ev.stopPropagation(); editSave(); }
+        else if (t.closest('.ak-ed-sub')) { ev.stopPropagation(); say('Submit is not working yet', 1600); }
+        else if (t.closest('.ak-ed-x')) { ev.stopPropagation(); editClose(); }
+        return;
+      }
       if (t.closest('.sal-v2')) {
         ev.preventDefault(); ev.stopPropagation();
         if (typeof opts.off === 'function') opts.off();
         return;
       }
       if (t.closest('.ak-pk')) { ev.stopPropagation(); pickToggle(); return; }
+      if (t.closest('.ak-rm')) { ev.stopPropagation(); removeToggle(); return; }
+      if (t.closest('.ak-edb')) { ev.stopPropagation(); editOpen(); return; }
       if ((b = t.closest('.ak-dots button'))) {
         ev.stopPropagation();
         if (!done) { setMark(cards[i].key, 'w', +b.dataset.w); paint(); }
@@ -4744,26 +5096,74 @@ window._salSlideFit = _salSlideFit;
       if ((b = t.closest('.ak-ans4 button'))) { ev.stopPropagation(); doRate(+b.dataset.g); return; }
       if (t.closest('.ak-show button')) { ev.stopPropagation(); if (!q('.ak-card').classList.contains('ak-open')) flip(); return; }
       if (t.closest('.ak-close')) { ev.stopPropagation(); if (typeof opts.close === 'function') opts.close(); return; }
-      if (t.closest('.ak-card') && !t.closest('a,summary,button,video,audio,input,textarea,select')) {
+      if (t.closest('.ak-card') && !t.closest('a,summary,.ak-more,button,video,audio,input,textarea,select')) {
         if (dn && Math.hypot(ev.clientX - dn.x, ev.clientY - dn.y) > 10) return;
         flip();
       }
     });
     // Keys, once the page has been clicked in: Space or Enter turns the card.
     // A page's cards: 1 2 3 are the three answers from left to right. A review:
-    // 1 2 3 4 are Again, Hard, Good, Easy. (← → and S are the reader's, and
-    // (dev1520) so are F = the following card, A = the card before, E = leave.)
+    // 1 2 3 4 are Again, Hard, Good, Easy. (The letters come through key below,
+    // from the reader, wherever the keyboard focus is.)
+    // (dev1521) While the Edit screen is up every key is the text's own, but
+    // Ctrl+S or Ctrl+Enter = Save and Esc = Cancel.
     doc.addEventListener('keydown', (ev) => {
+      if (editing) {
+        if (ev.key === 'Escape') { ev.preventDefault(); editClose(); }
+        else if ((ev.ctrlKey || ev.metaKey) && !ev.altKey && (ev.key === 's' || ev.key === 'S' || ev.key === 'Enter')) {
+          ev.preventDefault(); editSave();
+        }
+        return;
+      }
       if (ev.defaultPrevented || ev.ctrlKey || ev.altKey || ev.metaKey) return;
       const tg = ev.target && ev.target.tagName;
       if (tg === 'INPUT' || tg === 'TEXTAREA' || tg === 'SELECT') return;
-      if (ev.key === ' ' || ev.key === 'Enter') { ev.preventDefault(); flip(); }
+      if (ev.key === ' ' || ev.key === 'Enter') { ev.preventDefault(); if (!ev.repeat) flip(); }
       else if (review && (ev.key === '1' || ev.key === '2' || ev.key === '3' || ev.key === '4')) {
         ev.preventDefault(); doRate(+ev.key);
-      } else if (!review && (ev.key === '1' || ev.key === '2' || ev.key === '3')) {
+      } else if (!plain && (ev.key === '1' || ev.key === '2' || ev.key === '3')) {
         ev.preventDefault(); doAnswer(3 - (+ev.key));
       }
     });
+    // (dev1521) A KEY OF THE CARDS, handed on by the reader (window._vpSrsKey)
+    // from inside the page and from outside it. k = a small letter, 'space' or
+    // 'esc'; rep = the key is being held. true = taken.
+    //   the Edit screen up: Esc leaves it; every other key is swallowed;
+    //   a review: A S D F = Again, Hard, Good, Easy (once the card is
+    //     turned), R = Remove / Put back, E = Edit;
+    //   a page's or a quiz's cards: S = the check box, F = the following
+    //     card, A = the card before, E = leave the cards (dev1520);
+    //   Space = turn the card, on all of them.
+    const key = (k, rep) => {
+      if (editing) { if (k === 'esc') editClose(); return true; }
+      if (k === 'esc') return false;
+      if (k === 'space') { if (done) return false; if (!rep) flip(); return true; }
+      if (review) {
+        const g = { a: 1, s: 2, d: 3, f: 4 }[k];
+        if (!g && k !== 'r' && k !== 'e') return false;
+        // a held key acts once, and not on the card an answer has just brought up
+        const now = Date.now();
+        if (rep || done || busy || now - lastKey < 450) return true;
+        lastKey = now;
+        if (!g) { if (k === 'r') removeToggle(); else editOpen(); return true; }
+        if (cards[i]._gone || !turned) {
+          if (now - lastSay > 1500) {
+            lastSay = now;
+            say(cards[i]._gone ? 'This card was taken out of MyDeck' : 'Turn the card first: Space, or tap it', 1600);
+          }
+          return true;
+        }
+        doRate(g);
+        return true;
+      }
+      if (k === 's' || k == null) return rep ? true : pickToggle();
+      if (k === 'f' || k === 'a') {
+        if (typeof opts.nav === 'function') opts.nav(k === 'f' ? 1 : -1);
+        return true;
+      }
+      if (k === 'e') { if (!rep && typeof opts.leave === 'function') opts.leave(); return true; }
+      return false;
+    };
     // What the reader's + and − work on (as _salSlideFit's controller): the
     // letters are never smaller than the size kept on the device.
     const fit = {
@@ -4782,7 +5182,7 @@ window._salSlideFit = _salSlideFit;
     };
     fit.refit();
     show(opts.start === 'last' ? cards.length - 1 : 0);
-    return { step: step, fit: fit, key: pickToggle };
+    return { step: step, fit: fit, key: key, editing: () => editing };
   }
 
   // ── a review, as a row the reader can open ──────────────────────────────
@@ -4797,9 +5197,10 @@ window._salSlideFit = _salSlideFit;
       .sort((a, b) => (a.due - b.due) || ((a.add || 0) - (b.add || 0)));
     if (!list.length) return null;
     return {
-      ltype: 'srs', VidTitle: 'SRS review', ftext: '<p>SRS review</p>', _userLink: true,
+      ltype: 'srs', VidTitle: 'MyDeck review', ftext: '<p>MyDeck review</p>', _userLink: true,
       _salSrsDeck: { mode: mode, cards: list.map(c => ({
-        key: c.key, u: c.u, t: c.t, s: c.s, f: cleanHtml(c.f), b: cleanHtml(c.b), kept: true })) }
+        key: c.key, u: c.u, t: c.t, s: c.s, f: cleanHtml(c.f), b: cleanHtml(c.b), kept: true,
+        ed: c.ed ? 1 : 0 })) }
     };
   }
 
@@ -4840,19 +5241,30 @@ window._salSlideFit = _salSlideFit;
     + '.akt-howopen{color:#cfe0f0;margin:0 0 14px;}'
     + '.akt-foot{margin:14px 0 30px;}'
     + '.akt-foot .akt-clear{border-color:#e8413f;color:#ffb3b1;}';
-  const HOW = '<p>SRS stands for spaced repetition system: what you chose to learn comes back for review'
-    + ' at growing gaps, each time shortly before you would forget it.</p>'
+  // (dev1521) MyDeck, and a card: no "SRS" in what the viewer reads
+  const HOW = '<p>MyDeck is your own deck of cards to learn. Each card comes back for review at growing gaps,'
+    + ' each time shortly before you would forget it.</p>'
     + '<p><b>Choosing.</b> Open the text of a flash card (swipe up on the card). From its third page on,'
     + ' each line is a flashcard: the heading on one side, what it hides on the other. Tap the card to turn it.'
     + ' The green <b>F</b> at the top left changes between the flashcards and the ordinary page.'
-    + ' Tick <b>Add to my SRS</b> at the right of a card, or at the right of an opened line on the ordinary page.'
+    + ' A quiz opens as flashcards too: the question on one side, the answer on the other.'
+    + ' Tick <b>Add to MyDeck</b> at the right of a card, or at the right of an opened line on the ordinary page.'
     + ' With a keyboard, <b>S</b> ticks the card that is up, or the line the mouse is on.'
     + ' On a flashcard, <b>Space</b> turns it, <b>F</b> is the following card, <b>A</b> the card before,'
     + ' and <b>E</b> leaves the cards. Only what you tick is listed here.</p>'
-    + '<p><b>Reviewing.</b> A pair you ticked is ready at once. Try to recall the other side, turn the card,'
-    + ' and say how it went: <b>Again</b> (you forgot it), <b>Hard</b>, <b>Good</b> or <b>Easy</b>.'
-    + ' Each button shows when the pair will come back. The days are worked out by FSRS,'
-    + ' the free scheduler that Anki also uses.</p>';
+    + '<p><b>Reviewing.</b> A card you ticked is ready at once. Try to recall the other side, turn the card,'
+    + ' and say how it went: <b>Again</b> (you forgot it), <b>Hard</b>, <b>Good</b> or <b>Easy</b>,'
+    + ' keys <b>A S D F</b>. Each button shows when the card will come back.'
+    + ' At the right of the card, <b>Remove</b> (key R) takes it out of MyDeck'
+    + ' and <b>Edit</b> (key E) lets you change its words.</p>';
+  // what a card's front says, on one line of the list: without what opens
+  // under a question (a line that opens inside a line that opens does not work)
+  const listFront = (html) => {
+    const d = inert();
+    d.innerHTML = cleanHtml(html);
+    d.querySelectorAll('details,img,video,audio').forEach(n => n.remove());
+    return d.innerHTML;
+  };
   function renderTab(host, api) {
     if (!host) return;
     const doc = host.ownerDocument;
@@ -4868,16 +5280,16 @@ window._salSlideFit = _salSlideFit;
     const list = all().filter(c => c.f)
       .sort((a, b) => String(a.t || '').localeCompare(String(b.t || '')) || (a.due - b.due) || ((a.add || 0) - (b.add || 0)));
     const keep = '<div class="akt-keep">' + (memOnly
-        ? 'This browser does not let the site keep it: your SRS pairs last until this page is closed.'
-        : 'Kept in this browser, on this device only. They are not on your other devices, and clearing'
-          + ' the browser\'s site data removes them. No sign-in is needed.') + '</div>';
-    let h = '<div class="akt"><div class="akt-h">SRS pairs</div>';
+        ? 'This browser does not let the site keep it: MyDeck lasts until this page is closed.'
+        : 'Kept in this browser, on this device only. MyDeck is not on your other devices, and clearing'
+          + ' the browser\'s site data removes it. No sign-in is needed.') + '</div>';
+    let h = '<div class="akt"><div class="akt-h">MyDeck</div>';
     if (!list.length) {
-      host.innerHTML = h + '<div class="akt-none">No SRS pairs yet.</div>'
+      host.innerHTML = h + '<div class="akt-none">No cards in MyDeck yet.</div>'
         + '<div class="akt-howopen">' + HOW + '</div>' + keep + '</div>';
       return;
     }
-    h += '<div class="akt-sum"><b>' + cn.kept + '</b> ' + (cn.kept === 1 ? 'pair' : 'pairs')
+    h += '<div class="akt-sum"><b>' + cn.kept + '</b> ' + (cn.kept === 1 ? 'card' : 'cards')
       + ' · <b>' + cn.due + '</b> to review today' + (cn.fresh ? ' (' + cn.fresh + ' new)' : '')
       + (!cn.due && cn.next != null ? ' · next review ' + esc(dueLabel(cn.next)) : '') + '</div>'
       + '<div class="akt-btns">'
@@ -4894,7 +5306,7 @@ window._salSlideFit = _salSlideFit;
     });
     decks.forEach(dk => {
       h += '<div class="akt-grp"><span class="akt-gn">' + esc(dk.name || 'Other pages') + '</span>'
-        + '<span class="akt-gc">' + dk.items.length + (dk.items.length === 1 ? ' pair' : ' pairs')
+        + '<span class="akt-gc">' + dk.items.length + (dk.items.length === 1 ? ' card' : ' cards')
         +   (dk.due ? ' · ' + dk.due + ' to review' : '') + '</span>'
         + ((dk.due && decks.length > 1)
             ? '<button type="button" class="sm-chbtn akt-gdue" data-deck="' + esc(dk.name) + '">▶ Review '
@@ -4903,18 +5315,18 @@ window._salSlideFit = _salSlideFit;
       dk.items.forEach(c => {
         const now = c.due <= t;
         h += '<details class="akt-it" data-k="' + esc(c.key) + '"' + (open[c.key] ? ' open' : '') + '>'
-          + '<summary><span class="akt-f">' + cleanHtml(c.f) + '</span>'
+          + '<summary><span class="akt-f">' + listFront(c.f) + '</span>'
           + '<span class="akt-d' + (now ? ' now' : '') + '">' + (c.n ? '' : 'new · ') + esc(dueLabel(c.due)) + '</span></summary>'
           + '<div class="akt-b">' + cleanHtml(c.b) + '</div>'
           + '<div class="akt-ctl"><span>' + (c.n
               ? 'Reviewed ' + c.n + (c.n === 1 ? ' time' : ' times') + ' · last gap ' + esc(gapLabel(c.iv || 1))
-              : 'Not reviewed yet') + '</span>'
+              : 'Not reviewed yet') + (c.ed ? ' · with your own words' : '') + '</span>'
           +   '<button type="button" class="akt-rm">Remove</button></div>'
           + '</details>';
       });
     });
     h += '<details class="akt-how"><summary>How this works</summary>' + HOW + '</details>'
-      + '<div class="akt-foot"><button type="button" class="sm-chbtn akt-clear">Forget all my SRS pairs</button></div>'
+      + '<div class="akt-foot"><button type="button" class="sm-chbtn akt-clear">Empty MyDeck</button></div>'
       + '</div>';
     host.innerHTML = h;
     if (host._aktWired) return;
@@ -4936,8 +5348,8 @@ window._salSlideFit = _salSlideFit;
         // the second tap does it: the button itself says what will go
         if (b.dataset.armed) { clear(); renderTab(host, api); return; }
         b.dataset.armed = '1';
-        b.textContent = 'Tap again to forget all ' + all().length + ' pairs';
-        setTimeout(() => { if (b.isConnected) { delete b.dataset.armed; b.textContent = 'Forget all my SRS pairs'; } }, 4000);
+        b.textContent = 'Tap again to take all ' + all().length + ' cards out';
+        setTimeout(() => { if (b.isConnected) { delete b.dataset.armed; b.textContent = 'Empty MyDeck'; } }, 4000);
       }
     });
   }
@@ -4946,6 +5358,9 @@ window._salSlideFit = _salSlideFit;
     cardsFrom: cardsFrom, markPage: markPage, css: css, pickCss: pickCss, mount: mount,
     reviewRow: reviewRow, renderTab: renderTab, fmt: fmt, setFmt: setFmt,
     counts: counts, all: all, today: today, has: has, pick: pick, unpick: unpick, rate: rate,
+    // (dev1521) a quiz as cards; a card of MyDeck with the viewer's own words
+    quizCards: quizCards, quizRow: quizRow, quizFmt: quizFmt, setQuizFmt: setQuizFmt,
+    edit: editPair, putBack: putBack,
     _fsrs: { W: W, next: fsrsNext, retr: retr, ivOf: ivOf }
   };
 })();
@@ -5214,6 +5629,31 @@ function _vpQqStage(row, go, content) {
     + 'padding:6px 12px;font-size:15px;touch-action:manipulation;';
   all.addEventListener('click', (e) => { e.stopPropagation(); _vpQuizOpen(row, { mode: 'take' }); });
   content.appendChild(all);
+  // (dev1521) THE GREEN F, top left as on a page: the quiz as flashcards, each
+  // question a card with the check box Add to MyDeck (salSrs.quizRow), and
+  // from now on (kept on the device). Not where the quiz is played from its
+  // own text or its quiz page, which it goes back to.
+  if (!go.back && !go.after && window.salSrs && typeof window.salSrs.quizCards === 'function') {
+    let _has = false;
+    try { _has = window.salSrs.quizCards(row).cards.length > 0; } catch (_) {}
+    if (_has) {
+      const fb = document.createElement('button');
+      fb.className = 'vp-btn';
+      fb.textContent = 'F';
+      fb.title = 'Flashcards: each question as a card, with the check box Add to MyDeck';
+      fb.style.cssText = 'position:absolute;top:12px;left:14px;z-index:60;background:#fff;border:1px solid #15803d;color:#15803d;'
+        + 'padding:4px 10px;font:bold 18px/1.1 Arial,sans-serif;border-radius:5px;touch-action:manipulation;';
+      fb.addEventListener('click', (e) => {
+        e.stopPropagation();
+        window.salSrs.setQuizFmt('');
+        window.removeEventListener('salCoChoice', onChoice);
+        drop();
+        window._vpQuizCards = row;
+        gridOpenFullscreen(row);
+      });
+      content.appendChild(fb);
+    }
+  }
   st = _vpStillStart(row, 'qq', content, {
     src: go.row,
     // the whole page; its shape is the picture's, or a wide screen's, so the
@@ -6557,6 +6997,29 @@ function vpKeyHandler(e) {
     e.preventDefault(); e.stopImmediatePropagation();
     window._vpStill.quit();
     return;
+  }
+  // (dev1521) THE CARDS, with the keyboard focus outside their page. The
+  // letters A S D F E come through hotkeys.js (core.js hands them on); here
+  // are the two it does not hand on: R = Remove in a review of MyDeck, and
+  // Space = turn the card. While the Edit screen of a card is up, Esc leaves
+  // that screen and no other key does anything out here.
+  if (typeof window._vpSrsKey === 'function' && !e.ctrlKey && !e.altKey && !e.metaKey) {
+    const _t = e.target, _tag = _t && _t.tagName;
+    if (!(_tag === 'INPUT' || _tag === 'TEXTAREA' || _tag === 'SELECT' || (_t && _t.isContentEditable))) {
+      if (typeof window._vpSrsEditing === 'function' && window._vpSrsEditing()) {
+        // (the arrows, Space, Enter and Delete are kept from the reader too: ↓ closes it)
+        if (e.key === 'Escape' || e.key === ' ' || e.key === 'Enter' || e.key === 'Delete' || /^Arrow/.test(e.key)) {
+          e.preventDefault(); e.stopImmediatePropagation();
+          if (e.key === 'Escape') window._vpSrsKey('esc');
+        }
+        return;
+      }
+      const _k = e.key === ' ' ? 'space' : ((!e.shiftKey && (e.key === 'r' || e.key === 'R')) ? 'r' : '');
+      if (_k && window._vpSrsKey(_k, e.repeat)) {
+        e.preventDefault(); e.stopImmediatePropagation();
+        return;
+      }
+    }
   }
   // (dev1463) Alt+V on a question row, shown as its text or being played: its
   // quiz page (_vpQuizFromV), the text beside the quiz

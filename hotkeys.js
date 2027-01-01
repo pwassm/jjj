@@ -797,17 +797,24 @@ window.HOTKEYS = [
     desc: 'A text page shown full screen that is longer than the screen moves with a finger or with the mouse held down: drag up and the page moves on, drag down and it comes back. A sideways swipe still turns the page.' },
 
   // (dev1489) Anki mode: the green A (it was the dev1488 double circle).
-  // (dev1519) The flashcard format: a green F, check boxes "Add to my SRS", the S key.
+  // (dev1519) The flashcard format: a green F, check boxes "Add to my SRS", the S key. (dev1521) It reads "Add to MyDeck".
   { label: 'S on a text page', group: 'Viewer', scope: 'V', dev: false,
-    impl: 'hotkeys.js _executeHotkey + the reader frame key listener in vp.js, both to window._vpSrsKey (dev1519)',
-    desc: 'Ticks or unticks the check box "Add to my SRS". In the flashcard format: of the card that is up. On the ordinary page: of the line the mouse is over, or else the line last clicked (its box has a blue ring). A ticked pair is listed under SRS pairs on the main screen.' },
+    impl: 'hotkeys.js _executeHotkey + the reader frame key listener in vp.js, both to window._vpSrsKey (dev1519, dev1521)',
+    desc: 'Ticks or unticks the check box "Add to MyDeck". In the flashcard format, and on the cards of a quiz: of the card that is up, whichever side shows. On the ordinary page: of the line the mouse is over, or else the line last clicked (its box has a blue ring). A ticked card is listed under MyDeck on the main screen.' },
   // (dev1520) F, A and E on a flashcard
   { label: 'F / A / E on a flashcard', group: 'Viewer', scope: 'V', dev: false,
-    impl: 'hotkeys.js _executeHotkey + the reader frame key listener in vp.js, both to window._vpSrsKey (dev1520)',
-    desc: 'F = the following card, A = the card before (after a page\'s last card, the next page, as \u203A and \u2192 do). E = leave the cards: the reader closes and the flash card is back on its grid; from a review, the SRS pairs tab. Space turns the card, S ticks its check box. Also in a review of SRS pairs. On the ordinary page these three keys are not taken.' },
+    impl: 'hotkeys.js _executeHotkey + the reader frame key listener in vp.js, both to window._vpSrsKey (dev1520, dev1521)',
+    desc: 'F = the following card, A = the card before (after a page\'s last card, the next page, as \u203A and \u2192 do). E = leave the cards: the reader closes and the flash card is back on its grid. Space turns the card, S ticks its check box. The same keys on the cards of a quiz. On the ordinary page these three keys are not taken. In a review of MyDeck the letters mean something else: see A S D F / R / E in a MyDeck review.' },
+  // (dev1521) A review of MyDeck: the four answers, Remove and Edit
+  { label: 'A S D F / R / E in a MyDeck review', group: 'Viewer', scope: 'V', dev: false,
+    impl: 'vp.js salSrs mount key(); letters through hotkeys.js _executeHotkey or the reader frame key listener, R and Space through vpKeyHandler (dev1521)',
+    desc: 'In a review of MyDeck, once the card is turned (Space, or a tap): A = Again, S = Hard, D = Good, F = Easy. The keys 1 2 3 4 do the same. R = Remove: the card is out of MyDeck and the review goes on; go back to the card (\u2039 or \u2190) and R, or Put back, brings it back. E = Edit: the two sides of the card as text that can be changed. On the Edit screen Save (Ctrl+S) keeps the words for that card on the device, Cancel (Esc) leaves it as it was, and Submit is greyed out until a signed-in viewer can send a changed card to the developer. Remove and Edit are also two chips at the right of the card.' },
+  { label: 'A quiz as flashcards (green F)', group: 'Gestures', scope: 'V', dev: false, helpSection: 'Gestures',
+    impl: 'vp.js gridOpenFullscreen (top) + salSrs.quizRow / quizCards; the F of a played quiz in _vpQqStage (dev1521)',
+    desc: 'A quiz opened from a grid cell, a link or the menu shows as flashcards: the question on one side; tap the card for the right answer and what is said about it. Under the question, Hint and Answers to choose from open when tapped. At the right the check box "Add to MyDeck" (key S, on either side). The green F at the top left goes to the quiz as it is played, with answers to choose, and the F there comes back to the cards; the choice is kept on that device. A question answered by a click on a picture, or about a frame of a video, is not among the cards. Ctrl+V on T still plays a quiz with its answers to choose.' },
   { label: 'Tap the green F on a text page', group: 'Gestures', scope: 'V', dev: false, helpSection: 'Gestures',
-    impl: 'vp.js window.salSrs + the sectioned text branch of gridOpenFullscreen (dev1489, dev1519)',
-    desc: 'Changes between the flashcard format and the ordinary page, for every page, and the choice is kept on that device. A flash card opens its pages 3 and on as flashcards. In the flashcard format each line of the page that opens is a card: the heading on one side; tap the card for the other side. \u2039 \u203A, a sideways swipe or \u2190 \u2192 go to the next card, then to the next page. At the right of a card, and at the right of an opened line on the ordinary page, the check box "Add to my SRS" makes the pair an SRS pair (key S). Under a card the buttons 0 to 10 and the three answers are still there; they are kept with the card and schedule nothing. Once the page is clicked in: Space or Enter turns the card. SRS pairs on the main screen lists the ticked pairs by card and reviews those that are due: turn the card, then Again, Hard, Good or Easy (keys 1 to 4); FSRS works out the day each pair comes back. The pairs are kept in the browser on that device.' },
+    impl: 'vp.js window.salSrs + the sectioned text branch of gridOpenFullscreen (dev1489, dev1519, dev1521)',
+    desc: 'Changes between the flashcard format and the ordinary page, for every page, and the choice is kept on that device. A flash card opens its pages 3 and on as flashcards. In the flashcard format each line of the page that opens is a card: the heading on one side; tap the card for the other side. \u2039 \u203A, a sideways swipe or \u2190 \u2192 go to the next card, then to the next page. At the right of a card, and at the right of an opened line on the ordinary page, the check box "Add to MyDeck" puts the card into MyDeck (key S). Under a card the buttons 0 to 10 and the three answers are still there; they are kept with the card and schedule nothing. Space or Enter turns the card. MyDeck on the main screen lists the ticked cards by the card they came from and reviews those that are due: turn the card, then Again, Hard, Good or Easy (keys A S D F, or 1 to 4); each button shows the day the card comes back. MyDeck is kept in the browser on that device.' },
 
   // (dev0703) The user-mode escape hatch, undocumented until now — and the one
   // gesture a Gu viewer cannot do without, since Gu hides the ☰ / Configs chrome.
@@ -952,9 +959,14 @@ window._executeHotkey = function(key, transcript) {
   // (dev1520) On a flashcard also F = the following card, A = the card before,
   // E = leave the cards (vp.js). The page says which of the four it takes: the
   // ordinary page takes S alone, so there F, A and E do what they did.
-  if ((key === 's' || key === 'f' || key === 'a' || key === 'e') && typeof window._vpSrsKey === 'function'
+  // (dev1521) In a review of MyDeck the letters are A S D F = Again, Hard,
+  // Good, Easy and E = Edit (R = Remove and Space come through vp.js
+  // vpKeyHandler: core.js does not hand them on). So D is asked too. While
+  // the Edit screen of a card is up the page swallows every letter.
+  if ((key === 's' || key === 'f' || key === 'a' || key === 'e' || key === 'd') && typeof window._vpSrsKey === 'function'
       && document.getElementById('gridFullscreen')?.style.display === 'flex'
       && window._vpSrsKey(key)) return;
+  if (typeof window._vpSrsEditing === 'function' && window._vpSrsEditing()) return;
   // (dev0330/0332) Leaving T for any screen → hide the focused-row preview pane
   // (rowPreviewHide REMEMBERS the pane; returning to T re-shows it).
   if (window.rowPreviewHide) window.rowPreviewHide();
