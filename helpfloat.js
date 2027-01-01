@@ -1828,8 +1828,8 @@ function cpCss() {
     '.cp-row{display:flex;flex-wrap:wrap;gap:0 0.8em;padding:4px 10px;align-items:baseline;cursor:pointer;',
       'border-bottom:1px solid #15192e;}',
     '.cp-row.sel{background:#16284a;}',
-    '.cp-w{flex:0 0 5.4em;color:#79a;font-size:0.8em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}',
-    '.cp-a{flex:1 1 0;min-width:0;color:#e6eefc;line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}',
+    '.cp-w{flex:0 0 5.4em;color:#79a;font-size:0.8em;word-break:break-word;}',      // (dev1516) wraps, nothing cut
+    '.cp-a{flex:1 1 0;min-width:0;color:#e6eefc;line-height:1.4;white-space:pre-wrap;word-break:break-word;}',   // (dev1516)
     '.cp-row.sel .cp-a{white-space:pre-wrap;overflow:visible;}',
     '.cp-row.rec .cp-a{color:#a5ecd0;}',
     '.cp-how{flex:0 0 14em;color:#fd8;font-weight:bold;line-height:1.3;word-break:break-word;}',
@@ -1864,10 +1864,10 @@ function cpRender() {
       how = it.steps.length + ' steps'; howCls = ' dim';
       if (sel || full) more = '<div class="cp-more"><ol>' + it.steps.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ol></div>';
     } else if (g === 'new') {
-      what = full ? it.d : clip(cpLead(it.d), sel ? 420 : 200);
+      what = full ? it.d : clip(cpLead(it.d), 420);
       how = String(it.k).replace(/^New in /, ''); howCls = ' dim';
     } else {
-      what = full ? it.d : clip(cpLead(it.d), sel ? 420 : 200);
+      what = full ? it.d : clip(cpLead(it.d), 420);
       how = it.k;
       if (it.kind === 'button' && !it.now) { how = 'button: ' + it.k; howCls = ' btn'; }
       if (it.note) { how = 'its directions'; howCls = ' dim'; }
