@@ -13802,68 +13802,10 @@ function _vpCropHelpToggleWidth() {
   _vpCropHelpApplyWidth(el);
 }
 
-function _vpCropHelpShow() {
-  _vpCropHelpWide = false;               // (dev0725) every session starts narrow
-  let el = document.getElementById('vp-crop-help');
-  if (el) { el.style.display = ''; _vpCropHelpApplyWidth(el); return; }
-
-  const K = k =>
-    '<kbd style="display:inline-block;min-width:13px;padding:1px 5px;margin:0 1px;' +
-    'background:#1d3149;border:1px solid #6af;border-radius:3px;color:#cfe;' +
-    'font:11px ui-monospace,Consolas,monospace;text-align:center;">' + k + '</kbd>';
-  // (dev0749) Back to the table, because NARROW has to stay as it was: auto
-  // layout lets the sheet run wider than the 290px panel rather than squeezing
-  // every description into a column three words across, and that is what keeps
-  // the whole cheat-sheet on screen at a glance instead of behind a scrollbar.
-  // dev0748's grid forced the wrap and cost exactly that.
-  //
-  // The full-width gully is fixed where it actually happens — see the
-  // table-layout switch in _vpCropHelpApplyWidth, which pins the key column
-  // only when the panel is wide enough for pinning to mean anything.
-  const row = (keys, txt) =>
-    '<tr><td style="padding:2px 9px 2px 0;white-space:nowrap;vertical-align:top;">' + keys +
-    '</td><td style="padding:2px 0;color:#b9c6d6;">' + txt + '</td></tr>';
-  const head = t =>
-    '<tr><td colspan="2" style="padding:9px 0 3px;color:#6af;font-weight:bold;' +
-    'border-bottom:1px solid rgba(102,170,255,0.28);">' + t + '</td></tr>';
-
-  // (dev0744) A still gets its own sheet. Half the video one is about time —
-  // A/B, frame-stepping, pauses, the zoom's landing frame — and listing keys
-  // that do nothing here would be worse than listing nothing.
-  const imageMode = !!(_vpState && _vpState.imageMode);
-
-  el = document.createElement('div');
-  el.id = 'vp-crop-help';
-  // (dev0720) Width comes from _vpCropHelpApplyWidth below (narrow by default,
-  // W widens); everything else is fixed.
-  el.style.cssText = [
-    'position:fixed', 'max-height:86vh', 'overflow-y:auto',
-    'background:rgba(14,14,28,0.95)', 'border:1px solid #4af', 'border-radius:9px',
-    'color:#dfe6f0', 'font:12px ui-monospace,Consolas,monospace',
-    'box-shadow:0 8px 32px rgba(0,0,0,0.9)', 'z-index:' + VP_CROP_HELP_Z,
-    'user-select:none'
-  ].join(';') + ';';
-  el.innerHTML =
-    '<div id="vp-crop-help-bar" style="display:flex;align-items:center;gap:6px;cursor:move;' +
-      'padding:6px 8px;background:rgba(40,70,110,0.55);border-radius:8px 8px 0 0;' +
-      'border-bottom:1px solid rgba(102,170,255,0.35);">' +
-      '<span style="flex:1;font-weight:bold;color:#8ef;">' +
-        (imageMode ? '✂ Crop this picture' : '✂ Crop &amp; trim') + '</span>' +
-      '<span id="vp-crop-help-wide" title="Full width / narrow (W)" ' +
-        'style="cursor:pointer;padding:0 4px;color:#ccc;">⇔</span>' +
-      '<span id="vp-crop-help-close" title="Close this help (H) — the crop stays open (C closes that)" ' +
-        'style="cursor:pointer;padding:0 4px;color:#ccc;">✕</span>' +
-    '</div>' +
-    '<div style="padding:8px 10px 11px;">' +
-      '<div style="color:#8ef;opacity:0.85;margin-bottom:2px;">' +
-        'Slideshow is held — it will not advance off this ' +
-        (imageMode ? 'picture' : 'video') + ' until ' +
-        (imageMode ? K('Esc') : K('C')) + ' closes crop.' +
-      '</div>' +
-      '<table id="vp-crop-help-table" style="border-collapse:collapse;width:100%;">' +
-        '<colgroup><col id="vp-crop-help-c1"><col></colgroup>' +
-        (imageMode ? _vpCropHelpImageRows(K, row, head) : '') +
-        (imageMode ? '' :
+// (dev1517) The video sheet's rows, lifted out of _vpCropHelpShow word for word,
+// so that _vpCropHelpData below can read the same text as data.
+function _vpCropHelpVideoRows(K, row, head) {
+  return (
         head('The frame') +
         // (dev0724) One line each for the two mouse gestures, and 1/2 took the
         // tilt over from Z/X so Z could become the zoom below.
@@ -14088,7 +14030,96 @@ function _vpCropHelpShow() {
                       'sorted by date files them beside the footage') +
         row(K('W'),   'this panel: full width / narrow') +
         row(K('C'),   'close crop, hand the show back to the slideshow') +
-        row(K('Esc'), 'close the video entirely')) +
+        row(K('Esc'), 'close the video entirely')
+  );
+}
+
+// (dev1517) The crop sheet AS DATA, for the Ctrl+K lists (helpfloat.js cpIndex):
+// { image, rows: [{ k, d, group }] } while a crop overlay is open, else null.
+// Made by the same two functions as the sheet, with callbacks that collect
+// text where the sheet's write table rows, so the two cannot drift apart.
+function _vpCropHelpData() {
+  if (!_vpCropHolding()) return null;
+  const rows = [];
+  let group = '';
+  const M = '\u0001';
+  const plain = h => String(h).replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>').replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, '&');
+  const K = k => M + k + M;
+  const row = (keys, txt) => {
+    rows.push({ k: plain(keys).split(M).join(' ').replace(/\s+/g, ' ').trim(),
+                d: plain(txt).split(M).join('').replace(/\s+/g, ' ').trim(), group: group });
+    return '';
+  };
+  const head = t => { group = plain(t).split(M).join('').replace(/\s+/g, ' ').trim(); return ''; };
+  const imageMode = !!(_vpState && _vpState.imageMode);
+  if (imageMode) _vpCropHelpImageRows(K, row, head); else _vpCropHelpVideoRows(K, row, head);
+  return { image: imageMode, rows: rows };
+}
+window._vpCropHelpData = _vpCropHelpData;
+
+function _vpCropHelpShow() {
+  _vpCropHelpWide = false;               // (dev0725) every session starts narrow
+  let el = document.getElementById('vp-crop-help');
+  if (el) { el.style.display = ''; _vpCropHelpApplyWidth(el); return; }
+
+  const K = k =>
+    '<kbd style="display:inline-block;min-width:13px;padding:1px 5px;margin:0 1px;' +
+    'background:#1d3149;border:1px solid #6af;border-radius:3px;color:#cfe;' +
+    'font:11px ui-monospace,Consolas,monospace;text-align:center;">' + k + '</kbd>';
+  // (dev0749) Back to the table, because NARROW has to stay as it was: auto
+  // layout lets the sheet run wider than the 290px panel rather than squeezing
+  // every description into a column three words across, and that is what keeps
+  // the whole cheat-sheet on screen at a glance instead of behind a scrollbar.
+  // dev0748's grid forced the wrap and cost exactly that.
+  //
+  // The full-width gully is fixed where it actually happens — see the
+  // table-layout switch in _vpCropHelpApplyWidth, which pins the key column
+  // only when the panel is wide enough for pinning to mean anything.
+  const row = (keys, txt) =>
+    '<tr><td style="padding:2px 9px 2px 0;white-space:nowrap;vertical-align:top;">' + keys +
+    '</td><td style="padding:2px 0;color:#b9c6d6;">' + txt + '</td></tr>';
+  const head = t =>
+    '<tr><td colspan="2" style="padding:9px 0 3px;color:#6af;font-weight:bold;' +
+    'border-bottom:1px solid rgba(102,170,255,0.28);">' + t + '</td></tr>';
+
+  // (dev0744) A still gets its own sheet. Half the video one is about time —
+  // A/B, frame-stepping, pauses, the zoom's landing frame — and listing keys
+  // that do nothing here would be worse than listing nothing.
+  const imageMode = !!(_vpState && _vpState.imageMode);
+
+  el = document.createElement('div');
+  el.id = 'vp-crop-help';
+  // (dev0720) Width comes from _vpCropHelpApplyWidth below (narrow by default,
+  // W widens); everything else is fixed.
+  el.style.cssText = [
+    'position:fixed', 'max-height:86vh', 'overflow-y:auto',
+    'background:rgba(14,14,28,0.95)', 'border:1px solid #4af', 'border-radius:9px',
+    'color:#dfe6f0', 'font:12px ui-monospace,Consolas,monospace',
+    'box-shadow:0 8px 32px rgba(0,0,0,0.9)', 'z-index:' + VP_CROP_HELP_Z,
+    'user-select:none'
+  ].join(';') + ';';
+  el.innerHTML =
+    '<div id="vp-crop-help-bar" style="display:flex;align-items:center;gap:6px;cursor:move;' +
+      'padding:6px 8px;background:rgba(40,70,110,0.55);border-radius:8px 8px 0 0;' +
+      'border-bottom:1px solid rgba(102,170,255,0.35);">' +
+      '<span style="flex:1;font-weight:bold;color:#8ef;">' +
+        (imageMode ? '✂ Crop this picture' : '✂ Crop &amp; trim') + '</span>' +
+      '<span id="vp-crop-help-wide" title="Full width / narrow (W)" ' +
+        'style="cursor:pointer;padding:0 4px;color:#ccc;">⇔</span>' +
+      '<span id="vp-crop-help-close" title="Close this help (H) — the crop stays open (C closes that)" ' +
+        'style="cursor:pointer;padding:0 4px;color:#ccc;">✕</span>' +
+    '</div>' +
+    '<div style="padding:8px 10px 11px;">' +
+      '<div style="color:#8ef;opacity:0.85;margin-bottom:2px;">' +
+        'Slideshow is held — it will not advance off this ' +
+        (imageMode ? 'picture' : 'video') + ' until ' +
+        (imageMode ? K('Esc') : K('C')) + ' closes crop.' +
+      '</div>' +
+      '<table id="vp-crop-help-table" style="border-collapse:collapse;width:100%;">' +
+        '<colgroup><col id="vp-crop-help-c1"><col></colgroup>' +
+        (imageMode ? _vpCropHelpImageRows(K, row, head) : '') +
+        (imageMode ? '' : _vpCropHelpVideoRows(K, row, head)) +
       '</table>' +
     '</div>';
   document.body.appendChild(el);

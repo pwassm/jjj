@@ -1359,8 +1359,10 @@ function cpIndex(s) {
   var items = [], seen = {}, um = s.userMode;
   function add(it) {
     if (!it.k || !it.d) return;
-    if (um && it.dev) return;
     var codes = it.codes || [it.screen];
+    if (!it.dev && codes.length && codes.every(function (c) { return CP_DEV_SCREENS[c]; })) it.dev = true;   // (dev1517)
+    if (!it.dev && CP_DEV_SCREENS[s.code] && codes.indexOf(s.code) >= 0) it.dev = true;   // here, on a dev screen
+    if (um && it.dev) return;
     var dk = it.dk || codes, n = normKey(it.k), dup = true;
     for (var i = 0; i < dk.length; i++) {
       var id = dk[i] + '|' + n;
@@ -1408,7 +1410,7 @@ function cpIndex(s) {
       if (um ? r.dev : r.user) return;
       // (dev1514) a row with a live-state gate is "here" only while the gate holds
       var ok = code === s.code && (!r.when || !!probe(function () { return r.when(s); }, false));
-      add({ kind: 'key', k: r.k, d: r.d, codes: [code], src: 0, here: ok });
+      add({ kind: 'key', k: r.k, d: r.d, codes: [code], src: 0, here: ok, dev: !!r.dev });
     });
   });
   HP_CTX.forEach(function (r) {
@@ -1469,6 +1471,7 @@ function cpIndex(s) {
   [].forEach.call(els, function (el) {
     if (el.closest('#' + CP_ID) || el.closest('#' + PANEL_ID) || el.disabled) return;
     if (el.closest('#salCbPanel')) return;   // (dev1466) the ControlOverlay panel's cards: 5b below
+    if (/^vp-crop-/.test(el.id || '')) return;   // (dev1517) VECT's bar: 5c below
     var isHk = el.classList.contains('hkitem');
     if (isHk ? (um || s.code !== 'T') : !el.getClientRects().length) return;
     var tip = (el.getAttribute('title') || el.getAttribute('data-tip') || '').trim();
@@ -1511,6 +1514,35 @@ function cpIndex(s) {
     });
   }
 
+  // 5c — (dev1517) VECT: the crop and trim tool over a video or a picture (vp.js).
+  // Phil: "control K in VECT doesn't show context-sensitive info". The keys that
+  // count there are the tool's own, the ones on its H sheet, so they are read
+  // from that sheet as data (_vpCropHelpData: the very text the sheet shows) and
+  // stand first, under the sheet's own headings. The chips and menus of its bar
+  // follow, each with the hover text it already carries.
+  _cpVect = null;
+  var vc = probe(function () { return window._vpCropHelpData ? window._vpCropHelpData() : null; }, null);
+  if (vc && vc.rows && vc.rows.length) {
+    _cpVect = { heads: [], image: !!vc.image };
+    vc.rows.forEach(function (r) {
+      var gi = _cpVect.heads.indexOf(r.group);
+      if (gi < 0) { gi = _cpVect.heads.length; _cpVect.heads.push(r.group); }
+      add({ kind: 'key', vect: gi + 1, here: true, keep: true, codes: ['VECT'], k: r.k, d: r.d,
+            group: r.group, tags: 'vect crop trim cut render video picture image' });
+    });
+    [].forEach.call(document.querySelectorAll('[id^="vp-crop-"][title],[id^="vp-crop-"][data-tip]'), function (el) {
+      if (el.closest('#vp-crop-help') || !el.getClientRects().length) return;
+      var isSel = el.tagName === 'SELECT';
+      var label = isSel ? ((el.options[el.selectedIndex] || {}).text || '') : (el.textContent || '');
+      var tip = (el.getAttribute('title') || el.getAttribute('data-tip') || '').trim();
+      if (!tip) return;
+      label = label.replace(/\s+/g, ' ').trim().slice(0, 40);
+      add({ kind: 'button', vect: 99, here: true, keep: true, codes: ['VECT'],
+            k: (label || 'chip') + (isSel ? ' ▾ (menu)' : ''), d: tip, tags: 'vect crop trim bar chip menu',
+            run: isSel ? null : function () { el.click(); } });
+    });
+  }
+
   // 6 — (dev1200) extra sources. Any script may push a function onto
   // window.SAL_SEARCH_SOURCES; it is called on every open and returns rows
   // { k, d, codes:[label], tags?, home? } (home = also listed in an empty box).
@@ -1534,7 +1566,7 @@ function cpIndex(s) {
   // others in `also`: they are found by a search and shown when the row is
   // picked. A context rule also stands for the flat rows it `hide`s. The rows of
   // the open ControlOverlay panel and of a running grid mode are left alone.
-  function dd(it) { return it.kind === 'key' && it.here && !it.now && !it.note; }
+  function dd(it) { return it.kind === 'key' && it.here && !it.now && !it.note && !it.vect; }
   var win = {}, alias = {};
   items.forEach(function (it) {
     if (!dd(it)) return;
@@ -1598,55 +1630,76 @@ window.cpRefresh = function () {
 // do"), which is why they are not grouped the same way. What "here" was in
 // dev1466 is now the t: groups of the first list and the k: groups of the second.
 var _cpView = 'skills', _cpNowTitle = '';
+// (dev1517) which rows: 'all' (user + dev, the dev-only ones in their own colour),
+// 'dev' (dev-only) or 'user' (what a visitor has too). _cpVect = the open crop tool.
+var _cpAud = 'all', _cpVect = null;
+// Screens no visitor reaches (CLAUDE.md's table): a row that belongs only to
+// these is a dev row whether or not its source flags it.
+var CP_DEV_SCREENS = { T: 1, A: 1, Ev: 1, Xe: 1, D: 1, C: 1, I: 1, St: 1, O: 1, X: 1,
+                       'T ▸ Housekeeping': 1, VECT: 1, AHK: 1, New: 1 };
 var _cpCount = {};
 
 // The purposes, in the order they are listed. A row's purpose comes from, in
 // turn: its own `topic` (a registry entry or a table row may carry one),
 // CP_TOPIC_FIX, then the words of its description (cpTopic below).
+// (dev1517) The names and the order are Phil's: "Navigation (mode to mode T I G C
+// most used recently, also X, Q not currently), Display, Modes, VideoImageSkills,
+// Filtering, FindingResources, Dictionary, maybe others". The others are mine.
 var CP_TOPICS = [
-  ['go',   'Open and close: screens, windows, the way back'],
-  ['move', 'Move around: rows, cells, pages, slides'],
-  ['find', 'Find, filter and sort'],
-  ['look', 'Look: preview, zoom, full screen, clean view'],
-  ['play', 'Play: video, sound, slideshow, captions'],
-  ['mode', 'Grid modes: turn, fall, wander, fold, step frames'],
-  ['add',  'Add and import: new rows, links, the clipboard'],
-  ['edit', 'Edit, tag, copy, delete, undo'],
+  ['go',   'Navigation: from screen to screen, open, close, the way back'],
+  ['move', 'Moving around on this screen: rows, cells, pages, slides'],
+  ['look', 'Display: preview, zoom, full screen, clean view, captions'],
+  ['mode', 'Modes: turn, fall, wander, fold, step frames, slideshow'],
+  ['play', 'Video and image skills: play, frames, loops, cuts, picture rows'],
+  ['find', 'Filtering: filter, sort, search the list'],
+  ['res',  'Finding resources: source pages, media finder, import'],
+  ['dict', 'Dictionary: tags, names'],
+  ['edit', 'Editing: rows, cells, text'],
   ['co',   'Quizzes, cards and ControlOverlay commands'],
-  ['out',  'Save, download, export'],
+  ['out',  'Saving: save, download, export'],
   ['tool', 'Tools and housekeeping'],
   ['help', 'Help and search'],
   ['misc', 'Other things you can do here']
 ];
 // [purpose, its words, handicap]. The word that comes EARLIEST in the line
-// decides: a description opens with what the key does. The general verbs (open,
-// toggle, move …) carry a handicap, so "Toggle the filter" is about filtering
-// and "Open the Dictionary on the tag under the mouse" is still about opening.
+// decides: a description opens with what the key does. On a tie the purpose
+// listed first here wins. The general verbs (open, toggle, move …) carry a
+// handicap, so "Toggle the filter" is about filtering and "Open the Dictionary on
+// the tag under the mouse" is still about opening.
 var CP_TOPIC_RULES = [
   ['help', /\bhelp\b|\breference\b|search everything|what can i do/],
   ['co',   /controloverlay|\bquiz|\bquestion|flash ?card|\banki\b|\bcommands?\b|\boverlay|\banswer/],
+  ['res',  /\bimport|source page|\bfinder\b|reverse-image|google lens|\blinkpage\b/],
   ['find', /\bfilter|\bsearch|\bfind|\bsort/],
-  ['play', /\bplay|\bpause|\bmute|\bframe|\bloops?\b|caption|\bctext\b|slideshow|\bseek|warm-up|pre-roll|slower|faster|\bsound|\baudio|\bstop\b|\bscrub/],
-  ['mode', /\bmodes\b|\bregular\b|\bfall\b|wander|\bfold|\bturn(s|ing)?\b|moving-cells|step-frame|cascade/],
-  ['look', /\bzoom|\bpan\b|full ?screen|clean view|resize|layout|expand|shrink|centre of interest|letters|preview|long text page|reading pane/],
-  ['add',  /\bimport|new row|\binsert a new\b|\badd\b|promote|picture row/],
-  ['edit', /\bedit(s|ing|or)?\b|\bdelete|\bundo|duplicate|\bcommit|\bclear focused|bulk-set|range.select|\btags?\b|\bcut\b|\bswap|\bmark\b|\brate\b|\bcopy|\bpaste|\bfill\b|\bcategory|\binsert\b|\brename|\bbold\b/],
+  ['dict', /\bdictionary|\btag menu\b|\bnode menu\b|\bnames\b|\btaxon|\bgbif\b/],
+  ['mode', /\bmodes\b|\bregular\b|\bfall\b|wander|\bfold|\bturn(s|ing)?\b|moving-cells|step-frame|cascade|slideshow|play the grid|presentation.mode/],
+  ['play', /\bplay|\bpause|\bmute|\bframe|\bloops?\b|\bseek|warm-up|pre-roll|slower|faster|\bsound|\baudio|\bstop\b|\bscrub|picture row|\bcrop|lossless cutter/],
+  ['look', /\bzoom|\bpan\b|full ?screen|clean view|resize|layout|expand|shrink|centre of interest|letters|preview|long text page|reading pane|caption|\bctext\b/],
+  ['edit', /\bedit(s|ing|or)?\b|\bdelete|\bundo|duplicate|\bcommit|\bclear focused|bulk-set|range.select|\btags?\b|\bcut\b|\bswap|\bmark\b|\brate\b|\bcopy|\bpaste|\bfill\b|\bcategory|\binsert\b|\brename|\bbold\b|new row|\badd\b|promote/],
   ['out',  /\bsave (the|current|a|this|annotate)\b|^save \+ close|download|export|upload/],
   ['tool', /screen recorder|\bocr\b|housekeeping|\bbackup/],
-  ['go',   /\bopens?\b|\btoggle|\breturn|\bleave|\bclose|\bgo to\b|\bback\b|previous view|dismiss|\bview\b|\bmenu\b|source page|\bscreen\b/, 25],
+  ['go',   /\bopens?\b|\btoggle|\breturn|\bleave|\bclose|\bgo to\b|\bback\b|previous view|dismiss|\bview\b|\bmenu\b|\bscreen\b/, 25],
   ['move', /\bmove|\bnext\b|\bprevious\b|\bpage\b|paging|scroll|navigate|\bcycle|wheel|\bfocus\b|section/, 25]
 ];
 // The rows the words file wrongly, by first screen code + key as normKey writes it.
 var CP_TOPIC_FIX = {
-  'Global|h/⇧h': 'help', 'Global|z': 'go', 'Global|e': 'edit',
+  'Global|h/⇧h': 'help', 'Global|z': 'go', 'Global|e': 'edit', 'Global|d': 'dict',
   'T|v': 'go', 'T|r-clicktablerow': 'edit',
   'G|v': 'go', 'G|swipe→cell': 'go', 'G|☰button': 'go', 'G|q/shift+q': 'play',
   'V|l': 'play', 'V|ab💾button': 'play', 'V|ctrl+r-clickv': 'play',
-  'V|alt+wheel': 'co', 'V|ctrl+alt+s': 'add', 'V|alt+c': 'edit',
+  'V|alt+wheel': 'co', 'V|ctrl+alt+s': 'play', 'V|alt+c': 'play',
   'D|enter': 'move', 'D|clicknode': 'move', 'D|space/enter': 'edit',
   'Xe|✕closebutton': 'go', 'Ev|←→': 'edit', 'Ev|ctrl+clickvideo': 'edit', 'A|typetagfield': 'edit',
   'C|r-clickrow': 'go', 'C|enterorm': 'go', 'SS|double-tap': 'go', 'X|c': 'edit'
 };
+// (dev1517) Navigation reads in the order Phil uses the screens: T I G C first,
+// X and Q last (not in use at present), the rest between.
+function cpNavRank(it) {
+  cpKeyKind(it);
+  var i = ['t', 'i', 'g', 'c'].indexOf(it._k1);
+  if (i >= 0) return i;
+  return it._k1 === 'x' ? 91 : (it._k1 === 'q' ? 92 : 50);
+}
 
 function cpTopic(it) {
   if (it._t) return it._t;
@@ -1695,6 +1748,7 @@ function cpKeyKind(it) {
   else if (/^(esc|enter|return|tab|space|del|delete|backspace|home|end|pgup|pgdn|page ?(up|down)|f\d+)\b/.test(l)
         || /^[^a-z]/.test(l)) k = 'other';
   else k = 'screen';
+  it._k1 = l;
   it._ks = l.replace(/^((ctrl|alt|shift)[+-]|[⇧⌃]\+?)+/, '') + ' ' + l;
   return (it._kk = k);
 }
@@ -1702,6 +1756,7 @@ function cpKeyKind(it) {
 function cpGroupOf(it) {
   if (it.kind === 'recipe') return 'rec';
   if (it.now) return 'now';
+  if (it.vect) return 'v:' + it.vect;      // (dev1517) VECT, under its sheet's own headings
   var c0 = it.codes && it.codes[0];
   if (c0 === 'AHK') return 'ahk';
   if (c0 === 'New') return 'new';
@@ -1712,6 +1767,10 @@ function cpGroupOf(it) {
 // the groups of the list that is up, in the order an empty box shows them
 function cpOrder() {
   var o = ['now'];
+  if (_cpVect) {
+    _cpVect.heads.forEach(function (h, i) { o.push('v:' + (i + 1)); });
+    o.push('v:99');
+  }
   if (_cpView === 'keys') {
     CP_KINDS.forEach(function (k) { o.push('k:' + k[0]); });
     o.push('ahk', 'gm', 'else');
@@ -1725,6 +1784,10 @@ function cpGroupTitle(g) {
   var i, tbl;
   if (g === 'now') return $id('salCbPanel') ? 'In the ControlOverlay panel, open now'
     : 'Up now: ' + (_cpNowTitle || 'this window');
+  if (g.charAt(0) === 'v') {
+    i = +g.slice(2);
+    return 'VECT · ' + (i === 99 ? 'the bar: its chips and menus' : ((_cpVect && _cpVect.heads[i - 1]) || 'crop and trim'));
+  }
   if (g.charAt(1) === ':') {
     tbl = g.charAt(0) === 'k' ? CP_KINDS : CP_TOPICS;
     for (i = 0; i < tbl.length; i++) if (tbl[i][0] === g.slice(2)) return tbl[i][1];
@@ -1749,6 +1812,7 @@ function cpSearch(q) {
   var out = [], best = {}, keys = (_cpView === 'keys'), code = (_cpState || {}).code;
   _cpItems.forEach(function (it, idx) {
     var sc = 0, g = cpGroupOf(it);
+    if (_cpAud === 'dev' ? !it.dev : (_cpAud === 'user' && it.dev)) return;      // (dev1517) d / f / g
     if (keys) {
       // (dev1514) the hotkey list: keys and mouse actions only. No recipes, no
       // news, no directions; of the buttons only a ControlOverlay card with a key.
@@ -1759,7 +1823,7 @@ function cpSearch(q) {
       if (g === 'else' || g === 'gm' || it.dup || (g === 'new' && !it.home) || (g === 'ahk' && !keys)) return;
       // what belongs to this screen alone before what works on every screen
       // (the hotkey list is in key order instead, see the sort below)
-      sc = (!keys && g.charAt(1) === ':' && it.codes.indexOf(code) < 0) ? 1 : 2;
+      sc = (!keys && g.charAt(0) === 't' && g.charAt(1) === ':' && it.codes.indexOf(code) < 0) ? 1 : 2;
     }
     for (var i = 0; i < toks.length; i++) {
       var t = toks[i], p = it.hay.indexOf(t);
@@ -1785,7 +1849,9 @@ function cpSearch(q) {
     if (!rows.length) return;
     // (dev1514) an unsearched group of the hotkey list reads in key order: A, B, C …
     var byKey = keys && !toks.length && g.charAt(0) === 'k';
+    var nav = !keys && !toks.length && g === 't:go';      // (dev1517)
     rows.sort(function (x, y) {
+      if (nav && cpNavRank(x.it) !== cpNavRank(y.it)) return cpNavRank(x.it) - cpNavRank(y.it);
       if (byKey && x.it._ks !== y.it._ks) return x.it._ks < y.it._ks ? -1 : 1;
       return y.sc - x.sc || x.idx - y.idx;
     });
@@ -1806,12 +1872,15 @@ function cpCss() {
       'width:min(980px,95vw);background:rgba(10,10,26,0.985);border:2px solid #4af;',
       'border-radius:8px;box-shadow:0 10px 40px rgba(0,0,0,0.9);display:flex;flex-direction:column;}',
     // (dev1514) the two lists as tabs; the column names once, above the list
-    '#cpTabs{display:flex;align-items:flex-end;gap:6px;padding:8px 10px 0;border-bottom:1px solid #4af;}',
-    '.cp-tab{padding:4px 12px 5px;border:1px solid #2c3c66;border-bottom:none;border-radius:6px 6px 0 0;',
-      'color:#7f8fb0;cursor:pointer;white-space:nowrap;}',
+    // (dev1517) the top line: a) s) pick the list, d) f) g) pick whose rows
+    '#cpTabs{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:8px 10px 7px;border-bottom:1px solid #2a2a4a;}',
+    '.cp-tab{padding:3px 10px 4px;border:1px solid #2c3c66;border-radius:6px;color:#9fb0cc;cursor:pointer;white-space:nowrap;}',
+    '.cp-tab b{margin-right:0.45em;color:#fd8;}',
     '.cp-tab.on{background:#16284a;border-color:#4af;color:#fff;font-weight:bold;}',
-    '.cp-tab small{margin-left:0.7em;font-size:0.82em;font-weight:normal;opacity:0.8;}',
-    '#cpWhere{margin-left:auto;padding-bottom:5px;color:#8fd3ff;font-size:0.86em;text-align:right;}',
+    '.cp-gap{flex:0 0 12px;}',
+    '.cp-typing .cp-tab b{opacity:0.3;}',          // the letters rest while the text box has the cursor
+    '.cp-tab.dv,.cp-tab.dv.on,.cp-row.dv .cp-a{color:#f2b777;}',      // dev-only: its own colour
+    '#cpWhere{margin-left:auto;color:#8fd3ff;font-size:0.86em;text-align:right;}',
     '#cpIn{margin:10px;padding:8px 10px;font-family:monospace;font-size:16px;color:#fff;',
       'background:#0c1020;border:1px solid #46c;border-radius:5px;outline:none;}',
     '#cpIn:focus{border-color:#8cf;}',
@@ -1882,14 +1951,16 @@ function cpRender() {
     var elsewhere = (g === 'else' || g === 'gm');
     var cWhat = '<span class="cp-a">' + esc(what) + '</span>';
     var cHow = '<span class="cp-how' + howCls + '">' + esc(how) + '</span>';
-    h += '<div class="cp-row' + (sel ? ' sel' : '') + (it.kind === 'recipe' ? ' rec' : '') + '" data-i="' + i + '">'
+    // (dev1517) with user + dev shown together a dev-only row has its own colour
+    var dv = _cpAud === 'all' && it.dev && it.kind !== 'recipe' && g !== 'new' && g !== 'ahk';
+    h += '<div class="cp-row' + (sel ? ' sel' : '') + (it.kind === 'recipe' ? ' rec' : '') + (dv ? ' dv' : '') + '" data-i="' + i + '">'
        + (elsewhere ? '<span class="cp-w" title="' + esc(it.codes.join(' / ')) + '">' + esc(it.codes.join(' / ')) + '</span>' : '')
        + (keys ? cHow + cWhat : cWhat + cHow)      // the hotkey list reads key first
        + '<span class="cp-run">' + (it.run ? '⏎ ' + (it.kind === 'button' ? 'click' : 'go') : '') + '</span>'
        + more + '</div>';
   });
   list.innerHTML = h || '<div class="cp-none">Nothing matches. Fewer or shorter words find more.'
-    + (keys ? '' : ' Ctrl+K: the hotkey list.') + '</div>';
+    + (_cpAud === 'all' ? '' : ' Only ' + _cpAud + ' rows are shown: g shows all.') + '</div>';
   var foot = $id('cpFoot');
   if (foot) {
     foot.textContent = shown + ' of ' + _cpItems.length
@@ -1942,19 +2013,30 @@ function cpEnter() {
 // (dev1514) Put up one of the two lists: 'skills' or 'keys'. What was typed
 // stays in the box, so a word can be looked up in one list and then the other.
 function cpSetView(v) {
+  _cpView = (v === 'keys') ? 'keys' : 'skills';
+  cpShow();
+}
+// (dev1517) whose rows: 'dev', 'user' or 'all'
+function cpSetAud(a) {
+  _cpAud = (a === 'dev' || a === 'user') ? a : 'all';
+  cpShow();
+}
+// Marks the chips of the top line, words the text box and draws the list anew.
+function cpShow() {
   var inp = $id('cpIn');
   if (!inp) return;
-  _cpView = (v === 'keys') ? 'keys' : 'skills';
   var keys = (_cpView === 'keys'), st = _cpState || {};
   [].forEach.call(document.querySelectorAll('#cpTabs .cp-tab'), function (t) {
-    if (t.getAttribute('data-v') === _cpView) t.classList.add('on'); else t.classList.remove('on');
+    var a = t.getAttribute('data-a');
+    if (a ? a === _cpAud : t.getAttribute('data-v') === _cpView) t.classList.add('on'); else t.classList.remove('on');
   });
   inp.placeholder = keys
-    ? 'Which key? Type a key or a word. Empty = every key and mouse action that works here'
-    : 'What do you want to do? Type a word or two. Empty = what is possible here';
+    ? 'Click here to search the keys: type a key or a word'
+    : 'Click here to search what you can do: type a word or two';
   var w = $id('cpWhere');
   if (w) {
     w.textContent = 'You are on ' + (HP_TITLES[st.code] || st.code || '')
+      + (_cpVect ? ', in VECT (' + (_cpVect.image ? 'a picture' : 'a video') + ')' : '')
       + ($id('salCbPanel') ? ', beside the ControlOverlay panel (it takes most keys)' : '');
   }
   var c = $id('cpCols');
@@ -1970,44 +2052,65 @@ function cpSetView(v) {
   if (list) list.scrollTop = 0;
 }
 
+// (dev1517) Phil: "cursor in filter to type text only with click in text box.
+// When text box not active, label: hotkeys a) hotkey list s) skills list and then
+// on same top line: d) dev only f) user only g) user plus dev. (default is g, with
+// special font or color for dev-only." So the box opens WITHOUT the cursor: the
+// letters a s d f g are commands until the text box is clicked, and a click
+// anywhere else in the box takes the cursor out again.
 function cpOpen(view) {
   if (cpIsOpen()) return;
   cpCss();
   _cpState = hpState();
   _cpItems = cpIndex(_cpState);
+  _cpAud = 'all';
   _cpPrevFocus = document.activeElement;
+  // The cursor leaves whatever had it (an editor under the box), as it did when
+  // the text box took it: a letter pressed here must not be typed there.
+  var pf = _cpPrevFocus;
+  if (pf && pf !== document.body && typeof pf.blur === 'function') { try { pf.blur(); } catch (_) {} }
   var p = document.createElement('div');
   p.id = CP_ID;
   p.innerHTML = '<div id="cpBox">'
     + '<div id="cpTabs">'
-    +   '<span class="cp-tab" data-v="skills">Skills<small>what you can do here</small></span>'
-    +   '<span class="cp-tab" data-v="keys">Hotkeys<small>key by key</small></span>'
+    +   '<span class="cp-tab" data-v="keys"><b>a)</b>hotkey list</span>'
+    +   '<span class="cp-tab" data-v="skills"><b>s)</b>skills list</span>'
+    +   (_cpState.userMode ? '' : '<span class="cp-gap"></span>'
+    +     '<span class="cp-tab dv" data-a="dev"><b>d)</b>dev only</span>'
+    +     '<span class="cp-tab" data-a="user"><b>f)</b>user only</span>'
+    +     '<span class="cp-tab" data-a="all"><b>g)</b>user + dev</span>')
     +   '<span id="cpWhere"></span></div>'
     + '<input id="cpIn" type="text" autocomplete="off" spellcheck="false">'
     + '<div id="cpCols" class="cp-cols"></div>'
     + '<div id="cpList"></div><div id="cpFoot"></div></div>';
   document.body.appendChild(p);
-  var inp = $id('cpIn');
+  var inp = $id('cpIn'), box = $id('cpBox');
   inp.addEventListener('input', function () {
     _cpSel = 0; _cpFull = -1;
     _cpHits = cpSearch(inp.value);
     cpRender();
   });
+  inp.addEventListener('focus', function () { if (box) box.classList.add('cp-typing'); });
+  inp.addEventListener('blur', function () { if (box) box.classList.remove('cp-typing'); });
   // mousedown, not click: the list is redrawn on selection, and a redraw between
-  // press and release would swallow the click. Keeping focus in the box too.
+  // press and release would swallow the click.
   p.addEventListener('mousedown', function (e) {
-    if (e.target === inp) return;
+    if (e.target === inp) return;                       // the one click that gives the text box the cursor
     e.preventDefault();
+    if (document.activeElement === inp) inp.blur();     // any other click gives the letters back
     if (e.target === p) { cpClose(); return; }
-    var tab = e.target.closest ? e.target.closest('.cp-tab') : null;      // (dev1514)
-    if (tab) { cpSetView(tab.getAttribute('data-v')); return; }
+    var tab = e.target.closest ? e.target.closest('.cp-tab') : null;
+    if (tab) {
+      if (tab.getAttribute('data-a')) cpSetAud(tab.getAttribute('data-a'));
+      else cpSetView(tab.getAttribute('data-v'));
+      return;
+    }
     var row = e.target.closest ? e.target.closest('.cp-row') : null;
     if (!row) return;
     _cpSel = +row.getAttribute('data-i') || 0;
     cpEnter();
   });
   cpSetView(view === 'keys' ? 'keys' : 'skills');
-  inp.focus();
 }
 
 function cpClose(ran) {
@@ -2027,9 +2130,8 @@ window.cpClose = cpClose;
 window.cpIsOpen = cpIsOpen;
 
 // Registered ahead of the H listener below, so Esc closes the search before it
-// closes the strip. While the box is up EVERY key stops here: typing still
-// reaches the input (that is the default action, not a listener), but no screen
-// underneath gets to treat a letter of the query as its own hotkey.
+// closes the strip. While the box is up EVERY key stops here, so no screen
+// underneath gets to treat a letter as its own hotkey.
 window.addEventListener('keydown', function (e) {
   var k = e.key;
   if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && (k === 'k' || k === 'K')) {
@@ -2042,7 +2144,7 @@ window.addEventListener('keydown', function (e) {
   }
   if (!cpIsOpen()) return;
   e.stopImmediatePropagation();
-  var step = 0;
+  var step = 0, inp = $id('cpIn'), typing = !!inp && document.activeElement === inp;
   if (k === 'Escape') { e.preventDefault(); cpClose(); return; }
   if (k === 'Enter')  { e.preventDefault(); cpEnter(); return; }
   if (k === 'Tab')    { e.preventDefault(); cpJump(e.shiftKey ? -1 : 1); return; }   // (dev1466)
@@ -2054,6 +2156,18 @@ window.addEventListener('keydown', function (e) {
     e.preventDefault();
     _cpSel = Math.max(0, Math.min(_cpHits.length - 1, _cpSel + step));
     cpRender();
+    return;
+  }
+  // (dev1517) Without the cursor in the text box the letters are commands, and
+  // no other character goes anywhere (the page under the box must not get it).
+  if (!typing && !e.ctrlKey && !e.metaKey && !e.altKey && typeof k === 'string' && k.length === 1) {
+    e.preventDefault();
+    var lk = k.toLowerCase();
+    if (lk === 'a') cpSetView('keys');
+    else if (lk === 's') cpSetView('skills');
+    else if (!(_cpState || {}).userMode && (lk === 'd' || lk === 'f' || lk === 'g')) {
+      cpSetAud(lk === 'd' ? 'dev' : (lk === 'f' ? 'user' : 'all'));
+    }
   }
 }, true);
 
