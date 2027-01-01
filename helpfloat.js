@@ -1341,6 +1341,20 @@ function cpKeyRun(h, s) {
   return function () { if (window._executeHotkey) window._executeHotkey(h.key); };
 }
 
+// (dev1514) Does a key that works "everywhere" reach THIS screen? The same allow
+// and deny tables as column 3 of the H strip, so the two cannot disagree.
+// Ctrl+K always does: its listener is this file's own.
+function cpGlobalHere(label, code) {
+  var n = normKey(label), only = HP_GLOBAL_ONLY[code], off = HP_GLOBAL_OFF[code] || [], i;
+  if (n === 'ctrl+k') return true;
+  if (only) {
+    for (i = 0; i < only.length; i++) if (normKey(only[i]) === n) return true;
+    return false;
+  }
+  for (i = 0; i < off.length; i++) if (normKey(off[i]) === n) return false;
+  return true;
+}
+
 function cpIndex(s) {
   var items = [], seen = {}, um = s.userMode;
   function add(it) {
@@ -1374,11 +1388,17 @@ function cpIndex(s) {
   (window.HOTKEYS || []).forEach(function (h) {
     if (!h.label || !h.desc) return;
     var isFn = typeof h.fn === 'function';
-    var codes = (isFn || !h.scope || h.scope === 'global') ? ['Global']
+    var glob = isFn || !h.scope || h.scope === 'global';
+    var codes = glob ? ['Global']
       : String(h.scope).split('/').map(function (c) { return c.trim(); });
-    add({ kind: 'key', k: h.label, d: h.desc, group: h.group, codes: codes,
+    // (dev1514) `src` ranks the sources for the one-row-a-key merge at the end
+    // (lowest wins). A key that works everywhere is "here" only when it reaches
+    // this screen: the doc entries (Esc, 0, Ctrl+K …) used to be filed under
+    // "other screens", and a fn key was "here" on a screen that swallows it.
+    add({ kind: 'key', k: h.label, d: h.desc, group: h.group, topic: h.topic, codes: codes,
+          src: glob ? 5 : 3,
           dev: isFn ? blocked.indexOf(h.key) >= 0 : !!h.dev,
-          here: isFn ? true : undefined,
+          here: glob ? ((isFn || h.scope === 'global') && cpGlobalHere(h.label, s.code)) : undefined,
           run: isFn ? cpKeyRun(h, s) : null });
   });
 
@@ -1386,25 +1406,46 @@ function cpIndex(s) {
   Object.keys(HP_ADD).forEach(function (code) {
     HP_ADD[code].forEach(function (r) {
       if (um ? r.dev : r.user) return;
-      add({ kind: 'key', k: r.k, d: r.d, codes: [code] });
+      // (dev1514) a row with a live-state gate is "here" only while the gate holds
+      var ok = code === s.code && (!r.when || !!probe(function () { return r.when(s); }, false));
+      add({ kind: 'key', k: r.k, d: r.d, codes: [code], src: 0, here: ok });
     });
   });
   HP_CTX.forEach(function (r) {
     var vars = um ? r.variants.filter(function (v) { return !v.dev; }) : r.variants;
     if (!vars.length) return;
-    add({ kind: 'key', k: r.k, codes: r.screens, dev: !!r.dev,
-          d: r.d + ' ' + vars.map(function (v) { return v.d; }).join(' · ')
-             + (r.note ? ' — ' + r.note : '') });
+    // (dev1514) On a screen the rule belongs to, the variant that holds RIGHT NOW
+    // leads the line (the H strip's "now ▸"); the others follow it.
+    var live = -1, i, d;
+    if (r.screens.indexOf(s.code) >= 0) {
+      for (i = 0; i < vars.length; i++) {
+        if (probe(function () { return vars[i].on(s); }, false)) { live = i; break; }
+      }
+    }
+    if (live >= 0) {
+      var rest = vars.filter(function (v, j) { return j !== live; }).map(function (v) { return v.d; });
+      d = vars[live].d + (rest.length ? '  ·  In another state: ' + rest.join(' · ') : '');
+    } else {
+      d = r.d + ' ' + vars.map(function (v) { return v.d; }).join(' · ');
+    }
+    add({ kind: 'key', k: r.k, codes: r.screens, dev: !!r.dev, src: 1, hide: r.hide,
+          d: d + (r.note ? ' — ' + r.note : '') });
   });
+  // (dev1514) A grid mode or its window: its rows are "up now" while it runs and
+  // are found only by a search otherwise (five cards each say what R and M do).
+  var liveMode = hpMode(s);
+  _cpNowTitle = liveMode ? liveMode.title : '';
   HP_MODES.forEach(function (m) {
+    var on = (m === liveMode);
     m.rows.forEach(function (r) {
-      add({ kind: 'key', k: r.k, d: r.d, group: m.title, codes: m.screens, dk: [m.title] });
+      add({ kind: 'key', k: r.k, d: r.d, group: m.title, codes: [m.title], mode: true,
+            now: on, here: on, tags: m.screens.map(function (c) { return HP_TITLES[c] || c; }).join(' ') });
     });
   });
   [HP_EXTRA, window.HP_EXTRA_DEV || {}].forEach(function (tbl) {
     Object.keys(tbl).forEach(function (code) {
       (tbl[code].rows || []).forEach(function (r) {
-        add({ kind: 'key', k: r.k, d: r.d, codes: [code], dev: !!r.dev });
+        add({ kind: 'key', k: r.k, d: r.d, codes: [code], dev: !!r.dev, src: 4 });
       });
     });
   });
@@ -1415,7 +1456,7 @@ function cpIndex(s) {
     if (sec.id === 'GLOBAL' || sec.mobileOnly) return;      // GLOBAL = the registry, above
     (sec.sections || []).forEach(function (sub) {
       (sub.items || []).forEach(function (it) {
-        add({ kind: 'key', k: it.key, d: it.desc, group: sub.name, codes: [sec.id],
+        add({ kind: 'key', k: it.key, d: it.desc, group: sub.name, codes: [sec.id], src: 2,
               dev: !!(it.dev || sec.devOnly) });
       });
     });
@@ -1434,6 +1475,7 @@ function cpIndex(s) {
     var label = (el.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 44);
     if (!tip) return;
     add({ kind: 'button', k: label || '(button)', d: tip, keep: true, here: true,
+          topic: isHk ? 'tool' : '',
           codes: [isHk ? 'T ▸ Housekeeping' : s.code],
           run: function () { el.click(); } });
   });
@@ -1483,6 +1525,45 @@ function cpIndex(s) {
       add(it);
     });
   });
+
+  // 7 — (dev1514) ONE ROW A KEY. The same key is described by several sources
+  // (on T the key E is in the registry and in the full reference; A is in three
+  // places). In a list sorted by key or by purpose they would stand one under the
+  // other, so they are merged, by the H strip's own rule: what this screen says
+  // of a key beats what is said of it everywhere. The row that wins keeps the
+  // others in `also`: they are found by a search and shown when the row is
+  // picked. A context rule also stands for the flat rows it `hide`s. The rows of
+  // the open ControlOverlay panel and of a running grid mode are left alone.
+  function dd(it) { return it.kind === 'key' && it.here && !it.now && !it.note; }
+  var win = {}, alias = {};
+  items.forEach(function (it) {
+    if (!dd(it)) return;
+    var n = normKey(it.k), w = win[n];
+    if (!w || (it.src === undefined ? 9 : it.src) < (w.src === undefined ? 9 : w.src)) win[n] = it;
+  });
+  items.forEach(function (it) {
+    if (!dd(it) || !it.hide) return;
+    var w = win[normKey(it.k)];
+    it.hide.forEach(function (l) {
+      var n = normKey(l);
+      if (win[n] && win[n] !== w) alias[n] = w;
+    });
+  });
+  items = items.filter(function (it) {
+    if (!dd(it)) return true;
+    var n = normKey(it.k), w = alias[n] || win[n], guard = 0;
+    while (w !== it && alias[normKey(w.k)] && alias[normKey(w.k)] !== w && guard++ < 3) w = alias[normKey(w.k)];
+    if (w === it) return true;
+    (w.also = w.also || []).push(it);
+    w.hay += ' ' + it.hay;
+    return false;
+  });
+  // Labels the H strip drops on this screen because another row already says the
+  // same thing in other words: out of the lists, still found by a search.
+  var drop = {};
+  (HP_DROP[s.code] || []).concat(um ? (HP_DROP_USER[s.code] || []) : []).forEach(function (l) { drop[normKey(l)] = true; });
+  if (s.code === 'G') drop[normKey('← →')] = true;
+  items.forEach(function (it) { if (dd(it) && drop[normKey(it.k)]) it.dup = true; });
   return items;
 }
 
@@ -1505,24 +1586,152 @@ window.cpRefresh = function () {
 //   else  the other screens          ahk  the desktop hotkeys          new  what is new
 // An empty box is a menu of what is possible here, then the recipes. A search
 // puts the group with the best hit first. Tab goes from group to group.
-var CP_GROUPS = ['now', 'here', 'rec', 'else', 'ahk', 'new'];
+//
+// (dev1514) TWO LISTS, ONE KEY. Phil: "make control K bring up first skills
+// list, another ^K brings up hotkey list, the third hides", and "group skills
+// and keys in logical fashion".
+//   skills  what can be done on this screen, what first and how second, in
+//           groups BY PURPOSE (CP_TOPICS), then the step-by-step recipes
+//   keys    the keys and mouse actions that work on this screen, the key first,
+//           in groups BY THE KIND OF KEY (CP_KINDS), each group in key order
+// The two answer different questions ("how do I …" and "what does this key
+// do"), which is why they are not grouped the same way. What "here" was in
+// dev1466 is now the t: groups of the first list and the k: groups of the second.
+var _cpView = 'skills', _cpNowTitle = '';
 var _cpCount = {};
+
+// The purposes, in the order they are listed. A row's purpose comes from, in
+// turn: its own `topic` (a registry entry or a table row may carry one),
+// CP_TOPIC_FIX, then the words of its description (cpTopic below).
+var CP_TOPICS = [
+  ['go',   'Open and close: screens, windows, the way back'],
+  ['move', 'Move around: rows, cells, pages, slides'],
+  ['find', 'Find, filter and sort'],
+  ['look', 'Look: preview, zoom, full screen, clean view'],
+  ['play', 'Play: video, sound, slideshow, captions'],
+  ['mode', 'Grid modes: turn, fall, wander, fold, step frames'],
+  ['add',  'Add and import: new rows, links, the clipboard'],
+  ['edit', 'Edit, tag, copy, delete, undo'],
+  ['co',   'Quizzes, cards and ControlOverlay commands'],
+  ['out',  'Save, download, export'],
+  ['tool', 'Tools and housekeeping'],
+  ['help', 'Help and search'],
+  ['misc', 'Other things you can do here']
+];
+// [purpose, its words, handicap]. The word that comes EARLIEST in the line
+// decides: a description opens with what the key does. The general verbs (open,
+// toggle, move …) carry a handicap, so "Toggle the filter" is about filtering
+// and "Open the Dictionary on the tag under the mouse" is still about opening.
+var CP_TOPIC_RULES = [
+  ['help', /\bhelp\b|\breference\b|search everything|what can i do/],
+  ['co',   /controloverlay|\bquiz|\bquestion|flash ?card|\banki\b|\bcommands?\b|\boverlay|\banswer/],
+  ['find', /\bfilter|\bsearch|\bfind|\bsort/],
+  ['play', /\bplay|\bpause|\bmute|\bframe|\bloops?\b|caption|\bctext\b|slideshow|\bseek|warm-up|pre-roll|slower|faster|\bsound|\baudio|\bstop\b|\bscrub/],
+  ['mode', /\bmodes\b|\bregular\b|\bfall\b|wander|\bfold|\bturn(s|ing)?\b|moving-cells|step-frame|cascade/],
+  ['look', /\bzoom|\bpan\b|full ?screen|clean view|resize|layout|expand|shrink|centre of interest|letters|preview|long text page|reading pane/],
+  ['add',  /\bimport|new row|\binsert a new\b|\badd\b|promote|picture row/],
+  ['edit', /\bedit(s|ing|or)?\b|\bdelete|\bundo|duplicate|\bcommit|\bclear focused|bulk-set|range.select|\btags?\b|\bcut\b|\bswap|\bmark\b|\brate\b|\bcopy|\bpaste|\bfill\b|\bcategory|\binsert\b|\brename|\bbold\b/],
+  ['out',  /\bsave (the|current|a|this|annotate)\b|^save \+ close|download|export|upload/],
+  ['tool', /screen recorder|\bocr\b|housekeeping|\bbackup/],
+  ['go',   /\bopens?\b|\btoggle|\breturn|\bleave|\bclose|\bgo to\b|\bback\b|previous view|dismiss|\bview\b|\bmenu\b|source page|\bscreen\b/, 25],
+  ['move', /\bmove|\bnext\b|\bprevious\b|\bpage\b|paging|scroll|navigate|\bcycle|wheel|\bfocus\b|section/, 25]
+];
+// The rows the words file wrongly, by first screen code + key as normKey writes it.
+var CP_TOPIC_FIX = {
+  'Global|h/⇧h': 'help', 'Global|z': 'go', 'Global|e': 'edit',
+  'T|v': 'go', 'T|r-clicktablerow': 'edit',
+  'G|v': 'go', 'G|swipe→cell': 'go', 'G|☰button': 'go', 'G|q/shift+q': 'play',
+  'V|l': 'play', 'V|ab💾button': 'play', 'V|ctrl+r-clickv': 'play',
+  'V|alt+wheel': 'co', 'V|ctrl+alt+s': 'add', 'V|alt+c': 'edit',
+  'D|enter': 'move', 'D|clicknode': 'move', 'D|space/enter': 'edit',
+  'Xe|✕closebutton': 'go', 'Ev|←→': 'edit', 'Ev|ctrl+clickvideo': 'edit', 'A|typetagfield': 'edit',
+  'C|r-clickrow': 'go', 'C|enterorm': 'go', 'SS|double-tap': 'go', 'X|c': 'edit'
+};
+
+function cpTopic(it) {
+  if (it._t) return it._t;
+  var key = String(it.k).toLowerCase();
+  var t = it.topic || CP_TOPIC_FIX[((it.codes && it.codes[0]) || '') + '|' + normKey(it.k)] || '';
+  if (!t && /^esc\b/.test(key)) t = 'go';
+  if (!t && it.group === 'Screens') t = 'go';      // the registry's screen keys
+  if (!t) {
+    var head = ((it.kind === 'button' ? key + ' ' : '') + cpLead(it.d)).toLowerCase().slice(0, 90);
+    var best = 1e9;
+    CP_TOPIC_RULES.forEach(function (r) {
+      var m = r[1].exec(head);
+      if (!m) return;
+      var p = m.index + (r[2] || 0);
+      if (p < best) { best = p; t = r[0]; }
+    });
+  }
+  return (it._t = t || 'misc');
+}
+
+// The kinds of key, in the order they are listed.
+var CP_KINDS = [
+  ['letter', 'Letter keys'],
+  ['shift',  'Shift + key'],
+  ['ctrl',   'Ctrl + key'],
+  ['alt',    'Alt + key'],
+  ['other',  'Arrows, Enter, Esc, Space, numbers and signs'],
+  ['mouse',  'Mouse: click, wheel, hold, drag'],
+  ['touch',  'Touch: swipe, tap, pinch'],
+  ['screen', 'On the screen: buttons, menus, boxes']
+];
+// A label may name several keys ("A  or  Ctrl+I", "Esc / t"): the first one
+// files the row. A pointer word wins over a modifier, so Ctrl+click is a mouse
+// action and not a Ctrl key. Sets it._ks too, what the group is sorted by.
+function cpKeyKind(it) {
+  if (it._kk) return it._kk;
+  var a = String(it.k || '').replace(/\(.*?\)/g, ' ').split(/\s+or\s+|\s+\/\s+|\s+·\s+|,\s+/)[0].trim();
+  var l = a.toLowerCase(), k;
+  if (/swipe|\btap\b|pinch|finger/.test(l)) k = 'touch';
+  else if (/click|wheel|drag|hold|\blmb\b|\brmb\b|mouse/.test(l)) k = 'mouse';
+  else if (/button|menu|☰|chip|\bbox\b|\bbar\b/.test(l)) k = 'screen';
+  else if (/^ctrl[+-]|^⌃/.test(l)) k = 'ctrl';
+  else if (/^alt[+-]/.test(l)) k = 'alt';
+  else if (/^shift[+-]|^⇧/.test(l)) k = 'shift';
+  else if (/^[a-z](\s|$)/.test(l)) k = 'letter';
+  else if (/^(esc|enter|return|tab|space|del|delete|backspace|home|end|pgup|pgdn|page ?(up|down)|f\d+)\b/.test(l)
+        || /^[^a-z]/.test(l)) k = 'other';
+  else k = 'screen';
+  it._ks = l.replace(/^((ctrl|alt|shift)[+-]|[⇧⌃]\+?)+/, '') + ' ' + l;
+  return (it._kk = k);
+}
+
 function cpGroupOf(it) {
   if (it.kind === 'recipe') return 'rec';
   if (it.now) return 'now';
   var c0 = it.codes && it.codes[0];
   if (c0 === 'AHK') return 'ahk';
   if (c0 === 'New') return 'new';
-  return it.here ? 'here' : 'else';
+  if (it.mode) return 'gm';
+  if (!it.here) return 'else';
+  return _cpView === 'keys' ? 'k:' + cpKeyKind(it) : 't:' + cpTopic(it);
+}
+// the groups of the list that is up, in the order an empty box shows them
+function cpOrder() {
+  var o = ['now'];
+  if (_cpView === 'keys') {
+    CP_KINDS.forEach(function (k) { o.push('k:' + k[0]); });
+    o.push('ahk', 'gm', 'else');
+  } else {
+    CP_TOPICS.forEach(function (t) { o.push('t:' + t[0]); });
+    o.push('rec', 'gm', 'else', 'ahk', 'new');
+  }
+  return o;
 }
 function cpGroupTitle(g) {
-  var st = _cpState || {}, scr = HP_TITLES[st.code] || st.code || '';
-  var co = !!$id('salCbPanel');
-  if (g === 'now') return 'In the ControlOverlay panel, open now';
-  if (g === 'here') return co ? 'On ' + scr + ', beside the panel (while it is open the panel takes most keys)'
-    : 'You can do this here: ' + scr;
+  var i, tbl;
+  if (g === 'now') return $id('salCbPanel') ? 'In the ControlOverlay panel, open now'
+    : 'Up now: ' + (_cpNowTitle || 'this window');
+  if (g.charAt(1) === ':') {
+    tbl = g.charAt(0) === 'k' ? CP_KINDS : CP_TOPICS;
+    for (i = 0; i < tbl.length; i++) if (tbl[i][0] === g.slice(2)) return tbl[i][1];
+  }
   if (g === 'rec') return 'How do I … (step by step)';
-  if (g === 'else') return 'On other screens';
+  if (g === 'gm') return 'Only while a grid mode or its window is up';
+  if (g === 'else') return 'On other screens, or not in this state';
   if (g === 'ahk') return 'On the desktop (AutoHotkey)';
   return 'What is new';
 }
@@ -1537,13 +1746,20 @@ function cpLead(d) {
 // recipes and the latest changes: the things worth browsing without a word in mind.
 function cpSearch(q) {
   var toks = String(q || '').toLowerCase().split(/\s+/).filter(Boolean);
-  var out = [], best = {};
+  var out = [], best = {}, keys = (_cpView === 'keys'), code = (_cpState || {}).code;
   _cpItems.forEach(function (it, idx) {
     var sc = 0, g = cpGroupOf(it);
+    if (keys) {
+      // (dev1514) the hotkey list: keys and mouse actions only. No recipes, no
+      // news, no directions; of the buttons only a ControlOverlay card with a key.
+      if (it.kind === 'recipe' || g === 'new' || it.note) return;
+      if (it.kind === 'button' && !(it.now && it.k !== 'click it')) return;
+    }
     if (!toks.length) {
-      if (g === 'else' || g === 'ahk' || (g === 'new' && !it.home)) return;
+      if (g === 'else' || g === 'gm' || it.dup || (g === 'new' && !it.home) || (g === 'ahk' && !keys)) return;
       // what belongs to this screen alone before what works on every screen
-      sc = (g === 'here' && it.codes.indexOf((_cpState || {}).code) < 0) ? 1 : 2;
+      // (the hotkey list is in key order instead, see the sort below)
+      sc = (!keys && g.charAt(1) === ':' && it.codes.indexOf(code) < 0) ? 1 : 2;
     }
     for (var i = 0; i < toks.length; i++) {
       var t = toks[i], p = it.hay.indexOf(t);
@@ -1558,16 +1774,21 @@ function cpSearch(q) {
     if (best[g] === undefined || sc > best[g]) best[g] = sc;
     out.push({ it: it, sc: sc, idx: idx, g: g });
   });
-  var order = CP_GROUPS.slice();
+  var base = cpOrder(), order = base.slice();
   if (toks.length) order.sort(function (x, y) {
-    return (best[y] || 0) - (best[x] || 0) || CP_GROUPS.indexOf(x) - CP_GROUPS.indexOf(y);
+    return (best[y] || 0) - (best[x] || 0) || base.indexOf(x) - base.indexOf(y);
   });
   var cap = toks.length ? 30 : 400, res = [];
   _cpCount = {};
   order.forEach(function (g) {
     var rows = out.filter(function (o) { return o.g === g; });
     if (!rows.length) return;
-    rows.sort(function (x, y) { return y.sc - x.sc || x.idx - y.idx; });
+    // (dev1514) an unsearched group of the hotkey list reads in key order: A, B, C …
+    var byKey = keys && !toks.length && g.charAt(0) === 'k';
+    rows.sort(function (x, y) {
+      if (byKey && x.it._ks !== y.it._ks) return x.it._ks < y.it._ks ? -1 : 1;
+      return y.sc - x.sc || x.idx - y.idx;
+    });
     _cpCount[g] = { all: rows.length, shown: Math.min(cap, rows.length) };
     rows.slice(0, cap).forEach(function (o) { o.it._g = g; res.push(o.it); });
   });
@@ -1584,10 +1805,19 @@ function cpCss() {
     '#cpBox{position:absolute;top:8vh;left:50%;transform:translateX(-50%);',
       'width:min(980px,95vw);background:rgba(10,10,26,0.985);border:2px solid #4af;',
       'border-radius:8px;box-shadow:0 10px 40px rgba(0,0,0,0.9);display:flex;flex-direction:column;}',
+    // (dev1514) the two lists as tabs; the column names once, above the list
+    '#cpTabs{display:flex;align-items:flex-end;gap:6px;padding:8px 10px 0;border-bottom:1px solid #4af;}',
+    '.cp-tab{padding:4px 12px 5px;border:1px solid #2c3c66;border-bottom:none;border-radius:6px 6px 0 0;',
+      'color:#7f8fb0;cursor:pointer;white-space:nowrap;}',
+    '.cp-tab.on{background:#16284a;border-color:#4af;color:#fff;font-weight:bold;}',
+    '.cp-tab small{margin-left:0.7em;font-size:0.82em;font-weight:normal;opacity:0.8;}',
+    '#cpWhere{margin-left:auto;padding-bottom:5px;color:#8fd3ff;font-size:0.86em;text-align:right;}',
     '#cpIn{margin:10px;padding:8px 10px;font-family:monospace;font-size:16px;color:#fff;',
       'background:#0c1020;border:1px solid #46c;border-radius:5px;outline:none;}',
     '#cpIn:focus{border-color:#8cf;}',
-    '#cpList{max-height:68vh;overflow-y:auto;border-top:1px solid #2a2a4a;}',
+    '#cpList{max-height:62vh;overflow-y:auto;border-top:1px solid #2a2a4a;}',
+    '.cp-cols.kv i{flex:0 0 14em;}',
+    '.cp-also{margin:2px 0;color:#9fb0cc;}.cp-also b{color:#fd8;}',
     '.cp-h{position:sticky;top:0;z-index:1;display:flex;justify-content:space-between;gap:1em;',
       'padding:6px 10px 4px;background:#101a36;border-bottom:1px solid #2c3c66;color:#8fd3ff;',
       'font-size:0.86em;font-weight:bold;}',
@@ -1618,7 +1848,7 @@ function cpRender() {
   var list = $id('cpList');
   if (!list) return;
   if (_cpSel >= _cpHits.length) _cpSel = Math.max(0, _cpHits.length - 1);
-  var h = '', last = '', shown = 0;
+  var h = '', last = '', shown = 0, keys = (_cpView === 'keys');
   _cpHits.forEach(function (it, i) {
     var sel = (i === _cpSel), full = (i === _cpFull), g = it._g || 'else';
     if (g !== last) {
@@ -1626,10 +1856,6 @@ function cpRender() {
       var n = _cpCount[g] || { all: 0, shown: 0 };
       h += '<div class="cp-h">' + esc(cpGroupTitle(g)) + '<span>'
          + (n.shown < n.all ? n.shown + ' of ' + n.all : n.all) + '</span></div>';
-      if (g !== 'rec' && g !== 'new') {
-        h += '<div class="cp-cols">' + (g === 'else' ? '<span class="cp-w">where</span>' : '')
-           + '<b><u>what can be done</u></b><i><u>how</u></i></div>';
-      }
     }
     shown++;
     var what, how, howCls = '', more = '';
@@ -1645,19 +1871,30 @@ function cpRender() {
       how = it.k;
       if (it.kind === 'button' && !it.now) { how = 'button: ' + it.k; howCls = ' btn'; }
       if (it.note) { how = 'its directions'; howCls = ' dim'; }
+      // (dev1514) what the other sources say of the same key, under the row picked
+      if ((sel || full) && it.also) {
+        more = '<div class="cp-more">' + it.also.map(function (a) {
+          return '<div class="cp-also"><b>' + esc(a.k) + '</b> is also described as: '
+            + esc(full ? a.d : clip(cpLead(a.d), 300)) + '</div>';
+        }).join('') + '</div>';
+      }
     }
+    var elsewhere = (g === 'else' || g === 'gm');
+    var cWhat = '<span class="cp-a">' + esc(what) + '</span>';
+    var cHow = '<span class="cp-how' + howCls + '">' + esc(how) + '</span>';
     h += '<div class="cp-row' + (sel ? ' sel' : '') + (it.kind === 'recipe' ? ' rec' : '') + '" data-i="' + i + '">'
-       + (g === 'else' ? '<span class="cp-w" title="' + esc(it.codes.join(' / ')) + '">' + esc(it.codes.join(' / ')) + '</span>' : '')
-       + '<span class="cp-a">' + esc(what) + '</span>'
-       + '<span class="cp-how' + howCls + '">' + esc(how) + '</span>'
+       + (elsewhere ? '<span class="cp-w" title="' + esc(it.codes.join(' / ')) + '">' + esc(it.codes.join(' / ')) + '</span>' : '')
+       + (keys ? cHow + cWhat : cWhat + cHow)      // the hotkey list reads key first
        + '<span class="cp-run">' + (it.run ? '⏎ ' + (it.kind === 'button' ? 'click' : 'go') : '') + '</span>'
        + more + '</div>';
   });
-  list.innerHTML = h || '<div class="cp-none">Nothing matches. Fewer or shorter words find more.</div>';
+  list.innerHTML = h || '<div class="cp-none">Nothing matches. Fewer or shorter words find more.'
+    + (keys ? '' : ' Ctrl+K: the hotkey list.') + '</div>';
   var foot = $id('cpFoot');
   if (foot) {
     foot.textContent = shown + ' of ' + _cpItems.length
-      + '  ·  ↑ ↓ choose  ·  Tab: the next group  ·  Enter: a ⏎ row does it, any other row opens its full text  ·  Esc closes';
+      + '  ·  ↑ ↓ choose  ·  Tab: the next group  ·  Enter: a ⏎ row does it, any other row opens its full text  ·  '
+      + (keys ? 'Ctrl+K or Esc closes' : 'Ctrl+K: the hotkey list  ·  Esc closes');
   }
   var cur = list.querySelector('.cp-row.sel');
   if (cur && cur.scrollIntoView) cur.scrollIntoView({ block: 'nearest' });
@@ -1702,7 +1939,38 @@ function cpEnter() {
   cpRender();
 }
 
-function cpOpen() {
+// (dev1514) Put up one of the two lists: 'skills' or 'keys'. What was typed
+// stays in the box, so a word can be looked up in one list and then the other.
+function cpSetView(v) {
+  var inp = $id('cpIn');
+  if (!inp) return;
+  _cpView = (v === 'keys') ? 'keys' : 'skills';
+  var keys = (_cpView === 'keys'), st = _cpState || {};
+  [].forEach.call(document.querySelectorAll('#cpTabs .cp-tab'), function (t) {
+    if (t.getAttribute('data-v') === _cpView) t.classList.add('on'); else t.classList.remove('on');
+  });
+  inp.placeholder = keys
+    ? 'Which key? Type a key or a word. Empty = every key and mouse action that works here'
+    : 'What do you want to do? Type a word or two. Empty = what is possible here';
+  var w = $id('cpWhere');
+  if (w) {
+    w.textContent = 'You are on ' + (HP_TITLES[st.code] || st.code || '')
+      + ($id('salCbPanel') ? ', beside the ControlOverlay panel (it takes most keys)' : '');
+  }
+  var c = $id('cpCols');
+  if (c) {
+    c.className = 'cp-cols' + (keys ? ' kv' : '');
+    c.innerHTML = keys ? '<i><u>key or mouse action</u></i><b><u>what it does</u></b>'
+      : '<b><u>what can be done</u></b><i><u>how</u></i>';
+  }
+  _cpSel = 0; _cpFull = -1;
+  _cpHits = cpSearch(inp.value);
+  cpRender();
+  var list = $id('cpList');
+  if (list) list.scrollTop = 0;
+}
+
+function cpOpen(view) {
   if (cpIsOpen()) return;
   cpCss();
   _cpState = hpState();
@@ -1711,9 +1979,12 @@ function cpOpen() {
   var p = document.createElement('div');
   p.id = CP_ID;
   p.innerHTML = '<div id="cpBox">'
-    + '<input id="cpIn" type="text" autocomplete="off" spellcheck="false" '
-    +   'placeholder="What do you want to do? Type a word or two. Empty = what is possible here  (you are on '
-    +   esc(HP_TITLES[_cpState.code] || _cpState.code) + ')">'
+    + '<div id="cpTabs">'
+    +   '<span class="cp-tab" data-v="skills">Skills<small>what you can do here</small></span>'
+    +   '<span class="cp-tab" data-v="keys">Hotkeys<small>key by key</small></span>'
+    +   '<span id="cpWhere"></span></div>'
+    + '<input id="cpIn" type="text" autocomplete="off" spellcheck="false">'
+    + '<div id="cpCols" class="cp-cols"></div>'
     + '<div id="cpList"></div><div id="cpFoot"></div></div>';
   document.body.appendChild(p);
   var inp = $id('cpIn');
@@ -1728,14 +1999,14 @@ function cpOpen() {
     if (e.target === inp) return;
     e.preventDefault();
     if (e.target === p) { cpClose(); return; }
+    var tab = e.target.closest ? e.target.closest('.cp-tab') : null;      // (dev1514)
+    if (tab) { cpSetView(tab.getAttribute('data-v')); return; }
     var row = e.target.closest ? e.target.closest('.cp-row') : null;
     if (!row) return;
     _cpSel = +row.getAttribute('data-i') || 0;
     cpEnter();
   });
-  _cpSel = 0; _cpFull = -1;
-  _cpHits = cpSearch('');
-  cpRender();
+  cpSetView(view === 'keys' ? 'keys' : 'skills');
   inp.focus();
 }
 
@@ -1763,7 +2034,10 @@ window.addEventListener('keydown', function (e) {
   var k = e.key;
   if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && (k === 'k' || k === 'K')) {
     e.preventDefault(); e.stopImmediatePropagation();
-    if (cpIsOpen()) cpClose(); else cpOpen();
+    // (dev1514) three presses: the skills list, the hotkey list, gone
+    if (!cpIsOpen()) cpOpen('skills');
+    else if (_cpView === 'skills') cpSetView('keys');
+    else cpClose();
     return;
   }
   if (!cpIsOpen()) return;
