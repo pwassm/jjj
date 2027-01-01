@@ -2147,12 +2147,20 @@ function gridOpenFullscreen(row, contained) {
           // up, or on the ordinary page of the line the mouse is over or that
           // was last clicked (window._vpSrsKey, set by the page; true = taken).
           // The same key with the focus outside the page: hotkeys.js.
-          if ((ev.key === 's' || ev.key === 'S') && !ev.ctrlKey && !ev.altKey && !ev.metaKey && !ev.shiftKey
-              && typeof window._vpSrsKey === 'function') {
-            const _st = ev.target, _sn = _st && _st.tagName;
-            if (!(_sn === 'INPUT' || _sn === 'TEXTAREA' || _sn === 'SELECT' || (_st && _st.isContentEditable))) {
-              if (ev.repeat) { ev.preventDefault(); return; }
-              if (window._vpSrsKey()) { ev.preventDefault(); return; }
+          // (dev1520) On a flashcard also F = the following card, A = the card
+          // before, E = leave the cards (Phil: "(f)ollowing to go to next card
+          // and (a) to go to previous card and e) to l(E)ave small flashcards
+          // and return to main flashcard display"). The page says which of
+          // the four it takes: the ordinary page takes S alone.
+          if (!ev.ctrlKey && !ev.altKey && !ev.metaKey && !ev.shiftKey && typeof window._vpSrsKey === 'function') {
+            const _sk = String(ev.key || '').toLowerCase();
+            if (_sk === 's' || _sk === 'f' || _sk === 'a' || _sk === 'e') {
+              const _st = ev.target, _sn = _st && _st.tagName;
+              if (!(_sn === 'INPUT' || _sn === 'TEXTAREA' || _sn === 'SELECT' || (_st && _st.isContentEditable))) {
+                // a held S or E acts once; a held F or A runs through the cards
+                if (ev.repeat && (_sk === 's' || _sk === 'e')) { ev.preventDefault(); return; }
+                if (window._vpSrsKey(_sk)) { ev.preventDefault(); return; }
+              }
             }
           }
           if (ev.key === 'Escape') { ev.preventDefault(); vpClose(); }
@@ -3042,8 +3050,21 @@ function gridOpenFullscreen(row, contained) {
                     });
                     window._vpFitCtl = _ak.fit;   // what the + and − of a phone work on
                     // (dev1519) S = the check box of the card that is up
+                    // (dev1520) F = the following card and A = the card before
+                    // (the reader's own pager, as › ‹ and → ←: after a page's
+                    // last card the next page), E = leave the cards: the reader
+                    // closes, back to the flash card on its grid, and from a
+                    // review back to the SRS pairs tab. true = the key is taken.
                     const _akNow = _ak;
-                    window._vpSrsKey = () => (_ak === _akNow && iframe.isConnected) ? _akNow.key() : false;
+                    window._vpSrsKey = (k) => {
+                      if (_ak !== _akNow || !iframe.isConnected) return false;
+                      if (k === 'f' || k === 'a') {
+                        if (typeof window._vpSectNav === 'function') window._vpSectNav(k === 'f' ? 1 : -1);
+                        return true;
+                      }
+                      if (k === 'e') { vpClose(); return true; }
+                      return (k === 's' || k == null) ? _akNow.key() : false;
+                    };
                   } catch (e) {
                     console.warn('[srs] card page', e);
                     _ak = null;
@@ -3161,7 +3182,9 @@ function gridOpenFullscreen(row, contained) {
                   // pairs gets none, and S is not taken there.
                   try {
                     const _mk = window.salSrs ? window.salSrs.markPage(idoc, sects[_pIdx], row) : null;
-                    window._vpSrsKey = _mk ? (() => (iframe.isConnected && iframe.contentDocument === idoc) ? _mk.key() : false) : null;
+                    // (dev1520) S alone here: F, A and E are keys of the flashcards
+                    window._vpSrsKey = _mk ? ((k) => ((k === 's' || k == null) && iframe.isConnected
+                      && iframe.contentDocument === idoc) ? _mk.key() : false) : null;
                   } catch (e) { console.warn('[srs] check boxes', e); }
                   try { _salDetailThumbs(idoc.body); } catch (_) {}   // (dev1297)
                   // (dev1294) the whole page in view unless it says [mayscroll]
@@ -4728,7 +4751,8 @@ window._salSlideFit = _salSlideFit;
     });
     // Keys, once the page has been clicked in: Space or Enter turns the card.
     // A page's cards: 1 2 3 are the three answers from left to right. A review:
-    // 1 2 3 4 are Again, Hard, Good, Easy. (← → and S are the reader's.)
+    // 1 2 3 4 are Again, Hard, Good, Easy. (← → and S are the reader's, and
+    // (dev1520) so are F = the following card, A = the card before, E = leave.)
     doc.addEventListener('keydown', (ev) => {
       if (ev.defaultPrevented || ev.ctrlKey || ev.altKey || ev.metaKey) return;
       const tg = ev.target && ev.target.tagName;
@@ -4823,7 +4847,8 @@ window._salSlideFit = _salSlideFit;
     + ' The green <b>F</b> at the top left changes between the flashcards and the ordinary page.'
     + ' Tick <b>Add to my SRS</b> at the right of a card, or at the right of an opened line on the ordinary page.'
     + ' With a keyboard, <b>S</b> ticks the card that is up, or the line the mouse is on.'
-    + ' Only what you tick is listed here.</p>'
+    + ' On a flashcard, <b>Space</b> turns it, <b>F</b> is the following card, <b>A</b> the card before,'
+    + ' and <b>E</b> leaves the cards. Only what you tick is listed here.</p>'
     + '<p><b>Reviewing.</b> A pair you ticked is ready at once. Try to recall the other side, turn the card,'
     + ' and say how it went: <b>Again</b> (you forgot it), <b>Hard</b>, <b>Good</b> or <b>Easy</b>.'
     + ' Each button shows when the pair will come back. The days are worked out by FSRS,'

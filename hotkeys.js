@@ -801,6 +801,10 @@ window.HOTKEYS = [
   { label: 'S on a text page', group: 'Viewer', scope: 'V', dev: false,
     impl: 'hotkeys.js _executeHotkey + the reader frame key listener in vp.js, both to window._vpSrsKey (dev1519)',
     desc: 'Ticks or unticks the check box "Add to my SRS". In the flashcard format: of the card that is up. On the ordinary page: of the line the mouse is over, or else the line last clicked (its box has a blue ring). A ticked pair is listed under SRS pairs on the main screen.' },
+  // (dev1520) F, A and E on a flashcard
+  { label: 'F / A / E on a flashcard', group: 'Viewer', scope: 'V', dev: false,
+    impl: 'hotkeys.js _executeHotkey + the reader frame key listener in vp.js, both to window._vpSrsKey (dev1520)',
+    desc: 'F = the following card, A = the card before (after a page\'s last card, the next page, as \u203A and \u2192 do). E = leave the cards: the reader closes and the flash card is back on its grid; from a review, the SRS pairs tab. Space turns the card, S ticks its check box. Also in a review of SRS pairs. On the ordinary page these three keys are not taken.' },
   { label: 'Tap the green F on a text page', group: 'Gestures', scope: 'V', dev: false, helpSection: 'Gestures',
     impl: 'vp.js window.salSrs + the sectioned text branch of gridOpenFullscreen (dev1489, dev1519)',
     desc: 'Changes between the flashcard format and the ordinary page, for every page, and the choice is kept on that device. A flash card opens its pages 3 and on as flashcards. In the flashcard format each line of the page that opens is a card: the heading on one side; tap the card for the other side. \u2039 \u203A, a sideways swipe or \u2190 \u2192 go to the next card, then to the next page. At the right of a card, and at the right of an opened line on the ordinary page, the check box "Add to my SRS" makes the pair an SRS pair (key S). Under a card the buttons 0 to 10 and the three answers are still there; they are kept with the card and schedule nothing. Once the page is clicked in: Space or Enter turns the card. SRS pairs on the main screen lists the ticked pairs by card and reviews those that are due: turn the card, then Again, Hard, Good or Easy (keys 1 to 4); FSRS works out the day each pair comes back. The pairs are kept in the browser on that device.' },
@@ -945,9 +949,12 @@ window._executeHotkey = function(key, transcript) {
   // (vp.js window._vpSrsKey; true = it took the key). First of all, because it
   // is a viewer's key: s is among the letters user mode blocks below. With the
   // focus inside the page the reader's own key listener does the same.
-  if (key === 's' && typeof window._vpSrsKey === 'function'
+  // (dev1520) On a flashcard also F = the following card, A = the card before,
+  // E = leave the cards (vp.js). The page says which of the four it takes: the
+  // ordinary page takes S alone, so there F, A and E do what they did.
+  if ((key === 's' || key === 'f' || key === 'a' || key === 'e') && typeof window._vpSrsKey === 'function'
       && document.getElementById('gridFullscreen')?.style.display === 'flex'
-      && window._vpSrsKey()) return;
+      && window._vpSrsKey(key)) return;
   // (dev0330/0332) Leaving T for any screen → hide the focused-row preview pane
   // (rowPreviewHide REMEMBERS the pane; returning to T re-shows it).
   if (window.rowPreviewHide) window.rowPreviewHide();
