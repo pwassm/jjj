@@ -153,6 +153,26 @@ function _vpMountAnnot(row) {
   }
 }
 
+// (dev1510) Whose picture or video file it is, small at the bottom (grid.js
+// _salPicCreditMount), above the toolbar; at the top when a caption has the bottom.
+function _vpMountCredit(row) {
+  const fs      = document.getElementById('gridFullscreen');
+  const content = document.getElementById('gridFsContent');
+  if (!fs || fs.style.display !== 'flex' || !content) return;
+  if (window._vpCurrentRow !== row || typeof window._salPicCreditMount !== 'function') return;
+  const top = !!content.querySelector('.sal-annot') || _vpNoExpandActive;
+  const el = window._salPicCreditMount(content, row, { top: top });
+  const bar = document.getElementById('vp-toolbar');
+  if (!el || top || !bar) return;
+  const lift = () => {
+    el.style.bottom = ((bar.style.display !== 'none' ? (bar.offsetHeight || 0) : 0) + 4) + 'px';
+  };
+  lift();
+  if (typeof ResizeObserver !== 'undefined') {
+    try { el._salBarRO = new ResizeObserver(lift); el._salBarRO.observe(bar); } catch (_) {}
+  }
+}
+
 function vpCollapseControls(hide) {
   const bar     = document.getElementById('vp-toolbar');
   const content = document.getElementById('gridFsContent');
@@ -539,6 +559,7 @@ function gridOpenFullscreen(row, contained) {
   // (dev0967) ...and the "+" annotation, on the same one-frame delay, for the
   // same reason: it has to land after V has built whatever it is going to build.
   requestAnimationFrame(() => _vpMountAnnot(row));
+  requestAnimationFrame(() => _vpMountCredit(row));   // (dev1510) after the caption: it looks for one
   const _armLoop = (_pendLoop && window.salLoops
                     && window.salLoops.matchRow(_pendLoop, row)) ? _pendLoop : null;
 

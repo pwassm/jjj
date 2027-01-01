@@ -2703,6 +2703,63 @@ function _gridCardCreditEl(row) {
   return d;
 }
 
+// (dev1510) The credit of a picture, or of a video file, that is not a flash card:
+// the name only (Phil: the licence need not show; the full-window line links to the
+// source page, which states it). Players that carry their own
+// name line (YouTube, Vimeo, Instagram, 3D ...) get none.
+function _salPicCredit(row) {
+  if (!row || !row.link) return '';
+  const l = String(row.link);
+  if ((window.isYouTubeLink && window.isYouTubeLink(l)) || (window.isInstagramLink && window.isInstagramLink(l))) return '';
+  const ok = isVideoRow(row)
+    ? !!(window.isDirectVideoLink && window.isDirectVideoLink(l))
+    : (row.ltype === 'i' || row.VidRange === 'i' || /\.(jpe?g|png|gif|webp|svg|bmp|tiff?)(\?.*)?$/i.test(l));
+  if (!ok) return '';
+  const at = String(row.attribution || '').trim();
+  return String(row.VidAuthor || '').trim() || (/^https?:/i.test(at) ? '' : at);
+}
+// On a grid cell: small, along the bottom; top right where a caption has the bottom.
+function _gridPicCreditEl(row, interactor) {
+  const text = _salPicCredit(row);
+  if (!text) return null;
+  const touch = (typeof _isMobileDevice === 'function') ? _isMobileDevice() : false;
+  const d = document.createElement('div');
+  d.className = 'grid-pic-credit';
+  d.textContent = text;
+  d.style.cssText = 'position:absolute;right:5px;'
+    + (interactor.querySelector('.sal-annot') ? 'left:45%;top:4px;text-align:right;'
+      : 'left:5px;bottom:' + ((row.n1 || row.t1) ? 17 : 3) + 'px;')
+    + 'font:' + (touch ? 10 : 9) + 'px/1.2 system-ui,-apple-system,Segoe UI,sans-serif;'
+    + 'color:rgba(255,255,255,0.8);pointer-events:none;'
+    + 'text-shadow:0 0 3px #000,0 0 3px #000,1px 1px 2px #000;'
+    + 'overflow:hidden;text-overflow:ellipsis;white-space:nowrap;';
+  return d;
+}
+// Full window (V, and the slideshow): one small centred line, a link to the
+// source page when the row has one. opts.top = a caption has the bottom.
+window._salPicCreditMount = function (parent, row, opts) {
+  if (!parent) return null;
+  parent.querySelectorAll('.sal-pic-credit').forEach(e => e.remove());
+  const text = _salPicCredit(row);
+  if (!text) return null;
+  const o = opts || {}, page = String(row.linkpage || '').trim();
+  const box = document.createElement('div');
+  box.className = 'sal-pic-credit';
+  box.style.cssText = 'position:absolute;left:80px;right:80px;text-align:center;pointer-events:none;'
+    + (o.top ? 'top:2px;' : 'bottom:' + (o.bottom || 4) + 'px;') + 'z-index:' + (o.z || 55) + ';'
+    + 'font:11px/1.2 system-ui,-apple-system,Segoe UI,sans-serif;'
+    + 'overflow:hidden;text-overflow:ellipsis;white-space:nowrap;';
+  const t = document.createElement(/^https?:/i.test(page) ? 'a' : 'span');
+  if (t.tagName === 'A') { t.href = page; t.target = '_blank'; t.rel = 'noopener'; t.title = 'Open the source page'; }
+  t.textContent = text;
+  t.style.cssText = 'color:rgba(255,255,255,0.75);text-decoration:none;'
+    + 'text-shadow:0 0 3px #000,0 0 3px #000,1px 1px 2px #000;'
+    + (t.tagName === 'A' ? 'pointer-events:auto;cursor:pointer;' : '');
+  box.appendChild(t);
+  parent.appendChild(box);
+  return box;
+};
+
 // Did this tap land on the chip? Only on the FRONT: once the card is turned the
 // chip is under the text panel, and a tap there has to turn the card back.
 // Raw client coordinates against a client rect, so a rotated phone needs no map.
@@ -4512,7 +4569,7 @@ function gridShow() {
       const _altChip = cardParts ? _gridCardAltChip(row) : null;
       if (_altChip) interactor.appendChild(_altChip);
       // (dev1487) …and whose picture it is, a small line along the bottom.
-      const _credit = cardParts ? _gridCardCreditEl(row) : null;
+      const _credit = cardParts ? _gridCardCreditEl(row) : _gridPicCreditEl(row, interactor);   // (dev1510) pictures too
       if (_credit) interactor.appendChild(_credit);
       
       gridWireInteractor(interactor, cell, cellStr);
@@ -4935,7 +4992,7 @@ function gridUpdateCell(cellStr, row) {
   // (dev1485) …and the "another view" chip (mirror of gridShow).
   const _altChip = cardParts ? _gridCardAltChip(row) : null;
   if (_altChip) newInteractor.appendChild(_altChip);
-  const _credit = cardParts ? _gridCardCreditEl(row) : null;   // (dev1487) mirror of gridShow
+  const _credit = cardParts ? _gridCardCreditEl(row) : _gridPicCreditEl(row, newInteractor);   // (dev1487, dev1510) mirror of gridShow
   if (_credit) newInteractor.appendChild(_credit);
   
   // Re-wire pointer interactions

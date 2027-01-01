@@ -2828,6 +2828,12 @@ function _slideshowUpdateLabel(slide) {
     if (annot) annot.style.zIndex = '40010';
   }
 
+  // (dev1510) Whose picture it is, small at the bottom; gone on a slide without one.
+  if (typeof window._salPicCreditMount === 'function') {
+    window._salPicCreditMount(st.overlay, slide && slide.kind !== 'text' ? row : null,
+      { top: !!st.overlay.querySelector('.sal-annot'), bottom: 10, z: 40011 });
+  }
+
   // (dev0284) Title/comment sources:
   //   ml.json rows → title = VidTitle, else the row's tag(s) (many rows have
   //                  no title); comment = the ftext caption (dev1248).
