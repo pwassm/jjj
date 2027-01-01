@@ -5677,11 +5677,30 @@
       .replace(/^(giga|mega|super|sub|infra|parv)/, '');
   }
 
+  // (dev1509) Where this dictionary keeps an older arrangement than the register's.
+  // WoRMS raised Anthozoa to a subphylum and made its two halves, Hexacorallia and
+  // Octocorallia, the classes; here (and in GBIF) Anthozoa is the class. Taken as they
+  // came, each coral or anemone looked up moved its order out from under Anthozoa, and
+  // a filter on Anthozoa lost those rows. _classGiven = what the register said.
+  const HALVES_OF_ANTHOZOA = new Set(['Hexacorallia', 'Octocorallia']);
+  function asKeptHere(res) {
+    if (!res || res.phylum !== 'Cnidaria') return res;
+    const name = String(res.canonicalName || ''), rank = String(res.rank || '').toLowerCase();
+    if (name === 'Anthozoa' && rank === 'subphylum') {
+      res.rank = 'CLASS'; res.class = 'Anthozoa';
+    } else if (HALVES_OF_ANTHOZOA.has(res.class)) {
+      res._classGiven = res.class;
+      if (name === res.class) res.rank = 'SUBCLASS';
+      res.class = 'Anthozoa';
+    }
+    return res;
+  }
+
   // Fold a WoRMS record into the shape the GBIF code already speaks, so every
   // consumer downstream works unchanged whichever source answered.
   function wormsRowToResult(row, queried, followedFrom) {
     const rank = String(row.rank || '');
-    return {
+    return asKeptHere({
       matchType: String(row.match_type || 'exact').toLowerCase() === 'exact' ? 'EXACT' : 'FUZZY',
       canonicalName:  row.scientificname || '',
       scientificName: row.authority ? (row.scientificname + ' ' + row.authority) : (row.scientificname || ''),
@@ -5703,7 +5722,7 @@
       // that would have told us "Sepia latimanus" is now "Ascarosepion latimanus".
       _supersededFrom: followedFrom || null,
       _queried: queried
-    };
+    });
   }
 
   // rankHint: when the dictionary already records a rank, prefer the WoRMS record
@@ -5773,7 +5792,7 @@
     if (wormsHit) { out.primary = out.worms; out.source = 'worms'; }
 
     if (!wormsHit || opts.compare) {
-      try { out.gbif = await queryGbif(name); }
+      try { out.gbif = asKeptHere(await queryGbif(name)); }
       catch (e) { out.errors.push('GBIF: ' + String(e && e.message || e)); }
       if (!wormsHit && out.gbif && out.gbif.matchType && out.gbif.matchType !== 'NONE') {
         out.gbif._source = 'gbif';
@@ -6075,7 +6094,8 @@
     const chain = chainRanks.map(r => ({ r, name: res[r] })).filter(x => x.name);
     const chainHtml = chain.length
       ? '<div style="margin-top:6px;font-size:10px;color:#889;">'
-        + chain.map(x => '<span style="color:#667;">' + x.r + ':</span> <b>' + escapeHtml(x.name) + '</b>').join(' → ')
+        + chain.map(x => '<span style="color:#667;">' + x.r + ':</span> <b>' + escapeHtml(x.name) + '</b>'
+            + (x.r === 'class' && res._classGiven ? ' <span style="color:#667;">(' + src + ': ' + escapeHtml(res._classGiven) + ')</span>' : '')).join(' → ')
         + '</div>'
       : '';
 
@@ -6344,7 +6364,7 @@
         if (seenW.has(k)) return false;
         seenW.add(k);
         return true;
-      }).slice(0, 8).map(r => ({
+      }).slice(0, 8).map(r => asKeptHere({
         _source: 'worms',
         _aphiaId: r.AphiaID,
         scientificName: r.authority ? (r.scientificname + ' ' + r.authority) : r.scientificname,
@@ -6530,6 +6550,7 @@
     options = options || {};
     const t = byId.get(tagId);
     if (!t) return;
+    asKeptHere(res);
     const ranks = ['kingdom','phylum','class','order','family','genus','species'];
     // Build chain bottom-up: filter to ranks GBIF returned
     const chain = ranks.map(r => ({ rank: r, name: res[r] })).filter(x => x.name);
@@ -6537,6 +6558,14 @@
       if (typeof toast === 'function') toast('No taxonomic chain in this GBIF result.', 1500);
       return;
     }
+
+    // (dev1509) The answer is about this very tag, at a rank the chain has no step for
+    // (subphylum Tunicata, infraclass Selachii). The chain then ends ABOVE the tag, which
+    // used to be taken for a second name of its own parent: merged into it and deleted,
+    // everything under it left without a parent. Such a tag is kept, see below.
+    const nameLc = s => String(s || '').toLowerCase().trim();
+    const isInBetween = !!nameLc(t.label) && nameLc(t.label) === nameLc(res.canonicalName)
+      && !chain.some(x => nameLc(x.name) === nameLc(t.label));
 
     // Resolve or create each tag in the chain. Track results.
     const idsByRank = {};
@@ -6619,7 +6648,7 @@
     // ── Apply All extras: scientific-name-with-author alias + English common name
     let aliasAdded = false, commonSet = false, formerlyAdded = 0;
     if (options.withAliasAndCommon) {
-      const mostSpecificId = idsByRank[chain[chain.length - 1].rank];
+      const mostSpecificId = isInBetween ? tagId : idsByRank[chain[chain.length - 1].rank];
       if (mostSpecificId) {
         const target = byId.get(mostSpecificId);
         if (target) {
@@ -6707,7 +6736,16 @@
         demoteBlocked = true;
       }
 
-      if (mostSpecific && !demoteBlocked) {
+      // (dev1509) Kept where it stands; one with no place yet goes under the chain's end.
+      if (mostSpecific && isInBetween) {
+        const patch = {};
+        if (!hierParentOf(t) && !tagDescendants(tagId).has(mostSpecific)) patch.parents = [mostSpecific, ...(t.parents || [])];
+        const rk = String(res.rank || '').toLowerCase();
+        if (!t.rank && DICT_RANKS.has(rk)) patch.rank = rk;
+        if (Object.keys(patch).length) updateTag(tagId, patch);
+      }
+
+      if (mostSpecific && !demoteBlocked && !isInBetween) {
         // Add the original's label as alias of the species (so common-name
         // searches still work) and delete the now-redundant original.
         const target = byId.get(mostSpecific);
