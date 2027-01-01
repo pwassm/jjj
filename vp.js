@@ -2143,6 +2143,18 @@ function gridOpenFullscreen(row, contained) {
               ev.preventDefault(); _vpCmdPanel({ first: true }); return;
             }
           }
+          // (dev1519) S = the check box "Add to my SRS": of the card that is
+          // up, or on the ordinary page of the line the mouse is over or that
+          // was last clicked (window._vpSrsKey, set by the page; true = taken).
+          // The same key with the focus outside the page: hotkeys.js.
+          if ((ev.key === 's' || ev.key === 'S') && !ev.ctrlKey && !ev.altKey && !ev.metaKey && !ev.shiftKey
+              && typeof window._vpSrsKey === 'function') {
+            const _st = ev.target, _sn = _st && _st.tagName;
+            if (!(_sn === 'INPUT' || _sn === 'TEXTAREA' || _sn === 'SELECT' || (_st && _st.isContentEditable))) {
+              if (ev.repeat) { ev.preventDefault(); return; }
+              if (window._vpSrsKey()) { ev.preventDefault(); return; }
+            }
+          }
           if (ev.key === 'Escape') { ev.preventDefault(); vpClose(); }
           // (dev1267) Space = play / pause the page's video, when it has one.
           else if (ev.key === ' ' && window._vpReaderMedia && window._vpReaderMedia.toggle()) {
@@ -2661,6 +2673,7 @@ function gridOpenFullscreen(row, contained) {
           + 'font-weight:bold;opacity:0.85;}'
           // (dev1488) the view 2 switch: a green double circle, filled when on
           // (dev1489) now a green capital A = Anki mode (the class kept its name)
+          // (dev1519) now a green F = the flashcard format (vp.js window.salSrs)
           + '.sal-v2{display:inline-block;padding:1px 6px 2px;font-size:1.15em;line-height:1;'
           + 'font-family:Arial,sans-serif;font-weight:bold;'
           + 'vertical-align:-0.06em;color:#15803d;background:#fff;border:1px solid #15803d;'
@@ -2766,11 +2779,32 @@ function gridOpenFullscreen(row, contained) {
           //   _akDeck  = this "row" is a review opened from the menu's Anki tab
           //              (salAnki.reviewRow): its cards come from the viewer's
           //              list, not from the page, and there is no A to switch off
+          // (dev1519) SRS PAIRS (window.salSrs; the names _ak… are dev1489's).
+          // Anki mode is the FLASHCARD FORMAT now and the chip is a green F.
+          // Phil: "planned switch of pages 3 and on to flashcard format ... let
+          // the users go through either the Xs or Flashcard format". So:
+          //   - a flash card's pages 3 and on open as flashcards (_srsCardsOn),
+          //     one line of the page at a time: heading on one side, what it
+          //     hides on the other;
+          //   - the F changes to the ordinary page and back, for every page,
+          //     and the choice is kept in the viewer's browser (salSrs.fmt):
+          //     'c' = cards on every page that has lines, 'p' = never;
+          //   - both formats have the check box "Add to my SRS", and S ticks
+          //     it (window._vpSrsKey: the card that is up, or on the ordinary
+          //     page the line the mouse is over or that was last clicked).
+          //   _akDeck = a review opened from the menu's SRS pairs tab
+          //             (salSrs.reviewRow)
           let _rdAnki = false, _ak = null, _akEnter = 'first';
           const _hint0 = hintEl ? hintEl.textContent : '';
-          const _akDeck = (row && row._salAnkiDeck && window.salAnki) ? row._salAnkiDeck : null;
+          const _akDeck = (row && row._salSrsDeck && window.salSrs) ? row._salSrsDeck : null;
+          const _srsCardRow = typeof _gridCardParts === 'function' && !!_gridCardParts(row);
+          const _srsCardsOn = () => {
+            if (!window.salSrs) return false;
+            const f = window.salSrs.fmt();
+            return f === 'c' || (f !== 'p' && _srsCardRow && sIdx >= 2);
+          };
           const _akPageCards = (html) => _akDeck ? _akDeck.cards
-            : ((window._salReaderView2 && window.salAnki) ? window.salAnki.cardsFrom(html, row) : []);
+            : (_srsCardsOn() ? window.salSrs.cardsFrom(html, row) : []);
           const _rdChrome = () => {
             _rdBar();
             const fits = _rdText && !((row.ltype === 'w' || row.ltype === 'wiki') && row.link);   // (dev1480) wiki as w
@@ -2933,7 +2967,8 @@ function gridOpenFullscreen(row, contained) {
           const showSect = () => {
             _rdText = false;   // (dev1334) set again below when this page is text
             _rdPic = false;    // (dev1488) set again below on a card's picture page
-            _rdAnki = false; _ak = null;   // (dev1489) set again below on a page of Anki cards
+            _rdAnki = false; _ak = null;   // (dev1489) set again below on a page of cards
+            window._vpSrsKey = null;       // (dev1519) the S key: set again below by a page that has pairs
             const _akFrom = _akEnter; _akEnter = 'first';
             // a row of one page: the bar says what it said at the open again
             // (the card page writes its count there)
@@ -2985,19 +3020,19 @@ function gridOpenFullscreen(row, contained) {
               if (window._vpPopCtl) { window._vpPopCtl.destroy(); window._vpPopCtl = null; }
               if (window._vpFitCtl) { window._vpFitCtl.destroy(); window._vpFitCtl = null; }
               loadIframe('<!DOCTYPE html><html><head><meta charset="UTF-8">'
-                + '<style>' + _bodyCss + _ftStyles + _smallCss + window.salAnki.css() + '</style></head>'
+                + '<style>' + _bodyCss + _ftStyles + _smallCss + window.salSrs.css() + '</style></head>'
                 + '<body></body></html>', (idoc) => {
                   if (!idoc || !idoc.body) return;
                   // An error in this hook is swallowed by loadIframe and would
                   // leave a blank page: a card page that cannot be built says
                   // so, and the ordinary page comes back.
                   try {
-                    _ak = window.salAnki.mount(idoc, {
+                    _ak = window.salSrs.mount(idoc, {
                       cards: _akCards, start: _akFrom, review: !!_akDeck,
                       onShow: (i, n) => {
                         if (!hintEl) return;
                         const _Tp = (typeof window.T === 'function') ? window.T : (x => x);
-                        hintEl.textContent = (_akDeck ? 'Anki review' : 'Anki')
+                        hintEl.textContent = (_akDeck ? 'SRS review' : 'Card')
                           + (i < 0 ? '' : ' ' + (i + 1) + '/' + n)
                           + (sects.length > 1 ? ' · ' + _Tp('Page') + ' ' + (sIdx + 1) + '/' + sects.length : '');
                       },
@@ -3006,12 +3041,15 @@ function gridOpenFullscreen(row, contained) {
                       close: () => vpClose()
                     });
                     window._vpFitCtl = _ak.fit;   // what the + and − of a phone work on
+                    // (dev1519) S = the check box of the card that is up
+                    const _akNow = _ak;
+                    window._vpSrsKey = () => (_ak === _akNow && iframe.isConnected) ? _akNow.key() : false;
                   } catch (e) {
-                    console.warn('[anki] card page', e);
+                    console.warn('[srs] card page', e);
                     _ak = null;
                     if (typeof toast === 'function') toast('The cards could not be shown', 2200);
                     if (_akDeck) vpClose();
-                    else { window._salReaderView2 = false; showSect(); }
+                    else { window.salSrs.setFmt('p', true); showSect(); }   // the page, for this visit
                   }
                 });
             } else if (sIdx === 0 && _picViews.length) {
@@ -3081,33 +3119,50 @@ function gridOpenFullscreen(row, contained) {
               // lines shows them as cards (the branch above), so this branch
               // then has a page with none: it still gets the A, filled, so the
               // mode can be switched off from any text page.
-              const _v2 = '<span class="sal-v2' + (window._salReaderView2 ? ' on' : '')
-                + '" title="' + (window._salReaderView2 ? 'Anki mode is on. Tap to switch it off'
-                                                        : 'Anki mode: each line of the page as a card') + '">A</span>';
+              // (dev1519) The chip is a green F now (Phil: "The little 'A' box
+              // will become 'F' (for flashcard) box"): the flashcard format on
+              // or off. It is filled on a page that would be cards if it had
+              // lines that open.
+              const _fOn = _srsCardsOn();
+              const _v2 = '<span class="sal-v2' + (_fOn ? ' on' : '')
+                + '" title="' + (_fOn ? 'Flashcard format is on. Tap for the ordinary page'
+                                      : 'Flashcard format: each line of the page as a card') + '">F</span>';
               const _xbar = /<details[\s>]/i.test(sects[sIdx])
                 ? '<div class="sal-xall-bar"><span class="te-xall" data-xall="open"'
                   + ' data-xall-toggle="1">' + escH(_xLbl) + '</span>'
                   + '<span class="te-xall" data-xall="open" title="Reveal every line">\u25BC\u25BC</span>'
                   + '<span class="te-xall" data-xall="close" title="Hide every line">\u25B6\u25B6</span>' + _v2 + '</div>'
-                : ((_picViews.length || window._salReaderView2) ? '<div class="sal-xall-bar">' + _v2 + '</div>' : '');
+                : ((_picViews.length || _fOn) ? '<div class="sal-xall-bar">' + _v2 + '</div>' : '');
               if (window._vpPopCtl) { window._vpPopCtl.destroy(); window._vpPopCtl = null; }
               if (window._vpFitCtl) { window._vpFitCtl.destroy(); window._vpFitCtl = null; }   // (dev1294)
               const _pIdx = sIdx;
               loadIframe('<!DOCTYPE html><html><head><meta charset="UTF-8">'
-                + '<style>' + _bodyCss + _ftStyles + _smallCss + '</style></head>'
+                + '<style>' + _bodyCss + _ftStyles + _smallCss
+                + (window.salSrs ? window.salSrs.pickCss() : '') + '</style></head>'
                 + '<body>' + _xbar + sects[sIdx] + '</body></html>', (idoc) => {
                   // (dev1293) [popup ...] lines (_salSlidePopups above).
                   if (!idoc || !idoc.body) return;
                   // (dev1488) the view 2 switch (the green double circle in the bar)
                   // (dev1489) the green A: Anki mode on or off, and the page is
                   // drawn again in the other view (_akToggle)
-                  idoc.body.classList.toggle('sal-view2', !!window._salReaderView2);
+                  // (dev1519) the green F: the flashcard format
+                  idoc.body.classList.toggle('sal-view2', _fOn);
                   idoc.addEventListener('click', (ev) => {
                     const c = ev.target && ev.target.closest && ev.target.closest('.sal-v2');
                     if (!c) return;
                     ev.preventDefault(); ev.stopPropagation();
                     _akToggle();
                   });
+                  // (dev1519) THE CHECK BOXES "Add to my SRS", at the right of
+                  // each line of the page that is a pair (salSrs.markPage), and
+                  // the S key for the line the mouse is over or that was last
+                  // clicked. Before the thumbnails and the fit, which then
+                  // measure the page with the boxes in it. A page without
+                  // pairs gets none, and S is not taken there.
+                  try {
+                    const _mk = window.salSrs ? window.salSrs.markPage(idoc, sects[_pIdx], row) : null;
+                    window._vpSrsKey = _mk ? (() => (iframe.isConnected && iframe.contentDocument === idoc) ? _mk.key() : false) : null;
+                  } catch (e) { console.warn('[srs] check boxes', e); }
                   try { _salDetailThumbs(idoc.body); } catch (_) {}   // (dev1297)
                   // (dev1294) the whole page in view unless it says [mayscroll]
                   // (dev1333) …or it is a web page's saved article (ltype w with a
@@ -3180,14 +3235,18 @@ function gridOpenFullscreen(row, contained) {
           // (dev1489) THE GREEN A: Anki mode on or off, for this page and every
           // page after it until it is tapped again (or the site is reloaded).
           // The page is drawn again in the other view.
+          // (dev1519) THE GREEN F: the flashcard format, changed from what the
+          // page that is up shows, for every page from now on, and kept in the
+          // viewer's browser for the next visit (salSrs.setFmt).
           const _akToggle = () => {
-            window._salReaderView2 = !window._salReaderView2;
+            if (!window.salSrs) return;
+            const on = !_srsCardsOn();
+            window.salSrs.setFmt(on ? 'c' : 'p');
             if (typeof toast === 'function') {
-              const none = window._salReaderView2 && window.salAnki
-                && !window.salAnki.cardsFrom(sects[sIdx] || '', row).length;
-              toast(!window._salReaderView2 ? 'Anki mode off'
-                : (none ? 'Anki mode is on. This page has no collapsed lines to make cards of'
-                        : 'Anki mode: one card for each line. Tap the card to turn it'), none ? 2600 : 1900);
+              const none = on && !window.salSrs.cardsFrom(sects[sIdx] || '', row).length;
+              toast(!on ? 'The ordinary page. Tap F for flashcards'
+                : (none ? 'Flashcard format is on. This page has no lines that open to make cards of'
+                        : 'Flashcard format: one card for each line. Tap the card to turn it'), none ? 2600 : 1900);
             }
             _akEnter = 'first';
             showSect();
@@ -3958,47 +4017,57 @@ function _salSlideFit(root, availFn, onFit) {
   };
 }
 window._salSlideFit = _salSlideFit;
-// (dev1489) ANKI MODE. Phil: the green A on a reader page "stands for Anki
-// mode": "each summary of collapsible will be one side of anki card, the hint,
-// the other side the (more specific or to be memorized fact or story)". Under
-// the card there is room for two things: buttons 0 to 10 for how much the
-// viewer wants to keep the fact (he chose buttons over a slider, which a swipe
-// would fight; the middle is the default), and under them the three answers.
-// An answer or a swipe goes on to the next card.
+// (dev1519) SRS PAIRS, with FSRS. dev1489 built this as "Anki mode"; Phil,
+// 2027-01-01: "slam.com flashcards: planned switch of pages 3 and on to
+// flashcard format. My idea is to present heading/hidden as two sides of
+// flashcards; let the users go through either the Xs or Flashcard format and
+// choose which they want to work on. chosen pairs are promoted to Anki status
+// and act like anki decks. Saved as cookies on slam.com, long term storage for
+// registered users a longterm (not now) option." "instead of Anki, Make tab
+// 'SRS pairs'. anki is just one SRS. Want to build in FSRS." "As user goes
+// through Xs (expanded) or cards, need check boxes choose 'Add to my SRS'.
+// Leave in the other rating system for now, but this will probably supplant
+// it. The little 'A' box will become 'F' (for flashcard) box." "Check boxes
+// along R side of expanded pairs (in Xs) and flashcards; also hotkey 's' to
+// select active row or card." "Xs active means clicked or mouse over it."
 //
-// window.salAnki is the whole of it apart from the reader's own page code
-// (gridOpenFullscreen, the sectioned text branch) and the menu's Anki tab
-// (boot.js):
-//   cardsFrom(html, row)   the cards of one reader page
-//   css()                  the card page's CSS, for the reader's frame
-//   mount(doc, opts)       the card page itself, built in that frame
-//   reviewRow(mode)        a made-up row the reader opens as a review: 'due' / 'all'
-//   renderTab(host, api)   the list under Anki on the main screen
+// A PAIR = a line of a reader page that opens, with what it hides: the heading
+// is one side of a flashcard, the hidden part the other. The viewer meets the
+// pairs in either format, the ordinary page (Xs) or one card at a time (the
+// green F in the page's bar changes between them), and ticks "Add to my SRS"
+// on the ones to learn. Only a ticked pair is an SRS pair: it is listed under
+// "SRS pairs" on the main screen, grouped by the card it came from (a deck),
+// and it comes back for review on the days FSRS works out.
+// THE OTHER RATING SYSTEM (dev1489: the buttons 0 to 10 and the three answers
+// under a card) is left in for now, as he said. It is kept with the card
+// ("marks" below) and shown again; it no longer lists or schedules anything.
+//
+// window.salSrs is the whole of it apart from the reader's own page code
+// (gridOpenFullscreen, the sectioned text branch) and the menu's tab (boot.js):
+//   cardsFrom(html, row)      the pairs of one reader page
+//   markPage(doc, html, row)  the check boxes of the ordinary page
+//   css(), pickCss()          the CSS of the card page / of those check boxes
+//   mount(doc, opts)          the card page itself, built in the reader's frame
+//   reviewRow(mode, deck)     a made-up row the reader opens as a review
+//   renderTab(host, api)      the list under SRS pairs on the main screen
+//   fmt(), setFmt(v)          the format the viewer chose: 'c' cards, 'p' page
 //
 // WHERE IT IS KEPT: this browser's own storage on this device (localStorage
-// 'sal-anki'), for anyone, with no sign-in. Nothing is sent anywhere. Not a
-// cookie: 4 KB is too small, and a cookie travels with every request. Keeping
-// the list for a signed-in viewer on the site's server is NOT built.
-//
-// WHEN A CARD COMES BACK. Whole days. Each answer sets the card's gap:
-//   I didn't know this          1 day
-//   I know this some            3 days, then half as long again each time
-//   I already know this well    7 days, then two and a half times as long
-// (never over a year). How much it is wanted stretches or shrinks the gap:
-// 5 = as it is, 10 = half (twice as often), 1 = 1.4 times, 0 = never (the card
-// stays on the list, marked as not kept). A card that has only its wanted
-// number comes back the next day. A second answer on the same day does not
-// lengthen the gap, and a card not known today comes back tomorrow whatever is
-// answered later that day.
-// ?ankiday=N in the address looks N days ahead (for trying it out).
+// 'sal-srs'), for anyone, with no sign-in. Nothing is sent anywhere. It does
+// for the viewer what he meant by cookies, but it is not a cookie: a cookie
+// holds 4 KB and travels to the server with every request. Keeping the pairs
+// for a signed-in viewer on the site's server is NOT built (his "not now").
+// ?srsday=N in the address looks N days ahead (for trying the days out).
 (function () {
-  const KEY = 'sal-anki';
+  const KEY = 'sal-srs', OLD_KEY = 'sal-anki';
   const DAY = 86400000;
-  let memOnly = false, mem = null, told = false, shift = 0;
+  let memOnly = false, mem = null, told = false, shift = 0, fmtMem;
   try {
-    const n = parseInt(new URLSearchParams(location.search).get('ankiday'), 10);
+    const qs = new URLSearchParams(location.search);
+    const n = parseInt(qs.get('srsday') != null ? qs.get('srsday') : qs.get('ankiday'), 10);
     if (isFinite(n)) shift = n;
   } catch (_) {}
+  // the day, as a whole number (the viewer's own midnight starts a new one)
   const today = () => {
     const d = new Date();
     return Math.floor((d.getTime() - d.getTimezoneOffset() * 60000) / DAY) + shift;
@@ -4006,6 +4075,7 @@ window._salSlideFit = _salSlideFit;
   const esc = (s) => String(s == null ? '' : s).replace(/[<>&"]/g,
     c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
   const say = (m, ms) => { if (typeof window.toast === 'function') window.toast(m, ms || 1500); };
+  const isObj = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
   // a div that loads nothing while it is parsed (core.js _salInertDiv)
   const inert = () => (typeof window._salInertDiv === 'function') ? window._salInertDiv()
     : document.implementation.createHTMLDocument('').createElement('div');
@@ -4015,21 +4085,105 @@ window._salSlideFit = _salSlideFit;
     return (h >>> 0).toString(36);
   };
 
-  // ── the store ───────────────────────────────────────────────────────────
-  // { v: 1, cards: { '<UID>:<hash of the hint>': {
-  //     u UID, t the row's title, s the page's heading, f hint (HTML), b fact (HTML),
-  //     w wanted 0-10, g last answer (2 well, 1 some, 0 not), n answers so far,
-  //     iv gap in days, la day of the last answer (or of the first mark),
-  //     z day it was last not known, add when it was first marked (ms) } } }
-  // A browser that refuses storage (private mode, blocked) keeps the list in
-  // memory until the page is closed, and the viewer is told so.
-  const load = () => {
-    if (memOnly) return mem || (mem = { v: 1, cards: {} });
-    let o = null;
-    try { o = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (_) {}
-    if (!o || typeof o !== 'object' || !o.cards || typeof o.cards !== 'object' || Array.isArray(o.cards)) {
-      o = { v: 1, cards: {} };
+  // ── FSRS ────────────────────────────────────────────────────────────────
+  // The Free Spaced Repetition Scheduler, version 6 (open-spaced-repetition,
+  // MIT licence). The formulas and the 21 default weights are those of its
+  // reference scheduler (py-fsrs, fsrs/scheduler.py), read on 2027-01-01 and
+  // checked against that project's own test values.
+  // It keeps two numbers for a pair: st = stability, the gap in days after
+  // which the pair is recalled 9 times in 10, and d = difficulty, 1 to 10.
+  // An answer is 1 Again (forgot it), 2 Hard, 3 Good, 4 Easy.
+  // Used here in whole days and with no learning steps (FSRS's own case for a
+  // scheduler that has none): every answer gives a day, at least one day on,
+  // because a viewer of the site does not wait ten minutes for a card to come
+  // round. A second answer on the same day goes through FSRS's same-day
+  // formula. No random "fuzz" on the gap, so the day a button shows is the day
+  // the pair comes back. RETAIN = how surely a pair should still be known when
+  // it comes back (FSRS's default, 9 in 10).
+  const W = [0.212, 1.2931, 2.3065, 8.2956, 6.4133, 0.8334, 3.0194, 0.001, 1.8722, 0.1666, 0.796,
+             1.4835, 0.0614, 0.2629, 1.6483, 0.6014, 1.8729, 0.5425, 0.0912, 0.0658, 0.1542];
+  const RETAIN = 0.9, MAX_IV = 36500, S_MIN = 0.001;
+  const DECAY = -W[20], FACTOR = Math.pow(0.9, 1 / DECAY) - 1;
+  const clampD = (d) => Math.min(10, Math.max(1, d));
+  const d0 = (g, clamp) => { const d = W[4] - Math.exp(W[5] * (g - 1)) + 1; return clamp ? clampD(d) : d; };
+  // how likely the pair is still known, so many days after its last review
+  const retr = (st, days) => Math.pow(1 + FACTOR * Math.max(0, days) / st, DECAY);
+  const ivOf = (st) => Math.min(MAX_IV, Math.max(1,
+    Math.round(st / FACTOR * (Math.pow(RETAIN, 1 / DECAY) - 1))));
+  const nextD = (d, g) => clampD(W[7] * d0(4, false)
+    + (1 - W[7]) * (d + (10 - d) * (-W[6] * (g - 3)) / 9));
+  const sameDayS = (st, g) => {
+    let inc = Math.exp(W[17] * (g - 3 + W[18])) * Math.pow(st, -W[19]);
+    if (g >= 2) inc = Math.max(inc, 1);
+    return st * inc;
+  };
+  const forgetS = (d, st, r) => Math.min(
+    W[11] * Math.pow(d, -W[12]) * (Math.pow(st + 1, W[13]) - 1) * Math.exp((1 - r) * W[14]),
+    st / Math.exp(W[17] * W[18]));
+  const recallS = (d, st, r, g) => st * (1 + Math.exp(W[8]) * (11 - d) * Math.pow(st, -W[9])
+    * (Math.exp((1 - r) * W[10]) - 1) * (g === 2 ? W[15] : 1) * (g === 4 ? W[16] : 1));
+  // One review. p = the pair as it is ({ d, st, la }; no st = never reviewed),
+  // g = the answer, t = the day. Returns what it becomes: { d, st, iv }, iv =
+  // the days until it comes back.
+  const fsrsNext = (p, g, t) => {
+    let d, st;
+    if (!(p.st > 0) || !(p.d > 0)) {
+      st = W[g - 1];
+      d = d0(g, true);
+    } else {
+      const days = Math.max(0, t - (p.la != null ? p.la : t));
+      if (days < 1) st = sameDayS(p.st, g);
+      else {
+        const r = retr(p.st, days);
+        st = g === 1 ? forgetS(p.d, p.st, r) : recallS(p.d, p.st, r, g);
+      }
+      d = nextD(p.d, g);
     }
+    st = Math.max(S_MIN, st);
+    return { d: d, st: st, iv: ivOf(st) };
+  };
+
+  // ── the store ───────────────────────────────────────────────────────────
+  // { v: 1, fmt: 'c' | 'p' (the format the viewer chose, when they chose one),
+  //   pairs: { '<UID>:<hash of the heading>': {       ticked "Add to my SRS"
+  //     u UID, t the row's title (its deck), s the page's heading,
+  //     f the heading (HTML), b the hidden side (HTML), add when ticked (ms),
+  //     off 1 = unticked again after reviews (its days are kept for a new tick),
+  //     d, st  FSRS difficulty and stability (none = new, never reviewed),
+  //     la day of the last review, iv the gap it was given, due the day it
+  //     comes back (a new pair: the day it was ticked), n reviews so far,
+  //     lp how often it was forgotten, log [[day, answer], ...] the last 60 } },
+  //   marks: { key: { w wanted 0-10, g last of the three answers (2 well,
+  //     1 some, 0 not) } }                            the other rating system
+  // }
+  // A browser that refuses storage (private mode, blocked) keeps it in memory
+  // until the page is closed, and the viewer is told so.
+  const blank = () => ({ v: 1, pairs: {}, marks: {} });
+  const load = () => {
+    if (memOnly) return mem || (mem = blank());
+    let o = null, raw = null;
+    try { raw = localStorage.getItem(KEY); o = JSON.parse(raw || 'null'); } catch (_) {}
+    if (!isObj(o)) {
+      o = blank();
+      // The answers given under dev1489 ('sal-anki') come along as marks, so a
+      // card still shows them. None of them is a chosen pair.
+      if (raw == null) {
+        try {
+          const old = JSON.parse(localStorage.getItem(OLD_KEY) || 'null');
+          if (isObj(old) && isObj(old.cards)) {
+            Object.keys(old.cards).forEach(k => {
+              const c = old.cards[k];
+              if (!isObj(c)) return;
+              const m = { w: (c.w >= 0 && c.w <= 10) ? c.w : 5 };
+              if (c.n > 0 && c.g >= 0 && c.g <= 2) m.g = c.g;
+              o.marks[k] = m;
+            });
+          }
+        } catch (_) {}
+      }
+    }
+    if (!isObj(o.pairs)) o.pairs = {};
+    if (!isObj(o.marks)) o.marks = {};
     return o;
   };
   const save = (o) => {
@@ -4038,13 +4192,25 @@ window._salSlideFit = _salSlideFit;
     }
     mem = o;
   };
-  const get = (key) => load().cards[key] || null;
+  // the format the viewer chose: 'c' = flashcards, 'p' = the page, '' = not
+  // chosen yet (the reader then decides by the page). visitOnly = not kept.
+  const fmt = () => {
+    if (fmtMem === undefined) { const f = load().fmt; fmtMem = (f === 'c' || f === 'p') ? f : ''; }
+    return fmtMem;
+  };
+  const setFmt = (v, visitOnly) => {
+    fmtMem = (v === 'c' || v === 'p') ? v : '';
+    if (visitOnly) return;
+    const o = load();
+    if (fmtMem) o.fmt = fmtMem; else delete o.fmt;
+    save(o);
+  };
   // What is kept is shown again later, outside the page it came from: nothing
   // that runs or frames another page goes into the store or comes out of it.
   const cleanHtml = (html) => {
     const d = inert();
     d.innerHTML = String(html || '');
-    d.querySelectorAll('script,style,iframe,object,embed,link,meta,base,form,.te-cut,.sal-dthumbs')
+    d.querySelectorAll('script,style,iframe,object,embed,link,meta,base,form,.te-cut,.sal-dthumbs,.sal-pick')
       .forEach(n => n.remove());
     d.querySelectorAll('*').forEach(n => {
       [...n.attributes].forEach(a => {
@@ -4056,11 +4222,7 @@ window._salSlideFit = _salSlideFit;
     });
     return d.innerHTML;
   };
-  const mult = (w) => 1.5 - 0.1 * Math.max(1, Math.min(10, w));
-  const dueDay = (c) => !(c.w > 0) ? Infinity
-    : (c.la || 0) + Math.max(1, Math.round((c.iv || 1) * mult(c.w)));
   const dueLabel = (dd) => {
-    if (dd === Infinity) return 'not kept for review';
     const n = dd - today();
     if (n <= 0) return 'today';
     if (n === 1) return 'tomorrow';
@@ -4070,95 +4232,245 @@ window._salSlideFit = _salSlideFit;
     try { return d.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: n > 300 ? 'numeric' : undefined }); }
     catch (_) { return d.toDateString(); }
   };
-  // the record of a card, made when it is not there yet
-  const rec = (o, card) => {
-    let c = o.cards[card.key];
-    if (!c) c = o.cards[card.key] = { w: 5, n: 0, iv: 1, la: today(), add: Date.now() };
-    if (!card.kept) {   // seen on its page: what the card says is brought up to date
-      c.u = card.u; c.t = card.t; c.s = card.s;
-      c.f = cleanHtml(card.f); c.b = cleanHtml(card.b);
-    }
-    return c;
+  const gapLabel = (n) => {
+    if (n < 2) return '1 day';
+    if (n < 31) return n + ' days';
+    if (n < 365) { const m = Math.round(n / 30.4 * 10) / 10; return m + (m === 1 ? ' month' : ' months'); }
+    const y = Math.round(n / 365 * 10) / 10;
+    return y + (y === 1 ? ' year' : ' years');
   };
-  const setWant = (card, w) => {
-    const o = load(), c = rec(o, card);
-    c.w = Math.max(0, Math.min(10, Math.round(w)));
-    save(o);
-    return c;
-  };
-  const setWantKey = (key, w) => {
-    const o = load(), c = o.cards[key];
-    if (!c) return;
-    c.w = Math.max(0, Math.min(10, Math.round(w)));
-    save(o);
-  };
-  const answer = (card, g) => {
-    const o = load(), c = rec(o, card), t = today();
-    const prev = c.n ? (c.iv || 1) : 0;
-    const sameDay = c.n > 0 && c.la === t;
-    let iv;
-    if (g === 0) { iv = 1; c.z = t; }
-    else if (c.z === t) iv = 1;
-    else if (sameDay) iv = Math.max(prev, g === 1 ? 3 : 7);
-    else iv = g === 1 ? Math.max(3, Math.round(prev * 1.5)) : Math.max(7, Math.round(prev * 2.5));
-    c.iv = Math.min(365, iv);
-    c.g = g; c.n = (c.n || 0) + 1; c.la = t;
-    save(o);
-    return c;
-  };
-  const remove = (key) => { const o = load(); delete o.cards[key]; save(o); };
-  const clear = () => { save({ v: 1, cards: {} }); };
-  const all = () => {
+  const r4 = (x) => Math.round(x * 1e4) / 1e4;
+  // the pair of a key, when it is ticked
+  const pairOf = (key) => { const p = load().pairs[key]; return (p && !p.off) ? p : null; };
+  const has = (key) => !!pairOf(key);
+  // TICK: the pair is an SRS pair from now on, ready for its first review. A
+  // pair that was unticked after reviews gets its days back.
+  const pick = (card) => {
     const o = load();
-    return Object.keys(o.cards).map(k => Object.assign({ key: k }, o.cards[k], { due: dueDay(o.cards[k]) }));
+    let p = o.pairs[card.key];
+    if (!p) p = o.pairs[card.key] = { add: Date.now(), n: 0, due: today() };
+    delete p.off;
+    if (!(p.due >= 0)) p.due = today();
+    if (!card.kept) {
+      p.u = card.u; p.t = card.t; p.s = card.s;
+      p.f = cleanHtml(card.f); p.b = cleanHtml(card.b);
+    }
+    save(o);
+    return p;
   };
-  // kept = on the list with a wanted number above 0; due = of those, to review today
+  // UNTICK: off the list. One that was reviewed keeps its days, out of sight,
+  // so a slip of the finger does not lose them.
+  const unpick = (key) => {
+    const o = load(), p = o.pairs[key];
+    if (!p) return;
+    if (p.n > 0) p.off = 1; else delete o.pairs[key];
+    save(o);
+  };
+  // a ticked pair whose page is seen again: what it says is brought up to date
+  const touch = (cards) => {
+    const o = load();
+    let ch = false;
+    cards.forEach(c => {
+      const p = o.pairs[c.key];
+      if (!p || c.kept) return;
+      const f = cleanHtml(c.f), b = cleanHtml(c.b);
+      if (p.f !== f || p.b !== b || p.t !== c.t || p.s !== c.s) {
+        p.u = c.u; p.t = c.t; p.s = c.s; p.f = f; p.b = b;
+        ch = true;
+      }
+    });
+    if (ch) save(o);
+  };
+  // AN ANSWER AT A REVIEW: FSRS gives the pair its new numbers and its day
+  const rate = (key, g) => {
+    const o = load(), p = o.pairs[key];
+    if (!p || !(g >= 1 && g <= 4)) return null;
+    const t = today(), nx = fsrsNext(p, g, t);
+    if (p.st > 0 && g === 1) p.lp = (p.lp || 0) + 1;
+    p.d = r4(nx.d); p.st = r4(nx.st); p.iv = nx.iv;
+    p.la = t; p.due = t + nx.iv; p.n = (p.n || 0) + 1;
+    if (!Array.isArray(p.log)) p.log = [];
+    p.log.push([t, g]);
+    if (p.log.length > 60) p.log.splice(0, p.log.length - 60);
+    save(o);
+    return p;
+  };
+  // the gap each of the four answers would give now, Again first
+  const preview = (key) => {
+    const p = load().pairs[key] || {}, t = today();
+    return [1, 2, 3, 4].map(g => fsrsNext(p, g, t).iv);
+  };
+  const clear = () => { const o = load(); o.pairs = {}; save(o); };
+  const all = () => {
+    const o = load(), t = today();
+    return Object.keys(o.pairs).filter(k => isObj(o.pairs[k]) && !o.pairs[k].off)
+      .map(k => Object.assign({ key: k }, o.pairs[k], { due: o.pairs[k].due >= 0 ? o.pairs[k].due : t }));
+  };
+  // kept = ticked pairs; due = of those, to review today; fresh = never reviewed
   const counts = () => {
     const t = today();
-    let kept = 0, due = 0, off = 0, next = null;
+    let kept = 0, due = 0, fresh = 0, next = null;
     all().forEach(c => {
-      if (!(c.w > 0)) { off++; return; }
       kept++;
+      if (!c.n) fresh++;
       if (c.due <= t) due++;
       else if (next == null || c.due < next) next = c.due;
     });
-    return { kept: kept, due: due, off: off, next: next };
+    return { kept: kept, due: due, fresh: fresh, next: next };
   };
+  // the other rating system (dev1489): kept with the card, nothing more
+  const markOf = (key) => load().marks[key] || null;
+  const setMark = (key, name, val) => {
+    const o = load(), m = o.marks[key] || (o.marks[key] = { w: 5 });
+    m[name] = val;
+    save(o);
+  };
+  // true = it said where the pairs are kept (once a visit), so the caller's
+  // own short note is not needed
   const toldOnce = () => {
-    if (told) return;
+    if (told) return false;
     told = true;
-    say(memOnly ? 'This browser does not let the site keep it: your list lasts until this page is closed'
-                : 'Kept on this device. Your list is under Anki on the main screen', 3400);
+    say(memOnly ? 'This browser does not let the site keep it: your SRS pairs last until this page is closed'
+                : 'Added. Your SRS pairs are kept on this device and listed under SRS pairs on the main screen', 3600);
+    return true;
   };
 
-  // ── the cards of one reader page ────────────────────────────────────────
-  // One card for each collapsed line that is not inside another one: its
-  // summary is the hint, what it hides is the other side. Left out: hidden
-  // review notes (te-cut), a line with nothing under it, and the list of sources.
+  // ── the pairs of one reader page ────────────────────────────────────────
+  // One pair for each collapsed line that is not inside another one: its
+  // summary is the heading, what it hides is the other side. Left out: hidden
+  // review notes (te-cut), a line with nothing under it, and the list of
+  // sources. walk() reads an inert copy and the live page the same way, so
+  // the check boxes of the page land on the same pairs as the cards.
   const SKIP = /^(sources?|references?|credits?|fuentes?|referencias?)$/i;
-  function cardsFrom(html, row) {
-    const host = inert();
-    host.innerHTML = String(html || '');
-    host.querySelectorAll('.te-cut').forEach(n => n.remove());
-    const uid = (row && row.UID != null && row.UID !== '') ? String(row.UID) : 'x';
-    const title = String((row && row.VidTitle) || '').replace(/\s+/g, ' ').trim();
-    const hd = [...host.querySelectorAll('h1,h2,h3,h4,h5,h6')].find(h => !h.closest('details'));
-    const sect = hd ? hd.textContent.replace(/\s+/g, ' ').trim() : '';
-    const out = [], seen = {};
-    [...host.querySelectorAll('details')].forEach(d => {
+  const walk = (root) => {
+    const out = [];
+    [...root.querySelectorAll('details')].forEach(d => {
+      if (d.closest('.te-cut')) return;
       if (d.parentElement && d.parentElement.closest('details')) return;
       const sum = [...d.children].find(c => c.tagName === 'SUMMARY');
-      const st = sum ? sum.textContent.replace(/\s+/g, ' ').trim() : '';
+      if (!sum) return;
+      const sc = sum.cloneNode(true);
+      sc.querySelectorAll('.te-cut,.sal-pick,.sal-dthumbs').forEach(n => n.remove());
+      const st = sc.textContent.replace(/\s+/g, ' ').trim();
       if (!st || SKIP.test(st)) return;
       const body = d.cloneNode(true);
       const bs = [...body.children].find(c => c.tagName === 'SUMMARY');
       if (bs) bs.remove();
+      body.querySelectorAll('.te-cut').forEach(n => n.remove());
       if (!body.textContent.trim() && !body.querySelector('img,video,audio,iframe,table')) return;
-      let key = uid + ':' + hash(st.toLowerCase());
-      if (seen[key]) key += '~' + (++seen[key]); else seen[key] = 1;
-      out.push({ key: key, u: uid, t: title, s: sect, f: sum.innerHTML, b: body.innerHTML });
+      out.push({ det: d, sum: sum, st: st, f: sc.innerHTML, b: body.innerHTML });
     });
     return out;
+  };
+  const uidOf = (row) => (row && row.UID != null && row.UID !== '') ? String(row.UID) : 'x';
+  const keysOf = (list, row) => {
+    const uid = uidOf(row), seen = {};
+    return list.map(it => {
+      let key = uid + ':' + hash(it.st.toLowerCase());
+      if (seen[key]) key += '~' + (++seen[key]); else seen[key] = 1;
+      return key;
+    });
+  };
+  function cardsFrom(html, row) {
+    const host = inert();
+    host.innerHTML = String(html || '');
+    host.querySelectorAll('.te-cut').forEach(n => n.remove());
+    const title = String((row && row.VidTitle) || '').replace(/\s+/g, ' ').trim();
+    const hd = [...host.querySelectorAll('h1,h2,h3,h4,h5,h6')].find(h => !h.closest('details'));
+    const sect = hd ? hd.textContent.replace(/\s+/g, ' ').trim() : '';
+    const list = walk(host), keys = keysOf(list, row), uid = uidOf(row);
+    return list.map((it, i) => ({ key: keys[i], u: uid, t: title, s: sect, f: it.f, b: it.b }));
+  }
+
+  // ── the check boxes of the ordinary page ────────────────────────────────
+  // Each line of the page that is a pair gets a check box "Add to my SRS" at
+  // the right of its heading. It shows while the line is open (Phil: "along R
+  // side of expanded pairs"); a ticked one shows on a closed line as well, so
+  // the viewer sees what is chosen. A tap on it ticks or unticks and does not
+  // open or close the line.
+  // THE S KEY acts on the line the mouse is over, or else the line last
+  // clicked (Phil: "Xs active means clicked or mouse over it"); that line's
+  // box has a blue ring. Returns { key() } for the reader's S key, or null
+  // when the page has no pairs (or is not the page the pairs were read from).
+  function pickCss() {
+    return '.sal-pick{display:none;float:right;align-items:center;gap:0.4em;margin:0 0 0.15em 0.9em;'
+      + 'padding:0.3em 0.45em;font:normal 0.62em/1.2 Arial,sans-serif;color:#334155;background:#fff;'
+      + 'border-radius:5px;cursor:pointer;text-shadow:none;letter-spacing:normal;white-space:nowrap;'
+      + 'touch-action:manipulation;user-select:none;-webkit-user-select:none;}'
+      + 'details[open]>summary>.sal-pick,.sal-pick.on{display:inline-flex;}'
+      + '.sal-pick-b{flex:none;width:1.35em;height:1.35em;box-sizing:border-box;border:2px solid #15803d;'
+      + 'border-radius:3px;background:#fff;color:#fff;display:inline-flex;align-items:center;'
+      + 'justify-content:center;font-weight:bold;line-height:1;}'
+      + '.sal-pick.on .sal-pick-b{background:#15803d;}'
+      + '.sal-pick.on .sal-pick-b::after{content:"\\2713";}'
+      + '.sal-pick.act{box-shadow:0 0 0 2px #60a5fa;}';
+  }
+  function markPage(doc, html, row) {
+    const cards = cardsFrom(html, row);
+    if (!cards.length || !doc || !doc.body) return null;
+    const live = walk(doc.body), keys = keysOf(live, row);
+    if (live.length !== cards.length || keys.some((k, i) => k !== cards[i].key)) return null;
+    touch(cards);
+    const dets = live.map(it => it.det), boxes = [];
+    live.forEach((it, i) => {
+      const b = doc.createElement('span');
+      b.className = 'sal-pick';
+      b.setAttribute('role', 'checkbox');
+      b.setAttribute('data-k', cards[i].key);
+      b.title = 'Add this pair to my SRS pairs (key S with the mouse on the line)';
+      b.innerHTML = '<span class="sal-pick-b"></span><span>Add to my SRS</span>';
+      // first in the line: a box floated right then sits on the heading's first line
+      it.sum.insertBefore(b, it.sum.firstChild);
+      boxes.push(b);
+    });
+    let hov = null, last = null;
+    const active = () => (hov && hov.isConnected) ? hov : ((last && last.isConnected) ? last : null);
+    const paint = () => {
+      const act = active();
+      boxes.forEach((b, i) => {
+        const on = has(cards[i].key);
+        b.classList.toggle('on', on);
+        b.classList.toggle('act', dets[i] === act);
+        b.setAttribute('aria-checked', on ? 'true' : 'false');
+      });
+    };
+    // the pair line an event is on: the outermost one around its target
+    const lineOf = (t) => {
+      let d = (t && t.closest) ? t.closest('details') : null, hit = null;
+      while (d) {
+        if (dets.indexOf(d) >= 0) hit = d;
+        d = d.parentElement ? d.parentElement.closest('details') : null;
+      }
+      return hit;
+    };
+    const toggle = (det) => {
+      const i = dets.indexOf(det);
+      if (i < 0) return;
+      if (has(cards[i].key)) { unpick(cards[i].key); say('Taken off your SRS pairs', 1100); }
+      else { pick(cards[i]); if (!toldOnce()) say('Added to your SRS pairs', 1100); }
+      paint();
+    };
+    doc.addEventListener('click', (ev) => {
+      const t = ev.target, det = lineOf(t);
+      if (det && det !== last) { last = det; paint(); }
+      if (!t || !t.closest || !t.closest('.sal-pick')) return;
+      ev.preventDefault(); ev.stopPropagation();   // the line itself stays as it is
+      if (det) toggle(det);
+    }, true);
+    doc.addEventListener('mouseover', (ev) => {
+      const det = lineOf(ev.target);
+      if (det !== hov) { hov = det; paint(); }
+    }, true);
+    doc.documentElement.addEventListener('mouseleave', () => { if (hov) { hov = null; paint(); } });
+    paint();
+    return {
+      key: () => {
+        const det = active();
+        if (!det) { say('Put the mouse on a line, or click one, then press S', 2200); return true; }
+        toggle(det);
+        return true;
+      }
+    };
   }
 
   // ── the card page ───────────────────────────────────────────────────────
@@ -4176,9 +4488,10 @@ window._salSlideFit = _salSlideFit;
       + '.ak-rev{flex:none;font-weight:bold;color:#15803d;}'
       + '.ak-ctx{flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}'
       + '.ak-n{flex:none;font-weight:bold;}'
+      + '.ak-row{flex:1 1 auto;display:flex;align-items:stretch;gap:0.6em;min-height:4.2em;min-width:0;}'
       + '.ak-card{flex:1 1 auto;display:flex;flex-direction:column;justify-content:center;'
       + 'border:1px solid #c5d3e6;border-radius:12px;background:#f5f8fc;padding:0.7em 1em;'
-      + 'cursor:pointer;min-height:4.2em;overflow-wrap:anywhere;min-width:0;}'
+      + 'cursor:pointer;overflow-wrap:anywhere;min-width:0;}'
       + '.ak-front{font-size:1.3em;font-weight:bold;color:#1d4ed8;text-align:center;line-height:1.3;}'
       + '.ak-turn{text-align:center;font-size:0.8em;color:#64748b;margin-top:0.7em;}'
       + '.ak-back{display:none;border-top:1px solid #c5d3e6;margin-top:0.6em;padding-top:0.5em;}'
@@ -4186,6 +4499,17 @@ window._salSlideFit = _salSlideFit;
       + '.ak-back p{margin:0.3em 0;}'
       + '.ak-back h1,.ak-back h2,.ak-back h3,.ak-back h4,.ak-back h5,.ak-back h6{font-size:1em;margin:0 0 0.3em;color:#334155;}'
       + '.ak-back img,.ak-back video{max-width:100%;max-height:50vh;height:auto;}'
+      // the check box "Add to my SRS", along the right side of the card
+      + '.ak-pk{flex:none;width:6.4em;display:flex;flex-direction:column;align-items:center;'
+      + 'justify-content:center;gap:0.4em;border:1px solid #c5d3e6;border-radius:12px;background:#fff;'
+      + 'color:#334155;padding:0.4em 0.3em;font:bold 0.72em/1.2 Arial,sans-serif;text-align:center;'
+      + 'cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none;}'
+      + '.ak-box{width:1.9em;height:1.9em;box-sizing:border-box;border:2px solid #15803d;border-radius:4px;'
+      + 'background:#fff;color:#fff;display:flex;align-items:center;justify-content:center;'
+      + 'font-size:1.25em;line-height:1;}'
+      + '.ak-pk.on{background:#ecfdf3;border-color:#15803d;color:#166534;}'
+      + '.ak-pk.on .ak-box{background:#15803d;}'
+      + '.ak-pk.on .ak-box::after{content:"\\2713";}'
       + '.ak-want{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:0.3em 0.7em;}'
       + '.ak-lab{font-size:0.8em;color:#475569;}'
       + '.ak-dots{display:flex;flex-wrap:wrap;gap:0.3em;justify-content:center;}'
@@ -4193,30 +4517,50 @@ window._salSlideFit = _salSlideFit;
       + 'border:1.5px solid #64748b;background:#fff;color:#1e293b;font:bold 0.85em/1 Arial,sans-serif;'
       + 'padding:0;cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none;}'
       + '.ak-dots button.on{background:#15803d;border-color:#15803d;color:#fff;}'
-      + '.ak-ans{display:flex;gap:0.5em;justify-content:center;flex-wrap:wrap;}'
-      + '.ak-ans button{flex:1 1 9em;max-width:16em;padding:0.6em 0.5em;border-radius:10px;border:0;'
+      + '.ak-ans,.ak-ans4{display:flex;gap:0.5em;justify-content:center;flex-wrap:wrap;}'
+      + '.ak-ans button,.ak-ans4 button{flex:1 1 9em;max-width:16em;padding:0.6em 0.5em;border-radius:10px;border:0;'
       + 'color:#fff;font:bold 0.9em/1.15 Arial,sans-serif;cursor:pointer;touch-action:manipulation;'
       + 'user-select:none;-webkit-user-select:none;}'
       + '.ak-ans button[data-g="2"]{background:#15803d;}'
       + '.ak-ans button[data-g="1"]{background:#b45309;}'
       + '.ak-ans button[data-g="0"]{background:#b91c1c;}'
       + '.ak-ans button.was{box-shadow:0 0 0 3px #fff,0 0 0 6px #0f172a;}'
+      // a review: "Show the other side", then the four FSRS answers, each with its gap
+      + '.ak-ans4{display:none;}.ak-turned .ak-ans4{display:flex;}'
+      + '.ak-ans4 button{flex:1 1 5em;max-width:11em;padding:0.5em 0.3em;display:flex;flex-direction:column;'
+      + 'align-items:center;gap:0.2em;}'
+      + '.ak-ans4 button i{font:normal 0.82em/1 Arial,sans-serif;opacity:0.95;}'
+      + '.ak-ans4 button[data-g="1"]{background:#b91c1c;}'
+      + '.ak-ans4 button[data-g="2"]{background:#b45309;}'
+      + '.ak-ans4 button[data-g="3"]{background:#15803d;}'
+      + '.ak-ans4 button[data-g="4"]{background:#1d4ed8;}'
+      + '.ak-show{display:flex;justify-content:center;}.ak-turned .ak-show{display:none;}'
       + '.ak-note{text-align:center;font-size:0.75em;color:#64748b;min-height:1.2em;}'
       + '.ak-done{display:none;flex:1 1 auto;flex-direction:column;align-items:center;justify-content:center;'
       + 'gap:0.6em;text-align:center;}'
       + '.ak-done-h{font-size:1.5em;font-weight:bold;color:#15803d;}'
-      + '.ak-close{margin-top:0.6em;padding:0.6em 1.4em;border-radius:10px;border:0;background:#1d4ed8;'
+      + '.ak-close,.ak-show button{padding:0.6em 1.4em;border-radius:10px;border:0;background:#1d4ed8;'
       + 'color:#fff;font:bold 1em/1.15 Arial,sans-serif;cursor:pointer;touch-action:manipulation;}'
-      + '.ak-fin .ak-card,.ak-fin .ak-want,.ak-fin .ak-ans,.ak-fin .ak-note,.ak-fin .ak-ctx,.ak-fin .ak-n{display:none;}'
+      + '.ak-close{margin-top:0.6em;}'
+      + '.ak-fin .ak-row,.ak-fin .ak-want,.ak-fin .ak-ans,.ak-fin .ak-ans4,.ak-fin .ak-show,.ak-fin .ak-note,'
+      + '.ak-fin .ak-ctx,.ak-fin .ak-n{display:none;}'
       + '.ak-fin .ak-done{display:flex;}'
       + '@media (max-height:500px){body.ak-body{padding:6px 62px;}.ak{gap:0.35em;min-height:calc(100vh - 12px);}'
-      + '.ak-card{padding:0.45em 0.8em;}.ak-turn{margin-top:0.4em;}}';
+      + '.ak-card{padding:0.45em 0.8em;}.ak-turn{margin-top:0.4em;}.ak-row{min-height:3.4em;}}';
   }
-  // opts: cards, start ('last' = open on the last card), review (a review, not
-  // a page), onShow(i, n) (i = -1 on the closing panel), next() = go on after
-  // an answer, off() = the A was tapped, close() = Back to the list.
-  // Returns { step(dir), fit }: step is true when it took the move itself
-  // (another card of this page); false = the reader turns the page.
+  const GRADES = ['Again', 'Hard', 'Good', 'Easy'];
+  // opts: cards, start ('last' = open on the last card), review (a review of
+  // SRS pairs, not a page), onShow(i, n) (i = -1 on the closing panel), next()
+  // = go on after an answer, off() = the F was tapped, close() = Back to the
+  // list. Returns { step(dir), fit, key() }: step is true when it took the
+  // move itself (another card of this page), false = the reader turns the
+  // page; key = the S key (tick or untick the card that is up).
+  // A PAGE'S CARDS: the card, the check box "Add to my SRS" at its right, and
+  // under it the other rating system (0 to 10, the three answers).
+  // A REVIEW: the heading alone; the card is turned (a tap, or Show the other
+  // side), then one of Again / Hard / Good / Easy, each with the gap FSRS
+  // would give. A pair answered Again comes round once more in the same
+  // review, twice at most.
   function mount(doc, opts) {
     const cards = (opts.cards || []).slice();
     const review = !!opts.review;
@@ -4226,60 +4570,89 @@ window._salSlideFit = _salSlideFit;
     // reader's swipe does not turn (its _scrollsX), as _salSlideFit notes
     try { doc.documentElement.style.overflowX = 'hidden'; } catch (_) {}
     const root = doc.createElement('div');
-    root.className = 'ak';
-    let dots = '';
-    for (let w = 0; w <= 10; w++) dots += '<button type="button" data-w="' + w + '">' + w + '</button>';
-    root.innerHTML =
-        '<div class="ak-top">'
-      +   (review ? '<span class="ak-rev">Anki review</span>'
-                  : '<span class="sal-v2 on" title="Anki mode is on. Tap to go back to the page">A</span>')
-      +   '<span class="ak-ctx"></span><span class="ak-n"></span></div>'
-      + '<div class="ak-card"><div class="ak-front"></div>'
+    root.className = 'ak' + (review ? ' ak-rv' : '');
+    let h = '<div class="ak-top">'
+      + (review ? '<span class="ak-rev">SRS review</span>'
+                : '<span class="sal-v2 on" title="Flashcard format is on. Tap for the ordinary page">F</span>')
+      + '<span class="ak-ctx"></span><span class="ak-n"></span></div>'
+      + '<div class="ak-row"><div class="ak-card"><div class="ak-front"></div>'
       +   '<div class="ak-turn">tap the card for the other side</div>'
       +   '<div class="ak-back"></div></div>'
-      + '<div class="ak-want"><span class="ak-lab" title="0 = not at all: it is not kept for review.'
-      +   ' 10 = very much: it comes back twice as often.">Want to remember:</span>'
-      +   '<span class="ak-dots">' + dots + '</span></div>'
-      + '<div class="ak-ans">'
-      +   '<button type="button" data-g="2">I already know this well</button>'
-      +   '<button type="button" data-g="1">I know this some</button>'
-      +   '<button type="button" data-g="0">I didn\'t know this</button></div>'
-      + '<div class="ak-note"></div>'
-      + '<div class="ak-done"></div>';
+      + (review ? '' : '<button type="button" class="ak-pk" role="checkbox" aria-checked="false"'
+          + ' title="Add this pair to my SRS pairs (key S)"><span class="ak-box"></span>'
+          + '<span>Add to my SRS</span></button>')
+      + '</div>';
+    if (review) {
+      h += '<div class="ak-show"><button type="button">Show the other side</button></div><div class="ak-ans4">';
+      GRADES.forEach((nm, k) => {
+        h += '<button type="button" data-g="' + (k + 1) + '"><b>' + nm + '</b><i></i></button>';
+      });
+      h += '</div>';
+    } else {
+      let dots = '';
+      for (let w = 0; w <= 10; w++) dots += '<button type="button" data-w="' + w + '">' + w + '</button>';
+      h += '<div class="ak-want"><span class="ak-lab" title="How much you want to remember it. It is kept'
+        + ' with the card; only the check box adds a pair to your SRS pairs.">Want to remember:</span>'
+        + '<span class="ak-dots">' + dots + '</span></div>'
+        + '<div class="ak-ans">'
+        +   '<button type="button" data-g="2">I already know this well</button>'
+        +   '<button type="button" data-g="1">I know this some</button>'
+        +   '<button type="button" data-g="0">I didn\'t know this</button></div>';
+    }
+    h += '<div class="ak-note"></div><div class="ak-done"></div>';
+    root.innerHTML = h;
     body.appendChild(root);
     const q = (s) => root.querySelector(s);
-    let i = 0, busy = false, done = false;
-    const tally = [0, 0, 0];
+    let i = 0, busy = false, done = false, turned = false;
+    const tally = [0, 0, 0, 0, 0];
+    if (!review) touch(cards);
     const paint = () => {
-      const card = cards[i], c = get(card.key);
-      const w = c ? c.w : 5;
+      const card = cards[i], p = pairOf(card.key);
+      if (review) {
+        const iv = preview(card.key);
+        root.querySelectorAll('.ak-ans4 button').forEach(b => {
+          b.querySelector('i').textContent = gapLabel(iv[+b.dataset.g - 1]);
+        });
+        q('.ak-note').textContent = (p && p.n)
+          ? 'Reviewed ' + p.n + (p.n === 1 ? ' time' : ' times') + ' so far' : 'A new pair: its first review';
+        return;
+      }
+      const m = markOf(card.key), w = m ? m.w : 5;
       root.querySelectorAll('.ak-dots button').forEach(b => b.classList.toggle('on', +b.dataset.w === w));
       root.querySelectorAll('.ak-ans button').forEach(b =>
-        b.classList.toggle('was', !!c && c.n > 0 && +b.dataset.g === c.g));
-      q('.ak-note').textContent = !c ? 'Not on your review list yet'
-        : (!(c.w > 0) ? '0 = not kept for review'
-                      : 'On your review list · next review ' + dueLabel(dueDay(c)));
+        b.classList.toggle('was', !!m && m.g != null && +b.dataset.g === m.g));
+      const pk = q('.ak-pk');
+      pk.classList.toggle('on', !!p);
+      pk.setAttribute('aria-checked', p ? 'true' : 'false');
+      q('.ak-note').textContent = !p ? 'Not in your SRS pairs'
+        : 'In your SRS pairs · ' + (p.n ? 'next review ' + dueLabel(p.due) : 'ready for its first review');
     };
     const show = (k) => {
       i = Math.max(0, Math.min(k, cards.length - 1));
       const card = cards[i];
+      turned = false;
       q('.ak-ctx').textContent = [card.t, card.s].filter(Boolean).join(' · ');
       q('.ak-n').textContent = (i + 1) + ' / ' + cards.length;
       q('.ak-front').innerHTML = card.f;
       q('.ak-back').innerHTML = card.b;
       q('.ak-card').classList.remove('ak-open');
+      root.classList.remove('ak-turned');
       paint();
       try { (doc.scrollingElement || doc.documentElement).scrollTop = 0; } catch (_) {}
       if (typeof opts.onShow === 'function') opts.onShow(i, cards.length);
     };
-    const flip = () => { if (!done) q('.ak-card').classList.toggle('ak-open'); };
+    // once a review card has been turned its answers stay, whichever side is up
+    const flip = () => {
+      if (done) return;
+      if (q('.ak-card').classList.toggle('ak-open')) { turned = true; root.classList.add('ak-turned'); }
+    };
     const finish = () => {
       done = true;
-      const n = tally[0] + tally[1] + tally[2], cn = counts();
+      const n = tally[1] + tally[2] + tally[3] + tally[4], cn = counts();
       q('.ak-done').innerHTML = '<div class="ak-done-h">Review finished</div>'
-        + '<div>' + (n ? n + ' answered: ' + tally[2] + ' known well, ' + tally[1] + ' known some, '
-                         + tally[0] + ' not known'
-                       : 'No card was answered, so nothing changed') + '</div>'
+        + '<div>' + (n ? n + (n === 1 ? ' answer: ' : ' answers: ')
+                         + GRADES.map((nm, k) => tally[k + 1] + ' ' + nm.toLowerCase()).join(', ')
+                       : 'No pair was answered, so nothing changed') + '</div>'
         + '<div>' + (cn.due ? cn.due + ' still to review today'
                             : (cn.next != null ? 'Next review: ' + esc(dueLabel(cn.next)) : '')) + '</div>'
         + '<button type="button" class="ak-close">Back to the list</button>';
@@ -4297,17 +4670,33 @@ window._salSlideFit = _salSlideFit;
       if (dir > 0) finish(); else say('First card', 900);
       return true;
     };
-    const doAnswer = (g) => {
-      if (busy || done) return;
-      const card = cards[i];
-      answer(card, g);
-      tally[g]++;
-      // a review brings a card that was not known round again, twice at most
-      if (review && g === 0 && (card._again = (card._again || 0) + 1) <= 2) cards.push(card);
-      paint();
-      toldOnce();
+    const goOn = () => {
       busy = true;
       win.setTimeout(() => { busy = false; if (typeof opts.next === 'function') opts.next(); }, 220);
+    };
+    // the other rating system: one of the three answers, then the next card
+    const doAnswer = (g) => {
+      if (review || busy || done) return;
+      setMark(cards[i].key, 'g', g);
+      paint();
+      goOn();
+    };
+    // a review: one of the four FSRS answers, once the card has been turned
+    const doRate = (g) => {
+      if (!review || busy || done || !turned) return;
+      const card = cards[i];
+      if (!rate(card.key, g)) return;
+      tally[g]++;
+      if (g === 1 && (card._again = (card._again || 0) + 1) <= 2) cards.push(card);
+      goOn();
+    };
+    const pickToggle = () => {
+      if (review || done) return false;
+      const card = cards[i];
+      if (has(card.key)) { unpick(card.key); say('Taken off your SRS pairs', 1100); }
+      else { pick(card); if (!toldOnce()) say('Added to your SRS pairs', 1100); }
+      paint();
+      return true;
     };
     // A mouse swipe ends in a click where it was let go, on the card the swipe
     // has just brought up: a click that travelled is not a tap on the card.
@@ -4322,26 +4711,34 @@ window._salSlideFit = _salSlideFit;
         if (typeof opts.off === 'function') opts.off();
         return;
       }
+      if (t.closest('.ak-pk')) { ev.stopPropagation(); pickToggle(); return; }
       if ((b = t.closest('.ak-dots button'))) {
         ev.stopPropagation();
-        if (!done) { setWant(cards[i], +b.dataset.w); paint(); toldOnce(); }
+        if (!done) { setMark(cards[i].key, 'w', +b.dataset.w); paint(); }
         return;
       }
       if ((b = t.closest('.ak-ans button'))) { ev.stopPropagation(); doAnswer(+b.dataset.g); return; }
+      if ((b = t.closest('.ak-ans4 button'))) { ev.stopPropagation(); doRate(+b.dataset.g); return; }
+      if (t.closest('.ak-show button')) { ev.stopPropagation(); if (!q('.ak-card').classList.contains('ak-open')) flip(); return; }
       if (t.closest('.ak-close')) { ev.stopPropagation(); if (typeof opts.close === 'function') opts.close(); return; }
       if (t.closest('.ak-card') && !t.closest('a,summary,button,video,audio,input,textarea,select')) {
         if (dn && Math.hypot(ev.clientX - dn.x, ev.clientY - dn.y) > 10) return;
         flip();
       }
     });
-    // Keys, once the page has been clicked in: Space or Enter turns the card,
-    // 1 2 3 are the three answers from left to right. (← → are the reader's.)
+    // Keys, once the page has been clicked in: Space or Enter turns the card.
+    // A page's cards: 1 2 3 are the three answers from left to right. A review:
+    // 1 2 3 4 are Again, Hard, Good, Easy. (← → and S are the reader's.)
     doc.addEventListener('keydown', (ev) => {
       if (ev.defaultPrevented || ev.ctrlKey || ev.altKey || ev.metaKey) return;
       const tg = ev.target && ev.target.tagName;
       if (tg === 'INPUT' || tg === 'TEXTAREA' || tg === 'SELECT') return;
       if (ev.key === ' ' || ev.key === 'Enter') { ev.preventDefault(); flip(); }
-      else if (ev.key === '1' || ev.key === '2' || ev.key === '3') { ev.preventDefault(); doAnswer(3 - (+ev.key)); }
+      else if (review && (ev.key === '1' || ev.key === '2' || ev.key === '3' || ev.key === '4')) {
+        ev.preventDefault(); doRate(+ev.key);
+      } else if (!review && (ev.key === '1' || ev.key === '2' || ev.key === '3')) {
+        ev.preventDefault(); doAnswer(3 - (+ev.key));
+      }
     });
     // What the reader's + and − work on (as _salSlideFit's controller): the
     // letters are never smaller than the size kept on the device.
@@ -4361,68 +4758,76 @@ window._salSlideFit = _salSlideFit;
     };
     fit.refit();
     show(opts.start === 'last' ? cards.length - 1 : 0);
-    return { step: step, fit: fit };
+    return { step: step, fit: fit, key: pickToggle };
   }
 
   // ── a review, as a row the reader can open ──────────────────────────────
-  // mode 'due' = the cards to review today; 'all' = every card kept, whatever
-  // its day. Soonest first, then the most wanted. null = there is none.
-  function reviewRow(mode) {
+  // mode 'due' = the pairs to review today; 'all' = every pair, whatever its
+  // day (an early review: FSRS takes the shorter wait into account). deck =
+  // only the pairs of that card (its title); left out = every deck. Soonest
+  // first. null = there is none.
+  function reviewRow(mode, deck) {
     const t = today();
-    const list = all().filter(c => c.w > 0 && c.f && (mode === 'all' || c.due <= t))
-      .sort((a, b) => (a.due - b.due) || (b.w - a.w) || ((a.add || 0) - (b.add || 0)));
+    const list = all().filter(c => c.f && (mode === 'all' || c.due <= t)
+                                   && (deck == null || String(c.t || '') === String(deck)))
+      .sort((a, b) => (a.due - b.due) || ((a.add || 0) - (b.add || 0)));
     if (!list.length) return null;
     return {
-      ltype: 'anki', VidTitle: 'Anki review', ftext: '<p>Anki review</p>', _userLink: true,
-      _salAnkiDeck: { mode: mode, cards: list.map(c => ({
+      ltype: 'srs', VidTitle: 'SRS review', ftext: '<p>SRS review</p>', _userLink: true,
+      _salSrsDeck: { mode: mode, cards: list.map(c => ({
         key: c.key, u: c.u, t: c.t, s: c.s, f: cleanHtml(c.f), b: cleanHtml(c.b), kept: true })) }
     };
   }
 
-  // ── the list under Anki on the main screen ──────────────────────────────
+  // ── the list under SRS pairs on the main screen ─────────────────────────
   // host = the element it fills (again on every call); api.open(row) opens a
-  // review row in the reader and comes back to this tab.
+  // review row in the reader and comes back to this tab. The pairs are grouped
+  // by the card they came from: each group is a deck, with its own count and,
+  // when there is more than one deck, its own review button.
   const TAB_CSS = '.akt{color:#eef4fa;font-size:15px;line-height:1.45;}'
     + '.akt-h{font-size:20px;font-weight:600;margin:6px 0 4px;}'
     + '.akt-sum{color:#cfe0f0;margin:0 0 12px;}'
+    + '.akt-none{font-size:17px;color:#eef4fa;margin:10px 0 14px;}'
     + '.akt-btns{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 12px;}'
     + '.akt-btns .sm-chbtn{font-size:15px;padding:11px 18px;}'
     + '.akt-btns .akt-due{background:#2e8b3d;border-color:#4caf50;font-weight:600;}'
     + '.akt-btns .sm-chbtn[disabled]{opacity:0.45;cursor:default;}'
     + '.akt-keep{font-size:13px;color:#b9c9da;margin:0 0 16px;}'
-    + '.akt-grp{font-weight:600;color:#bfe3ff;margin:16px 0 4px;}'
+    + '.akt-grp{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;margin:18px 0 4px;}'
+    + '.akt-gn{font-weight:600;color:#bfe3ff;}'
+    + '.akt-gc{font-size:13px;color:#b9c9da;}'
+    + '.akt-grp .akt-gdue{font-size:13px;padding:5px 12px;background:#2e8b3d;border-color:#4caf50;}'
     + '.akt-it{border-top:1px solid rgba(255,255,255,0.14);}'
     + '.akt-it>summary{display:flex;align-items:center;gap:10px;padding:8px 2px;cursor:pointer;list-style:none;}'
     + '.akt-it>summary::-webkit-details-marker{display:none;}'
-    + '.akt-w{flex:none;width:28px;height:28px;border-radius:50%;background:#2e8b3d;color:#fff;'
-    + 'font:bold 13px/28px Arial,sans-serif;text-align:center;}'
-    + '.akt-w.off{background:rgba(255,255,255,0.16);color:#cfe0f0;}'
     + '.akt-f{flex:1 1 auto;min-width:0;}'
     + '.akt-d{flex:none;font-size:13px;color:#b9c9da;white-space:nowrap;}'
     + '.akt-d.now{color:#ffd66b;font-weight:600;}'
-    + '.akt-b{margin:0 0 8px 38px;color:#dbe7f3;}'
+    + '.akt-b{margin:0 0 8px 12px;color:#dbe7f3;}'
     + '.akt-b p{margin:3px 0;}'
     + '.akt-b h1,.akt-b h2,.akt-b h3,.akt-b h4,.akt-b h5,.akt-b h6{font-size:1em;margin:0 0 3px;color:#cfe0f0;}'
     + '.akt-b img,.akt-b video{max-width:100%;height:auto;}'
-    + '.akt-ctl{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 12px 38px;font-size:13px;color:#b9c9da;}'
-    + '.akt-ctl button{width:30px;height:30px;border-radius:50%;border:1px solid rgba(255,255,255,0.4);'
-    + 'background:transparent;color:#eef4fa;font:bold 12px/1 Arial,sans-serif;padding:0;cursor:pointer;}'
-    + '.akt-ctl button.on{background:#2e8b3d;border-color:#4caf50;}'
-    + '.akt-ctl button.akt-rm{width:auto;border-radius:7px;padding:0 12px;margin-left:10px;border-color:#e8413f;color:#ffb3b1;}'
+    + '.akt-ctl{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin:0 0 12px 12px;font-size:13px;color:#b9c9da;}'
+    + '.akt-ctl button.akt-rm{height:30px;border-radius:7px;padding:0 12px;border:1px solid #e8413f;'
+    + 'background:transparent;color:#ffb3b1;font:bold 12px/1 Arial,sans-serif;cursor:pointer;}'
     + '.akt-how{margin:22px 0 10px;color:#cfe0f0;}'
     + '.akt-how summary{cursor:pointer;font-weight:600;}'
-    + '.akt-how p{margin:6px 0;}'
+    + '.akt-how p,.akt-howopen p{margin:6px 0;}'
+    + '.akt-howopen{color:#cfe0f0;margin:0 0 14px;}'
     + '.akt-foot{margin:14px 0 30px;}'
     + '.akt-foot .akt-clear{border-color:#e8413f;color:#ffb3b1;}';
-  const HOW = '<p>Open the text of a flash card (swipe up on the card), or any page with lines that open.'
-    + ' Tap the green <b>A</b> at the top of the page. Each line of the page is now a card:'
-    + ' the hint on one side, the fact on the other. Tap the card to turn it.</p>'
-    + '<p>Under the card, the buttons <b>0 to 10</b> say how much you want to remember it'
-    + ' (5 unless you choose; 0 = do not keep it). Then say how well you know it.'
-    + ' An answer, or a swipe, goes on to the next card.</p>'
-    + '<p>What you mark is listed here. A fact comes back the next day if you did not know it,'
-    + ' after 3 days if you knew it some, after 7 if you knew it well, and later each time you'
-    + ' know it again. A high number brings it back more often.</p>';
+  const HOW = '<p>SRS stands for spaced repetition system: what you chose to learn comes back for review'
+    + ' at growing gaps, each time shortly before you would forget it.</p>'
+    + '<p><b>Choosing.</b> Open the text of a flash card (swipe up on the card). From its third page on,'
+    + ' each line is a flashcard: the heading on one side, what it hides on the other. Tap the card to turn it.'
+    + ' The green <b>F</b> at the top left changes between the flashcards and the ordinary page.'
+    + ' Tick <b>Add to my SRS</b> at the right of a card, or at the right of an opened line on the ordinary page.'
+    + ' With a keyboard, <b>S</b> ticks the card that is up, or the line the mouse is on.'
+    + ' Only what you tick is listed here.</p>'
+    + '<p><b>Reviewing.</b> A pair you ticked is ready at once. Try to recall the other side, turn the card,'
+    + ' and say how it went: <b>Again</b> (you forgot it), <b>Hard</b>, <b>Good</b> or <b>Easy</b>.'
+    + ' Each button shows when the pair will come back. The days are worked out by FSRS,'
+    + ' the free scheduler that Anki also uses.</p>';
   function renderTab(host, api) {
     if (!host) return;
     const doc = host.ownerDocument;
@@ -4437,49 +4842,54 @@ window._salSlideFit = _salSlideFit;
     const t = today(), cn = counts();
     const list = all().filter(c => c.f)
       .sort((a, b) => String(a.t || '').localeCompare(String(b.t || '')) || (a.due - b.due) || ((a.add || 0) - (b.add || 0)));
-    let h = '<div class="akt"><div class="akt-h">Anki: what you want to remember</div>';
+    const keep = '<div class="akt-keep">' + (memOnly
+        ? 'This browser does not let the site keep it: your SRS pairs last until this page is closed.'
+        : 'Kept in this browser, on this device only. They are not on your other devices, and clearing'
+          + ' the browser\'s site data removes them. No sign-in is needed.') + '</div>';
+    let h = '<div class="akt"><div class="akt-h">SRS pairs</div>';
     if (!list.length) {
-      h += '<div class="akt-sum">Nothing on your review list yet.</div>' + HOW
-        + '<div class="akt-keep">' + (memOnly ? 'This browser does not let the site keep a list.'
-            : 'The list is kept in this browser, on this device. No sign-in is needed.') + '</div></div>';
-      host.innerHTML = h;
+      host.innerHTML = h + '<div class="akt-none">No SRS pairs yet.</div>'
+        + '<div class="akt-howopen">' + HOW + '</div>' + keep + '</div>';
       return;
     }
-    h += '<div class="akt-sum"><b>' + cn.kept + '</b> ' + (cn.kept === 1 ? 'fact' : 'facts') + ' kept'
-      + ' · <b>' + cn.due + '</b> to review today'
-      + (!cn.due && cn.next != null ? ' · next review ' + esc(dueLabel(cn.next)) : '')
-      + (cn.off ? ' · ' + cn.off + ' not kept (0)' : '') + '</div>'
+    h += '<div class="akt-sum"><b>' + cn.kept + '</b> ' + (cn.kept === 1 ? 'pair' : 'pairs')
+      + ' · <b>' + cn.due + '</b> to review today' + (cn.fresh ? ' (' + cn.fresh + ' new)' : '')
+      + (!cn.due && cn.next != null ? ' · next review ' + esc(dueLabel(cn.next)) : '') + '</div>'
       + '<div class="akt-btns">'
       +   '<button type="button" class="sm-chbtn akt-due"' + (cn.due ? '' : ' disabled') + '>▶ Review today\'s '
       +     cn.due + '</button>'
-      +   '<button type="button" class="sm-chbtn akt-all"' + (cn.kept ? '' : ' disabled') + '>Review all '
-      +     cn.kept + ' now</button>'
-      + '</div>'
-      + '<div class="akt-keep">' + (memOnly
-          ? 'This browser does not let the site keep it: the list lasts until this page is closed.'
-          : 'Kept in this browser, on this device only. It is not on your other devices, and clearing'
-            + ' the browser\'s site data removes it.') + '</div>';
-    let grp = null;
+      +   '<button type="button" class="sm-chbtn akt-all">Review all ' + cn.kept + ' now</button>'
+      + '</div>' + keep;
+    const decks = [], by = {};
     list.forEach(c => {
-      const g = c.t || 'Other pages';
-      if (g !== grp) { grp = g; h += '<div class="akt-grp">' + esc(g) + '</div>'; }
-      const kept = c.w > 0, now = kept && c.due <= t;
-      let dots = '';
-      for (let w = 0; w <= 10; w++) {
-        dots += '<button type="button" data-w="' + w + '"' + (w === c.w ? ' class="on"' : '') + '>' + w + '</button>';
-      }
-      h += '<details class="akt-it" data-k="' + esc(c.key) + '"' + (open[c.key] ? ' open' : '') + '>'
-        + '<summary><span class="akt-w' + (kept ? '' : ' off') + '" title="How much you want to remember it">'
-        +   c.w + '</span>'
-        + '<span class="akt-f">' + cleanHtml(c.f) + '</span>'
-        + '<span class="akt-d' + (now ? ' now' : '') + '">' + esc(kept ? dueLabel(c.due) : 'not kept') + '</span></summary>'
-        + '<div class="akt-b">' + cleanHtml(c.b) + '</div>'
-        + '<div class="akt-ctl"><span>Want to remember:</span>' + dots
-        +   '<button type="button" class="akt-rm">Remove</button></div>'
-        + '</details>';
+      const g = String(c.t || '');
+      if (!by[g]) decks.push(by[g] = { name: g, items: [], due: 0 });
+      by[g].items.push(c);
+      if (c.due <= t) by[g].due++;
+    });
+    decks.forEach(dk => {
+      h += '<div class="akt-grp"><span class="akt-gn">' + esc(dk.name || 'Other pages') + '</span>'
+        + '<span class="akt-gc">' + dk.items.length + (dk.items.length === 1 ? ' pair' : ' pairs')
+        +   (dk.due ? ' · ' + dk.due + ' to review' : '') + '</span>'
+        + ((dk.due && decks.length > 1)
+            ? '<button type="button" class="sm-chbtn akt-gdue" data-deck="' + esc(dk.name) + '">▶ Review '
+              + dk.due + '</button>' : '')
+        + '</div>';
+      dk.items.forEach(c => {
+        const now = c.due <= t;
+        h += '<details class="akt-it" data-k="' + esc(c.key) + '"' + (open[c.key] ? ' open' : '') + '>'
+          + '<summary><span class="akt-f">' + cleanHtml(c.f) + '</span>'
+          + '<span class="akt-d' + (now ? ' now' : '') + '">' + (c.n ? '' : 'new · ') + esc(dueLabel(c.due)) + '</span></summary>'
+          + '<div class="akt-b">' + cleanHtml(c.b) + '</div>'
+          + '<div class="akt-ctl"><span>' + (c.n
+              ? 'Reviewed ' + c.n + (c.n === 1 ? ' time' : ' times') + ' · last gap ' + esc(gapLabel(c.iv || 1))
+              : 'Not reviewed yet') + '</span>'
+          +   '<button type="button" class="akt-rm">Remove</button></div>'
+          + '</details>';
+      });
     });
     h += '<details class="akt-how"><summary>How this works</summary>' + HOW + '</details>'
-      + '<div class="akt-foot"><button type="button" class="sm-chbtn akt-clear">Forget the whole list</button></div>'
+      + '<div class="akt-foot"><button type="button" class="sm-chbtn akt-clear">Forget all my SRS pairs</button></div>'
       + '</div>';
     host.innerHTML = h;
     if (host._aktWired) return;
@@ -4489,27 +4899,29 @@ window._salSlideFit = _salSlideFit;
       if (!tg || !tg.closest) return;
       const it = tg.closest('.akt-it');
       let b;
-      if ((b = tg.closest('.akt-due,.akt-all'))) {
+      if ((b = tg.closest('.akt-due,.akt-all,.akt-gdue'))) {
         if (b.disabled) return;
-        const row = reviewRow(b.classList.contains('akt-due') ? 'due' : 'all');
+        const row = b.classList.contains('akt-gdue') ? reviewRow('due', b.getAttribute('data-deck') || '')
+          : reviewRow(b.classList.contains('akt-due') ? 'due' : 'all');
         if (row && api && typeof api.open === 'function') api.open(row);
         return;
       }
-      if (it && (b = tg.closest('.akt-ctl button[data-w]'))) { setWantKey(it.dataset.k, +b.dataset.w); renderTab(host, api); return; }
-      if (it && tg.closest('.akt-rm')) { remove(it.dataset.k); renderTab(host, api); return; }
+      if (it && tg.closest('.akt-rm')) { unpick(it.dataset.k); renderTab(host, api); return; }
       if ((b = tg.closest('.akt-clear'))) {
         // the second tap does it: the button itself says what will go
         if (b.dataset.armed) { clear(); renderTab(host, api); return; }
         b.dataset.armed = '1';
-        b.textContent = 'Tap again to forget all ' + all().length + ' facts';
-        setTimeout(() => { if (b.isConnected) { delete b.dataset.armed; b.textContent = 'Forget the whole list'; } }, 4000);
+        b.textContent = 'Tap again to forget all ' + all().length + ' pairs';
+        setTimeout(() => { if (b.isConnected) { delete b.dataset.armed; b.textContent = 'Forget all my SRS pairs'; } }, 4000);
       }
     });
   }
 
-  window.salAnki = {
-    cardsFrom: cardsFrom, css: css, mount: mount, reviewRow: reviewRow, renderTab: renderTab,
-    counts: counts, all: all, today: today
+  window.salSrs = {
+    cardsFrom: cardsFrom, markPage: markPage, css: css, pickCss: pickCss, mount: mount,
+    reviewRow: reviewRow, renderTab: renderTab, fmt: fmt, setFmt: setFmt,
+    counts: counts, all: all, today: today, has: has, pick: pick, unpick: unpick, rate: rate,
+    _fsrs: { W: W, next: fsrsNext, retr: retr, ivOf: ivOf }
   };
 })();
 // (dev1294) V is showing a row a popup line opened (from the V reader:

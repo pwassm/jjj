@@ -797,9 +797,13 @@ window.HOTKEYS = [
     desc: 'A text page shown full screen that is longer than the screen moves with a finger or with the mouse held down: drag up and the page moves on, drag down and it comes back. A sideways swipe still turns the page.' },
 
   // (dev1489) Anki mode: the green A (it was the dev1488 double circle).
-  { label: 'Tap the green A on a text page', group: 'Gestures', scope: 'V', dev: false, helpSection: 'Gestures',
-    impl: 'vp.js window.salAnki + the sectioned text branch of gridOpenFullscreen (dev1489)',
-    desc: 'Anki mode, for that page and the ones after it. Each line of the page that opens becomes a card: the hint. Tap the card for its other side, the fact. ‹ ›, a sideways swipe or ← → go to the next card, then to the next page. Under the card, the buttons 0 to 10 say how much you want to remember it (5 unless you choose; 0 = not kept), and the three answers say how well you know it; an answer goes on to the next card. Once the page is clicked in: Space or Enter turns the card, 1 2 3 are the three answers. Tap the A again to go back to the ordinary page. What is marked is kept in the browser on that device and listed under Anki on the main screen, where it can be reviewed when its day comes.' },
+  // (dev1519) The flashcard format: a green F, check boxes "Add to my SRS", the S key.
+  { label: 'S on a text page', group: 'Viewer', scope: 'V', dev: false,
+    impl: 'hotkeys.js _executeHotkey + the reader frame key listener in vp.js, both to window._vpSrsKey (dev1519)',
+    desc: 'Ticks or unticks the check box "Add to my SRS". In the flashcard format: of the card that is up. On the ordinary page: of the line the mouse is over, or else the line last clicked (its box has a blue ring). A ticked pair is listed under SRS pairs on the main screen.' },
+  { label: 'Tap the green F on a text page', group: 'Gestures', scope: 'V', dev: false, helpSection: 'Gestures',
+    impl: 'vp.js window.salSrs + the sectioned text branch of gridOpenFullscreen (dev1489, dev1519)',
+    desc: 'Changes between the flashcard format and the ordinary page, for every page, and the choice is kept on that device. A flash card opens its pages 3 and on as flashcards. In the flashcard format each line of the page that opens is a card: the heading on one side; tap the card for the other side. \u2039 \u203A, a sideways swipe or \u2190 \u2192 go to the next card, then to the next page. At the right of a card, and at the right of an opened line on the ordinary page, the check box "Add to my SRS" makes the pair an SRS pair (key S). Under a card the buttons 0 to 10 and the three answers are still there; they are kept with the card and schedule nothing. Once the page is clicked in: Space or Enter turns the card. SRS pairs on the main screen lists the ticked pairs by card and reviews those that are due: turn the card, then Again, Hard, Good or Easy (keys 1 to 4); FSRS works out the day each pair comes back. The pairs are kept in the browser on that device.' },
 
   // (dev0703) The user-mode escape hatch, undocumented until now — and the one
   // gesture a Gu viewer cannot do without, since Gu hides the ☰ / Configs chrome.
@@ -936,6 +940,14 @@ window.HOTKEYS = [
 // order is verbatim from the old vp.js chain: preview/tag-editor teardown →
 // Xe auto-save → user-mode block → staging-screen toggles → registry lookup.
 window._executeHotkey = function(key, transcript) {
+  // (dev1519) S on a reader text page = the check box "Add to my SRS": of the
+  // card that is up, or of the line the mouse is over or that was last clicked
+  // (vp.js window._vpSrsKey; true = it took the key). First of all, because it
+  // is a viewer's key: s is among the letters user mode blocks below. With the
+  // focus inside the page the reader's own key listener does the same.
+  if (key === 's' && typeof window._vpSrsKey === 'function'
+      && document.getElementById('gridFullscreen')?.style.display === 'flex'
+      && window._vpSrsKey()) return;
   // (dev0330/0332) Leaving T for any screen → hide the focused-row preview pane
   // (rowPreviewHide REMEMBERS the pane; returning to T re-shows it).
   if (window.rowPreviewHide) window.rowPreviewHide();

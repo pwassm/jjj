@@ -1668,7 +1668,7 @@ var CP_TOPICS = [
 // the tag under the mouse" is still about opening.
 var CP_TOPIC_RULES = [
   ['help', /\bhelp\b|\breference\b|search everything|what can i do/],
-  ['co',   /controloverlay|\bquiz|\bquestion|flash ?card|\banki\b|\bcommands?\b|\boverlay|\banswer/],
+  ['co',   /controloverlay|\bquiz|\bquestion|flash ?card|\banki\b|\bf?srs\b|\bcommands?\b|\boverlay|\banswer/],
   ['res',  /\bimport|source page|\bfinder\b|reverse-image|google lens|\blinkpage\b/],
   ['find', /\bfilter|\bsearch|\bfind|\bsort/],
   ['dict', /\bdictionary|\btag menu\b|\bnode menu\b|\bnames\b|\btaxon|\bgbif\b/],

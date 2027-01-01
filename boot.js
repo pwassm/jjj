@@ -1743,9 +1743,12 @@ async function _showShareableMenu() {
     search: { def: 'Search',        off: !SM_FEAT_SEARCH },
     saved:  { def: 'SavedSearches', off: !SM_FEAT_SEARCH },
     loops:  { def: 'Saved Loops' },
-    // (dev1489) the viewer's own review list (vp.js window.salAnki): what they
-    // marked on the Anki cards of the reader, and the button that reviews it
-    anki:   { def: 'Anki' }
+    // (dev1489) the viewer's own review list: what they marked on the cards of
+    // the reader, and the button that reviews it
+    // (dev1519) Phil: "instead of Anki, Make tab 'SRS pairs'. anki is just one
+    // SRS." The kind is srs (vp.js window.salSrs); a C row that says anki is
+    // read as srs (_kindOf).
+    srs:    { def: 'SRS pairs' }
   };
   // (dev1042) WIDE PAGES, by tab Label (lower case). Under the new look such a
   // page runs the whole width of the window like Welcome, with the title and
@@ -1762,7 +1765,8 @@ async function _showShareableMenu() {
   // An unrecognised or missing Kind falls to `prose`, which is the right failure:
   // a new tab row typed into C shows up as a writable page rather than as nothing.
   const _kindOf = row => {
-    const k = String(row.Kind || '').trim().toLowerCase();
+    let k = String(row.Kind || '').trim().toLowerCase();
+    if (k === 'anki') k = 'srs';   // (dev1519) the tab's first name
     return TAB_KINDS[k] ? k : 'prose';
   };
   // One tab per behaviour: a second `grids` row — or the retired "Add your own"
@@ -1832,14 +1836,15 @@ async function _showShareableMenu() {
     // (dev1489) THE ANKI TAB. Phil: "another tab maybe labled 'Anki' on R of
     // main screen". It is a behaviour, so it is an entry in TAB_KINDS, and like
     // every tab it is the author's to place, name or retire in C: a row with
-    // ctype t and Kind anki. Until C has such a row the tab is added here, last
+    // ctype t and Kind srs. Until C has such a row the tab is added here, last
     // in the bar (ahead of Contact, which closes the list). A row with Kind
-    // anki and no positive `active` retires it: the bar then has none.
-    if (window.salAnki && !_smTabs.some(t => t.kind === 'anki')
+    // srs and no positive `active` retires it: the bar then has none.
+    // (dev1519) THE SRS PAIRS TAB now (Kind srs; anki is still read).
+    if (window.salSrs && !_smTabs.some(t => t.kind === 'srs')
         && !cRows.some(r => r && !r._salMeta && String(r.ctype || '').trim().toLowerCase() === 't'
-                            && String(r.Kind || '').trim().toLowerCase() === 'anki')) {
-      const _ak = { kind: 'anki', spec: TAB_KINDS.anki, key: 'anki', name: 'Anki',
-                    label: _smEsc(_T(TAB_KINDS.anki.def)), top: '', bottom: '' };
+                            && /^(srs|anki)$/.test(String(r.Kind || '').trim().toLowerCase()))) {
+      const _ak = { kind: 'srs', spec: TAB_KINDS.srs, key: 'srs pairs', name: 'SRS pairs',
+                    label: _smEsc(_T(TAB_KINDS.srs.def)), top: '', bottom: '' };
       const _last = _smTabs[_smTabs.length - 1];
       if (_last && _last.kind === 'signin') _smTabs.splice(_smTabs.length - 1, 0, _ak);
       else _smTabs.push(_ak);
@@ -1994,9 +1999,9 @@ async function _showShareableMenu() {
             : '')
           + '<div id="smLoopsBody"></div>'
         + '</div>';
-      // (dev1489) Filled by _smAnkiDraw (vp.js salAnki.renderTab) on every
+      // (dev1489) Filled by _smSrsDraw (vp.js salSrs.renderTab) on every
       // arrival at the tab, so it is up to date after a review.
-      case 'anki':   return '<div class="sm-chmax"><div id="smAnkiBody" style="padding:8px 22px 0;"></div></div>';
+      case 'srs':    return '<div class="sm-chmax"><div id="smSrsBody" style="padding:8px 22px 0;"></div></div>';
       default:       return '';
     }
   };
@@ -2151,15 +2156,16 @@ async function _showShareableMenu() {
       });
     }, { passive: true });
   };
-  // (dev1489) THE ANKI TAB's body: the viewer's review list, drawn by vp.js
-  // salAnki.renderTab. Its two review buttons hand a made-up row to
-  // _smOpenAnki (below, beside _smOpenUserRow), which opens it in the reader
-  // and comes back to this tab.
-  const _smAnkiDraw = () => {
-    const host = ov.querySelector('#smAnkiBody');
-    if (!host || !window.salAnki) return;
-    try { window.salAnki.renderTab(host, { open: row => _smOpenAnki(row) }); }
-    catch (e) { console.warn('[anki] tab', e); }
+  // (dev1489, dev1519) THE SRS PAIRS TAB's body: the pairs the viewer ticked
+  // "Add to my SRS" on, drawn by vp.js salSrs.renderTab ("No SRS pairs yet."
+  // until there is one). Its review buttons hand a made-up row to _smOpenSrs
+  // (below, beside _smOpenUserRow), which opens it in the reader and comes
+  // back to this tab.
+  const _smSrsDraw = () => {
+    const host = ov.querySelector('#smSrsBody');
+    if (!host || !window.salSrs) return;
+    try { window.salSrs.renderTab(host, { open: row => _smOpenSrs(row) }); }
+    catch (e) { console.warn('[srs] tab', e); }
   };
   const _smShow = n => {
     // (dev0739) A page change means the box our keyboard was typing into is
@@ -2194,8 +2200,8 @@ async function _showShareableMenu() {
     // (dev0787) Re-fit the day's picture on arrival at Welcome: it measures 0
     // while the page is display:none, so a fit taken on another tab is junk.
     if (n === _pgOf('intro') && window._smDayFitNow) requestAnimationFrame(window._smDayFitNow);
-    // (dev1489) the Anki tab lists what is in the viewer's store NOW
-    if (n && n === _pgOf('anki')) _smAnkiDraw();
+    // (dev1489) the SRS pairs tab lists what is in the viewer's store NOW
+    if (n && n === _pgOf('srs')) _smSrsDraw();
     // (dev0739) Let the floating back arrow re-evaluate now rather than on its
     // next 300ms poll — leaving Welcome should light it immediately.
     if (window._salBackArrowSync) window._salBackArrowSync();
@@ -3347,11 +3353,11 @@ async function _showShareableMenu() {
     }, 60);
   };
 
-  // (dev1489) Open an Anki review: a made-up row (vp.js salAnki.reviewRow) that
+  // (dev1489) Open an SRS review: a made-up row (vp.js salSrs.reviewRow) that
   // the reader shows as cards. The same staging as _smOpenUserRow, so closing
-  // the review comes back to the Anki tab; the row has no link, which is why it
-  // does not go through that function.
-  const _smOpenAnki = row => {
+  // the review comes back to the SRS pairs tab; the row has no link, which is
+  // why it does not go through that function.
+  const _smOpenSrs = row => {
     if (!row || typeof gridOpenFullscreen !== 'function') return;
     window._smReturnPage = window._smCurPage;
     ov.remove();
