@@ -12303,5 +12303,1601 @@
     "kind": "topic",
     "parents": [],
     "aliases": []
+  },
+  {
+    "id": "coryphellina-rubrolineata",
+    "label": "Coryphellina rubrolineata",
+    "kind": "taxon",
+    "parents": [
+      "coryphellina"
+    ],
+    "aliases": [],
+    "rank": "species",
+    "authority": "O'Donoghue, 1929",
+    "common": "purple flabellina",
+    "formerly": [
+      "Flabellina rubrolineata"
+    ]
+  },
+  {
+    "id": "flabellinidae",
+    "label": "Flabellinidae",
+    "kind": "taxon",
+    "parents": [
+      "nudibranchs"
+    ],
+    "aliases": [],
+    "rank": "family"
+  },
+  {
+    "id": "coryphellina",
+    "label": "Coryphellina",
+    "kind": "taxon",
+    "parents": [
+      "flabellinidae"
+    ],
+    "aliases": [],
+    "rank": "genus"
+  },
+  {
+    "id": "phyllopteryx-taeniolatus",
+    "label": "Phyllopteryx taeniolatus",
+    "kind": "taxon",
+    "parents": [
+      "phyllopteryx"
+    ],
+    "aliases": [],
+    "rank": "species",
+    "authority": "(Lacepède, 1804)",
+    "common": "weedy seadragon",
+    "formerly": [
+      "Phyllopteryx foliatus",
+      "Syngnathus foliatus",
+      "Syngnatus taeniolatus"
+    ]
+  },
+  {
+    "id": "phyllopteryx",
+    "label": "Phyllopteryx",
+    "kind": "taxon",
+    "parents": [
+      "syngnathidae"
+    ],
+    "aliases": [],
+    "rank": "genus"
+  },
+  {
+    "id": "heterodontus-portusjacksoni",
+    "label": "Heterodontus portusjacksoni",
+    "kind": "taxon",
+    "parents": [
+      "heterodontus"
+    ],
+    "aliases": [],
+    "rank": "species",
+    "authority": "(Meyer, 1793)",
+    "common": "Port Jackson shark",
+    "formerly": [
+      "Squalus portusjacksoni",
+      "Cestracion heterodontus",
+      "Cestracion philippi",
+      "Cestracion philippii",
+      "Heterodontus bonaespei",
+      "Heterodontus philippi",
+      "Squalus jacksoni",
+      "Squalus jacksonii",
+      "Squalus philippi",
+      "Squalus philippinus"
+    ]
+  },
+  {
+    "id": "heterodontiformes",
+    "label": "Heterodontiformes",
+    "kind": "taxon",
+    "parents": [
+      "elasmobranchii"
+    ],
+    "aliases": [],
+    "rank": "order"
+  },
+  {
+    "id": "heterodontidae",
+    "label": "Heterodontidae",
+    "kind": "taxon",
+    "parents": [
+      "heterodontiformes"
+    ],
+    "aliases": [],
+    "rank": "family"
+  },
+  {
+    "id": "heterodontus",
+    "label": "Heterodontus",
+    "kind": "taxon",
+    "parents": [
+      "heterodontidae"
+    ],
+    "aliases": [],
+    "rank": "genus"
+  },
+  {
+    "id": "carcharias-taurus",
+    "label": "Carcharias taurus",
+    "kind": "taxon",
+    "parents": [
+      "carcharias"
+    ],
+    "aliases": [],
+    "rank": "species",
+    "authority": "Rafinesque, 1810",
+    "common": "sand tiger shark",
+    "formerly": [
+      "Carcharhinus taurus",
+      "Carcharias arenarias",
+      "Carcharias arenarius",
+      "Carcharias griseus",
+      "Carcharias littoralis",
+      "Carcharias owstoni",
+      "Carcharias platensis",
+      "Charcharias taurus",
+      "Eugmophodus taurus",
+      "Eugomphodus taurus",
+      "Lamna ecarinata",
+      "Odontaspis americanus",
+      "Odontaspis arenarius",
+      "Odontaspis cinerea",
+      "Odontaspis platensis"
+    ]
+  },
+  {
+    "id": "lamniformes",
+    "label": "Lamniformes",
+    "kind": "taxon",
+    "parents": [
+      "elasmobranchii"
+    ],
+    "aliases": [],
+    "rank": "order"
+  },
+  {
+    "id": "odontaspididae",
+    "label": "Odontaspididae",
+    "kind": "taxon",
+    "parents": [
+      "lamniformes"
+    ],
+    "aliases": [],
+    "rank": "family"
+  },
+  {
+    "id": "carcharias",
+    "label": "Carcharias",
+    "kind": "taxon",
+    "parents": [
+      "odontaspididae"
+    ],
+    "aliases": [],
+    "rank": "genus"
+  },
+  {
+    "id": "trygonorrhina-fasciata",
+    "label": "Trygonorrhina fasciata",
+    "kind": "taxon",
+    "parents": [
+      "trygonorrhina"
+    ],
+    "aliases": [],
+    "rank": "species",
+    "authority": "Müller & Henle, 1841",
+    "common": "banjo ray",
+    "formerly": [
+      "Trygonorhina fasciata"
+    ]
+  },
+  {
+    "id": "trygonorrhinidae",
+    "label": "Trygonorrhinidae",
+    "kind": "taxon",
+    "parents": [
+      "rhinopristiformes"
+    ],
+    "aliases": [],
+    "rank": "family"
+  },
+  {
+    "id": "trygonorrhina",
+    "label": "Trygonorrhina",
+    "kind": "taxon",
+    "parents": [
+      "trygonorrhinidae"
+    ],
+    "aliases": [],
+    "rank": "genus"
+  },
+  {
+    "id": "eubalichthys-mosaicus",
+    "label": "Eubalichthys mosaicus",
+    "kind": "taxon",
+    "parents": [
+      "eubalichthys"
+    ],
+    "aliases": [],
+    "rank": "species",
+    "authority": "(Ramsay & Ogilby, 1886)",
+    "common": "mosaic leatherjacket",
+    "formerly": [
+      "Monacanthus mosaicus",
+      "Weerutta ovalis"
+    ]
+  },
+  {
+    "id": "monacanthidae",
+    "label": "Monacanthidae",
+    "kind": "taxon",
+    "parents": [
+      "tetraodontiformes"
+    ],
+    "aliases": [],
+    "rank": "family"
+  },
+  {
+    "id": "eubalichthys",
+    "label": "Eubalichthys",
+    "kind": "taxon",
+    "parents": [
+      "monacanthidae"
+    ],
+    "aliases": [],
+    "rank": "genus"
+  },
+  {
+    "id": "batrachomoeus-dubius",
+    "label": "Batrachomoeus dubius",
+    "kind": "taxon",
+    "parents": [
+      "batrachomoeus"
+    ],
+    "aliases": [],
+    "rank": "species",
+    "authority": "(White, 1790)",
+    "common": "eastern frogfish",
+    "formerly": [
+      "Batrachomoeus minor",
+      "Lophius dubius",
+      "Lophius nigricans",
+      "Pelophiletor caloundrae",
+      "Pseudobatrachus dubius",
+      "Pseudobatrachus striatus",
+      "Thalassophryne coeca"
+    ]
+  },
+  {
+    "id": "batrachomoeus",
+    "label": "Batrachomoeus",
+    "kind": "taxon",
+    "parents": [
+      "batrachoididae"
+    ],
+    "aliases": [],
+    "rank": "genus"
+  },
+  {
+    "id": "dendrodoris-krusensternii",
+    "label": "Dendrodoris krusensternii",
+    "kind": "taxon",
+    "parents": [
+      "dendrodoris"
+    ],
+    "aliases": [],
+    "rank": "species",
+    "authority": "(J. E. Gray, 1850)",
+    "common": "gem doris",
+    "formerly": [
+      "Actinodoris krusensternii",
+      "Dendrodoris clavulata",
+      "Dendrodoris denisoni",
+      "Dendrodoris gemmacea",
+      "Dendrodoris gunnamatta",
+      "Doridopsis clavulata",
+      "Doridopsis gemmacea",
+      "Doris denisoni"
+    ]
+  },
+  {
+    "id": "dendrodorididae",
+    "label": "Dendrodorididae",
+    "kind": "taxon",
+    "parents": [
+      "nudibranchs"
+    ],
+    "aliases": [],
+    "rank": "family"
+  },
+  {
+    "id": "dendrodoris",
+    "label": "Dendrodoris",
+    "kind": "taxon",
+    "parents": [
+      "dendrodorididae"
+    ],
+    "aliases": [],
+    "rank": "genus"
+  },
+  {
+    "id": "pseudocaranx-georgianus",
+    "label": "Pseudocaranx georgianus",
+    "kind": "taxon",
+    "parents": [
+      "pseudocaranx"
+    ],
+    "aliases": [],
+    "rank": "species",
+    "authority": "(Cuvier, 1833)",
+    "common": "silver trevally",
+    "formerly": [
+      "Caranx georgianus"
+    ]
+  },
+  {
+    "id": "carangidae",
+    "label": "Carangidae",
+    "kind": "taxon",
+    "parents": [
+      "carangiformes"
+    ],
+    "aliases": [],
+    "rank": "family"
+  },
+  {
+    "id": "pseudocaranx",
+    "label": "Pseudocaranx",
+    "kind": "taxon",
+    "parents": [
+      "carangidae"
+    ],
+    "aliases": [],
+    "rank": "genus"
+  },
+  {
+    "id": "nemadactylus-douglasii",
+    "label": "Nemadactylus douglasii",
+    "kind": "taxon",
+    "parents": [
+      "nemadactylus"
+    ],
+    "aliases": [],
+    "rank": "species",
+    "authority": "(Hector, 1875)",
+    "common": "grey morwong",
+    "formerly": [
+      "Cheilodactylus douglasii",
+      "Cheilodactylus morwong",
+      "Chilodactylus douglasii",
+      "Chilodactylus morwong",
+      "Nemadactylus douglasi",
+      "Nemadactylus morwong"
+    ]
+  },
+  {
+    "id": "centrarchiformes",
+    "label": "Centrarchiformes",
+    "kind": "taxon",
+    "parents": [
+      "teleostei"
+    ],
+    "aliases": [],
+    "rank": "order"
+  },
+  {
+    "id": "latridae",
+    "label": "Latridae",
+    "kind": "taxon",
+    "parents": [
+      "centrarchiformes"
+    ],
+    "aliases": [],
+    "rank": "family"
+  },
+  {
+    "id": "nemadactylus",
+    "label": "Nemadactylus",
+    "kind": "taxon",
+    "parents": [
+      "latridae"
+    ],
+    "aliases": [],
+    "rank": "genus"
+  },
+  {
+    "id": "jasus-edwardsii",
+    "label": "Jasus edwardsii",
+    "kind": "taxon",
+    "parents": [
+      "jasus"
+    ],
+    "aliases": [],
+    "rank": "species",
+    "authority": "(Hutton, 1875)",
+    "common": "southern rock lobster",
+    "formerly": [
+      "Jasus novaehollandiae"
+    ]
+  },
+  {
+    "id": "palinuridae",
+    "label": "Palinuridae",
+    "kind": "taxon",
+    "parents": [
+      "decapoda"
+    ],
+    "aliases": [],
+    "rank": "family"
+  },
+  {
+    "id": "jasus",
+    "label": "Jasus",
+    "kind": "taxon",
+    "parents": [
+      "palinuridae"
+    ],
+    "aliases": [],
+    "rank": "genus"
+  },
+  {
+    "id": "diodon-nicthemerus",
+    "label": "Diodon nicthemerus",
+    "kind": "taxon",
+    "parents": [
+      "diodon"
+    ],
+    "aliases": [],
+    "rank": "species",
+    "authority": "Cuvier, 1818",
+    "common": "globefish",
+    "formerly": [
+      "Atopomycterus nichthemerus",
+      "Diodon nycthemerus"
+    ]
+  },
+  {
+    "id": "diodontidae",
+    "label": "Diodontidae",
+    "kind": "taxon",
+    "parents": [
+      "tetraodontiformes"
+    ],
+    "aliases": [],
+    "rank": "family"
+  },
+  {
+    "id": "diodon",
+    "label": "Diodon",
+    "kind": "taxon",
+    "parents": [
+      "diodontidae"
+    ],
+    "aliases": [],
+    "rank": "genus"
+  },
+  {
+    "id": "petroscirtes-lupus",
+    "label": "Petroscirtes lupus",
+    "kind": "taxon",
+    "parents": [
+      "petroscirtes"
+    ],
+    "aliases": [],
+    "rank": "species",
+    "authority": "(De Vis, 1885)",
+    "common": "brown sabretooth blenny",
+    "formerly": [
+      "Salarius lupus"
+    ]
+  },
+  {
+    "id": "petroscirtes",
+    "label": "Petroscirtes",
+    "kind": "taxon",
+    "parents": [
+      "blenniidae"
+    ],
+    "aliases": [],
+    "rank": "genus"
+  },
+  {
+    "id": "hippocampus-whitei",
+    "label": "Hippocampus whitei",
+    "kind": "taxon",
+    "parents": [
+      "hippocampus"
+    ],
+    "aliases": [],
+    "rank": "species",
+    "authority": "Bleeker, 1855",
+    "common": "White's seahorse",
+    "formerly": [
+      "Hippocampus novaehollandae",
+      "Hippocampus novaehollandiae",
+      "Hippocampus procerus"
+    ]
+  },
+  {
+    "id": "heteroscarus-acroptilus",
+    "label": "Heteroscarus acroptilus",
+    "kind": "taxon",
+    "parents": [
+      "heteroscarus"
+    ],
+    "aliases": [],
+    "rank": "species",
+    "authority": "(Richardson, 1846)",
+    "common": "rainbow cale",
+    "formerly": [
+      "Heteroscarus castelnaui",
+      "Heteroscarus elegans",
+      "Heteroscarus filamentosus",
+      "Heteroscarus macleayi",
+      "Heteroscarus modestus",
+      "Heteroscarus tenuiceps",
+      "Odax acroptilus",
+      "Pseudoscarus modestus",
+      "Scarus acroptilus"
+    ]
+  },
+  {
+    "id": "heteroscarus",
+    "label": "Heteroscarus",
+    "kind": "taxon",
+    "parents": [
+      "labridae"
+    ],
+    "aliases": [],
+    "rank": "genus"
+  },
+  {
+    "id": "sycozoa-cerebriformis",
+    "label": "Sycozoa cerebriformis",
+    "kind": "taxon",
+    "parents": [
+      "sycozoa"
+    ],
+    "aliases": [],
+    "rank": "species",
+    "authority": "(Quoy & Gaimard, 1834)",
+    "common": "brain ascidian",
+    "formerly": [
+      "Aplidie cerebriforme",
+      "Colella incerta",
+      "Colella plicata",
+      "Aplidie cerebriformis",
+      "Distaplia cerebriforme",
+      "Sycozoa cerebriforme"
+    ]
+  },
+  {
+    "id": "aplousobranchia",
+    "label": "Aplousobranchia",
+    "kind": "taxon",
+    "parents": [
+      "ascidiacea"
+    ],
+    "aliases": [],
+    "rank": "order"
+  },
+  {
+    "id": "holozoidae",
+    "label": "Holozoidae",
+    "kind": "taxon",
+    "parents": [
+      "aplousobranchia"
+    ],
+    "aliases": [],
+    "rank": "family"
+  },
+  {
+    "id": "sycozoa",
+    "label": "Sycozoa",
+    "kind": "taxon",
+    "parents": [
+      "holozoidae"
+    ],
+    "aliases": [],
+    "rank": "genus"
+  },
+  {
+    "id": "enoplosus-armatus",
+    "label": "Enoplosus armatus",
+    "kind": "taxon",
+    "parents": [
+      "enoplosus"
+    ],
+    "aliases": [],
+    "rank": "species",
+    "authority": "(White, 1790)",
+    "common": "old wife",
+    "formerly": [
+      "Chaetodon armatus"
+    ]
+  },
+  {
+    "id": "enoplosidae",
+    "label": "Enoplosidae",
+    "kind": "taxon",
+    "parents": [
+      "centrarchiformes"
+    ],
+    "aliases": [],
+    "rank": "family"
+  },
+  {
+    "id": "enoplosus",
+    "label": "Enoplosus",
+    "kind": "taxon",
+    "parents": [
+      "enoplosidae"
+    ],
+    "aliases": [],
+    "rank": "genus"
+  },
+  {
+    "id": "notocirrhitus-splendens",
+    "label": "Notocirrhitus splendens",
+    "kind": "taxon",
+    "parents": [
+      "notocirrhitus"
+    ],
+    "aliases": [],
+    "rank": "species",
+    "authority": "(Ogilby, 1889)",
+    "common": "splendid hawkfish",
+    "formerly": [
+      "Cirrhitichthys splendens",
+      "Cirrhitus splendens"
+    ]
+  },
+  {
+    "id": "cirrhitidae",
+    "label": "Cirrhitidae",
+    "kind": "taxon",
+    "parents": [
+      "centrarchiformes"
+    ],
+    "aliases": [],
+    "rank": "family"
+  },
+  {
+    "id": "notocirrhitus",
+    "label": "Notocirrhitus",
+    "kind": "taxon",
+    "parents": [
+      "cirrhitidae"
+    ],
+    "aliases": [],
+    "rank": "genus"
+  },
+  {
+    "id": "luidia-australiae",
+    "label": "Luidia australiae",
+    "kind": "taxon",
+    "parents": [
+      "luidia"
+    ],
+    "aliases": [],
+    "rank": "species",
+    "authority": "Döderlein, 1920",
+    "common": "southern sand star"
+  },
+  {
+    "id": "luidiidae",
+    "label": "Luidiidae",
+    "kind": "taxon",
+    "parents": [
+      "paxillosida"
+    ],
+    "aliases": [],
+    "rank": "family"
+  },
+  {
+    "id": "luidia",
+    "label": "Luidia",
+    "kind": "taxon",
+    "parents": [
+      "luidiidae"
+    ],
+    "aliases": [],
+    "rank": "genus"
+  },
+  {
+    "id": "pyura-spinifera",
+    "label": "Pyura spinifera",
+    "kind": "taxon",
+    "parents": [
+      "pyura"
+    ],
+    "aliases": [],
+    "rank": "species",
+    "authority": "(Quoy & Gaimard, 1834)",
+    "common": "giant sea tulip",
+    "formerly": [
+      "Ascidia spinifera",
+      "Boltenia australiensis",
+      "Boltenia tuberculata",
+      "Boltenia spinifera",
+      "Boltenia spinosa",
+      "Cynthia multiradicata",
+      "Pyura australiensis",
+      "Pyura multiradicata"
+    ]
+  },
+  {
+    "id": "stolidobranchia",
+    "label": "Stolidobranchia",
+    "kind": "taxon",
+    "parents": [
+      "ascidiacea"
+    ],
+    "aliases": [],
+    "rank": "order"
+  },
+  {
+    "id": "pyuridae",
+    "label": "Pyuridae",
+    "kind": "taxon",
+    "parents": [
+      "stolidobranchia"
+    ],
+    "aliases": [],
+    "rank": "family"
+  },
+  {
+    "id": "pyura",
+    "label": "Pyura",
+    "kind": "taxon",
+    "parents": [
+      "pyuridae"
+    ],
+    "aliases": [],
+    "rank": "genus"
+  },
+  {
+    "id": "ceratosoma-amoenum",
+    "label": "Ceratosoma amoenum",
+    "kind": "taxon",
+    "parents": [
+      "ceratosoma"
+    ],
+    "aliases": [],
+    "rank": "species",
+    "authority": "(Cheeseman, 1886)",
+    "common": "clown doris",
+    "formerly": [
+      "Ceratosoma amoena",
+      "Chromodoris amoena",
+      "Chromodoris atopa",
+      "Chromodoris figurata",
+      "Glossodoris amoena",
+      "Glossodoris atopa"
+    ]
+  },
+  {
+    "id": "ceratosoma",
+    "label": "Ceratosoma",
+    "kind": "taxon",
+    "parents": [
+      "chromodorididae"
+    ],
+    "aliases": [],
+    "rank": "genus"
+  },
+  {
+    "id": "goniobranchus-splendidus",
+    "label": "Goniobranchus splendidus",
+    "kind": "taxon",
+    "parents": [
+      "goniobranchus"
+    ],
+    "aliases": [],
+    "rank": "species",
+    "authority": "(Angas, 1864)",
+    "common": "splendid goniobranch",
+    "formerly": [
+      "Goniodoris splendida",
+      "Chromodoris splendida"
+    ]
+  },
+  {
+    "id": "goniobranchus",
+    "label": "Goniobranchus",
+    "kind": "taxon",
+    "parents": [
+      "chromodorididae"
+    ],
+    "aliases": [],
+    "rank": "genus"
+  },
+  {
+    "id": "uniophora-granifera",
+    "label": "Uniophora granifera",
+    "kind": "taxon",
+    "parents": [
+      "uniophora"
+    ],
+    "aliases": [],
+    "rank": "species",
+    "authority": "(Lamarck, 1816)",
+    "common": "granular sea star",
+    "formerly": [
+      "Asteracanthion graniferus",
+      "Asterias fungifera",
+      "Asterias granifera",
+      "Asterias sinusoida",
+      "Uniophora fungifera",
+      "Uniophora globifera",
+      "Uniophora multispina",
+      "Uniophora obesa",
+      "Uniophora sinusoida",
+      "Uniophora uniserialis"
+    ]
+  },
+  {
+    "id": "stichasteridae",
+    "label": "Stichasteridae",
+    "kind": "taxon",
+    "parents": [
+      "forcipulatida"
+    ],
+    "aliases": [],
+    "rank": "family"
+  },
+  {
+    "id": "uniophora",
+    "label": "Uniophora",
+    "kind": "taxon",
+    "parents": [
+      "stichasteridae"
+    ],
+    "aliases": [],
+    "rank": "genus"
+  },
+  {
+    "id": "asterodiscides-truncatus",
+    "label": "Asterodiscides truncatus",
+    "kind": "taxon",
+    "parents": [
+      "asterodiscides"
+    ],
+    "aliases": [],
+    "rank": "species",
+    "authority": "(Coleman, 1911)",
+    "common": "firebrick sea star",
+    "formerly": [
+      "Asterodiscus truncatus"
+    ]
+  },
+  {
+    "id": "asterodiscididae",
+    "label": "Asterodiscididae",
+    "kind": "taxon",
+    "parents": [
+      "valvatida"
+    ],
+    "aliases": [],
+    "rank": "family"
+  },
+  {
+    "id": "asterodiscides",
+    "label": "Asterodiscides",
+    "kind": "taxon",
+    "parents": [
+      "asterodiscididae"
+    ],
+    "aliases": [],
+    "rank": "genus"
+  },
+  {
+    "id": "brachaluteres-jacksonianus",
+    "label": "Brachaluteres jacksonianus",
+    "kind": "taxon",
+    "parents": [
+      "brachaluteres"
+    ],
+    "aliases": [],
+    "rank": "species",
+    "authority": "(Quoy & Gaimard, 1824)",
+    "common": "southern pygmy leatherjacket",
+    "formerly": [
+      "Aleuterius baueri",
+      "Aleuterius trossulus",
+      "Balistes jacksonianus",
+      "Brachaluteres baueri",
+      "Brachaluteres fidens",
+      "Brachaluteres trossulus",
+      "Brachaluteres wolfei"
+    ]
+  },
+  {
+    "id": "brachaluteres",
+    "label": "Brachaluteres",
+    "kind": "taxon",
+    "parents": [
+      "monacanthidae"
+    ],
+    "aliases": [],
+    "rank": "genus"
+  },
+  {
+    "id": "latropiscis-purpurissatus",
+    "label": "Latropiscis purpurissatus",
+    "kind": "taxon",
+    "parents": [
+      "latropiscis"
+    ],
+    "aliases": [],
+    "rank": "species",
+    "authority": "(Richardson, 1843)",
+    "common": "sergeant baker",
+    "formerly": [
+      "Aulopus milesi",
+      "Aulopus milesii",
+      "Aulopus purpurissatus",
+      "Hime purpurissata",
+      "Hime purpurissatus",
+      "Latropiscus purpurissatus"
+    ]
+  },
+  {
+    "id": "aulopiformes",
+    "label": "Aulopiformes",
+    "kind": "taxon",
+    "parents": [
+      "teleostei"
+    ],
+    "aliases": [],
+    "rank": "order"
+  },
+  {
+    "id": "aulopidae",
+    "label": "Aulopidae",
+    "kind": "taxon",
+    "parents": [
+      "aulopiformes"
+    ],
+    "aliases": [],
+    "rank": "family"
+  },
+  {
+    "id": "latropiscis",
+    "label": "Latropiscis",
+    "kind": "taxon",
+    "parents": [
+      "aulopidae"
+    ],
+    "aliases": [],
+    "rank": "genus"
+  },
+  {
+    "id": "octopus-tetricus",
+    "label": "Octopus tetricus",
+    "kind": "taxon",
+    "parents": [
+      "octopus-genus"
+    ],
+    "aliases": [],
+    "rank": "species",
+    "authority": "A. A. Gould, 1852",
+    "common": "common Sydney octopus",
+    "formerly": [
+      "Octopus gibbsi"
+    ]
+  },
+  {
+    "id": "achoerodus-viridis",
+    "label": "Achoerodus viridis",
+    "kind": "taxon",
+    "parents": [
+      "achoerodus"
+    ],
+    "aliases": [],
+    "rank": "species",
+    "authority": "(Steindachner, 1866)",
+    "common": "eastern blue groper",
+    "formerly": [
+      "Heterochoerops viridis",
+      "Platychoerops badius",
+      "Trochocopus unicolor"
+    ]
+  },
+  {
+    "id": "achoerodus",
+    "label": "Achoerodus",
+    "kind": "taxon",
+    "parents": [
+      "labridae"
+    ],
+    "aliases": [],
+    "rank": "genus"
+  },
+  {
+    "id": "acanthistius-cinctus",
+    "label": "Acanthistius cinctus",
+    "kind": "taxon",
+    "parents": [
+      "acanthistius"
+    ],
+    "aliases": [],
+    "rank": "species",
+    "authority": "(Günther, 1859)",
+    "common": "yellowbanded wirrah",
+    "formerly": [
+      "Plectropoma cinctum"
+    ]
+  },
+  {
+    "id": "acanthistiidae",
+    "label": "Acanthistiidae",
+    "kind": "taxon",
+    "parents": [
+      "perciformes"
+    ],
+    "aliases": [],
+    "rank": "family"
+  },
+  {
+    "id": "acanthistius",
+    "label": "Acanthistius",
+    "kind": "taxon",
+    "parents": [
+      "acanthistiidae"
+    ],
+    "aliases": [],
+    "rank": "genus"
+  },
+  {
+    "id": "goniobranchus-thompsoni",
+    "label": "Goniobranchus thompsoni",
+    "kind": "taxon",
+    "parents": [
+      "goniobranchus"
+    ],
+    "aliases": [],
+    "rank": "species",
+    "authority": "(Rudman, 1983)",
+    "formerly": [
+      "Chromodoris thompsoni"
+    ]
+  },
+  {
+    "id": "dendronephthya",
+    "label": "Dendronephthya",
+    "kind": "taxon",
+    "parents": [
+      "nephtheidae"
+    ],
+    "aliases": [],
+    "rank": "genus",
+    "authority": "Kükenthal, 1905",
+    "common": "carnation corals",
+    "formerly": [
+      "Morchellana",
+      "Roxasia",
+      "Spoggodes",
+      "Spongodes"
+    ]
+  },
+  {
+    "id": "malacalcyonacea",
+    "label": "Malacalcyonacea",
+    "kind": "taxon",
+    "parents": [
+      "anthozoa"
+    ],
+    "aliases": [],
+    "rank": "order"
+  },
+  {
+    "id": "nephtheidae",
+    "label": "Nephtheidae",
+    "kind": "taxon",
+    "parents": [
+      "malacalcyonacea"
+    ],
+    "aliases": [],
+    "rank": "family"
+  },
+  {
+    "id": "pseudosimnia",
+    "label": "Pseudosimnia",
+    "kind": "taxon",
+    "parents": [
+      "ovulidae"
+    ],
+    "aliases": [],
+    "rank": "genus",
+    "authority": "F. A. Schilder, 1927",
+    "formerly": [
+      "Aperiovula"
+    ]
+  },
+  {
+    "id": "ovulidae",
+    "label": "Ovulidae",
+    "kind": "taxon",
+    "parents": [
+      "littorinimorpha"
+    ],
+    "aliases": [],
+    "rank": "family"
+  },
+  {
+    "id": "dendronephthya-australis",
+    "label": "Dendronephthya australis",
+    "kind": "taxon",
+    "parents": [
+      "dendronephthya"
+    ],
+    "aliases": [],
+    "rank": "species",
+    "authority": "Kükenthal, 1905",
+    "common": "Australian cauliflower coral",
+    "formerly": [
+      "Morchellana australis"
+    ]
+  },
+  {
+    "id": "carcharhinus-galapagensis",
+    "label": "Carcharhinus galapagensis",
+    "kind": "taxon",
+    "parents": [
+      "carcharhinus"
+    ],
+    "aliases": [],
+    "rank": "species",
+    "authority": "(Snodgrass & Heller, 1905)",
+    "common": "Galápagos shark",
+    "formerly": [
+      "Carcharias galapagensis",
+      "Carcharinus galapagensis",
+      "Eulamia galapagensis"
+    ]
+  },
+  {
+    "id": "carcharhiniformes",
+    "label": "Carcharhiniformes",
+    "kind": "taxon",
+    "parents": [
+      "elasmobranchii"
+    ],
+    "aliases": [],
+    "rank": "order"
+  },
+  {
+    "id": "carcharhinidae",
+    "label": "Carcharhinidae",
+    "kind": "taxon",
+    "parents": [
+      "carcharhiniformes"
+    ],
+    "aliases": [],
+    "rank": "family"
+  },
+  {
+    "id": "carcharhinus",
+    "label": "Carcharhinus",
+    "kind": "taxon",
+    "parents": [
+      "carcharhinidae"
+    ],
+    "aliases": [],
+    "rank": "genus"
+  },
+  {
+    "id": "myliobatis-tenuicaudatus",
+    "label": "Myliobatis tenuicaudatus",
+    "kind": "taxon",
+    "parents": [
+      "myliobatis"
+    ],
+    "aliases": [],
+    "rank": "species",
+    "authority": "Hector, 1877",
+    "formerly": [
+      "Myliobatis tenuicandatus",
+      "Myliobatis tenuicaudatis",
+      "Myliobatus tentuicaudatus"
+    ]
+  },
+  {
+    "id": "thalassoma-purpureum",
+    "label": "Thalassoma purpureum",
+    "kind": "taxon",
+    "parents": [
+      "thalassoma"
+    ],
+    "aliases": [],
+    "rank": "species",
+    "authority": "(Forsskål, 1775)",
+    "common": "surge wrasse",
+    "formerly": [
+      "Julis semicoeruleus",
+      "Julis umbrostygma",
+      "Scarus purpureus",
+      "Thalassoma purpurea",
+      "Thalassoma purpurem",
+      "Thalassoma semicaeruleus",
+      "Thalassoma semicoeruleus",
+      "Thalassoma umbrostigma",
+      "Thalassoma umbrostygma"
+    ]
+  },
+  {
+    "id": "ophthalmolepis-lineolata",
+    "label": "Ophthalmolepis lineolata",
+    "kind": "taxon",
+    "parents": [
+      "ophthalmolepis"
+    ],
+    "aliases": [],
+    "rank": "species",
+    "authority": "(Valenciennes, 1839)",
+    "common": "southern Maori wrasse",
+    "formerly": [
+      "Julis lineolatus",
+      "Ophthalmolepis lineolatus"
+    ]
+  },
+  {
+    "id": "ophthalmolepis",
+    "label": "Ophthalmolepis",
+    "kind": "taxon",
+    "parents": [
+      "labridae"
+    ],
+    "aliases": [],
+    "rank": "genus"
+  },
+  {
+    "id": "goniobranchus-tasmaniensis",
+    "label": "Goniobranchus tasmaniensis",
+    "kind": "taxon",
+    "parents": [
+      "goniobranchus"
+    ],
+    "aliases": [],
+    "rank": "species",
+    "authority": "(Bergh, 1905)",
+    "formerly": [
+      "Chromodoris tasmaniensis",
+      "Glossodoris tasmaniensis"
+    ]
+  },
+  {
+    "id": "arctocephalus-pusillus",
+    "label": "Arctocephalus pusillus",
+    "kind": "taxon",
+    "parents": [
+      "arctocephalus"
+    ],
+    "aliases": [],
+    "rank": "species",
+    "authority": "(Schreber, 1775)",
+    "common": "brown fur seal"
+  },
+  {
+    "id": "otariidae",
+    "label": "Otariidae",
+    "kind": "taxon",
+    "parents": [
+      "carnivora"
+    ],
+    "aliases": [],
+    "rank": "family"
+  },
+  {
+    "id": "arctocephalus",
+    "label": "Arctocephalus",
+    "kind": "taxon",
+    "parents": [
+      "otariidae"
+    ],
+    "aliases": [],
+    "rank": "genus"
+  },
+  {
+    "id": "girella-tricuspidata",
+    "label": "Girella tricuspidata",
+    "kind": "taxon",
+    "parents": [
+      "girella"
+    ],
+    "aliases": [],
+    "rank": "species",
+    "authority": "(Quoy & Gaimard, 1824)",
+    "common": "luderick",
+    "formerly": [
+      "Aplodon margaritiferum",
+      "Boops tricuspidatus",
+      "Doidyxodon australis",
+      "Doydixodon australis"
+    ]
+  },
+  {
+    "id": "girellidae",
+    "label": "Girellidae",
+    "kind": "taxon",
+    "parents": [
+      "centrarchiformes"
+    ],
+    "aliases": [],
+    "rank": "family"
+  },
+  {
+    "id": "girella",
+    "label": "Girella",
+    "kind": "taxon",
+    "parents": [
+      "girellidae"
+    ],
+    "aliases": [],
+    "rank": "genus"
+  },
+  {
+    "id": "balanophyllia",
+    "label": "Balanophyllia",
+    "kind": "taxon",
+    "parents": [
+      "dendrophylliidae"
+    ],
+    "aliases": [],
+    "rank": "genus",
+    "authority": "Wood, 1844",
+    "common": "acorn cup corals",
+    "formerly": [
+      "Ballanophyllia",
+      "Blastopsammia",
+      "Ceratopsammia",
+      "Clonotrochus",
+      "Desmopsammia",
+      "Ilerdosmilia",
+      "Osteodes"
+    ]
+  },
+  {
+    "id": "dendrophylliidae",
+    "label": "Dendrophylliidae",
+    "kind": "taxon",
+    "parents": [
+      "scleractinia"
+    ],
+    "aliases": [],
+    "rank": "family"
+  },
+  {
+    "id": "pempheridae",
+    "label": "Pempheridae",
+    "kind": "taxon",
+    "parents": [
+      "pempheriformes"
+    ],
+    "aliases": [],
+    "rank": "family",
+    "authority": "Bleeker, 1859",
+    "common": "sweepers"
+  },
+  {
+    "id": "pyura-gibbosa",
+    "label": "Pyura gibbosa",
+    "kind": "taxon",
+    "parents": [
+      "pyura"
+    ],
+    "aliases": [],
+    "rank": "species",
+    "authority": "(Heller, 1878)",
+    "common": "lumpy sea tulip",
+    "formerly": [
+      "Cynthia gibbosa",
+      "Boltenia gibbosa"
+    ]
+  },
+  {
+    "id": "ceratosoma-brevicaudatum",
+    "label": "Ceratosoma brevicaudatum",
+    "kind": "taxon",
+    "parents": [
+      "ceratosoma"
+    ],
+    "aliases": [],
+    "rank": "species",
+    "authority": "Abraham, 1876",
+    "common": "short-tailed ceratosoma",
+    "formerly": [
+      "Ceratosoma adelaidae",
+      "Ceratosoma oblongum"
+    ]
+  },
+  {
+    "id": "ceriantharia",
+    "label": "Ceriantharia",
+    "kind": "taxon",
+    "parents": [
+      "anthozoa"
+    ],
+    "aliases": [],
+    "rank": "order",
+    "authority": "Perrier, 1893",
+    "common": "ceriantharian anemones"
+  },
+  {
+    "id": "setonix-brachyurus",
+    "label": "Setonix brachyurus",
+    "kind": "taxon",
+    "parents": [
+      "setonix"
+    ],
+    "aliases": [],
+    "rank": "species",
+    "common": "quokka",
+    "formerly": [
+      "Kangurus brachyurus"
+    ]
+  },
+  {
+    "id": "diprotodontia",
+    "label": "Diprotodontia",
+    "kind": "taxon",
+    "parents": [
+      "mammalia"
+    ],
+    "aliases": [],
+    "rank": "order"
+  },
+  {
+    "id": "macropodidae",
+    "label": "Macropodidae",
+    "kind": "taxon",
+    "parents": [
+      "diprotodontia"
+    ],
+    "aliases": [],
+    "rank": "family"
+  },
+  {
+    "id": "setonix",
+    "label": "Setonix",
+    "kind": "taxon",
+    "parents": [
+      "macropodidae"
+    ],
+    "aliases": [],
+    "rank": "genus"
+  },
+  {
+    "id": "oulactis-muscosa",
+    "label": "Oulactis muscosa",
+    "kind": "taxon",
+    "parents": [
+      "oulactis"
+    ],
+    "aliases": [],
+    "rank": "species",
+    "authority": "(Drayton in Dana, 1846)",
+    "common": "speckled rock anemone",
+    "formerly": [
+      "Cradactis plicatus",
+      "Metridium muscosum",
+      "Oulactis mucosa",
+      "Oulactis plicata",
+      "Oulactis plicatus",
+      "Oulactis plumosa"
+    ]
+  },
+  {
+    "id": "oulactis",
+    "label": "Oulactis",
+    "kind": "taxon",
+    "parents": [
+      "actiniidae"
+    ],
+    "aliases": [],
+    "rank": "genus"
+  },
+  {
+    "id": "acanthistius-ocellatus",
+    "label": "Acanthistius ocellatus",
+    "kind": "taxon",
+    "parents": [
+      "acanthistius"
+    ],
+    "aliases": [],
+    "rank": "species",
+    "authority": "(Günther, 1859)",
+    "common": "eastern wirrah",
+    "formerly": [
+      "Plectropoma cyanostigma",
+      "Plectropoma myriaster",
+      "Plectropoma ocellatum"
+    ]
+  },
+  {
+    "id": "atypichthys-strigatus",
+    "label": "Atypichthys strigatus",
+    "kind": "taxon",
+    "parents": [
+      "atypichthys"
+    ],
+    "aliases": [],
+    "rank": "species",
+    "authority": "(Günther, 1860)",
+    "common": "Australian mado",
+    "formerly": [
+      "Atypus strigatus"
+    ]
+  },
+  {
+    "id": "microcanthidae",
+    "label": "Microcanthidae",
+    "kind": "taxon",
+    "parents": [
+      "centrarchiformes"
+    ],
+    "aliases": [],
+    "rank": "family"
+  },
+  {
+    "id": "atypichthys",
+    "label": "Atypichthys",
+    "kind": "taxon",
+    "parents": [
+      "microcanthidae"
+    ],
+    "aliases": [],
+    "rank": "genus"
+  },
+  {
+    "id": "goniobranchus-loringi",
+    "label": "Goniobranchus loringi",
+    "kind": "taxon",
+    "parents": [
+      "goniobranchus"
+    ],
+    "aliases": [],
+    "rank": "species",
+    "authority": "(Angas, 1864)",
+    "formerly": [
+      "Goniodoris loringi",
+      "Chromodoris loringi"
+    ]
+  },
+  {
+    "id": "notolabrus-gymnogenis",
+    "label": "Notolabrus gymnogenis",
+    "kind": "taxon",
+    "parents": [
+      "notolabrus"
+    ],
+    "aliases": [],
+    "rank": "species",
+    "authority": "(Günther, 1862)",
+    "common": "crimsonband wrasse",
+    "formerly": [
+      "Labrichthys gymnogenis",
+      "Labrichthys nigromarginatus",
+      "Labrus cyprinaceus",
+      "Labrus cyprineus",
+      "Pseudolabrus cyprinaceous",
+      "Pseudolabrus cyprinaceus",
+      "Pseudolabrus gymnogenis",
+      "Pseudolabrus nigromarginatus"
+    ]
+  },
+  {
+    "id": "notolabrus",
+    "label": "Notolabrus",
+    "kind": "taxon",
+    "parents": [
+      "labridae"
+    ],
+    "aliases": [],
+    "rank": "genus"
   }
 ]
