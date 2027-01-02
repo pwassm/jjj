@@ -5631,7 +5631,7 @@ load().then(() => {
     starting = false;
     if (!j) {
       setLabel();
-      say('⚠ TTS: no answer from the proxy — is proxy.js (dev1190+) running on 8081? Restart it if you just updated it.', 7000);
+      say('⚠ TTS: no answer from the proxy — start or restart proxy.js.', 7000);
       return;
     }
     if (status === 409 && j.id) {

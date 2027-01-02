@@ -583,7 +583,7 @@
         <button id="xImport" class="primary" title="Import links from the clipboard (hotkey w) — finders also auto-send via /x/import">📋 Import clipboard</button>
         <button id="xCat" title="Set Source / Query on the CHECKED rows in bulk.&#10;Hotkey c.">🏷 Source/Query</button>
         <button id="xFillMeta" title="Fill Res / Size / Len / Date on the CHECKED rows (or the focused row if none checked).&#10;Images &amp; direct videos are probed in-browser; YouTube/Vimeo use yt-dlp (dims + upload Date) via the proxy.&#10;Hotkey e.">📐 Fill meta</button>
-        <button id="xPromote" title="Copy CHECKED rows into ml.json, keep them here as 'promoted' (stamped BA=1).&#10;Hotkey a = add the FOCUSED row to ml.json AND remove it from staging (Ctrl+Z undo).&#10;(dev1286) A promoted row with no ftext gets its source page's text, under a DRAFT line (needs proxy.js dev1286).">➕ Promote sel</button>
+        <button id="xPromote" title="Copy CHECKED rows into ml.json, keep them here as 'promoted' (stamped BA=1).&#10;Hotkey a = add the FOCUSED row to ml.json AND remove it from staging (Ctrl+Z undo).&#10;A promoted row with no ftext gets its source page's text, under a DRAFT line.">➕ Promote sel</button>
         <button id="xDelete" class="danger" title="Remove CHECKED rows from the search store → xdeleted.json (won't re-import).&#10;Hotkey Delete or d = remove the FOCUSED row (Ctrl+Z undo).">🗑 Delete sel</button>
         <button id="xDeleteNoArc" class="danger" title="Remove CHECKED rows WITHOUT archiving to xdeleted.json — they are NOT remembered, so a re-run search CAN re-stage them.">🗑 Delete ¬xDel</button>
         <button id="xDelInMl" class="danger" title="Delete every staged row whose media is ALREADY in ml.json — matched by CANONICAL link, so a non-canonical x.json link still matches ml.json's youtu.be form.&#10;ml.json is NOT touched; the removed rows move to xdeleted.json so they won't re-import.">🗑 Del in ml</button>
@@ -809,7 +809,7 @@
         mutatorEdit: v => String(v || '').split(',').map(s => s.trim()).filter(Boolean) },
       { title: 'Status', field: 'status', width: 86, formatter: statusCell },
       { title: 'Added', field: 'DateAdded', width: 148, hozAlign: 'right', sorter: 'string',
-        headerTooltip: 'When the row arrived. The list opens sorted on this, newest first (dev1212).' },
+        headerTooltip: 'When the row arrived. The list opens sorted on this, newest first.' },
       { title: 'Kind', field: 'kind', width: 76, formatter: kindBadge, headerFilter: false,
         headerTooltip: 'image / video — the primary split (facet in the toolbar)' },
       { title: 'Type', field: 'type', width: 74, formatter: typeBadge, headerFilter: false },
@@ -1547,7 +1547,7 @@
         const j = await res.json().catch(() => null);
         if (!j || !j.ok) {
           const msg = (j && j.error) || ('HTTP ' + res.status);
-          throw new Error(/unknown x action/i.test(msg) ? 'restart proxy.js (it needs dev1286)' : msg);
+          throw new Error(/unknown x action/i.test(msg) ? 'restart proxy.js' : msg);
         }
         const out = pageToFtext(j.html, page);
         if (!out.html) empty++;
@@ -1740,7 +1740,7 @@
     fetch(PROXY + '/x/deleted', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ rows: arr })
-    }).catch(() => xToast('⚠ couldn’t archive to xdeleted.json (proxy dev0521+?)', 2600));
+    }).catch(() => xToast('⚠ couldn’t archive to xdeleted.json — restart the proxy', 2600));
   }
   function unarchiveDeleted(rowsArr) {
     const arr = (Array.isArray(rowsArr) ? rowsArr : [rowsArr]).filter(Boolean);
@@ -2136,7 +2136,7 @@
     } catch (e) {
       setSearching(false);
       xToast('✗ couldn’t start the search: ' + (e && e.message)
-        + '\n(Restart proxy.js for dev0524; make sure python + the finders are installed and on PATH.)', 5600);
+        + '\n(Restart proxy.js; make sure python + the finders are installed and on PATH.)', 5600);
       return;
     }
     // A visible browser may pause on Google's captcha for up to ~3 min — poll longer.
@@ -2191,9 +2191,9 @@
         // x.json on disk still has the "deleted" rows (they reappear on the next reload).
         if (res.status === 409 || /refus/i.test(msg))
           xToast('⚠ x.json NOT saved — ' + msg
-            + '\nRestart proxy.js (dev0527+) so intentional deletes are allowed.', 6500);
+            + '\nRestart proxy.js, then delete again.', 6500);
         else if (announce)
-          xToast('✗ save failed: ' + msg + '\n(Is proxy.js running & dev0521+?)', 4200);
+          xToast('✗ save failed: ' + msg + '\n(Is proxy.js running? Restart it.)', 4200);
         return false;
       }
       dirty = false;
@@ -2205,7 +2205,7 @@
       } else if (announce) xToast('💾 saved x.json (' + j.total + ' rows)', 1800);
       return true;
     } catch (e) {
-      if (announce) xToast('✗ save failed: ' + (e && e.message) + '\n(Is proxy.js running & dev0521+?)', 4200);
+      if (announce) xToast('✗ save failed: ' + (e && e.message) + '\n(Is proxy.js running? Restart it.)', 4200);
       return false;
     }
   }

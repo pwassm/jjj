@@ -995,7 +995,7 @@
     fetch(PROXY + '/s/deleted', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ rows: arr })
-    }).catch(() => stToast('⚠ couldn’t archive to sdeleted.json (proxy dev0450+?)', 2600));
+    }).catch(() => stToast('⚠ couldn’t archive to sdeleted.json — restart the proxy', 2600));
   }
   // Ctrl+Z restore: pull a row back OUT of the archive (it returns to s.json).
   function unarchiveDeleted(rowsArr) {
@@ -1336,7 +1336,7 @@
       if (announce) stToast('💾 saved s.json (' + j.total + ' rows)', 1800);
       return true;
     } catch (e) {
-      if (announce) stToast('✗ save failed: ' + (e && e.message) + '\n(Is proxy.js running & dev0447+?)', 4200);
+      if (announce) stToast('✗ save failed: ' + (e && e.message) + '\n(Is proxy.js running? Restart it.)', 4200);
       return false;
     }
   }

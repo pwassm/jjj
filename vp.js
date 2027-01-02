@@ -12160,7 +12160,7 @@ function _vpMountCropOverlay(host, vid, row, opts) {
       'title="Quality: lower = better and bigger. Typical: H.264 18–24, H.265 23–29. Switching the encoder moves this by 5, so the picture quality stays the same." ' +
       'style="width:64px;vertical-align:middle;flex:0 0 auto;">' +
     '<span id="vp-crop-crf-val" style="min-width:18px;text-align:right;">26</span>' +
-    '<select id="vp-crop-res" title="Output short side. The ⚠ chip at the far left of this bar lights up when the crop — or the zoom box inside it — is smaller than this, because ffmpeg would then enlarge pixels rather than add detail." ' +
+    '<select id="vp-crop-res" title="Output short side. The ⚠ chip at the far left of this bar lights up when the crop — or the zoom box inside it — is smaller than this." ' +
       'style="background:#1a1a2e;color:#dfe6f0;border:1px solid #456;border-radius:3px;padding:2px 4px;font:12px ui-monospace,Consolas,monospace;">' +
       '<option value="2160">2160p (4K)</option>' +
       '<option value="1440">1440p (2K)</option>' +
@@ -12242,7 +12242,7 @@ function _vpMountCropOverlay(host, vid, row, opts) {
     '<span id="vp-crop-descreen" title="De-screen: remove a screen\'s pixel grid from video filmed off a monitor or tablet. ' +
       'Click to cycle off → light → medium → heavy. Medium removes the grid and keeps all real detail; ' +
       'heavy also removes the fine 2-pixel subpixel stripes some tablets show, and is softer. ' +
-      'Measured before the render — a clip with no grid is refused rather than blurred." ' +
+      'A clip with no grid is refused." ' +
       'style="cursor:pointer;user-select:none;padding:2px 6px;background:#234;border-radius:3px;">▦ descreen off</span>' +
     // (dev0869) Speed. A signed multiplier baked into the RENDER, not the
     // player: -20x .. +20x, where a negative value plays the clip backwards at
@@ -14878,16 +14878,9 @@ function _vpCropHelpVideoRows(K, row, head) {
                              'word; tune on from there.') +
         row('◧ before',      'hold to see the picture ungraded') +
         row('presets',       'save a grade under a name and drop it on the next clip — ' +
-                             'one dive shares one cast, so this is the point. ' +
                              'Right-click an entry in the list to delete it.') +
-        row('HDR footage',   'a phone that shoots HLG or HDR10 (most recent flagships, ' +
-                             'by default) is tone-mapped to SDR before the grade, so the ' +
-                             'render matches what you graded rather than the violet ' +
-                             'ffmpeg sees in raw HDR. The saved clip is then plain ' +
-                             'BT.709 that plays anywhere. An UNGRADED crop is untouched ' +
-                             'and stays HDR. Preview and file agree to about 2 levels on ' +
-                             'ordinary footage, ~15 on HDR — the browser and ffmpeg ' +
-                             'disagree slightly about out-of-gamut colour.') +
+        row('HDR footage',   'a graded clip is saved as ordinary SDR and plays anywhere; ' +
+                             'an ungraded crop stays HDR.') +
         row('one light',     'no white balance can invent a colour the camera never ' +
                              'recorded. Under a single-colour lamp — a blue aquarium ' +
                              'LED, say — the red channel is empty, and pulling it up ' +
@@ -14916,15 +14909,11 @@ function _vpCropHelpVideoRows(K, row, head) {
                       'part: what you get is the frame under the playhead, so ' +
                       'pause where you want it first.') +
         row('the .xmp', 'each mp4 render gets a sidecar of the same name, carrying ' +
-                      'the original’s date, place and camera plus a note saying which ' +
-                      'file it was cut from — that is what digiKam reads. (dev0960) ' +
+                      'the original’s date, place and camera and the name of the file it was cut from. ' +
                       'A JPEG does not: ' + K('J') + '’s frame carries all of it ' +
                       'inside the file instead.') +
-        row('inside the file', 'the clip itself keeps the capture date, the GPS fix and ' +
-                      'the phone’s own keys, and is re-stamped with the camera name and ' +
-                      'model afterwards. A cropped picture keeps its whole EXIF block. ' +
-                      'So a render that gets separated from its sidecar still knows ' +
-                      'when and where it was shot.') +
+        row('inside the file', 'the clip keeps the capture date, the GPS place and the ' +
+                      'camera name. A cropped picture keeps its whole EXIF.') +
         row('the dates',  'the file’s modified and created dates are set back to the ' +
                       'original’s, on the render and its sidecar both, so a folder ' +
                       'sorted by date files them beside the footage') +
@@ -15165,11 +15154,7 @@ function _vpCropHelpImageRows(K, row, head) {
     row(K('G'),          'save (or the Crop button) — lands beside the picture as ' +
                          '<i>what you call it</i>_<i>name</i>_crop, numbered if that ' +
                          'name is taken') +
-    row('no .xmp',       '(dev0960) a crop gets NO sidecar. It does not need one: the ' +
-                         'original’s date, place and camera are written INSIDE the ' +
-                         'saved picture, where a copy or an upload cannot separate ' +
-                         'them from it. A clip still gets its sidecar — an mp4 ' +
-                         'genuinely comes out of ffmpeg knowing none of that.') +
+    row('no .xmp',       'a picture crop has none: date, place and camera are inside the picture.') +
     row(K('W'),          'this panel: full width / narrow') +
     row(K('C'),          'grade OFF / ON, keeping the slider values — the quick ' +
                          '“is it actually better?”, and the switch that decides ' +
@@ -15178,8 +15163,7 @@ function _vpCropHelpImageRows(K, row, head) {
                          'the ⟳ chip clicks too). The crop box and the locked ' +
                          'shape turn with it. Stays LOSSLESS on a JPEG whose ' +
                          'edges are multiples of 16 — otherwise the chip says ' +
-                         'so and it re-encodes, because a turn off the block ' +
-                         'grid moves the picture rather than failing. Remembered ' +
+                         'so and it re-encodes. Remembered ' +
                          'per file, last 20. Pictures opened from disk only') +
     row(K('Esc'),        'close crop, hand the show back to the slideshow');
 }
@@ -18319,7 +18303,7 @@ async function _vpRetryWithoutAudio(vid) {
   let next = '';
   if (/\/localfile\?/.test(src)) {
     if (!(await _vpProxyHasFeature('localnoaudio'))) {
-      toast('This clip\'s audio track is damaged, so Chrome shows black.\nRestart node proxy.js (dev1082) and reopen it to see the picture.', 6000);
+      toast('This clip\'s audio track is damaged, so Chrome shows black.\nRestart node proxy.js and reopen it to see the picture.', 6000);
       return;
     }
     next = src + '&noaudio=1';
@@ -19365,7 +19349,7 @@ let _vectStandinFor = '';
 async function _vectViaStandin(absPath, keep) {
   const name = absPath.split(/[\\/]/).pop() || absPath;
   if (!(await _vpProxyHasFeature('vectstandin'))) {
-    toast('Chrome cannot play ' + name + '. VECT shows such a file through a converted copy, which needs the new proxy: restart "node proxy.js" (dev1111) and reopen it.', 6000);
+    toast('Chrome cannot play ' + name + '. VECT shows such a file through a converted copy, which needs the new proxy: restart "node proxy.js" and reopen it.', 6000);
     return;
   }
   _vectStandinFor = absPath;
@@ -19440,7 +19424,7 @@ async function _vpVideoTurnPaint(sel, absPath) {
   } catch (_) {}
   if (!sel.isConnected) return;
   if (!j || !j.ok) {
-    sel.title = 'Cannot turn this clip' + ((j && j.error) ? (': ' + j.error) : ' — restart "node proxy.js" (dev1084)');
+    sel.title = 'Cannot turn this clip' + ((j && j.error) ? (': ' + j.error) : ' — restart "node proxy.js"');
     return;
   }
   sel.disabled = false;
@@ -19458,7 +19442,7 @@ async function _vpVideoTurn(delta) {
   }
   if (_vpTurnBusy) return;
   if (!(await _vpProxyHasFeature('vectrotate'))) {
-    toast('A lossless turn needs the new proxy: restart "node proxy.js" (dev1084) and retry', 5000);
+    toast('A lossless turn needs the new proxy: restart "node proxy.js" and retry', 5000);
     return;
   }
   _vpTurnBusy = true;

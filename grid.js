@@ -12951,7 +12951,7 @@ function gridWriteToT() {
       note.textContent = list.length
         ? 'The last ' + list.length + ' ' + what + ' opened in V, P or Xe, newest first' + (self ? ' (this row left out)' : '')
           + '. A click, or its number key (0 = the 10th), puts its UID in the Row box. A S D F = all / text / video / picture. C or Esc closes this.'
-        : 'Text rows are kept from dev1328 on. A S D F = all / text / video / picture. C or Esc closes this.';
+        : 'A S D F = all / text / video / picture. C or Esc closes this.';
       fill();
       el.scrollTop = 0;
     };

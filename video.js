@@ -1647,7 +1647,7 @@ window.salKeepSingleFrame = function(row, t) {
   };
   post('single', req).then(function(j) {
     if (!j.ok) {
-      if (/unknown frame action/.test(String(j.error))) hold('restart node proxy.js (dev1135)');
+      if (/unknown frame action/.test(String(j.error))) hold('restart node proxy.js');
       else if (window.toast) window.toast('▣ Frame not kept: ' + (j.error || 'HTTP ' + j._status), 2500);
       return;
     }

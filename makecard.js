@@ -255,7 +255,7 @@
         body: JSON.stringify(payload)
       });
     } catch (_) {
-      throw new Error('Proxy not reachable on 8081 — start proxy.js (needs the dev0851 build: RESTART it)');
+      throw new Error('Proxy not reachable on 8081 — start or restart proxy.js');
     }
     var j = null;
     try { j = await r.json(); } catch (_) {}
@@ -770,7 +770,7 @@
   function _mcNewRow() {
     makeCardClose();
     if (typeof window.tNewRowXe === 'function') window.tNewRowXe();
-    else _mcToast('New row needs core.js dev1307 — hard-refresh (Ctrl+Shift+R)', 3000);
+    else _mcToast('New row did not load — hard-refresh (Ctrl+Shift+R)', 3000);
   }
 
   function _mcOnKey(e) {

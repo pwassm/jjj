@@ -6658,8 +6658,8 @@ async function housekeepingWatermarkNew() {
     : 'Watermark and upload everything new in M:\\wm\\originals\\ ?\n'
       + '(RESTART proxy.js to see the new-file count here)\n\n';
   if (!confirm(head
-    + '\u2022 A console window opens and runs WmUploadNew.bat. Only files with no\n'
-    + '  watermarked\\ twin are stamped, so nothing already published is redone.\n'
+    + '\u2022 A console window opens and runs WmUploadNew.bat. Files already\n'
+    + '  published are not redone.\n'
     + '\u2022 It uploads to R2 straight after stamping \u2014 no question to answer.\n'
     + '\u2022 T watches the folder and offers to add the new rows itself —\n'
     + '  it will NOT open a second tab.\n\n'
@@ -6678,7 +6678,7 @@ async function housekeepingWatermarkNew() {
   } catch (_) {}
   if (!j || !j.ok) {
     toast('\u26a0 Could not start the run: ' + ((j && j.error) || 'no answer from the proxy')
-      + '\n(needs proxy dev0862+ — RESTART proxy.js if you just updated it)', 6000);
+      + '\n(or restart it)', 6000);
     return;
   }
 
@@ -6804,7 +6804,7 @@ async function housekeepingAddWatermarked(opts) {
   }
   if (!list || !list.ok) {
     toast('⚠ Add Watermarked: ' + ((list && list.error) || 'proxy returned no list')
-          + '\n(needs proxy dev0766+ — RESTART it if you just updated)', 5000);
+          + '\n(or restart it)', 5000);
     return;
   }
   const files = Array.isArray(list.files) ? list.files : [];
@@ -7044,13 +7044,13 @@ async function housekeepingSyncR2() {
   }
   if (!plan || !plan.ok) {
     toast('⚠ Sync R2: ' + ((plan && plan.error) || 'proxy returned no plan')
-          + '\n(needs proxy dev1006+ — RESTART it if you just updated)', 6000);
+          + '\n(or restart it)', 6000);
     return;
   }
   // (dev1195) An older proxy parks removed files in _deleted/ instead of erasing
   // them, which is not what the confirm below says. Stop before anything changes.
   if (!plan.erases) {
-    toast('⚠ Sync R2: proxy.js is older than dev1195 — RESTART proxy.js, then run this again', 6000);
+    toast('⚠ Sync R2: restart proxy.js, then run this again', 6000);
     return;
   }
   const renames = plan.renames || [], deletes = plan.deletes || [], amb = plan.ambiguous || [];
@@ -7333,7 +7333,7 @@ async function housekeepingSweepFlashCandidates() {
   }
   if (!list || !list.ok) {
     toast('⚠ Sweep Flash: ' + ((list && list.error) || 'proxy returned no list')
-          + '\n(needs proxy dev0874+ — RESTART it if you just updated)', 5000);
+          + '\n(or restart it)', 5000);
     return;
   }
   const files = Array.isArray(list.files) ? list.files : [];
@@ -7536,7 +7536,7 @@ window.tNewRowXe = tNewRowXe;
 function housekeepingSampleRawFlashCard() {
   if (typeof _cMode !== 'undefined' && _cMode) { toast('⚠ Not on the C screen — go back to T first', 3000); return; }
   if (!window.CardTypes || typeof window.CardTypes.rawFtext !== 'function') {
-    toast('⚠ cardtypes.js not loaded (or pre-dev0877) — hard-refresh (Ctrl+Shift+R)', 4500); return;
+    toast('⚠ cardtypes.js not loaded — hard-refresh (Ctrl+Shift+R)', 4500); return;
   }
   const typeId = window.CardTypes.DEFAULT;
   const t = window.CardTypes.get(typeId);
@@ -7623,12 +7623,11 @@ async function housekeepingFillYTMeta() {
   let rich = needFtext > 0 && confirm(
     '📺 YT Meta — ' + rows.length + ' row(s) need title / author / ftext'
     + ' (' + needFtext + ' need real ftext).\n\n'
-    + 'OK  = RICH pass: yt-dlp fetches the full description for each row that needs\n'
-    + '      ftext (newest first). Slower — allow roughly '
+    + 'OK  = with full descriptions, newest first. Roughly '
     + Math.max(1, Math.round(needFtext * 6 / 60)) + '–' + Math.max(2, Math.round(needFtext * 20 / 60))
     + ' min for ' + needFtext + ' row(s).\n'
     + '      Press Esc to stop; everything fetched so far is kept.\n\n'
-    + 'Cancel = FAST pass: oEmbed only (title + @author stub ftext), no descriptions.'
+    + 'Cancel = quick: title and author only.'
   );
   toast('📺 Fetching YouTube metadata for ' + rows.length + ' row(s)…'
     + (rich ? '\n   (rich yt-dlp pass — Esc to stop)' : ''), 3000);
@@ -7695,11 +7694,8 @@ async function housekeepingFillYTMeta() {
               // Every rich attempt so far was walled → the IP is the problem, not the
               // rows. Stop asking yt-dlp and let the fast oEmbed pass finish the run.
               rich = false; botWalled = true;
-              toast('🚫 YouTube is bot-walling this IP — every yt-dlp call returned\n'
-                + '   "Sign in to confirm you\'re not a bot".\n\n'
-                + '   That is the VPN, not the videos: a datacenter exit gets walled,\n'
-                + '   a home IP does not. Turn the VPN off (or rotate the exit) and\n'
-                + '   re-run for full descriptions.\n\n'
+              toast('🚫 YouTube refuses this address, so no full descriptions.\n'
+                + '   Turn the VPN off and run it again.\n\n'
                 + '   Continuing with the fast oEmbed pass (title + author only).', 9000);
             }
           } else { botWallRun = 0; }
@@ -7736,11 +7732,11 @@ async function housekeepingFillYTMeta() {
   }
   if (done) { save(); render(); }
   let msg = '📺 YT Meta: ' + done + ' updated';
-  if (richDone) msg += ' (' + richDone + ' with a full yt-dlp description)';
+  if (richDone) msg += ' (' + richDone + ' with a full description)';
   if (ytMetaAbort) msg += ' — stopped with Esc';
   if (botWalled) {
-    msg += '\n🚫 No descriptions: YouTube bot-walled every yt-dlp call.'
-         + '\n   Almost always the VPN — turn it off / rotate the exit, then re-run.'
+    msg += '\n🚫 No descriptions: YouTube refuses this address.'
+         + '\n   Turn the VPN off and run it again.'
          + (richErr ? '\n   ' + richErr : '');
   }
   if (skipped) msg += ', ' + skipped + ' already complete';
@@ -7908,9 +7904,9 @@ async function housekeepingFillYTOrient() {
   const gotInfo = (portrait + landscape) > 0;
   let msg;
   if (!gotInfo) {
-    msg = '⚠ No dimensions obtained from yt-dlp for any YouTube row.\n'
+    msg = '⚠ YouTube gave no dimensions for any row.\n'
       + (botWalled
-          ? '   YouTube is still bot-walling cookieless yt-dlp\n   (bailed after '
+          ? '   YouTube refuses this address\n   (stopped after '
             + i + ' empty row(s)). '
           : '   ')
       + 'Orientation could not be determined; Mode left unchanged.';
@@ -15195,12 +15191,12 @@ async function openUsageCard() {
   try {
     j = await (await fetch('http://127.0.0.1:8081/cf/usage?days=' + _usageDays)).json();
   } catch (_) {
-    body.innerHTML = '<div class="ucErr">proxy.js not reachable on 8081 — start it (and restart it if it is older than dev1197).</div>';
+    body.innerHTML = '<div class="ucErr">proxy.js not reachable on 8081 — start it, or restart it.</div>';
     return;
   }
   if (!j || !j.ok) {
     body.innerHTML = '<div class="ucErr">' + _usageEsc((j && j.error) || 'no answer') + '</div>'
-      + (j && j.needToken ? '<div class="ucDim">See the setup steps in Claude\'s dev1197 message (a read-only Cloudflare API token).</div>' : '');
+      + (j && j.needToken ? '<div class="ucDim">It needs a read-only Cloudflare API token.</div>' : '');
     return;
   }
   let h = j.errors && j.errors.length ? '<div class="ucErr">' + _usageEsc(j.errors.join('\n')) + '</div>' : '';

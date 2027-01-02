@@ -241,11 +241,10 @@ function buildHelp() {
     'per video and then reused.<br>' +
     'A plain copy cannot start mid-GOP, so it falls back to the keyframe before A: the ' +
     '<span style="color:#0cf">cyan line and hatching</span> are the footage that comes with ' +
-    'it, and <b>q</b> moves A there. <b>e</b> instead re-encodes just that fragment so the ' +
-    'clip starts on the frame you marked. The end is exact either way, and every cut is ' +
-    'measured after it is written.<br>' +
+    'it, and <b>q</b> moves A there. <b>e</b> instead makes the ' +
+    'clip start on the frame you marked. The end is exact either way.<br>' +
     '<span style="color:#bbb">Grey on the bar</span> = seconds where nothing in the picture is sharp ' +
-    '(read once per video, about one reading a second; the clock says "soft" there). It is a hint, ' +
+    '(the clock says "soft" there). It is a hint, ' +
     'not a verdict: a soft animal in front of a sharp background is NOT greyed.</div>';
   return h;
 }
@@ -458,7 +457,7 @@ function startFocus() {
       if (j && Array.isArray(j.features) && j.features.indexOf('llcfocus') >= 0) { askFocus(); return; }
       if (!llcFocusWarned) {
         llcFocusWarned = true;
-        toastMsg('The grey focus band needs the new proxy: restart "node proxy.js" (dev1479)', 4200);
+        toastMsg('The grey focus band needs the new proxy: restart "node proxy.js"', 4200);
       }
     });
 }

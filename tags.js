@@ -2867,7 +2867,7 @@
           style="padding:5px 12px;border:1px solid #fc8;background:rgba(80,50,0,0.4);color:#fc8;border-radius:5px;cursor:pointer;font-family:monospace;font-size:12px;">🐟 Ecology Groups</button>
         <button id="dictNormalize" title="Check every kingdom, phylum and unplaced taxon against GBIF and propose a tidier top of the tree. Shows a plan first — nothing is written until you approve it."
           style="padding:5px 12px;border:1px solid #6c9;background:rgba(0,80,55,0.45);color:#8ec;border-radius:5px;cursor:pointer;font-family:monospace;font-size:12px;">🌳 Normalize tree</button>
-        <button id="dictTaxonInfo" title="Taxon info (dev0847) — short Wikipedia notes, common names and IUCN status per taxon, kept in taxoninfo.json. Opens the review panel: see what has been fetched, fetch what is missing, and resolve names that several kingdoms share."
+        <button id="dictTaxonInfo" title="Taxon info — short Wikipedia notes, common names and IUCN status per taxon, kept in taxoninfo.json. Opens the review panel."
           style="padding:5px 12px;border:1px solid #9bd;background:rgba(20,45,90,0.5);color:#9bd;border-radius:5px;cursor:pointer;font-family:monospace;font-size:12px;">📖 Taxon info</button>
         <button id="dictRules" title="Rules: every rule for tags on one page, kept in the tags Tag rules and Taxon decisions"
           style="padding:5px 12px;border:1px solid #db8;background:rgba(80,60,10,0.45);color:#eca;border-radius:5px;cursor:pointer;font-family:monospace;font-size:12px;">📜 Rules</button>

@@ -282,7 +282,7 @@ var HP_CTX = [
       { d: 'LEAVES the slideshow for the screen it was launched from',
         on: function () { return true; } }
     ],
-    note: 'Double-click resets the zoom. Ctrl+swipe ← still exits too (kept from dev0595).' },
+    note: 'Double-click resets the zoom. Ctrl+swipe ← exits too.' },
 
   { screens: ['SS'], k: 'Swipe →   ⇧Swipe ← →', kind: 'gesture',
     hide: ['⇧ Swipe ←  /  ⇧ Swipe →'],
