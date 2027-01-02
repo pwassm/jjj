@@ -1355,6 +1355,85 @@ function cpGlobalHere(label, code) {
   return true;
 }
 
+// (dev1526) THIS ROW. Phil, on a question row of T: "all I remember is alt-V and
+// V. Nothing gives quiz. Should there be a (default) tab ForThisRow? In general,
+// the help and ^K menus are overwhelming." The lists are sorted by screen, but
+// on T what can be done depends on the KIND of the focused row, which they did
+// not look at. So on T, with a row focused, Ctrl+K opens on a short list of its
+// own: only what that row can do, each line run by Enter. _cpRow = { uid, word }
+// of that row, null when there is none (then the box opens on the skills list).
+// A new kind of row = one more branch here.
+var _cpRow = null;
+function cpRowItems(s) {
+  if (s.code !== 'T' || s.userMode) return [];
+  var row = probe(function () {
+    if (typeof focus === 'undefined' || focus === null || typeof vr !== 'function') return null;
+    var di = vr(focus.r);
+    return (di >= 0 && di < data.length) ? data[di] : null;
+  }, null);
+  if (!row || typeof row !== 'object' || row.UID === undefined) return [];      // C's rows have no UID
+  var lt = String(row.ltype == null ? '' : row.ltype).trim().toLowerCase();
+  var link = String(row.link || '').trim();
+  var hasText = !!(row.ftext && String(row.ftext).trim());
+  var isVid = probe(function () { return isVideoRow(row); }, false);
+  var isPic = !isVid && (lt === 'i' || /\.(jpe?g|png|gif|webp|svg|bmp|tiff?|avif)(\?|#|$)/i.test(link));
+  var isFlash = (window.FLASH_LTYPE_RE || /^f\d*$/).test(lt);
+  var onSite = /youtu\.be|youtube\.com|vimeo\.com|instagram\.com|tiktok\.com|pinterest\./i.test(link);
+  var out = [];
+  function put(d, k, run) {
+    out.push({ kind: 'key', rowit: true, here: true, keep: true, dev: true, src: 0,
+               codes: ['T'], dk: ['Row' + out.length], k: k, d: d, tags: 'this row focused', run: run || null });
+  }
+  function hk(key) { return function () { if (window._executeHotkey) window._executeHotkey(key); }; }
+  function fromT() {            // as V opened from T does: vpClose puts T back
+    var g = $id('gridOverlay');
+    if (g && g.style.display !== 'flex') { g.style.display = 'flex'; window._vpForcedGridFromT = true; }
+  }
+  var coPanel = function () { if (window._vpOpenCoFromT) window._vpOpenCoFromT(); };
+  var word;
+  if (lt === 'q') {
+    word = 'a quiz';
+    var nQ = probe(function () { return window._salPz.qq.play(row).n; }, 0);
+    var nC = probe(function () { return window.salSrs.quizCards(row).cards.length; }, 0);
+    if (nQ) put('Play the quiz: one question after the other, with answers to choose', 'Ctrl+V',
+      function () { if (window._vpPlayQqFromT) window._vpPlayQqFromT(); });
+    if (nC) put('The quiz as flashcards, with the check box Add to MyDeck', 'Ctrl+V, then the F at the top left',
+      function () { fromT(); window._vpQuizCards = row; gridOpenFullscreen(row); });
+    put('The quiz page: its text at the left, its questions as cards at the right', 'Alt+V', coPanel);
+    put('Its text as slides', 'V', hk('v'));
+    put('Edit its text', 'E', hk('e'));
+  } else if (isVid) {
+    word = 'a video';
+    put('Watch it', 'V', hk('v'));
+    put('Edit it: choose the segments that play', 'E', hk('e'));
+    if (!onSite) put('Its ControlOverlay commands, beside the video', 'Alt+V', coPanel);
+  } else if (isFlash) {
+    word = 'a flash card';
+    put('Open the card', 'V', hk('v'));
+    put('Edit its text', 'E', hk('e'));
+  } else if (isPic) {
+    word = 'a picture';
+    put('Look at it', 'V', hk('v'));
+    put('Edit it', 'E', hk('e'));
+    put('Overlays, arrows and questions on it (ControlOverlay)', 'Alt+V', coPanel);
+  } else {
+    word = 'a text';
+    put('Read it as slides', 'V', hk('v'));
+    put('Edit its text', 'E', hk('e'));
+    if (hasText) put('Overlays, arrows and questions on its pages (ControlOverlay)', 'Alt+V', coPanel);
+  }
+  if (lt !== 'q' && (isVid || isPic || link)) {
+    put('Go to the page it comes from', 'Alt+G', function () { _tGoSource(); });
+  }
+  if (isVid || isPic) put('Search the media finder for more like it', 'P', null);
+  put('A small preview of it, floating over the table', 'A', function () { rowPreviewOpen(); });
+  put('Duplicate it', 'Ctrl+D', function () { var b = $id('dupRowBtn'); if (b) b.click(); });
+  put('Delete it (Ctrl+Z on T brings it back)', 'Delete', null);
+  put('Everything else for this row: its menu', 'right-click the row', null);
+  _cpRow = { uid: String(row.UID), word: word };
+  return out;
+}
+
 function cpIndex(s) {
   var items = [], seen = {}, um = s.userMode;
   function add(it) {
@@ -1558,6 +1637,10 @@ function cpIndex(s) {
     });
   });
 
+  // 6b — (dev1526) THIS ROW: what the focused row of T can do, by its kind
+  _cpRow = null;
+  cpRowItems(s).forEach(add);
+
   // 7 — (dev1514) ONE ROW A KEY. The same key is described by several sources
   // (on T the key E is in the registry and in the full reference; A is in three
   // places). In a list sorted by key or by purpose they would stand one under the
@@ -1566,7 +1649,7 @@ function cpIndex(s) {
   // others in `also`: they are found by a search and shown when the row is
   // picked. A context rule also stands for the flat rows it `hide`s. The rows of
   // the open ControlOverlay panel and of a running grid mode are left alone.
-  function dd(it) { return it.kind === 'key' && it.here && !it.now && !it.note && !it.vect; }
+  function dd(it) { return it.kind === 'key' && it.here && !it.now && !it.note && !it.vect && !it.rowit; }
   var win = {}, alias = {};
   items.forEach(function (it) {
     if (!dd(it)) return;
@@ -1755,6 +1838,7 @@ function cpKeyKind(it) {
 
 function cpGroupOf(it) {
   if (it.kind === 'recipe') return 'rec';
+  if (it.rowit) return 'row';               // (dev1526) the focused row of T
   if (it.now) return 'now';
   if (it.vect) return 'v:' + it.vect;      // (dev1517) VECT, under its sheet's own headings
   var c0 = it.codes && it.codes[0];
@@ -1766,7 +1850,8 @@ function cpGroupOf(it) {
 }
 // the groups of the list that is up, in the order an empty box shows them
 function cpOrder() {
-  var o = ['now'];
+  if (_cpView === 'row') return ['row'];     // (dev1526) that list holds nothing else
+  var o = ['row', 'now'];
   if (_cpVect) {
     _cpVect.heads.forEach(function (h, i) { o.push('v:' + (i + 1)); });
     o.push('v:99');
@@ -1782,6 +1867,7 @@ function cpOrder() {
 }
 function cpGroupTitle(g) {
   var i, tbl;
+  if (g === 'row') return 'This row: ' + (_cpRow ? _cpRow.uid + ', ' + _cpRow.word : '');
   if (g === 'now') return $id('salCbPanel') ? 'In the ControlOverlay panel, open now'
     : 'Up now: ' + (_cpNowTitle || 'this window');
   if (g.charAt(0) === 'v') {
@@ -1812,7 +1898,10 @@ function cpSearch(q) {
   var out = [], best = {}, keys = (_cpView === 'keys'), code = (_cpState || {}).code;
   _cpItems.forEach(function (it, idx) {
     var sc = 0, g = cpGroupOf(it);
-    if (_cpAud === 'dev' ? !it.dev : (_cpAud === 'user' && it.dev)) return;      // (dev1517) d / f / g
+    // (dev1526) the This row list holds the row's own lines and nothing else;
+    // in the skills list they are found by a search, the hotkey list leaves them out
+    if (_cpView === 'row' ? g !== 'row' : (g === 'row' && (keys || !toks.length))) return;
+    if (_cpView !== 'row' && (_cpAud === 'dev' ? !it.dev : (_cpAud === 'user' && it.dev))) return;      // (dev1517) d / f / g
     if (keys) {
       // (dev1514) the hotkey list: keys and mouse actions only. No recipes, no
       // news, no directions; of the buttons only a ControlOverlay card with a key.
@@ -1952,7 +2041,7 @@ function cpRender() {
     var cWhat = '<span class="cp-a">' + esc(what) + '</span>';
     var cHow = '<span class="cp-how' + howCls + '">' + esc(how) + '</span>';
     // (dev1517) with user + dev shown together a dev-only row has its own colour
-    var dv = _cpAud === 'all' && it.dev && it.kind !== 'recipe' && g !== 'new' && g !== 'ahk';
+    var dv = g !== 'row' && _cpAud === 'all' && it.dev && it.kind !== 'recipe' && g !== 'new' && g !== 'ahk';
     h += '<div class="cp-row' + (sel ? ' sel' : '') + (it.kind === 'recipe' ? ' rec' : '') + (dv ? ' dv' : '') + '" data-i="' + i + '">'
        + (elsewhere ? '<span class="cp-w" title="' + esc(it.codes.join(' / ')) + '">' + esc(it.codes.join(' / ')) + '</span>' : '')
        + (keys ? cHow + cWhat : cWhat + cHow)      // the hotkey list reads key first
@@ -1965,7 +2054,7 @@ function cpRender() {
   if (foot) {
     foot.textContent = shown + ' of ' + _cpItems.length
       + '  ·  ↑ ↓ choose  ·  Tab: the next group  ·  Enter: a ⏎ row does it, any other row opens its full text  ·  '
-      + (keys ? 'Ctrl+K or Esc closes' : 'Ctrl+K: the hotkey list  ·  Esc closes');
+      + (keys ? 'Ctrl+K or Esc closes' : (_cpView === 'row' ? 'Ctrl+K: the skills list' : 'Ctrl+K: the hotkey list') + '  ·  Esc closes');
   }
   var cur = list.querySelector('.cp-row.sel');
   if (cur && cur.scrollIntoView) cur.scrollIntoView({ block: 'nearest' });
@@ -2013,7 +2102,7 @@ function cpEnter() {
 // (dev1514) Put up one of the two lists: 'skills' or 'keys'. What was typed
 // stays in the box, so a word can be looked up in one list and then the other.
 function cpSetView(v) {
-  _cpView = (v === 'keys') ? 'keys' : 'skills';
+  _cpView = (v === 'keys') ? 'keys' : ((v === 'row' && _cpRow) ? 'row' : 'skills');
   cpShow();
 }
 // (dev1517) whose rows: 'dev', 'user' or 'all'
@@ -2032,7 +2121,8 @@ function cpShow() {
   });
   inp.placeholder = keys
     ? 'Click here to search the keys: type a key or a word'
-    : 'Click here to search what you can do: type a word or two';
+    : (_cpView === 'row' ? 'Click here to search this row\'s list'
+      : 'Click here to search what you can do: type a word or two');
   var w = $id('cpWhere');
   if (w) {
     w.textContent = 'You are on ' + (HP_TITLES[st.code] || st.code || '')
@@ -2073,6 +2163,7 @@ function cpOpen(view) {
   p.id = CP_ID;
   p.innerHTML = '<div id="cpBox">'
     + '<div id="cpTabs">'
+    +   (_cpRow ? '<span class="cp-tab" data-v="row"><b>r)</b>this row</span>' : '')
     +   '<span class="cp-tab" data-v="keys"><b>a)</b>hotkey list</span>'
     +   '<span class="cp-tab" data-v="skills"><b>s)</b>skills list</span>'
     +   (_cpState.userMode ? '' : '<span class="cp-gap"></span>'
@@ -2110,7 +2201,7 @@ function cpOpen(view) {
     _cpSel = +row.getAttribute('data-i') || 0;
     cpEnter();
   });
-  cpSetView(view === 'keys' ? 'keys' : 'skills');
+  cpSetView(view);
 }
 
 function cpClose(ran) {
@@ -2137,7 +2228,9 @@ window.addEventListener('keydown', function (e) {
   if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && (k === 'k' || k === 'K')) {
     e.preventDefault(); e.stopImmediatePropagation();
     // (dev1514) three presses: the skills list, the hotkey list, gone
-    if (!cpIsOpen()) cpOpen('skills');
+    // (dev1526) on T with a row focused the row's own list comes before them
+    if (!cpIsOpen()) cpOpen('row');
+    else if (_cpView === 'row') cpSetView('skills');
     else if (_cpView === 'skills') cpSetView('keys');
     else cpClose();
     return;
@@ -2165,6 +2258,7 @@ window.addEventListener('keydown', function (e) {
     var lk = k.toLowerCase();
     if (lk === 'a') cpSetView('keys');
     else if (lk === 's') cpSetView('skills');
+    else if (lk === 'r' && _cpRow) cpSetView('row');
     else if (!(_cpState || {}).userMode && (lk === 'd' || lk === 'f' || lk === 'g')) {
       cpSetAud(lk === 'd' ? 'dev' : (lk === 'f' ? 'user' : 'all'));
     }
