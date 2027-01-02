@@ -1360,77 +1360,449 @@ function cpGlobalHere(label, code) {
 // the help and ^K menus are overwhelming." The lists are sorted by screen, but
 // on T what can be done depends on the KIND of the focused row, which they did
 // not look at. So on T, with a row focused, Ctrl+K opens on a short list of its
-// own: only what that row can do, each line run by Enter. _cpRow = { uid, word }
-// of that row, null when there is none (then the box opens on the skills list).
-// A new kind of row = one more branch here.
+// own: only what that row can do, each line run by Enter.
+//
+// (dev1527) THE SAME ON EVERY SCREEN. Phil: "add the same list in V opened from
+// T, yes, I'd like screen specific context menus _everywhere_: V, G, C, VECT, E,
+// Xe, Xs. Also, the menu would be different for G showing flashcards than G
+// showing other things." cpHereItems looks at what is up RIGHT NOW (a video, a
+// picture, a text page, a quiz being played, flashcards, a MyDeck review, the
+// crop tool, a grid of flash cards or of anything else, the cell under the
+// mouse, a collection, the two editors, the quiz page) and gives its short
+// list, under one or two headings. _cpRow = { chip, titles } of that list, null
+// when there is none (the box then opens on the skills list, as before).
+// A line is { what, how, run }. run is a direct call, or cpPress: the key
+// itself, sent to the page as if it had been pressed, so a line can never do
+// something other than its key does. A line without run only says how.
+// A new screen or a new kind of thing = one more branch in cpHereItems.
 var _cpRow = null;
-function cpRowItems(s) {
-  if (s.code !== 'T' || s.userMode) return [];
-  var row = probe(function () {
-    if (typeof focus === 'undefined' || focus === null || typeof vr !== 'function') return null;
-    var di = vr(focus.r);
-    return (di >= 0 && di < data.length) ? data[di] : null;
-  }, null);
-  if (!row || typeof row !== 'object' || row.UID === undefined) return [];      // C's rows have no UID
-  var lt = String(row.ltype == null ? '' : row.ltype).trim().toLowerCase();
-  var link = String(row.link || '').trim();
-  var hasText = !!(row.ftext && String(row.ftext).trim());
-  var isVid = probe(function () { return isVideoRow(row); }, false);
-  var isPic = !isVid && (lt === 'i' || /\.(jpe?g|png|gif|webp|svg|bmp|tiff?|avif)(\?|#|$)/i.test(link));
-  var isFlash = (window.FLASH_LTYPE_RE || /^f\d*$/).test(lt);
-  var onSite = /youtu\.be|youtube\.com|vimeo\.com|instagram\.com|tiktok\.com|pinterest\./i.test(link);
-  var out = [];
-  function put(d, k, run) {
-    out.push({ kind: 'key', rowit: true, here: true, keep: true, dev: true, src: 0,
-               codes: ['T'], dk: ['Row' + out.length], k: k, d: d, tags: 'this row focused', run: run || null });
+
+function cpPress(key, m) {
+  m = m || {};
+  var code = m.code || (/^[a-z]$/i.test(key) ? 'Key' + key.toUpperCase() : (key === ' ' ? 'Space' : key));
+  var fn = function () {
+    var t = document.activeElement || document.body;
+    try {
+      t.dispatchEvent(new KeyboardEvent('keydown', { key: key, code: code, ctrlKey: !!m.ctrl,
+        altKey: !!m.alt, shiftKey: !!m.shift, bubbles: true, cancelable: true }));
+    } catch (_) {}
+  };
+  fn.refocus = true;      // the cursor goes back where it was first (cpEnter), as for a real key
+  return fn;
+}
+
+// what kind of row it is, in the words the headings use
+function cpKind(row) {
+  var k = {};
+  k.lt = String(row.ltype == null ? '' : row.ltype).trim().toLowerCase();
+  k.link = String(row.link || '').trim();
+  k.hasText = !!(row.ftext && String(row.ftext).trim());
+  k.q = k.lt === 'q';
+  k.vid = !k.q && !!probe(function () { return isVideoRow(row); }, false);
+  k.flash = !k.q && !k.vid && (window.FLASH_LTYPE_RE || /^f\d*$/).test(k.lt);
+  k.pic = !k.q && !k.vid && !k.flash
+    && (k.lt === 'i' || /\.(jpe?g|png|gif|webp|svg|bmp|tiff?|avif)(\?|#|$)/i.test(k.link));
+  k.onSite = /youtu\.be|youtube\.com|vimeo\.com|instagram\.com|tiktok\.com|pinterest\./i.test(k.link);
+  k.word = k.q ? 'a quiz' : (k.vid ? 'a video' : (k.flash ? 'a flash card' : (k.pic ? 'a picture' : 'a text')));
+  return k;
+}
+
+function cpHereItems(s) {
+  var out = [], titles = [], gi = -1, um = !!s.userMode, chip = 'right here';
+  function group(t) { titles.push(t); gi = titles.length - 1; }
+  // isDev = a line a visitor does not have
+  function put(d, k, run, isDev) {
+    if (isDev && um) return;
+    if (gi < 0) group('Right here');
+    out.push({ kind: 'key', rowit: true, rowg: gi, here: true, keep: true, dev: !!isDev, src: 0,
+               codes: [s.code], dk: ['Here' + out.length], k: k, d: d, tags: 'this here now', run: run || null });
   }
   function hk(key) { return function () { if (window._executeHotkey) window._executeHotkey(key); }; }
+  function uidOf(r) { return (r && r.UID !== undefined && r.UID !== null && r.UID !== '') ? String(r.UID) : ''; }
+  function named(what, r) { var u = uidOf(r); return what + (u ? ': ' + u : ''); }
   function fromT() {            // as V opened from T does: vpClose puts T back
     var g = $id('gridOverlay');
     if (g && g.style.display !== 'flex') { g.style.display = 'flex'; window._vpForcedGridFromT = true; }
   }
   var coPanel = function () { if (window._vpOpenCoFromT) window._vpOpenCoFromT(); };
-  var word;
-  if (lt === 'q') {
-    word = 'a quiz';
-    var nQ = probe(function () { return window._salPz.qq.play(row).n; }, 0);
-    var nC = probe(function () { return window.salSrs.quizCards(row).cards.length; }, 0);
-    if (nQ) put('Play the quiz: one question after the other, with answers to choose', 'Ctrl+V',
-      function () { if (window._vpPlayQqFromT) window._vpPlayQqFromT(); });
-    if (nC) put('The quiz as flashcards, with the check box Add to MyDeck', 'Ctrl+V, then the F at the top left',
-      function () { fromT(); window._vpQuizCards = row; gridOpenFullscreen(row); });
-    put('The quiz page: its text at the left, its questions as cards at the right', 'Alt+V', coPanel);
-    put('Its text as slides', 'V', hk('v'));
-    put('Edit its text', 'E', hk('e'));
-  } else if (isVid) {
-    word = 'a video';
-    put('Watch it', 'V', hk('v'));
-    put('Edit it: choose the segments that play', 'E', hk('e'));
-    if (!onSite) put('Its ControlOverlay commands, beside the video', 'Alt+V', coPanel);
-  } else if (isFlash) {
-    word = 'a flash card';
-    put('Open the card', 'V', hk('v'));
-    put('Edit its text', 'E', hk('e'));
-  } else if (isPic) {
-    word = 'a picture';
-    put('Look at it', 'V', hk('v'));
-    put('Edit it', 'E', hk('e'));
-    put('Overlays, arrows and questions on it (ControlOverlay)', 'Alt+V', coPanel);
-  } else {
-    word = 'a text';
-    put('Read it as slides', 'V', hk('v'));
-    put('Edit its text', 'E', hk('e'));
-    if (hasText) put('Overlays, arrows and questions on its pages (ControlOverlay)', 'Alt+V', coPanel);
+  var ESC = cpPress('Escape');
+
+  // ── the quiz page of a question row (vp.js _vpQuizOpen), over T ──────────
+  // (a viewer has it too, as All at once, over the quiz that was being played;
+  // it is gone while a question's picture is up in V, which then has the list)
+  var qz = probe(function () { return _vpQz; }, null);
+  if (qz && (qz.parked || !qz.el || !qz.el.isConnected || (um && qz.mode !== 'take'))) qz = null;
+  if (qz) {
+    chip = 'this quiz';
+    if (qz.mode === 'take') {
+      group(named('This quiz, all on one page', um ? null : qz.row));
+      put('Answer a question', 'click an answer');
+      put('Check the answers: the score and the time', 'Alt+G, or Check answers', cpPress('g', { alt: true }));
+      put('Print it', 'the 🖨 Print button');
+      if (qz.edit) put('Back to the quiz page', 'Alt+A or Esc', cpPress('a', { alt: true }), true);
+      else put('Close', 'Esc', ESC);
+    } else {
+      group(named('This quiz page', qz.row));
+      put('Take the whole quiz on one page', 'Alt+A', cpPress('a', { alt: true }), true);
+      put('Play it one question at a time, as a viewer meets it', 'Alt+G', cpPress('g', { alt: true }), true);
+      put('Its text beside the cards, on / off', 'Alt+T', cpPress('t', { alt: true }), true);
+      put('A new question, at the end of the text', 'Alt+V, with the cursor in the text', null, true);
+      put('Go to a question in the text', 'click its card', null, true);
+      put('The picture or video a question is about, with its zone', 'double-click its card', null, true);
+      put('Print the questions with their answers', 'the 🖨 Print button', null, true);
+      put('Close it, back to the table', 'Esc', ESC, true);
+    }
   }
-  if (lt !== 'q' && (isVid || isPic || link)) {
-    put('Go to the page it comes from', 'Alt+G', function () { _tGoSource(); });
+
+  // ── the slide preview over the text editor ───────────────────────────────
+  else if ($id('teSlideOverlay')) {
+    chip = 'this preview';
+    group('This slide preview');
+    put('Back to the text editor', 'Esc', ESC, true);
   }
-  if (isVid || isPic) put('Search the media finder for more like it', 'P', null);
-  put('A small preview of it, floating over the table', 'A', function () { rowPreviewOpen(); });
-  put('Duplicate it', 'Ctrl+D', function () { var b = $id('dupRowBtn'); if (b) b.click(); });
-  put('Delete it (Ctrl+Z on T brings it back)', 'Delete', null);
-  put('Everything else for this row: its menu', 'right-click the row', null);
-  _cpRow = { uid: String(row.UID), word: word };
+
+  // ── the viewer: V, a picture, a text page, a quiz, cards, the crop tool ──
+  else if (flexOpen('gridFullscreen')) {
+    var row = window._vpCurrentRow || null;
+    var st = probe(function () { return _vpState; }, null) || {};
+    var deck = (row && row._salSrsDeck) || null;
+    var real = (deck && deck.quiz) ? deck.quiz : row;
+    var K = real ? cpKind(real) : { word: '', link: '' };
+    var tBelow = !um && !!window._vpForcedGridFromT;          // opened from T
+    var vc = probe(function () { return window._vpCropHelpData ? window._vpCropHelpData() : null; }, null);
+    var cards = typeof window._vpSrsEditing === 'function';
+    var played = !!(window._vpStill && window._vpStill.play);
+    var tRows = function () {        // what the table underneath adds (dev)
+      if (!tBelow) return;
+      put('The next / the previous row of the table', 'mouse wheel down / up', null, true);
+      put('Delete this row (Ctrl+Z on the table brings it back)', 'Delete', null, true);
+    };
+
+    if (vc && vc.rows && vc.rows.length && vc.image) {
+      chip = 'this tool';
+      group('Crop and trim (VECT): a picture');
+      put('Move the crop box / change its size', 'drag inside it / drag a corner or a side', null, true);
+      put('Lock the box to 16:9 or 9:16', 't', cpPress('t'), true);
+      put('Lock the shape the box has now', 'Shift+T', cpPress('T', { shift: true }), true);
+      put('Back to the whole picture', 'Shift+F', cpPress('F', { shift: true }), true);
+      put('Straighten it: tilt half a degree', '1 / 2', null, true);
+      put('Text on the picture / an arrow', 'e / Shift+E', null, true);
+      put('Colour: warmth, brightness, contrast', 'b', cpPress('b'), true);
+      put('Make it move: still, mp4 or gif', 'm', cpPress('m'), true);
+      put('A zoom: the amber box is where it ends', 'z', cpPress('z'), true);
+      put('Save it', 'g, or the Crop button', null, true);
+      put('Close the tool', 'c', cpPress('c'), true);
+    } else if (vc && vc.rows && vc.rows.length) {
+      chip = 'this tool';
+      group('Crop and trim (VECT): the clip');
+      put('Mark where the clip starts / ends, at the frame on the screen', 'a / f', null, true);
+      put('One frame back / forward', 's / d, or ← / →', null, true);
+      put('The whole video as the clip', 'Shift+A', cpPress('A', { shift: true }), true);
+      put('Play / pause', 'Space', cpPress(' '), true);
+      put('The timeline stretched onto the clip', 'x', cpPress('x'), true);
+      put('Save the clip', 'g, or the Crop button', null, true);
+      put('The frame on the screen as a JPEG', 'j, or the JPG button', null, true);
+      put('Close the tool', 'c', cpPress('c'), true);
+      group('Crop and trim (VECT): the picture');
+      put('Move the crop box / change its size', 'drag inside it / drag a corner or a side', null, true);
+      put('Swap 16:9 and 9:16', 't', cpPress('t'), true);
+      put('The whole frame, no crop', 'Shift+F', cpPress('F', { shift: true }), true);
+      put('Follow a subject: stamp the box where it is now', 'r', cpPress('r'), true);
+      put('A zoom during the clip: the amber box is where it ends', 'z', cpPress('z'), true);
+      put('Text on the picture / an arrow', 'e / Shift+E', null, true);
+      put('Colour: warmth, brightness, contrast', 'b', cpPress('b'), true);
+      put('Sound in the saved clip, on / off', 'm', cpPress('m'), true);
+    } else if (played) {
+      chip = 'this quiz';
+      group(named('This quiz, being played', real));
+      put('Answer the question', 'click an answer');
+      put('Skip this question', 'Space', cpPress(' '));
+      put('Go on after an answer', 'any key, or the countdown square');
+      put('The whole quiz on one page', 'the ☰ All at once button, top right');
+      put('The quiz as flashcards, with the check box Add to MyDeck', 'the F at the top left');
+      put('Stop the quiz', 'Esc', ESC);
+    } else if (cards && deck && deck.mode !== 'quiz') {
+      chip = 'this review';
+      group('This review of MyDeck');
+      put('Turn the card', 'Space, or click it', cpPress(' '));
+      put('Say how well you knew it: Again, Hard, Good, Easy', 'A  S  D  F, once the card is turned');
+      put('Take this card out of MyDeck (R again puts it back)', 'R, or the Remove chip', cpPress('r'));
+      put('Change the words of this card', 'E, or the Edit chip', cpPress('e'));
+      put('Back to the card before', '←');
+      put('Leave the review', 'Esc', ESC);
+    } else if (cards) {
+      var isQuiz = !!(deck && deck.mode === 'quiz');
+      chip = 'these cards';
+      group(named(isQuiz ? 'This quiz, as flashcards' : 'This flash card, as flashcards', real));
+      put('Turn the card', 'Space, or click it', cpPress(' '));
+      put('The following card / the card before', 'F / A');
+      put('Add this card to MyDeck', 'S, or its check box at the right', cpPress('s'));
+      if (isQuiz) {
+        put('A hint, or answers to choose from', 'click them under the question');
+        put('The quiz as it is played, with answers to choose', 'the green F at the top left');
+      } else {
+        put('The ordinary page in place of the cards', 'the green F at the top left');
+      }
+      put('Leave the cards', 'E or Esc', ESC);
+    } else if ($id('grid-fs-video')) {
+      var isFile = !!(st.player && st.player.isDirectVideo);
+      var isYT = !!st.isYT || /youtu\.be|youtube\.com|vimeo\.com/i.test(K.link || '');
+      chip = 'this video';
+      group(named('This video', real));
+      put('Play / pause', 'Space', cpPress(' '));
+      put('One frame back / forward', '← / →');
+      put('Sound on / off', 'M', cpPress('m'));
+      put('Louder / softer', '↑ / ↓');
+      if (s.sectNav) put('The next / the previous page of the lesson', '→ / ← while it plays');
+      if ($id('vp-embed-zoom')) put('Enlarge it: switch the zoom on, then hold the mouse on the picture', 'Z', cpPress('z'));
+      else put('Enlarge a spot (double-click = usual size)', 'hold the mouse on the picture');
+      if ($id('vp-a') && $id('vp-b')) put('Loop a part, and keep it in My Loops', 'the A and B buttons, then L');
+      if (probe(function () { return window._vpSlimToggleable(); }, false)) {
+        put('The thin timeline or the full toolbar', 'V', cpPress('v'));
+      }
+      if (isYT && !isFile) put('Captions on / off', 'Shift+C', cpPress('C', { shift: true }));
+      if (st.crop) put('Crop and trim it (VECT)', 'C', cpPress('c'), true);
+      if (isFile) {
+        put('Its ControlOverlay commands: overlays, arrows, questions', 'Alt+V', cpPress('v', { alt: true }), true);
+        put('The frame on the screen as a picture row', 'Ctrl+Alt+S', null, true);
+      }
+      put('Edit this row: the segments that play', 'E', hk('e'), true);
+      tRows();
+      put('Close', 'Esc', ESC);
+    } else if (s.code === 'Q') {
+      chip = 'this quiz';
+      group(named('This quiz', real));
+      put('Answer', 'tap or click an answer');
+      put('Close', 'Esc, or the ✕', ESC);
+    } else if ($id('vp-html-topbar')) {
+      chip = 'this page';
+      group(named(K.q ? 'This quiz, as its text' : (K.flash ? 'This flash card: its text' : 'This text page'), real));
+      if (K.q) {
+        put('Play the quiz: one question after the other', 'Ctrl+V', cpPress('v', { ctrl: true }), true);
+        put('The quiz page: its text at the left, its questions as cards at the right', 'Alt+V',
+          cpPress('v', { alt: true }), true);
+      }
+      if (s.sectNav) put('The next / the previous page', '→ / ←, or the › ‹ at the edges');
+      if (typeof window._vpSrsKey === 'function') {
+        put('Add a line to MyDeck', 'S with the mouse on the line, or its check box', cpPress('s'));
+        put('Its lines as flashcards', 'the green F at the top left');
+      }
+      if (window._vpReaderMedia) put('Play / pause the video on the page', 'Space', cpPress(' '));
+      put('A page longer than the screen', 'drag it up and down');
+      put('Edit its text', 'E', hk('e'), true);
+      if (!K.q) put('Overlays, arrows and questions on the page (ControlOverlay)', 'Ctrl+V',
+        cpPress('v', { ctrl: true }), true);
+      tRows();
+      put(window._vpTextReader ? 'Close, back to the grid' : 'Close', window._vpTextReader ? '↓ or Esc' : 'Esc', ESC);
+    } else {
+      chip = 'this picture';
+      group(named('This picture', real));
+      put('Enlarge a spot', 'hold the mouse on it');
+      put('Move around in the enlarged picture', 'drag it');
+      put('Back to its usual size', 'double-click');
+      if (K.flash) put('Another picture of the same animal', 'the buttons 1 2 3 at the right');
+      if (s.sectNav) put('The next / the previous page', '→ / ←, or the › ‹ at the edges');
+      if (st.crop) put('Crop it, or make it move (VECT)', 'C', cpPress('c'), true);
+      put('Overlays, arrows and questions on it (ControlOverlay)', 'Ctrl+V', cpPress('v', { ctrl: true }), true);
+      put('Edit this row', 'E', hk('e'), true);
+      if (tBelow) put('The next / the previous row of the table', '↓ / ↑, or the mouse wheel', null, true);
+      if (tBelow) put('Delete this row (Ctrl+Z on the table brings it back)', 'Delete', null, true);
+      put('Close', 'Esc', ESC);
+    }
+  }
+
+  // ── E, the video editor ──────────────────────────────────────────────────
+  else if (s.code === 'Ev') {
+    var er = probe(function () { return data[_brRows[_brIdx]]; }, null);
+    var eYT = !!er && /youtu\.be|youtube\.com/i.test(String(er.link || ''));
+    chip = 'this video';
+    group(named('This video, in the editor', er));
+    put('Play / pause', 'Space', cpPress(' '), true);
+    put('A tenth of a second back / forward', '← / →', null, true);
+    put('Add a segment at this moment', 'Ctrl+click the video', null, true);
+    put('Take a segment out', 'Ctrl+click its band on the timeline', null, true);
+    put('Name a segment', 'right-click its tab', null, true);
+    if (eYT) put('Mark this YouTube video as portrait', 'S', cpPress('s'), true);
+    else put('Play only the segments, or the whole video', 'S', cpPress('s'), true);
+    put('Show the row as one still frame', 'the ▣ SingleFrame button', null, true);
+    put('Sound on / off  ·  captions on / off', 'M  ·  C', null, true);
+    put('Its tags, beside the video', 'A', cpPress('a'), true);
+    put('The next / the previous row', 'N / J, or ↓ / ↑', null, true);
+    put('Save and go back to the table / to the grid', 'T / G', null, true);
+  }
+
+  // ── Xe, the text editor ──────────────────────────────────────────────────
+  else if (s.code === 'Xe') {
+    var xr = probe(function () { return window.XE2.currentRow(); }, null);
+    var XK = xr ? cpKind(xr) : null;
+    chip = 'this text';
+    group(named(XK && XK.q ? 'This quiz, in the text editor' : 'This text, in the editor', xr));
+    if (XK && XK.q) {
+      put('A new question at the end: multiple choice or a click on a picture', 'Alt+V',
+        cpPress('v', { alt: true }), true);
+    } else if (xr) {
+      put('A ControlOverlay command at the cursor: overlay, popup, question', 'Alt+V, or the 🎬 button',
+        cpPress('v', { alt: true }), true);
+    }
+    put('See it as a slide', 'Alt+S', cpPress('s', { alt: true }), true);
+    if (!(XK && XK.q)) {
+      put('A divider: a new page starts here', 'Alt+-', cpPress('-', { alt: true, code: 'Minus' }), true);
+      put('A source mark (@@@) on this line', 'Alt+C', cpPress('c', { alt: true }), true);
+      put('Hide this line from the slide', 'Alt+X', cpPress('x', { alt: true }), true);
+      put('A tick box in front of this line', 'Alt+Q / Alt+R', null, true);
+      if (xr) put('The selected words as a tag on the row', 'the 🏷 Tag button', null, true);
+    }
+    if (xr) put('The next / the previous row', 'mouse wheel, before a click in the text', null, true);
+    put('Take back everything changed since it was opened', 'the ↶ Revert button', null, true);
+    put('Save and close', 'Ctrl+S, or Esc', cpPress('s', { ctrl: true }), true);
+  }
+
+  // ── C, the collections ───────────────────────────────────────────────────
+  else if (s.code === 'C') {
+    var cr = probe(function () {
+      if (typeof focus === 'undefined' || focus === null) return null;
+      var di = vr(focus.r);
+      return (di >= 0 && di < data.length) ? data[di] : null;
+    }, null);
+    chip = 'this collection';
+    if (cr && typeof cr === 'object' && !cr._salMeta) {
+      var ct = String(cr.ctype || '').trim().toLowerCase();
+      var cw = ct === 't' ? 'a tab of the main page' : (ct === 'f' ? 'a deck of flash cards'
+        : (ct === 'u' ? 'a fun grid' : ((ct === '' || ct === 'g') ? 'a grid' : 'a collection')));
+      var cn = String(cr.gname || cr.Label || '').trim();
+      group('This collection: ' + (cn ? cn + ', ' : '') + cw);
+      if (ct !== 't') put('Show it on the grid', 'Enter or M, or right-click its row',
+        function () { cMakeActive(); }, true);
+      put('Move it up / down in the list', 'Alt+↑ / Alt+↓', null, true);
+      put('Change one of its fields', 'double-click the cell', null, true);
+      put('Its caption, slideshow or presentation text, in the text editor', 'E on its ctxt, ss or pres cell', null, true);
+      put('Delete it', 'Delete', null, true);
+    } else {
+      group('Collections');
+      put('Pick a collection', 'click its row', null, true);
+    }
+    put('Leave: to the grid / to the table', 'G / T', null, true);
+  }
+
+  // ── G, the grid ──────────────────────────────────────────────────────────
+  else if (s.code === 'G') {
+    var hasCards = !!probe(function () { return window.QuizCells.available(); }, false);
+    var quizOn = !!probe(function () { return window.QuizCells.active; }, false);
+    var modeOn = !!(s.moving || s.fall || s.turn || s.conveyor || s.fold);
+    chip = 'this grid';
+    group('This grid' + (s.cfgName ? ': ' + s.cfgName : '') + (hasCards ? ', flash cards' : ''));
+    if (modeOn) put('Back to the plain grid: stop what is running', 'R', cpPress('r'));
+    if (hasCards) {
+      if (quizOn) put('Stop the quiz', 'Q', function () { window.QuizCells.toggle(); });
+      else put('Name the animal: a quiz over these cards', 'Q, or the Quiz button', function () { window.QuizCells.toggle(); });
+      put('Turn a card over, to its text', 'click the card');
+      put('A card full screen, on its picture', 'V with the mouse on it, or swipe right');
+      put('Another picture of the same animal', 'the green chip at the top right of a card');
+      put('The text pages of a card, full screen', 'swipe up on the card');
+    } else {
+      put('Play / pause a cell', 'click it');
+      put('A cell full screen', 'V with the mouse on it, or swipe right');
+      put('The page a cell comes from', 'G with the mouse on it');
+    }
+    if (s.gText) {
+      put('The lesson in cell 1a: the next / the previous page', '→ / ←');
+      put('The lesson in the whole window / back in its cell', '↑ / ↓');
+    }
+    put('Play the grid as a slideshow', 'S', cpPress('s'));
+    put('Turn, fall, wander, fold: what the grid can do', 'M', cpPress('m'));
+    put('Zoom the whole grid out / in  ·  back to normal', '[ / ]  ·  Z');
+    put('Clean view: no labels, no arrow, no line of text', 'L', cpPress('l'));
+    if (um) put('Captions of the videos, on / off', 'C', cpPress('c'));
+    else put('Captions of the videos, on / off', 'Shift+C', cpPress('C', { shift: true }), true);
+    if (!s.layoutLocked) put('Its size: 2×2 to 5×5', '2 / 3 / 4 / 5', null, true);
+    put('Keep this layout as a collection', 'Ctrl+Alt+G', null, true);
+    put('Collections: choose another grid', 'C', cpPress('c'), true);
+    put('Back to the table', 'T', cpPress('t'), true);
+    if (um) put('Leave the grid', 'Esc, or the ← at the left edge', ESC);
+
+    var cell = s.cellRow || null;
+    if (cell && typeof cell === 'object') {
+      var CK = cpKind(cell);
+      var open = function () {
+        try { if (typeof _lastGridRow !== 'undefined') _lastGridRow = cell; } catch (_) {}
+        gridOpenFullscreen(cell);
+      };
+      group('The cell under the mouse' + (s.cellLabel ? ': ' + s.cellLabel : '') + ', ' + CK.word);
+      if (CK.q) {
+        put('Open the quiz', 'V, or swipe right on it', open);
+      } else if (CK.vid) {
+        put('Play / pause it', 'click it');
+        put('Full screen', 'V, or swipe right on it', open);
+        put('The page it comes from', 'G');
+        put('Edit its segments', 'E, or Ctrl+click it', null, true);
+      } else if (CK.flash) {
+        put('Turn it over, to its text', 'click it');
+        put('Full screen, on its picture', 'V, or swipe right on it', open);
+        put('Another picture of the same animal', 'the green chip at its top right');
+        put('Edit its text', 'E', null, true);
+      } else if (CK.pic) {
+        put('Full screen', 'V, or swipe right on it', open);
+        put('The page it comes from', 'G');
+        put('Edit it', 'E, or Ctrl+click it', null, true);
+      } else {
+        put('Read it full screen', 'V, or swipe right on it', open);
+        put('Edit its text', 'double-click it, or E', null, true);
+      }
+      put('Its menu: table, view, edit, dictionary', 'right-click it', null, true);
+      put('Swap it with another cell', 'hold it, then click the other', null, true);
+      put('Where the cell centres its picture', 'Alt+click the subject', null, true);
+    }
+  }
+
+  // ── T, the table: the focused row ────────────────────────────────────────
+  else if (s.code === 'T' && !um) {
+    var tr = probe(function () {
+      if (typeof focus === 'undefined' || focus === null || typeof vr !== 'function') return null;
+      var di = vr(focus.r);
+      return (di >= 0 && di < data.length) ? data[di] : null;
+    }, null);
+    if (!tr || typeof tr !== 'object' || tr.UID === undefined) return [];      // no row focused
+    var TK = cpKind(tr);
+    chip = 'this row';
+    group('This row: ' + String(tr.UID) + ', ' + TK.word);
+    if (TK.q) {
+      var nQ = probe(function () { return window._salPz.qq.play(tr).n; }, 0);
+      var nC = probe(function () { return window.salSrs.quizCards(tr).cards.length; }, 0);
+      if (nQ) put('Play the quiz: one question after the other, with answers to choose', 'Ctrl+V',
+        function () { if (window._vpPlayQqFromT) window._vpPlayQqFromT(); }, true);
+      if (nC) put('The quiz as flashcards, with the check box Add to MyDeck', 'Ctrl+V, then the F at the top left',
+        function () { fromT(); window._vpQuizCards = tr; gridOpenFullscreen(tr); }, true);
+      put('The quiz page: its text at the left, its questions as cards at the right', 'Alt+V', coPanel, true);
+      put('Its text as slides', 'V', hk('v'), true);
+      put('Edit its text', 'E', hk('e'), true);
+    } else if (TK.vid) {
+      put('Watch it', 'V', hk('v'), true);
+      put('Edit it: choose the segments that play', 'E', hk('e'), true);
+      if (!TK.onSite) put('Its ControlOverlay commands, beside the video', 'Alt+V', coPanel, true);
+    } else if (TK.flash) {
+      put('Open the card', 'V', hk('v'), true);
+      put('Edit its text', 'E', hk('e'), true);
+    } else if (TK.pic) {
+      put('Look at it', 'V', hk('v'), true);
+      put('Edit it', 'E', hk('e'), true);
+      put('Overlays, arrows and questions on it (ControlOverlay)', 'Alt+V', coPanel, true);
+    } else {
+      put('Read it as slides', 'V', hk('v'), true);
+      put('Edit its text', 'E', hk('e'), true);
+      if (TK.hasText) put('Overlays, arrows and questions on its pages (ControlOverlay)', 'Alt+V', coPanel, true);
+    }
+    if (!TK.q && (TK.vid || TK.pic || TK.link)) {
+      put('Go to the page it comes from', 'Alt+G', function () { _tGoSource(); }, true);
+    }
+    if (TK.vid || TK.pic) put('Search the media finder for more like it', 'P', null, true);
+    put('A small preview of it, floating over the table', 'A', function () { rowPreviewOpen(); }, true);
+    put('Duplicate it', 'Ctrl+D', function () { var b = $id('dupRowBtn'); if (b) b.click(); }, true);
+    put('Delete it (Ctrl+Z on T brings it back)', 'Delete', null, true);
+    put('Everything else for this row: its menu', 'right-click the row', null, true);
+  }
+
+  if (!out.length) return [];
+  _cpRow = { chip: chip, titles: titles };
   return out;
 }
 
@@ -1439,8 +1811,9 @@ function cpIndex(s) {
   function add(it) {
     if (!it.k || !it.d) return;
     var codes = it.codes || [it.screen];
-    if (!it.dev && codes.length && codes.every(function (c) { return CP_DEV_SCREENS[c]; })) it.dev = true;   // (dev1517)
-    if (!it.dev && CP_DEV_SCREENS[s.code] && codes.indexOf(s.code) >= 0) it.dev = true;   // here, on a dev screen
+    // (dev1527) a line of the short list (rowit) says itself whether a visitor has it
+    if (!it.dev && !it.rowit && codes.length && codes.every(function (c) { return CP_DEV_SCREENS[c]; })) it.dev = true;   // (dev1517)
+    if (!it.dev && !it.rowit && CP_DEV_SCREENS[s.code] && codes.indexOf(s.code) >= 0) it.dev = true;   // here, on a dev screen
     if (um && it.dev) return;
     var dk = it.dk || codes, n = normKey(it.k), dup = true;
     for (var i = 0; i < dk.length; i++) {
@@ -1637,9 +2010,10 @@ function cpIndex(s) {
     });
   });
 
-  // 6b — (dev1526) THIS ROW: what the focused row of T can do, by its kind
+  // 6b — (dev1526, dev1527) RIGHT HERE: what the thing that is up can do (the
+  // focused row of T, the video in V, the grid and the cell under the mouse …)
   _cpRow = null;
-  cpRowItems(s).forEach(add);
+  cpHereItems(s).forEach(add);
 
   // 7 — (dev1514) ONE ROW A KEY. The same key is described by several sources
   // (on T the key E is in the registry and in the full reference; A is in three
@@ -1838,7 +2212,7 @@ function cpKeyKind(it) {
 
 function cpGroupOf(it) {
   if (it.kind === 'recipe') return 'rec';
-  if (it.rowit) return 'row';               // (dev1526) the focused row of T
+  if (it.rowit) return 'row:' + it.rowg;    // (dev1526, dev1527) the short list of what is up
   if (it.now) return 'now';
   if (it.vect) return 'v:' + it.vect;      // (dev1517) VECT, under its sheet's own headings
   var c0 = it.codes && it.codes[0];
@@ -1850,8 +2224,9 @@ function cpGroupOf(it) {
 }
 // the groups of the list that is up, in the order an empty box shows them
 function cpOrder() {
-  if (_cpView === 'row') return ['row'];     // (dev1526) that list holds nothing else
-  var o = ['row', 'now'];
+  var o = ((_cpRow && _cpRow.titles) || []).map(function (t, i) { return 'row:' + i; });
+  if (_cpView === 'row') return o;           // (dev1526) that list holds nothing else
+  o.push('now');
   if (_cpVect) {
     _cpVect.heads.forEach(function (h, i) { o.push('v:' + (i + 1)); });
     o.push('v:99');
@@ -1867,7 +2242,7 @@ function cpOrder() {
 }
 function cpGroupTitle(g) {
   var i, tbl;
-  if (g === 'row') return 'This row: ' + (_cpRow ? _cpRow.uid + ', ' + _cpRow.word : '');
+  if (g.slice(0, 4) === 'row:') return (_cpRow && _cpRow.titles[+g.slice(4)]) || 'Right here';
   if (g === 'now') return $id('salCbPanel') ? 'In the ControlOverlay panel, open now'
     : 'Up now: ' + (_cpNowTitle || 'this window');
   if (g.charAt(0) === 'v') {
@@ -1900,8 +2275,10 @@ function cpSearch(q) {
     var sc = 0, g = cpGroupOf(it);
     // (dev1526) the This row list holds the row's own lines and nothing else;
     // in the skills list they are found by a search, the hotkey list leaves them out
-    if (_cpView === 'row' ? g !== 'row' : (g === 'row' && (keys || !toks.length))) return;
-    if (_cpView !== 'row' && (_cpAud === 'dev' ? !it.dev : (_cpAud === 'user' && it.dev))) return;      // (dev1517) d / f / g
+    // (dev1527) on a screen only the developer has, every line of it is a dev
+    // line: d / f / g and the dev colour say nothing there and are left out
+    if (_cpView === 'row' ? !it.rowit : (it.rowit && (keys || !toks.length))) return;
+    if (!(it.rowit && CP_DEV_SCREENS[code]) && (_cpAud === 'dev' ? !it.dev : (_cpAud === 'user' && it.dev))) return;      // (dev1517) d / f / g
     if (keys) {
       // (dev1514) the hotkey list: keys and mouse actions only. No recipes, no
       // news, no directions; of the buttons only a ControlOverlay card with a key.
@@ -2041,7 +2418,7 @@ function cpRender() {
     var cWhat = '<span class="cp-a">' + esc(what) + '</span>';
     var cHow = '<span class="cp-how' + howCls + '">' + esc(how) + '</span>';
     // (dev1517) with user + dev shown together a dev-only row has its own colour
-    var dv = g !== 'row' && _cpAud === 'all' && it.dev && it.kind !== 'recipe' && g !== 'new' && g !== 'ahk';
+    var dv = !(it.rowit && CP_DEV_SCREENS[(_cpState || {}).code]) && _cpAud === 'all' && it.dev && it.kind !== 'recipe' && g !== 'new' && g !== 'ahk';
     h += '<div class="cp-row' + (sel ? ' sel' : '') + (it.kind === 'recipe' ? ' rec' : '') + (dv ? ' dv' : '') + '" data-i="' + i + '">'
        + (elsewhere ? '<span class="cp-w" title="' + esc(it.codes.join(' / ')) + '">' + esc(it.codes.join(' / ')) + '</span>' : '')
        + (keys ? cHow + cWhat : cWhat + cHow)      // the hotkey list reads key first
@@ -2091,7 +2468,7 @@ function cpEnter() {
   if (!it) return;
   if (it.run) {
     var run = it.run;
-    cpClose(true);
+    cpClose(!run.refocus);      // (dev1527) a key sent to the page: the cursor goes back where it was first
     setTimeout(function () { try { run(); } catch (_) {} }, 0);
     return;
   }
@@ -2121,7 +2498,7 @@ function cpShow() {
   });
   inp.placeholder = keys
     ? 'Click here to search the keys: type a key or a word'
-    : (_cpView === 'row' ? 'Click here to search this row\'s list'
+    : (_cpView === 'row' ? 'Click here to search this short list'
       : 'Click here to search what you can do: type a word or two');
   var w = $id('cpWhere');
   if (w) {
@@ -2152,6 +2529,16 @@ function cpOpen(view) {
   if (cpIsOpen()) return;
   cpCss();
   _cpState = hpState();
+  // (dev1527) the cell of G the mouse is on, read now: once the box is up it is
+  // the box that is under the mouse
+  if (_cpState.code === 'G') {
+    _cpState.cellRow = probe(function () { return window._gridRowUnderMouse(); }, null) || null;
+    _cpState.cellLabel = probe(function () {
+      var cs = document.querySelectorAll('#gridContainer .grid-cell'), i;
+      for (i = 0; i < cs.length; i++) if (cs[i]._rowData === _cpState.cellRow) return cs[i].getAttribute('data-cell') || '';
+      return '';
+    }, '');
+  }
   _cpItems = cpIndex(_cpState);
   _cpAud = 'all';
   _cpPrevFocus = document.activeElement;
@@ -2163,7 +2550,7 @@ function cpOpen(view) {
   p.id = CP_ID;
   p.innerHTML = '<div id="cpBox">'
     + '<div id="cpTabs">'
-    +   (_cpRow ? '<span class="cp-tab" data-v="row"><b>r)</b>this row</span>' : '')
+    +   (_cpRow ? '<span class="cp-tab" data-v="row"><b>r)</b>' + esc(_cpRow.chip) + '</span>' : '')
     +   '<span class="cp-tab" data-v="keys"><b>a)</b>hotkey list</span>'
     +   '<span class="cp-tab" data-v="skills"><b>s)</b>skills list</span>'
     +   (_cpState.userMode ? '' : '<span class="cp-gap"></span>'
